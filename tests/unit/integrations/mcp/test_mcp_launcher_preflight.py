@@ -1,0 +1,239 @@
+"""MCP HTTP launcher: host validation, bind preflight, and DNS-rebinding protection."""
+
+from __future__ import annotations
+
+import socket
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from gofile_tool.integrations.mcp import launcher, server
+
+pytest.importorskip("mcp")
+
+from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
+
+# --------------------------------------------------------------------------------------
+# integrations/mcp/launcher.py — host validation, bind preflight, DNS-rebinding protection
+# --------------------------------------------------------------------------------------
+
+
+def _raise_oserror(*args: Any, **kwargs: Any) -> Any:
+    raise OSError("no space left on device")
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+def _fake_server(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    captured: dict[str, Any] = {}
+
+    class Fake:
+        def run(self, *, transport: str, **kwargs: Any) -> None:
+            captured.update(transport=transport, **kwargs)
+
+    monkeypatch.setattr(server, "create_server", lambda *a, **kw: Fake())
+    return captured
+
+
+def test_launcher_host_validation_table() -> None:
+    valid = (
+        "127.0.0.1",
+        "::1",
+        "2001:db8::1",
+        "localhost",
+        "example.com",
+        "a-b.c-d.",
+        "x",
+        "1.2.3.4",
+    )
+    invalid = (
+        "",
+        "a b",
+        "a/b",
+        "a:b",
+        "bad_host",
+        "-a",
+        "a-",
+        "a..b",
+        "h" * 254,
+        "127.0.0.1:80",
+        "[::1]",
+    )
+    assert [launcher._valid_host(host) for host in valid] == [True] * len(valid)
+    assert [launcher._valid_host(host) for host in invalid] == [False] * len(invalid)
+
+
+def test_launcher_reports_unresolvable_and_unbindable_endpoints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fake_server(monkeypatch)
+    root = tmp_path / "read"
+    root.mkdir()
+    base = ["--read-root", str(root), "--transport", "streamable-http", "--port", str(_free_port())]
+
+    # A syntactically valid name that does not resolve is a policy error, not a bare exit.
+    def unresolvable(*args: Any, **kwargs: Any) -> Any:
+        raise socket.gaierror(-2, "Name or service not known")
+
+    monkeypatch.setattr(launcher.socket, "getaddrinfo", unresolvable)
+    assert launcher.main([*base, "--host", "no-such-host.invalid"]) == 2
+    assert "cannot be resolved" in capsys.readouterr().err
+
+    monkeypatch.setattr(launcher.socket, "getaddrinfo", lambda *a, **kw: [])
+    assert launcher.main([*base, "--host", "no-such-host.invalid"]) == 2
+    assert "cannot be resolved" in capsys.readouterr().err
+
+    # An address that exists but cannot be bound (IPv6 unavailable) fails the same way.
+    def ipv6_only(*args: Any, **kwargs: Any) -> Any:
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", int(args[1])))]
+
+    monkeypatch.setattr(launcher.socket, "getaddrinfo", ipv6_only)
+    monkeypatch.setattr(launcher.socket, "socket", _raise_oserror)
+    assert launcher.main([*base, "--host", "::1"]) == 2
+    assert "cannot bind ::1" in capsys.readouterr().err
+    monkeypatch.undo()
+
+    # A port that is already taken is reported before the server is started.
+    port = _free_port()
+    holder = socket.socket()
+    holder.bind(("127.0.0.1", port))
+    try:
+        assert (
+            launcher.main(
+                [
+                    "--read-root",
+                    str(root),
+                    "--transport",
+                    "streamable-http",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                ]
+            )
+            == 2
+        )
+        assert f"cannot bind 127.0.0.1:{port}" in capsys.readouterr().err
+    finally:
+        holder.close()
+
+
+def test_launcher_preflight_sets_the_ipv6_only_option(tmp_path: Path) -> None:
+    """An IPv6 endpoint is bound with `IPV6_V6ONLY`, like the HTTP server does."""
+
+    class FakeSocket:
+        def __init__(self) -> None:
+            self.options: list[tuple[int, int, int]] = []
+            self.address: Any = None
+            self.closed = False
+
+        def setsockopt(self, level: int, option: int, value: int) -> None:
+            self.options.append((level, option, value))
+
+        def bind(self, address: Any) -> None:
+            self.address = address
+
+        def close(self) -> None:
+            self.closed = True
+
+    created: list[FakeSocket] = []
+
+    def make_socket(family: int, socktype: int, proto: int) -> FakeSocket:
+        assert (family, socktype) == (socket.AF_INET6, socket.SOCK_STREAM)
+        created.append(FakeSocket())
+        return created[-1]
+
+    def one_address(*args: Any, **kwargs: Any) -> Any:
+        return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", 443))]
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(launcher.socket, "getaddrinfo", one_address)
+        patch.setattr(launcher.socket, "socket", make_socket)
+        assert launcher._preflight_bind("::1", 443) is None
+    assert created[0].options == [
+        (socket.SOL_SOCKET, socket.SO_REUSEADDR, 1),
+        (socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1),
+    ]
+    assert created[0].address == ("::1", 443) and created[0].closed is True
+
+
+def test_launcher_preflight_accepts_the_second_resolved_address(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Like the HTTP server, the preflight binds the first address that works."""
+    captured = _fake_server(monkeypatch)
+    root = tmp_path / "read"
+    root.mkdir()
+    port = _free_port()
+    holder = socket.socket()
+    holder.bind(("127.0.0.1", port))
+    try:
+
+        def two_addresses(*args: Any, **kwargs: Any) -> Any:
+            return [
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
+                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.2", port)),
+            ]
+
+        monkeypatch.setattr(launcher.socket, "getaddrinfo", two_addresses)
+        assert (
+            launcher.main(
+                [
+                    "--read-root",
+                    str(root),
+                    "--transport",
+                    "streamable-http",
+                    "--host",
+                    "localhost",
+                    "--port",
+                    str(port),
+                ]
+            )
+            == 0
+        )
+        assert captured["host"] == "localhost" and captured["port"] == port
+    finally:
+        holder.close()
+
+
+def test_launcher_enables_dns_rebinding_protection_for_every_loopback_bind(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    captured = _fake_server(monkeypatch)
+    root = tmp_path / "read"
+    root.mkdir()
+    port = _free_port()
+    base = ["--read-root", str(root), "--transport", "streamable-http", "--port", str(port)]
+
+    # The three hosts the SDK protects by itself.
+    default = launcher._transport_security("127.0.0.1")
+    assert isinstance(default, TransportSecuritySettings)
+    assert default.enable_dns_rebinding_protection is True
+    assert default.allowed_hosts == ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+    assert default.allowed_origins == [
+        "http://127.0.0.1:*",
+        "http://localhost:*",
+        "http://[::1]:*",
+    ]
+
+    # Another address in 127.0.0.0/8 is protected here, not left to the SDK default.
+    other = launcher._transport_security("127.0.0.2")
+    assert other is not None and other.enable_dns_rebinding_protection is True
+    assert "127.0.0.2:*" in other.allowed_hosts and "http://127.0.0.2:*" in other.allowed_origins
+
+    # A non-loopback bind keeps the SDK default and is warned about.
+    assert launcher._transport_security("0.0.0.0") is None
+    assert launcher.main([*base, "--host", "0.0.0.0"]) == 0
+    assert captured["transport_security"] is None
+    assert "bound to 0.0.0.0" in capsys.readouterr().err
+
+    assert launcher.main([*base, "--host", "127.0.0.1"]) == 0
+    security = captured["transport_security"]
+    assert isinstance(security, TransportSecuritySettings)
+    assert security.enable_dns_rebinding_protection is True
+    assert capsys.readouterr().err == ""

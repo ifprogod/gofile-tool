@@ -1,10 +1,12 @@
 # gofile-tool
 
-**Phiên bản tài liệu: `0.3.3` · Beta · Python ≥3.9 · Apache-2.0**
+**Phiên bản tài liệu: `0.3.4` · Beta · Python ≥3.9 · Apache-2.0**
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io — phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**. Không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
 
-## Điểm mới nổi bật trong `0.3.3`
+## Điểm mới nổi bật trong `0.3.4`
+
+- **Bản `0.3.4` (2026-12-07)**: tái cấu trúc kho mã, không đổi hành vi CLI/SDK/MCP; `164` module kiểm thử được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`.
 
 - **Bản vá `0.3.3` (2026-12-07)**: control plane an toàn khi chạy nhiều tiến trình (principal bị hoàn tác nếu không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi mất newline, đầu đọc bỏ qua mảnh đang được ghi) và `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động, bật chống DNS rebinding cho mọi bind loopback (`Host` lạ → `421`, `Origin` lạ → `403`); có kiểm thử đa tiến trình thật.
 

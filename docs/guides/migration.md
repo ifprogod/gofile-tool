@@ -1,4 +1,12 @@
-# Migration guide (`0.1.0` → `0.3.3`)
+# Migration guide (`0.1.0` → `0.3.4`)
+
+## `0.3.3` → `0.3.4`
+
+Version `0.3.4` changes no CLI, SDK, MCP, or file-format behaviour: every `0.3.3` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Only the repository layout changed: test modules moved into `tests/unit/<package>/`, `tests/contract/`, and `tests/regression/`, and the operations guide moved under `docs/guides/`. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
 
 ## `0.3.2` → `0.3.3`
 

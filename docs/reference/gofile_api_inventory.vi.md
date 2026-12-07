@@ -1,10 +1,10 @@
-# Danh mục API Gofile công khai và mức hỗ trợ trong `gofile-tool 0.3.3`
+# Danh mục API Gofile công khai và mức hỗ trợ trong `gofile-tool 0.3.4`
 
 Đối chiếu cập nhật ngày **`2026-12-02`** với [tài liệu Gofile API chính thức](https://gofile.io/api) và kiểm thử thực tế (Live E2E) của `gofile-tool 0.3.0`.
 
-## 1. Bảng ánh xạ Endpoint Gofile → Lệnh CLI & Phương thức SDK (`0.3.3`)
+## 1. Bảng ánh xạ Endpoint Gofile → Lệnh CLI & Phương thức SDK (`0.3.4`)
 
-| Phương thức & Tuyến | Mục đích | Hỗ trợ trong `gofile-tool 0.3.3` |
+| Phương thức & Tuyến | Mục đích | Hỗ trợ trong `gofile-tool 0.3.4` |
 |---|---|---|
 | `GET https://gofile.io/dist/js/wt.obf.js` | Script sinh `X-Website-Token` | Hỗ trợ qua `QuickJSTokenProvider` (~80 ms, sandbox `64 MiB` RAM, giới hạn script `8 MiB`) và `BrowserTokenProvider` (Playwright Chromium) |
 | `POST https://upload.gofile.io/uploadfile` *(và cụm vùng)* | Upload multipart file | `upload`, `upload --recursive` (`1..256` workers), `stream-upload` (`stdin`), `archive-upload`, `pack-upload`, `sync`, `gofile_upload` (MCP); hỗ trợ `--upload-region fastest` |

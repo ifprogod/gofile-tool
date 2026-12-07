@@ -1,4 +1,4 @@
-# Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.3.3`)
+# Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.3.4`)
 
 Khi gặp lỗi, luôn bắt đầu từ `error.code`, `exit code`, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa `GFT_KEY`, URL trực tiếp hay nhật ký chưa lọc vào issue/chat.
 

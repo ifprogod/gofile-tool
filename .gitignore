@@ -20,3 +20,6 @@ artifacts/
 
 # Generated validation and benchmark output.
 reports/
+
+# Release output of the current version (wheel, sdist, SBOM, provenance).
+/release/

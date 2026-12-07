@@ -1,8 +1,8 @@
-# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.3.3`)
+# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.3.4`)
 
-Đối chiếu mã nguồn phiên bản **`0.3.3`** (ngày `2026-12-07`). Distribution trên PyPI: `gofile-tool`, namespace Python: `gofile_tool`, CLI: `gft` / `gofile-tool` / `gf`, MCP server: `gft-mcp`, Agent Skill tích hợp sẵn: `gft skill` (`sk`).
+Đối chiếu mã nguồn phiên bản **`0.3.4`** (ngày `2026-12-07`). Distribution trên PyPI: `gofile-tool`, namespace Python: `gofile_tool`, CLI: `gft` / `gofile-tool` / `gf`, MCP server: `gft-mcp`, Agent Skill tích hợp sẵn: `gft skill` (`sk`).
 
-## 1. Chọn môi trường và nhóm extras (`0.3.3`)
+## 1. Chọn môi trường và nhóm extras (`0.3.4`)
 
 Core CLI/SDK hỗ trợ **Python 3.9+**; extra `[mcp]` yêu cầu **Python 3.10+**. Luôn khuyến nghị dùng virtualenv riêng (không `sudo pip`):
 

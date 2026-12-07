@@ -1,4 +1,4 @@
-# Architecture (`0.3.3`)
+# Architecture (`0.3.4`)
 
 ## 1. Layered Module Map (`112` Runtime Modules)
 
@@ -14,7 +14,7 @@
 | **CLI & Bundled Skill** | `cli/parser.py`, `cli/supervisor.py`, `cli/subprocess_worker.py`, `cli/engine.py`, `cli/extended_commands.py`, `cli/profiles.py`, `cli/skill_cli.py`, `cli/catalog.py`, `cli/command_help.py`, `cli/completion.py`, `cli/presentation.py`, `skill/` | Hard-deadline process-tree supervisor (with direct binary `stdin`/`stdout` pass-through under `termination_guard()` for `stream-upload`, `stream-download`, and `batch -`), `16 MiB` profiles, Rich `1000x100000` tables, and bundled official Agent Skill (`gft skill`) |
 | **MCP Integration** | `integrations/mcp/launcher.py`, `server.py`, `policy.py`, `execution.py` | Stdio MCP server (SDK `2.3.x`) exposing up to 8 operator-gated tools (`plan_upload`, `job_status`, `info`, `tree`, `quota`, `dedup`, `download`, `upload`) |
 
-## 2. Key Architectural Flows in `0.3.3`
+## 2. Key Architectural Flows in `0.3.4`
 
 ### 2.1. Multi-Segment `Range` Download & Zero-Litter Atomic Commit
 1. `download.py` normalizes the target, traverses up to `1,000,000` pages (`max_depth` `1024`), and validates all destination paths against Unicode/case/sidecar collisions before spawning `1..1024` workers.

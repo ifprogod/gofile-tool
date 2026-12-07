@@ -6,9 +6,9 @@
 
 **[Tiếng Việt (default)](README.md)** · **English** · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
 
-**Version: `0.3.3` · Beta · Python ≥3.9 · Apache-2.0**
+**Version: `0.3.4` · Beta · Python ≥3.9 · Apache-2.0**
 
-This documentation covers version `0.3.3`. Check your installation with `gft --version`;
+This documentation covers version `0.3.4`. Check your installation with `gft --version`;
 see the [release history](https://pypi.org/project/gofile-tool/#history) on PyPI.
 
 `gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio` or `streamable-http`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
@@ -61,7 +61,7 @@ private/password/Premium/frozen gates or account limits — access is
 
 ## 2. Features and limits
 
-| Area | Capability (`0.3.3`) |
+| Area | Capability (`0.3.4`) |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` ~80 ms sandbox (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
@@ -181,7 +181,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 10. Bandwidth, retries, timeouts, cancellation
 
-| Flag | Default | Scope (`0.3.3`) |
+| Flag | Default | Scope (`0.3.4`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |
@@ -411,7 +411,7 @@ gft queue drain --queue-dir ./jobs-download --jobs 8 --token-file ./owner.token 
 
 Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs per queue, `1..1024` workers per job, and `1..128` parallel jobs via `gft queue drain --jobs`. Jobs bind to an account fingerprint; no token, password or direct URL is persisted.
 
-- [Queue operations and recovery](docs/OPERATIONS_AND_QUEUE.md).
+- [Queue operations and recovery](docs/guides/operations-and-queue.en.md).
 - [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
 - [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md).
 - [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
@@ -643,6 +643,7 @@ Version `0.3.1` (2026-12-07) is the post-audit hardening release: it resolves 38
 
 Version `0.3.2` (2026-12-07) is the follow-up hardening release: it resolves the N-10 fail-safe items (hash cache, `BandwidthLimiter`, MCP client lifecycle, control plane, `jobs/journal.py`, `jobs/watcher.py`), adds the `key_env` argument to the `gofile_repo_snapshots` MCP tool, makes `gft-mcp --transport streamable-http` bind an explicit `--host`/`--port`/`--path`, installs `git-lfs` in the CI workflow, and syncs `skills/gofile-tool/` with the bundled skill. See the [CHANGELOG](CHANGELOG.md).
 Version `0.3.3` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
+Version `0.3.4` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`); `41` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # FastCDC content-defined deduplicated snapshots:

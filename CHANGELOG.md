@@ -3,6 +3,37 @@
 User-visible changes are grouped by release. Dates are publication dates; unreleased
 changes may still change before publication.
 
+Paths in entries older than `0.3.4` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
+
+## 0.3.4 — 2026-12-07
+
+Repository layout release. Every `0.3.3` CLI script, JSON envelope (`schema_version: "1"`),
+`GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal, and `gft-mcp` startup
+configuration keeps working; no runtime module, flag, default, exit code, or file format changed.
+
+### Changed
+
+- **Tests are grouped by what they test.** `tests/unit/<package>/` mirrors `src/gofile_tool/`
+  package by package (`96` modules), `tests/contract/` holds the `25` repository contracts
+  (documentation, layout, release, security, tooling), `tests/regression/` the `13`
+  cross-package suites, and `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat.
+  `tests/platform/` is gone: its Windows adapter module now sits with the `filesystem` and
+  `cli/supervisor` modules it exercises.
+- **Opaque test file names were replaced.** `41` files were renamed from version stamps and wave
+  labels (`test_v050_audit_*.py`, `test_v030_wave*.py`, `test_v023_*.py`, `test_wave*.py`, …) to
+  the module and feature they cover.
+- **The operations guide moved** from `docs/OPERATIONS_AND_QUEUE.md` to
+  `docs/guides/operations-and-queue.en.md`.
+- **The layout is a test.** `tests/contract/layout/` pins the exact membership of every group,
+  the package chain, descriptive file names, the mirror of `tests/unit/` against the runtime
+  package, the anchored `tools/` paths, and the absence of any pre-`0.3.4` path.
+
+### Added
+
+- `docs/development/layout-map.md`: the old → new table for every changed path (`131` rows).
+  Test modules are internal, so there is no shim at an old path: a stale reference fails at
+  import instead of silently testing something else.
+
 ## 0.3.3 — 2026-12-07
 
 Cross-process hardening release for the control plane and the MCP HTTP launcher. Every
