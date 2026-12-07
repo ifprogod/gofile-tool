@@ -1,0 +1,512 @@
+# Changelog
+
+User-visible changes are grouped by release. Dates are publication dates; unreleased
+changes may still change before publication.
+
+## 0.3.3 — 2026-12-07
+
+Cross-process hardening release for the control plane and the MCP HTTP launcher. Every
+`0.3.2` CLI script, JSON envelope (`schema_version: "1"`), `GFTENC01`/`GFTENC02` file,
+`.gftpack.json` manifest, upload journal, and `gft-mcp` startup configuration keeps working.
+
+### Security
+
+- **Every loopback MCP HTTP bind is protected against DNS rebinding.** `gft-mcp --transport
+  streamable-http` passes an explicit `Host`/`Origin` allowlist for any address in
+  `127.0.0.0/8`, not only the three loopback hosts the SDK protects by itself; a foreign
+  `Host` is answered with `421` and a foreign `Origin` with `403`. A non-loopback bind keeps
+  the SDK default and is warned about, because a reverse proxy legitimately rewrites `Host`.
+- **A principal is never left behind when its audit record cannot be written.** If
+  `controlplane-user-add` cannot append the `principal.create` record, the principal store is
+  rolled back under the same lock, so the subject can be created again and no unusable
+  token stays registered.
+
+### Changed
+
+- `gft-mcp --host` must be an IP literal or a hostname. A `host:port` form, a path, or an
+  otherwise malformed value is rejected at startup (exit code 2) instead of failing silently
+  inside the HTTP server.
+- `gft-mcp --transport streamable-http` resolves the host and checks that the port can be
+  bound before starting the server, and reports an unresolvable host or a port already in
+  use as `Invalid MCP policy` (exit code 2) instead of exiting with a bare status code.
+- Audit readers (`audit-verify`, `AuditLog.verify()`, `AuditLog.tail()`) ignore a final
+  fragment that a concurrent writer has not finished, so verifying a log while other
+  processes append no longer reports a spurious `SCHEMA_ERROR`. `AuditLog.append()` still
+  refuses to extend a log it cannot fully parse.
+
+### Fixed
+
+- An audit record whose trailing newline was lost (a crash between the record body and the
+  newline) no longer makes the next append write two records on one line; the fragment is
+  terminated first.
+- Reading or appending to an audit log that cannot be opened is reported as
+  `FILESYSTEM_ERROR` instead of a raw `OSError`.
+
+### Added
+
+- `tests/unit/test_v050_audit_n13_followups.py`: real multi-process tests (four writers and a
+  concurrent reader keep one hash chain; concurrent `add_principal` calls create a subject
+  once and never lose a distinct subject), plus launcher preflight and rebinding tests. The
+  end-to-end HTTP test now asserts the `421`/`403` answers.
+
+## 0.3.2 — 2026-12-07
+
+Follow-up hardening release for the N-10 fail-safe items and the remaining audit
+recommendations. Every `0.3.1` CLI script, JSON envelope (`schema_version: "1"`),
+`GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal, and `gft-mcp` startup
+configuration keeps working. Two behaviour changes are listed under **Changed**.
+
+### Security
+
+- **Control-plane principals are durable and writers are serialized across processes.** Token
+  hashes are stored in a `0600` JSON store next to the audit log
+  (`<audit>.principals.json`), replaced atomically and rejected when it is a symlink, so a
+  token issued by one process authenticates in the next one and a subject cannot be created
+  twice. Audit appends take a cross-process lock, re-read the chain head, and fsync every
+  record, so concurrent writers extend one hash chain instead of forking it.
+- **MCP clients are closed deterministically.** Every tool call and resource read closes its
+  `Gofile` client when the operation ends instead of leaving pooled sockets to the garbage
+  collector; a failing `close` never masks the operation's result.
+- **`gofile_repo_snapshots` can list encrypted repositories.** The new optional `key_env`
+  argument names an environment variable of the server process that holds the passphrase.
+  The secret never crosses the MCP protocol, the name must be an environment-variable name,
+  and an encrypted repository without a key still fails closed with `AUTH_REQUIRED`.
+- **`gft-mcp --transport streamable-http` binds an explicit policy.** `--host`, `--port`, and
+  `--path` replace the SDK defaults (`127.0.0.1:8000/mcp`); a non-loopback bind prints a
+  warning.
+- **The local hash cache rejects a symlinked database path** (`UNSAFE_PATH`) and reports
+  SQLite driver failures as `FILESYSTEM_ERROR` instead of tracebacks.
+- **Stored `last_error` values are bounded and URL-scrubbed.** The scheduler and `gft watch`
+  record the exception type, the `GofileError` code, and a summary in which URLs are reduced
+  to scheme and host, so capability links and presigned query strings are not kept in results.
+
+### Changed
+
+- `gft-mcp --host`, `--port`, and `--path` require `--transport streamable-http`; passing
+  them with the default `stdio` transport is rejected (exit code 2) instead of ignored.
+- A file that vanishes between planning and hashing no longer fails a whole `sync` with
+  `UNSAFE_PATH` on either hash path: it is skipped and listed in `vanished`, and with
+  `--mirror` its remote object is kept until the next run.
+- `LocalHashCache.hash_tree()` statistics gained `vanished` and `pruned`, and rows for paths
+  that no longer exist are deleted after every run unless `prune=False` is passed.
+- `BandwidthLimiter.consume()` counts and reports bytes only after the pacing wait completes;
+  a cancelled or expired wait no longer leaves progress claiming bytes the caller discards.
+
+### Fixed
+
+- Job journals reject state that cannot be serialized or is malformed
+  (`INVALID_INPUT`/`SCHEMA_ERROR`) and report SQLite failures as `FILESYSTEM_ERROR`.
+- `job_status` and the MCP journal summary work for job directories whose names contain `?`,
+  `#`, `%`, or spaces.
+- `gft watch` treats a new or removed directory as a change, so an added empty directory is
+  mirrored.
+
+### Added
+
+- `tests/unit/test_v050_audit_n12_followups.py` (24 tests) and an end-to-end `streamable-http`
+  launcher test that binds the requested host, port, and path.
+- The release workflow installs `git-lfs` (pinned by SHA-256) so the real `git lfs`
+  integration tests run on CI instead of skipping.
+- `skills/gofile-tool/` is byte-identical to the bundled `src/gofile_tool/skill/`.
+## 0.3.1 — 2026-12-07
+
+Security hardening and audit-fix release. Every `0.3.0` CLI script, JSON envelope
+(`schema_version: "1"`), `GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal,
+and `gft-mcp` startup configuration keeps working. Two behaviour changes are listed under
+**Changed**: encrypted repositories now need their key for `snapshots`/`check`, and options a
+command does not use are rejected instead of ignored.
+
+### Security
+
+- **Encrypted repository metadata is no longer readable without the key.** Snapshot documents of
+  encrypted repositories are stored as `GFTENC` ciphertext (file names, tags, sizes, timestamps,
+  and chunk references), and `gft repo --repo-action snapshots|check` — with or without
+  `--prune` — fails closed with `AUTH_REQUIRED` (exit code 3) unless `--key-env` supplies the
+  passphrase. Plaintext repositories are unchanged; legacy plaintext snapshot documents inside an
+  encrypted repository stay readable when the key is supplied.
+- `GFTENC02` passphrase streams authenticate the whole header, including `eph_pub`; flipped bits
+  at header offsets 40/68 now raise `INTEGRITY_ERROR` without leaving a partial file.
+- The S3 gateway recomputes SigV4 signatures with the configured secret and compares them in
+  constant time; forged, zeroed, and key-prefix signatures get `403`.
+- MCP resources are read through the same scope policy and concurrency semaphore as tools, and
+  `gft-mcp` refuses to start when a scope does not cover every enabled tool.
+- The WebUI takes its token from a URL fragment or `X-GFT-Token` header, rejects weak tokens and
+  wildcard binds, and sends a strict CSP with `Referrer-Policy`.
+- `gft sign -o FILE` no longer overwrites an existing file (`COLLISION` unless `--force`).
+- Webhooks accept only `https` or loopback `http` URLs without credentials, retry only
+  `429`/`5xx`/connection failures, and never follow redirects, so a signed body is not replayed
+  to another host.
+- Storage plugin downloads are atomic and refuse symlink destinations (`UNSAFE_PATH`).
+
+### Changed
+
+- `gft repo --repo-action snapshots|check` on an **encrypted** repository requires `--key-env`
+  (`AUTH_REQUIRED`, exit code 3). The MCP tool `gofile_repo_snapshots` has no key parameter and
+  therefore only works with plaintext repositories.
+- **Options a command does not use are rejected** with `INVALID_INPUT` (exit code 2) and the
+  message `Option(s) not used by 'gft <cmd>': <flags>. Run 'gft help <cmd>' for its options.`;
+  `gft help <cmd>` lists the accepted options.
+- `sync` push deletes the remote object it replaced once every upload succeeds (also without
+  `--mirror`), and `sync --pull` downloads the newest object when several share a name, with a
+  warning. Destinations that collide only by case, file-vs-directory, or temporary-file suffix
+  are rejected before any download with `COLLISION`.
+- Unknown storage plugin options are rejected with `INVALID_INPUT`, and backup jobs can no longer
+  inject transport objects (`client`, `session`, `sftp_client`).
+- `gft serve` gateways stream GET responses in `4 MiB` windows instead of buffering whole objects
+  (peak RSS of a 64 MiB GET fell from about 199 MB to about 28 MB).
+- The default `--auth-mode` is `auto` (was `browser`); `--auth-mode browser` still needs host
+  Chromium libraries.
+- `gft public ID --private` (SDK: `set_public(..., public=False)`) makes content private again.
+- `-V` / `--version` was added, and the WebUI port is validated (`INVALID_INPUT` outside
+  `0..65535`).
+
+### Fixed
+
+Transfers, sync, pack, and archive:
+
+- One unsafe remote name no longer aborts a whole directory: it is skipped with a warning (at
+  most 20; `--strict` keeps the fail-fast behaviour).
+- Uploads retry `429`, `5xx`, and connection timeouts within `--retries`; ambiguous failures are
+  not replayed. Guest creation can be retried with `--retry-guest`.
+- Stream read timeouts map to `NETWORK_ERROR` instead of `FILESYSTEM_ERROR`; store `401`/`403`
+  map to `ACCESS_DENIED` and `404`/`410` to `NOT_FOUND` instead of being retried as transport
+  errors.
+- Pack store failures separate transport errors from integrity errors, and `archive-extract`
+  retries its byte ranges.
+- `pack-upload` raises `chunk_size` automatically when a file would otherwise need more than 128
+  parts; `pack-inspect` counts intact data **and** parity shards (`healable`, `parity_present`,
+  `intact_shards`, `missing_parity`); the `pack-download` fallback path heals missing or corrupt
+  data parts from parity; malformed `.gftpack.json` manifests are rejected with `SCHEMA_ERROR`.
+- `archive-download` on a file that is not a tar reports `INTEGRITY_ERROR` with a clear message
+  instead of leaking `tarfile.ReadError`, and `archive-extract` reports `INVALID_INPUT` when a
+  folder holds more than one `.gftidx.json` index.
+- AIMD pacing also gates transfer workers, and the Git LFS agent pages through remote listings
+  (up to 10,000 pages).
+
+Gateways:
+
+- `gft serve --protocol http` answers `502`/`503` with `Retry-After: 5` instead of hanging when
+  the store returns `429`.
+- WebDAV and S3 answer `400 Bad Request`/`InvalidArgument` for `%2e%2e`, `%00`, reserved names,
+  and `:` (the HTTP gateway answers `404`) instead of dropping the connection; chunked `PUT`
+  without a length gets `411 Length Required` and stores no empty object; S3
+  `CompleteMultipartUpload` validates part order and ETags; uploads stream through a temporary
+  file instead of being buffered in memory.
+
+MCP:
+
+- Cancelled downloads remove their `.part` and `.part.json` files.
+- `gft-mcp` validates options and scopes at startup and enforces a 1024-byte floor for
+  `--max-result-bytes`.
+- Files above the download ceiling fail with `INVALID_INPUT` instead of returning
+  `ok: true, completed: 0`.
+- `create_server` rejects non-finite or non-positive policy values, and `gofile_info` tolerates
+  malformed metadata.
+
+Jobs, storage plugins, and operations:
+
+- Backup archives are named `<stem>-YYYYMMDDTHHMMSSZ[-N]<ext>`, the restore drill picks the
+  newest archive, and pruning works per group; unsafe job names are rejected before any remote
+  walk.
+- Storage plugin `list()` returns full keys recursively, plugin errors map to the right codes
+  (S3, WebDAV, SFTP), plugins are closed after every backup and restore drill, and retention
+  pruning only deletes archive-shaped keys.
+- `gft watch` survives transient network and filesystem errors, the scheduler computes the next
+  run from the completion time, and the SQLite journal and `reconcile` guard against corrupt
+  state and back the journal up with `Connection.backup()` (WAL-aware).
+- The TUI validates remote sizes and `max_items`, lists symlinks without following them, and
+  survives entries that disappear or malformed `children`.
+- `AsyncGofile` retries only `GET` requests and honours the synchronous client's retry policy.
+- Control-plane audit records that are valid JSON but malformed raise `SCHEMA_ERROR`, audit
+  details must be JSON-serializable, quota counters tolerate broken values, relative diagnostic
+  export names land in the output directory, and the plugin registry is lock-guarded.
+- `audit-verify` exits `5` (`INTEGRITY_ERROR`) when the hash chain is broken.
+
+Packaging and documentation:
+
+- The stale `PKG-INFO` is no longer shipped in the source distribution.
+- Help text only advertises options a command accepts; `gft help check`, `queue run --jobs`,
+  `archive-extract`, and `keygen -o` describe the real contract; the live smoke harnesses accept
+  folder targets and report Premium-gated `move` as `premium_required`.
+
+### Added
+
+- Integration tests that drive the `gft git-lfs` custom transfer agent with the real `git lfs`
+  binary (`git lfs push`, `git lfs pull` in a fresh clone, and the missing-object failure path).
+  They need no network or Gofile account, skip unless `git-lfs` is on `PATH`, and can be forced
+  with `GFT_TEST_GIT_LFS=/path/to/git-lfs`.
+- `client.repo_snapshots(..., passphrase=...)` and `client.repo_check(..., passphrase=...)`
+  keyword arguments for encrypted repositories.
+
+## 0.3.0 — 2026-12-02
+
+### Added
+
+- **FastCDC Deduplicated Backup Repository (`gft repo` / `rp`)**: content-defined Gear
+  rolling-hash chunking (`min 1 MiB / avg 4 MiB / max 16 MiB`) with content-addressed
+  chunk storage, encrypted/signed snapshots (`init`, `backup`, `snapshots`, `restore`,
+  `check --prune --yes`), and zero-reupload cross-snapshot deduplication.
+- **Zero-Staging Direct Unpack & GF(2^8) Reed-Solomon Erasure Coding (`pack-upload` /
+  `pack-download` / `pack-inspect`)**: `--parity-shards 0..64` Vandermonde Reed-Solomon
+  parity generation and automatic recovery of missing/corrupted remote parts, binary
+  SHA-256 Merkle root verification, `--direct-unpack` parallel `os.pwrite` reassembly
+  requiring `0 bytes` temporary `.part` staging disk, and `gft pack-inspect` (`pi`).
+- **Chunk-Bitmap Resumable Segmented Downloads (`--resume-segments`)**: persists
+  cryptographically verified per-segment SHA-256 checkpoints in `.part.gftseg` so
+  interrupted multi-segment HTTP `Range` downloads resume only missing byte ranges.
+- **`GFTENC02` Cryptographic Envelope, Keypair Management & Ed25519 Manifest Signing**:
+  `--kdf argon2id` memory-hard passphrase derivation, `X25519` public-key recipient
+  encryption (`--recipient-pubkey` / `--identity-key-env`), `O(1)` random-access AEAD
+  frame decryption (`decrypt_range`), deterministic `AES-GCM-SIV` filename encryption
+  (`--encrypt-filenames`), and `gft keygen` (`kg`), `gft sign`, and `gft verify-sig`.
+- **Zstandard (`.tar.zst`) & Seekable `.gftidx` Single-Member Extraction**:
+  `--archive-compression zst|xz|none` and `gft archive-extract` (`ae`) extracting a
+  single file from a remote indexed archive via HTTP `206` byte-range read without
+  downloading the entire bundle.
+- **Local Protocol Gateways (`gft serve` / `sv`)**: built-in `HTTP 206 Range` media
+  streamer (with transparent `gftpack` & `GFTENC` random-access byte translation),
+  `WebDAV` server (`PROPFIND`/`GET`/`HEAD`/`PUT`/`DELETE`/`MKCOL` for OS Finder/Explorer
+  & `rclone`), and `S3`-compatible XML gateway (`ListBuckets`, `ListObjectsV2`,
+  `GetObject` Range, `HeadObject`, `PutObject`, `DeleteObject`).
+- **`AsyncGofile` HTTP/2 SDK Client, AIMD Congestion Control & OS Keyring**:
+  `from gofile_tool import AsyncGofile` multiplexing concurrent API calls via optional
+  `gofile-tool[http2]` (`httpx[http2]`), `--adaptive-rate` (`AIMDController`), and
+  `--token-keyring SPEC` (`gofile-tool[keyring]`).
+- **Concurrent Remote Tree Indexing, SQLite Local Hash Cache, Git LFS, Lifecycle, Watch,
+  Signed Webhooks, Dual-Pane Rich TUI & MCP v2**: 16-worker concurrent BFS remote walk
+  + `--hash-cache FILE` `(dev, inode, size, mtime_ns)` SQLite cache, `gft git-lfs`
+  standalone custom transfer agent, `gft lifecycle` (`audit|keepalive|heal`), `gft watch`
+  (`wt`), HMAC-SHA256 `--webhook-url`, `gft tui` (`--once` & interactive browser), and
+  `gft-mcp` v2 (`--allow-pack`, `--allow-repo`, `--allow-resources` `gofile://content/{code}`,
+  and `--transport stdio|streamable-http`).
+
+## 0.2.3 — 2026-12-02
+
+### Added
+
+- Lightweight ~80 ms embedded QuickJS website-token provider (`--auth-mode quickjs` and
+  `--auth-mode auto` via `gofile-tool[quickjs]`) removing the mandatory 300 MB Chromium
+  browser requirement while isolating `wt.obf.js` (`8 MiB` script ceiling) inside a
+  `64 MiB` RAM, zero-IO sandbox.
+- Persistent HTTP/1.1 connection pooling (`HTTPAdapter(pool_connections=64, pool_maxsize=1024)`),
+  `1 MiB` streaming upload read buffers (`16x` fewer syscalls vs `64 KiB`), multi-segment
+  parallel HTTP `Range` downloads (`--segments 1..128`, `1 MiB` min segment, `os.pwrite`),
+  and hardware-maxed concurrency (`--workers 1..1024`, `--upload-workers 1..256`,
+  `--retries 0..100`, `check` `1..256` jobs and `4096` combined workers, parallel
+  `queue drain --jobs 1..128`, multi-core local SHA-256/MD5 pre-hashing).
+- Ten-million-file scale architecture: `SQLiteJournal` (`--journal-backend sqlite`, O(1)
+  WAL checkpoints), `512 MiB` JSON journal cap, `10,000,000` file/entry limits across
+  `plan_upload`, `upload_tree`, `select_files`, `1,000,000` `walk`/`sync`/`reconcile`
+  pages, `1,000,000` batch/queue entries (`8192`-char lines, `batch -` stdin),
+  `info --max-depth 1..1024`, `16 MiB` CLI profile cap, and `1000x100000` terminal tables.
+- Multi-account `--token-pool FILE` (`TokenPool`) with automatic thread-safe token
+  rotation on HTTP `429 RATE_LIMIT` and aggregated multi-account `gft quota --token-pool`.
+- Single-stream directory bundling (`gft archive-upload` / `au` and `gft archive-download`
+  / `ad`) with deterministic `.tar.gz`, optional `GFTENC01` AES-256-GCM `--key-env`, and
+  `SafeTarExtractor` blocking path traversal, symlinks, hardlinks, FIFOs, and setuid bits.
+- Zero-disk UNIX pipe streaming (`gft stream-upload` / `su` from `stdin` and
+  `gft stream-download` / `sd` to `stdout`) with in-flight SHA-256 + MD5 verification.
+- Zero-temp-disk chunked split/reassemble (`gft pack-upload` / `pu` via `_SliceStream`
+  across `1..256` workers and `gft pack-download` / `pd`), client-side streaming
+  encryption (`gft encrypt` / `gft decrypt` `GFTENC01`), and incremental `gft sync`
+  supporting push, `--pull`, `--mirror --yes` (orphan pruning), and `--bidirectional`
+  two-way non-destructive merge.
+- Content-addressed remote deduplication (`gft dedup` / `dd` with `--recursive`,
+  `--same-name`, and `--apply --yes`), zero-bandwidth server-side cloud clone
+  (`gft clone` / `cl` resolving share URLs/codes or UUIDs into owned folders),
+  and bundled official Agent Skill (`gft skill` / `sk` `show|path|check|install`
+  plus `skills/gofile-tool/` and helper scripts).
+- Crash-recovery journal reconciliation (`gft job-reconcile --job-dir ... --apply` and
+  `gft upload --recursive --resume --reconcile`), `gft quota` (30-day sliding `ipTraffic`
+  + storage summary), `gft clean-locks` + zero-litter POSIX `/tmp/gft-locks-{uid}` locks,
+  `--upload-region fastest` latency prober, Python SDK v2 (`with Gofile(...) as client:`,
+  `TokenPool`, `progress_callback`, `dedup()`, `clone()`, `archive_upload()`,
+  `archive_download()`, `stream_upload()`, `stream_download()`, `sync_bidirectional()`,
+  `sync_push(mirror=...)`, `pack_upload()`, `quota()`), expanded `gft-mcp` (`8` tools
+  including `gofile_tree`, `gofile_quota`, `gofile_dedup`, `gofile_upload`, `10,000,000`
+  scan/plan bounds, `1024` depth/workers), and updated Vietnamese (`--lang vi`) catalog.
+
+### Fixed
+
+- Routed binary stdin/stdout streaming commands (`stream-upload`, `stream-download`,
+  `batch -`) in-process under `termination_guard()` so child worker JSON IPC never
+  interferes with raw pipes; fixed `sync --mirror --yes` batch deletion signature.
+- Preserved informative API status strings in `decode_response` while keeping safe
+  allowlist redaction, pruned filtered-empty directories in `plan_upload --include`,
+  fixed `verify` `matched` tri-state (`null` when `--sha256` is omitted), accepted
+  iterables in `client.delete(...)`, bounded MCP queue directory scans with early stop,
+  and eliminated `.gft-lock-*` directory litter.
+
+## 0.2.2 — 2026-11-09
+
+### Added
+
+- Disposable download verification with `gft check` / `gft ck`: offline preview,
+  explicit execution, shared payload budget/rate, bounded parallel targets and files,
+  per-target cleanup, overlap locks, selection/order controls, fail-fast and private
+  create-only JSON reports. The standalone `gft-check-downloads` remains available.
+- Reusable CLI profiles with `-p` / `--config`, explicit option overrides, and
+  `profile init/list/show/validate/path/resolve`. `pf`, `config` and `profiles` are
+  aliases. Profiles store configuration references, not credentials or execution consent.
+- Offline `commands` and `examples` discovery, grouped help and shell completion.
+- Terminal themes, configurable width/row limits and compact headers; readable byte,
+  rate and duration units; `d`/`u` aliases and short timeout/retry/dry-run flags.
+- Offline `doctor --local`, private diagnostic exports, and credential-free fixed-host
+  connectivity checks with `doctor --network-only` / `--network-strict`.
+- Persistent download queue with staged enqueue, account binding, per-job locks,
+  explicit resume and cooperative cancellation. MCP job status can inspect queue roots.
+- `guest` and hidden-prompt `login` commands with private token export/reuse.
+- Metadata pagination, sorting, filtering and depth controls for `info`; fixed upload
+  regions and creation-time bounds for search.
+- PEP 561 typing marker, parser-generated CLI reference, bilingual workflows and a
+  standalone PyPI description. Developer tooling includes local streaming benchmarks,
+  artifact validation, reproducible-build comparison and scoped runtime SBOM generation.
+
+### Changed
+
+- **CLI migration:** raw `--token` arguments are removed. Use `--token-file`,
+  `GOFILE_TOKEN`, or the supervised CLI's `--token-stdin` instead.
+- **MCP dependency migration:** optional MCP SDK changes from 1.30 to `>=2.3,<2.4`.
+  Python integrations using SDK objects must migrate `FastMCP`/camelCase fields to
+  `MCPServer`/snake_case. Existing tool names and the stdio executable remain unchanged.
+- Default supervised upload/download/batch deadline increases from 300 to 7200 seconds;
+  explicit deadlines still override it. Disposable checks use cooperative deadlines.
+- Account lookup uses the documented `/accounts/getid` and `/accounts/{id}` routes.
+  Copy/import/search accept password environment references. All CLI expiry changes
+  require `--yes`, including clearing expiry.
+- **Error-contract migration:** HTTP 401/403 `error-notPremium` maps to `ACCESS_DENIED`;
+  an unambiguous tier response uses `PREMIUM_REQUIRED`. HTTP-200 `error-notOwner`
+  maps to `ACCESS_DENIED`/exit 3 rather than `API_ERROR`/exit 6. Unknown provider
+  `api_status` values are now null rather than reflected verbatim.
+- Profile output defaults to auto: Rich on terminals and JSON when redirected.
+  Pin `--json` in scripts. Rich tables default to 50 rows; JSON remains complete.
+- Rich compatibility includes 15.x. CI actions use pinned Node 24 releases;
+  self-hosted runners require version 2.327.1 or later.
+
+### Fixed
+
+- Return safe versioned JSON for profile/catalog parse errors instead of raw argparse
+  stderr. Centralize frontend aliases and deduplicate shell-completion flags.
+- Share fail-fast developer quality tasks with CI; include lint/type/security tools
+  in the dev extra and separate release tooling in the release extra.
+
+- Preserve Python 3.9 runtime compatibility and lazy help/version imports.
+- Align disposable-check failures with the bundled v1 JSON error schema.
+- Correct CLI language handling, plain-output warnings, `NO_COLOR` handling, batch
+  link-refresh forwarding and read-only job-status inspection.
+- Validate download ranges, file identities, sizes, checksums, pagination and selection
+  bounds before accepting data; reject contradictory or malformed metadata.
+- Harden partial-download recovery, path collision checks and recursive-upload resume
+  preflight. Honor cancellation and deadlines during local checksum verification.
+- Preserve primary failures and descriptor ownership during storage/journal cleanup;
+  enforce read/exclusive/append mode semantics and portable filename restrictions.
+- Preserve explicit zero deadlines and reject invalid numeric settings without leaking
+  Python exceptions. Validate integer versions and account fingerprints in local state.
+
+### Security
+
+- Do not replay guest-account creation or mutations after uncertain completion.
+- Preserve existing token exports on initialization failure; reject symlink exports
+  when overwriting. Redact direct-link auth arrays and known credential fields.
+- Restrict reflected API statuses and browser-signature values; return fixed error
+  messages for proxy/TLS/timeout failures rather than credential-bearing exceptions.
+- Keep subprocess execution shell-free and provide an opt-in restricted Chromium
+  seccomp profile. Forced process termination can still leave files or remote changes.
+
+### Limitations
+
+- Download verification is not a retention-renewal receipt. Payload budgets are not
+  exact on-wire limits, and forced termination can leave temporary payloads.
+- Native-platform, container, live-provider and signing validation are tracked separately
+  from the offline suite; see [verification scope](docs/development/verification.md).
+
+## 0.2.1 — 2026-11-05
+
+Stabilization release for 0.2.0: defect fixes, message localization and a
+documentation pass. CLI contract changes are additive (`--force`, `--lang`).
+
+### Fixed
+
+- CLI errors report their real cause instead of a generic message: missing paths,
+  permission denied, directories passed where a file is expected and other
+  filesystem failures are labeled precisely (mapped to `FILESYSTEM_ERROR`, exit 6).
+- `--export-token` is create-only; running again with an existing file now fails
+  with `COLLISION` and an actionable message instead of `INVALID_INPUT`.
+- `--value-file` with invalid JSON names the offending file; `--value` and
+  `--value-file` together are rejected instead of one silently winning.
+- Batch list lines of exactly 2048 characters are accepted (newline off-by-one).
+- `upload --recursive` without `--folder-id` and malformed folder-creation
+  responses report dedicated errors instead of a misleading input error.
+- MCP job summaries of a missing journal return `NOT_FOUND` instead of `UNSAFE_PATH`.
+- MCP configured roots containing `..` segments are normalized instead of being
+  rejected as outside the root.
+- Transport error messages distinguish an unrecognized JSON `status` field from a
+  non-JSON response body.
+- Guest account minting (`POST /accounts`) is retried on transient failures like
+  GET requests; content mutations are still never replayed.
+- `error-notPremium` responses explain that they are a server-side account-tier
+  gate, not a local configuration problem.
+- `gft doctor` reports an unavailable website-token provider as a diagnostic
+  instead of failing the command.
+- The CLI watchdog no longer swallows worker stderr: a bounded tail is attached
+  to `warnings` on failure and on hard deadlines.
+- Non-dict worker results are rejected as `WORKER_ERROR` instead of crashing the
+  supervisor.
+- `gft mcp` prints a redirect hint to `gft-mcp` instead of an empty error.
+
+### Added
+
+- `--lang {en,vi}` / `GFT_LANG`: error and warning messages in Vietnamese or
+  English (`gofile_tool.i18n`, SDK `i18n.set_language()`). Default `en`; error
+  codes, exit codes and data fields are never translated.
+- `--force`: allow `--export-token` to overwrite an existing credential file
+  (mode 0600 kept). Default remains create-only; rejected for recursive uploads.
+- `upload --dry-run` emits a warning when it skips `--export-token` handling.
+
+### Changed
+
+- Documentation revised across the board: README, English README, CLI reference,
+  automation contract (non-empty `warnings` semantics), architecture, testing and
+  migration notes.
+- Slimmer source distribution: research/benchmark trees and internal release
+  notes are no longer shipped.
+
+### Validation
+
+- 408 tests, 100% statement and branch coverage, ruff lint and format clean.
+- Clean-venv smoke against the live service: doctor, info, download, links, guest
+  upload with `--export-token`, collision handling, `--force` and delete.
+
+## 0.2.0 — 2026-11-04
+
+First stable release of the CLI, Python SDK and optional MCP stdio server.
+
+- Native Windows/macOS, Docker execution and long endurance runs are not verified
+  in this release; the stable version label does not close those gaps.
+
+## 0.2.0 prereleases — 2026-11-04 (rc1 … rc4.dev2)
+
+Development milestones leading to 0.2.0:
+
+- Durable recursive upload jobs: source preflight, atomic journals, verified
+  resume and explicit `inflight` markers that block automatic replay.
+- Local upload planning (`upload --dry-run`), offline and network-free.
+- Management commands: account/servers, mkdir, rename, set, copy, move, import,
+  search, public, delete, direct-link/update-link/delete-link, restore,
+  empty-recycle — with credential redaction and `--yes` for destructive actions.
+- `tree`, `links`, `batch`, `verify` (SHA-256) and `schema` commands; include/
+  exclude globs and size/file-count filters.
+- Rich terminal output with automatic JSON on pipes; versioned JSON envelope and
+  exit-code contract; Bash/Zsh/Fish completion.
+- Shared per-client bandwidth limit, cooperative cancellation, hard-deadline
+  supervisor and identity-checked download link refresh.
+- Security hardening: Chromium sandbox on by default, anchored no-follow file
+  I/O, collision-safe publication, destination locks, structured
+  password/expiry/frozen errors.
+- 100% statement/branch coverage policy with fault-injection tests; CI matrix
+  defined for Ubuntu/Windows/macOS × Python 3.9–3.14.
+
+## 0.1.0
+
+Initial MIT-licensed release. Original notices are retained in
+LICENSES/MIT-original.txt; this distribution is Apache-2.0.

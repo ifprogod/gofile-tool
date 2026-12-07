@@ -1,0 +1,215 @@
+"""Dual-pane Rich terminal explorer & telemetry dashboard (`gft tui`).
+
+Renders a side-by-side Local Workspace + Remote Gofile Content/Quota dashboard.
+Supports deterministic single-frame rendering (`once=True` or `--json`) as well as
+an interactive navigation loop (`cd`, `ls`, `up`, `quota`, `quit`) in TTY sessions.
+"""
+
+import os
+import stat
+from pathlib import Path
+from typing import Any, Callable, Optional, Union
+
+from rich.columns import Columns
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+from gofile_tool.api.quota import compute_quota
+from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.paths import NameGuard, normalize_code
+
+
+def _human_bytes(num: int) -> str:
+    val = float(max(0, num))
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if val < 1024.0:
+            return f"{int(val)} B" if unit == "B" else f"{val:.1f} {unit}"
+        val /= 1024.0
+    return f"{val:.1f} TiB"
+
+
+def _coerce_size(value: Any) -> int:
+    """Remote metadata is untrusted: only a real non-negative integer is a size."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return 0
+    return value
+
+
+def collect_tui_snapshot(
+    client: Any,
+    *,
+    local_dir: Union[str, os.PathLike[str]] = ".",
+    remote_target: Optional[str] = None,
+    password: Optional[str] = None,
+    max_items: int = 25,
+) -> dict[str, Any]:
+    """Gather local directory entries, optional remote folder metadata, and quota summary."""
+    if type(max_items) is not int or max_items < 1:
+        raise GofileError("INVALID_INPUT", "max_items must be a positive integer")
+    lroot = Path(local_dir).resolve()
+    local_entries: list[dict[str, Any]] = []
+    if lroot.is_dir():
+        for entry in sorted(
+            lroot.iterdir(),
+            # Folders first; a symlink is never grouped with the folders it points at.
+            key=lambda p: (not p.is_dir() or p.is_symlink(), p.name.lower()),
+        )[:max_items]:
+            try:
+                # `lstat` describes the directory entry itself: a symlink is listed
+                # as a link, never as the file or folder it points at.
+                info = entry.lstat()
+            except OSError:
+                continue  # the entry vanished between listing and stat
+            is_dir = stat.S_ISDIR(info.st_mode)
+            local_entries.append(
+                {
+                    "name": entry.name + ("/" if is_dir else ""),
+                    "type": "dir" if is_dir else "file",
+                    "size": info.st_size if stat.S_ISREG(info.st_mode) else 0,
+                }
+            )
+
+    resolved_target = remote_target
+    quota_info: Optional[dict[str, Any]] = None
+    if getattr(client, "token", None):
+        try:
+            quota_info = compute_quota(client)
+            if not resolved_target:
+                acc = client.manage("account")["data"]
+                rf = acc.get("rootFolder")
+                if isinstance(rf, str) and rf:
+                    resolved_target = normalize_code(rf)
+        except Exception:
+            quota_info = None
+
+    remote_entries: list[dict[str, Any]] = []
+    guard = NameGuard(client)
+    remote_name = ""
+    if resolved_target:
+        resp = client.info(
+            normalize_code(resolved_target), page=1, page_size=max_items, password=password
+        )
+        raw_data = resp.get("data")
+        rdata = raw_data if isinstance(raw_data, dict) else {}
+        remote_name = str(rdata.get("name") or resolved_target)
+        children = rdata.get("children") or {}
+        if not isinstance(children, (dict, list, tuple)):
+            children = {}
+        vals = children.values() if isinstance(children, dict) else children
+        for ch in vals:
+            if not isinstance(ch, dict):
+                continue
+            ctype = str(ch.get("type") or "file")
+            if not guard.allows(ch.get("name")):
+                continue
+            cname = str(ch.get("name"))
+            remote_entries.append(
+                {
+                    "id": str(ch.get("id") or ""),
+                    "name": cname + ("/" if ctype == "folder" else ""),
+                    "type": ctype,
+                    "size": _coerce_size(ch.get("size")),
+                }
+            )
+
+    return {
+        "ok": True,
+        "local_root": str(lroot),
+        "local_entries": local_entries,
+        "remote_target": resolved_target,
+        "remote_name": remote_name,
+        "remote_entries": remote_entries,
+        "quota": quota_info,
+    }
+
+
+def render_tui_snapshot(
+    snapshot: dict[str, Any], *, no_color: bool = False, width: int = 110
+) -> str:
+    """Render `snapshot` into an ANSI/plain dual-pane string via Rich `Console`."""
+    buf_console = Console(record=True, no_color=no_color, width=width)
+
+    ltable = Table(expand=True, show_edge=False)
+    ltable.add_column("Local Name", overflow="fold")
+    ltable.add_column("Size", justify="right")
+    for item in snapshot["local_entries"]:
+        ltable.add_row(
+            str(item["name"]),
+            "<DIR>" if item["type"] == "dir" else _human_bytes(int(item["size"])),
+        )
+    left_panel = Panel(ltable, title=f"Local · {snapshot['local_root']}")
+
+    rtable = Table(expand=True, show_edge=False)
+    rtable.add_column("Remote Name", overflow="fold")
+    rtable.add_column("Size", justify="right")
+    for item in snapshot["remote_entries"]:
+        rtable.add_row(
+            str(item["name"]),
+            "<DIR>" if item["type"] == "folder" else _human_bytes(int(item["size"])),
+        )
+    rtitle = f"Gofile · {snapshot['remote_name'] or '(no target)'}"
+    right_panel = Panel(rtable, title=rtitle)
+
+    buf_console.print(Columns([left_panel, right_panel], expand=True, equal=True))
+    quota = snapshot.get("quota")
+    if isinstance(quota, dict):
+        used = _human_bytes(_coerce_size(quota.get("storage_bytes")))
+        traffic = _human_bytes(_coerce_size(quota.get("ip_traffic_30d_bytes")))
+        buf_console.print(Panel(f"Storage: {used} · 30d IP Traffic: {traffic}", title="Quota"))
+    return buf_console.export_text(styles=not no_color)
+
+
+def run_interactive_tui(
+    client: Any,
+    *,
+    local_dir: Union[str, os.PathLike[str]] = ".",
+    remote_target: Optional[str] = None,
+    password: Optional[str] = None,
+    no_color: bool = False,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> dict[str, Any]:
+    """Run an interactive navigation prompt (`ls <code/id>`, `cd <name>`, `refresh`, `q`)."""
+    cur_target = remote_target
+    history: list[str] = []
+    steps = 0
+    while True:
+        snap: Optional[dict[str, Any]] = None
+        try:
+            snap = collect_tui_snapshot(
+                client, local_dir=local_dir, remote_target=cur_target, password=password
+            )
+            output_fn(render_tui_snapshot(snap, no_color=no_color))
+        except (GofileError, OSError) as exc:
+            # A bad code, a denied folder or a vanished directory must not kill the
+            # session; report it and keep the prompt alive.
+            output_fn(f"gft-tui: {exc}")
+        steps += 1
+        try:
+            cmd_line = input_fn("gft-tui [ls <id> | cd <folder> | back | q]> ").strip()
+        except EOFError:
+            break
+        if cmd_line in ("q", "quit", "exit"):
+            break
+        if cmd_line == "back" and history:
+            cur_target = history.pop()
+        elif cmd_line.startswith("ls "):
+            nxt = cmd_line[3:].strip()
+            try:
+                code = normalize_code(nxt)
+            except GofileError as exc:
+                output_fn(f"gft-tui: {exc}")
+                continue
+            if cur_target:
+                history.append(cur_target)
+            cur_target = code
+        elif cmd_line.startswith("cd ") and snap is not None:
+            want = cmd_line[3:].strip().rstrip("/")
+            for item in snap["remote_entries"]:
+                if item["type"] == "folder" and item["name"].rstrip("/") == want and item["id"]:
+                    if cur_target:
+                        history.append(cur_target)
+                    cur_target = normalize_code(str(item["id"]))
+                    break
+    return {"ok": True, "steps": steps, "final_target": cur_target}

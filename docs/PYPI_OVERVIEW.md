@@ -1,0 +1,128 @@
+# gofile-tool
+
+**Phiên bản tài liệu: `0.3.3` · Beta · Python ≥3.9 · Apache-2.0**
+
+CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io — phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**. Không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
+
+## Điểm mới nổi bật trong `0.3.3`
+
+- **Bản vá `0.3.3` (2026-12-07)**: control plane an toàn khi chạy nhiều tiến trình (principal bị hoàn tác nếu không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi mất newline, đầu đọc bỏ qua mảnh đang được ghi) và `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động, bật chống DNS rebinding cho mọi bind loopback (`Host` lạ → `421`, `Origin` lạ → `403`); có kiểm thử đa tiến trình thật.
+
+- **Bản vá `0.3.2` (2026-12-07)**: xử lý các mục fail-safe của vòng N-10 (hash cache bỏ qua file biến mất và tự dọn hàng cũ, `BandwidthLimiter` chỉ tính byte sau khi chờ xong, client MCP được đóng tường minh, principal của control plane được lưu bền vững và nhật ký kiểm toán khoá liên tiến trình); công cụ MCP `gofile_repo_snapshots` nhận tham số `key_env` cho repo mã hoá; `gft-mcp --transport streamable-http` buộc rõ `--host`/`--port`/`--path`; và workflow CI cài `git-lfs` để chạy test `git lfs` thật.
+
+- **Bản vá `0.3.1` sau kiểm toán (2026-12-07)**: xử lý 38 vấn đề kiểm toán (35 sửa bằng mã, 1 bằng tài liệu, 2 dương tính giả của probe được khoá bằng test hồi quy) và 10 nhóm lỗi phát hiện khi chạy lại (N-01…N-10); metadata snapshot của repo mã hoá nay được mã hoá nên `snapshots`/`check` cần `--key-env`; gateway `GET` truyền theo cửa sổ `4 MiB` (RSS đỉnh khi GET 64 MiB giảm từ khoảng 199 MB xuống 28 MB); và có kiểm thử tích hợp với `git lfs` thật.
+- **Kho sao lưu chống trùng mức khối FastCDC (`gft repo` / `rp`)**: cắt khối lăn Gear (`1..16 MiB`, trung bình `4 MiB`), chống trùng xuyên phiên bản, hỗ trợ mã hóa (kể cả metadata snapshot) và ký số Ed25519 (`init`, `backup`, `snapshots`, `restore`, `check --prune --yes`; kho mã hóa cần `--key-env` cho mọi hành động).
+- **Phục hồi lỗi Reed-Solomon GF(2^8) & Ghép trực tiếp 0-Byte Staging (`pack-upload` / `pack-download` / `pack-inspect`)**: `--parity-shards 0..64` tự khôi phục mảnh hỏng/mất, cây băm Merkle SHA-256 và `--direct-unpack` ghi song song `os.pwrite` trực tiếp vào file đích không tốn đĩa tạm.
+- **Mã hóa `GFTENC02` (`Argon2id`, `X25519`, `AES-GCM-SIV`), Ký số `Ed25519` & Giải nén Zstd/Range (`archive-extract`)**: tạo khóa `gft keygen` (`kg`), ký/xác thực manifest `gft sign` / `gft verify-sig`, giải mã ngẫu nhiên `O(1)` theo dải byte, và rút trích tức thì 1 file lẻ từ `.tar` chỉ mục `.gftidx` qua HTTP `Range` (`gft archive-extract` / `ae`).
+- **Cổng giao thức cục bộ `gft serve` (`HTTP 206` / `WebDAV` / `S3`), `git-lfs`, `watch`, `lifecycle`, Webhook & `tui`**: mount/stream trực tiếp nội dung Gofile qua trình phát video, Finder/Explorer, `rclone`, `aws s3` hoặc Git LFS mà không cần tải toàn bộ về đĩa; theo dõi thư mục `gft watch`, gia hạn/tự phục hồi `gft lifecycle`, và bảng điều khiển song cửa sổ `gft tui`.
+- **`AsyncGofile` HTTP/2, Điều khiển tắc nghẽn AIMD, OS Keyring, Hash Cache SQLite & MCP v2**: hỗ trợ `async with AsyncGofile(...)` (`gofile-tool[http2]`), `--adaptive-rate`, `--token-keyring`, `--resume-segments` (`.part.gftseg`), `--hash-cache`, và `gft-mcp --transport stdio|streamable-http` (lên tới 10 tools + tài nguyên `gofile://content/{code}`).
+- **Nền tảng `0.3.0` với 5 core dependencies gọn nhẹ** (bổ sung `defusedxml` cho WebDAV XML an toàn): xác thực QuickJS ~80 ms (`gofile-tool[quickjs]`), `1024` workers × `128` HTTP Range segments, `SQLiteJournal` quy mô `10.000.000` file, `TokenPool`, `stream-upload`/`stream-download`, `sync` 4 chế độ, `dedup` và `clone`.
+
+- **Xác thực QuickJS siêu nhẹ (~80 ms, không cần trình duyệt)**: `--auth-mode quickjs` và `--auth-mode auto` (`gofile-tool[quickjs]`) thực thi `wt.obf.js` trong sandbox cô lập `64 MiB` RAM (giới hạn script `8 MiB`, không mạng/filesystem), loại bỏ hoàn toàn yêu cầu cài đặt Chromium 300 MB trong container/CI.
+- **Hiệu năng truyền tải tối đa phần cứng**: tái sử dụng kết nối HTTP/1.1 (`HTTPAdapter(64, 1024)`), buffer đọc upload `1 MiB` (giảm `16x` syscall so với `64 KiB`), tải song song `1..1024` workers kết hợp chia mảnh HTTP `Range` `--segments 1..128` (`os.pwrite`), upload đệ quy/pack/sync song song `--upload-workers 1..256` kèm băm SHA-256/MD5 đa nhân, và tự động chọn máy chủ nhanh nhất `--upload-region fastest`.
+- **Kiến trúc quy mô 10 triệu file**: `SQLiteJournal` (`--journal-backend sqlite`, WAL O(1) mỗi checkpoint), giới hạn `10.000.000` file cho `plan_upload`/`upload_tree`/`select_files`, `1.000.000` trang duyệt cây (`walk`/`sync`/`reconcile`/`dedup`), `1.000.000` mục `batch` (hỗ trợ `gft batch -` từ `stdin`) và `queue` (`gft queue drain --jobs 1..128`), cùng đối soát tự động sau sự cố `gft job-reconcile`.
+- **Token Pool đa tài khoản & Quota gộp**: `--token-pool FILE` (`TokenPool`) tự động xoay vòng an toàn luồng khi gặp HTTP `429 RATE_LIMIT` và cộng gộp dung lượng + lưu lượng 30 ngày qua `gft quota --token-pool`.
+- **Streaming UNIX Pipe, Archive mã hóa, Pack Zero-Disk, Sync 4 chế độ, Dedup & Cloud Clone**:
+  - `gft stream-upload` (`su`) / `gft stream-download` (`sd`): truyền trực tiếp từ `stdin` lên Gofile và từ Gofile ra `stdout` không tốn một byte đĩa tạm, vẫn kiểm chứng MD5/SHA-256.
+  - `gft archive-upload` (`au`) / `gft archive-download` (`ad`): gom cả thư mục thành `.tar.gz` tất định (tùy chọn mã hóa `GFTENC01` AES-256-GCM qua `--key-env`) và giải nén an toàn qua `SafeTarExtractor` (chặn tuyệt đối path traversal, symlink, hardlink, FIFO, device node và bit `setuid`).
+  - `gft pack-upload` (`pu`) / `gft pack-download` (`pd`): cắt/ghép file cực lớn không tạo file tạm (`_SliceStream`, tối đa `1.000.000` mảnh) kèm manifest `.gftpack.json` xác thực SHA-256 toàn cục.
+  - `gft sync`: đồng bộ gia tăng theo `(size, md5)` hỗ trợ đẩy lên (mặc định), kéo về (`--pull`), gương xóa file dư (`--mirror --yes`) và hợp nhất hai chiều không phá hủy (`--bidirectional`).
+  - `gft dedup` (`dd`) & `gft clone` (`cl`): quét/xóa file trùng `(size, md5)` tiết kiệm dung lượng và sao chép đám mây phía server từ share URL/code sang thư mục sở hữu không tốn băng thông máy trạm.
+  - `gft encrypt` (`enc`) / `gft decrypt` (`dec`): mã hóa/giải mã luồng định dạng `GFTENC01` (AES-256-GCM + PBKDF2-HMAC-SHA256 200.000 vòng, frame `1 MiB`).
+- **Python SDK v2, MCP Server 8 công cụ & Agent Skill tích hợp (`gft skill`)**: hỗ trợ `with Gofile(...) as client:`, `TokenPool`, `progress_callback`, `gft-mcp` với 8 công cụ phân quyền chặt chẽ và `gft skill install -o ~/.claude/skills`.
+
+## Cài đặt
+
+```bash
+# Khuyến nghị cho CLI, Agent, Container & CI/CD (nhẹ, không cần trình duyệt):
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
+gft --version
+
+# Tùy chọn thêm trình duyệt Chromium nếu muốn dùng --auth-mode browser:
+python -m pip install --upgrade 'gofile-tool[browser,quickjs,crypto,mcp]'
+python -m playwright install chromium
+```
+
+Python `>=3.9` (`mcp` yêu cầu `>=3.10`). Có thể cài bản cơ sở `pip install gofile-tool` cho môi trường chỉ dùng lập kế hoạch offline hoặc `--auth-mode api`. Tên lệnh `gft`, `gofile-tool` và `gf` dùng chung một entrypoint.
+
+## Sử dụng nhanh
+
+```bash
+gft doctor --local --json
+gft guest --export-token ./acc.token --json
+gft quota --token-file ./acc.token --auth-mode quickjs --json
+gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
+gft upload ./dataset --recursive --dry-run --include '*.parquet' --json
+gft sync ./dataset --folder-id FOLDER_ID -w 16 --bidirectional --auth-mode quickjs --token-file ./acc.token --json
+gft dedup FOLDER_ID --recursive --auth-mode quickjs --token-file ./acc.token --json
+gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./acc.token --json
+gft skill check --json
+```
+
+Thay `CONTENT_ID`, `FOLDER_ID`, `SHARE_CODE` bằng đối tượng hợp lệ được phép truy cập. Trên POSIX, thư mục tải xuống phải thuộc UID hiện tại và không có quyền ghi cho group/others; file token phải có mode `0600`.
+
+## Truyền luồng UNIX Pipe, Đóng gói mã hóa & Chia mảnh file lớn
+
+```bash
+# Stream trực tiếp từ tar qua stdin lên Gofile (0 byte đĩa tạm):
+tar -czf - ./logs | gft stream-upload --name logs.tar.gz --folder-id FOLDER_ID --upload-region fastest --token-file ./acc.token --auth-mode quickjs --json
+gft stream-download CONTENT_ID --token-file ./acc.token --auth-mode quickjs > ./logs.tar.gz
+
+# Gom thư mục + mã hóa AES-256-GCM (GFTENC01) + giải nén SafeTarExtractor:
+GFT_KEY='strong-passphrase' gft archive-upload ./project --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./acc.token --auth-mode quickjs --json
+GFT_KEY='strong-passphrase' gft archive-download CONTENT_ID -o ./restored --key-env GFT_KEY --token-file ./acc.token --auth-mode quickjs --json
+
+# Chia mảnh file lớn Zero-Disk (_SliceStream) và ghép lại kèm kiểm tra SHA-256:
+gft pack-upload ./image.iso --chunk-size 64MiB -w 16 --folder-id FOLDER_ID --token-file ./acc.token --auth-mode quickjs --json
+gft pack-download CONTENT_ID -o ./restored_iso -w 16 --segments 8 --token-file ./acc.token --auth-mode quickjs --json
+```
+
+## Xác thực, Token Pool và An toàn vận hành
+
+Không truyền token, mật khẩu thư mục hay khóa mã hóa trực tiếp trên `argv`. Sử dụng `--token-file FILE` (`0600`), `--token-pool FILE` (`0600`, mỗi dòng một token để xoay vòng khi gặp `429`), `GOFILE_TOKEN` từ secret manager hoặc `--token-stdin` (không kết hợp `--token-stdin` với lệnh đọc dữ liệu từ `stdin` như `stream-upload` hay `batch -`). Mật khẩu thư mục truyền qua `--password-env TEN_BIEN`; khóa mã hóa truyền qua `--key-env TEN_BIEN`.
+
+Upload không có token tài khoản (`upload`, `archive-upload`, `stream-upload`) bắt buộc kèm `--export-token FILE` để không làm mất quyền sở hữu. Các thao tác xóa/cắt tỉa (`delete`, `delete-link`, `empty-recycle`, `sync --mirror`, `dedup --apply`) và đổi `expiry` bắt buộc xác nhận `--yes`. Khi upload đệ quy bị gián đoạn giữa cửa sổ mạng (`inflight`), dùng `gft job-reconcile --job-dir DIR --apply --token-file FILE` để đối soát metadata thực tế trên Gofile trước khi `--resume` — công cụ không bao giờ tự động gửi lặp mù quáng gây nhân bản dữ liệu.
+
+## CLI tùy biến, Hàng đợi bền vững, Profiles và Kiểm chứng định kỳ
+
+```bash
+gft commands --group transfer
+gft examples sync
+gft queue add CONTENT_ID --queue-dir ./queue --out ./downloads --workers 8
+gft queue drain --queue-dir ./queue --jobs 4 --token-file ./acc.token --auth-mode quickjs
+gft profile init
+gft ck links.txt
+gft skill install -o ./agent-skills --json
+```
+
+Rich hỗ trợ `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng trên màn hình; `--json` luôn xuất đầy đủ 100% dữ liệu) và `--compact`. Hỗ trợ đơn vị dung lượng (`64MiB`, `10GiB`), tốc độ (`20MiB/s`) và thời lượng (`30s`, `2h`). Cấu hình profile JSON tối đa `16 MiB` lưu tùy chọn tái sử dụng mà không lưu credential thô hay quyền thực thi ngầm.
+
+## Python SDK v2 và MCP Stdio Server (`gft-mcp`)
+
+Python SDK v2 hỗ trợ context manager đóng kết nối tất định, `TokenPool`, `progress_callback` theo dõi tiến độ byte thực tế và đầy đủ phương thức kiểu hóa:
+
+```python
+import io
+from gofile_tool import Gofile, GofileError, TokenPool
+
+pool = TokenPool(["token_primary", "token_backup"])
+with Gofile(token_pool=pool, auth_mode="auto", timeout=30, deadline=600) as client:
+    quota = client.quota()
+    stream_res = client.stream_upload(
+        io.BytesIO(b"verified payload"),
+        "hello.txt",
+        folder_id=quota["root_folder"],
+    )
+    dedup_info = client.dedup(quota["root_folder"], recursive=True, apply=False)
+```
+
+MCP server cài qua `python -m pip install 'gofile-tool[mcp,quickjs]'`, khởi chạy bằng `gft-mcp --read-root /ABS/read` (mặc định chỉ mở 2 công cụ offline `gofile_plan_upload`, `gofile_job_status`) và mở rộng tối đa 8 công cụ khi operator cấp cờ tường minh (`--allow-network` cho `gofile_info`, `--allow-tree` cho `gofile_tree`, `--allow-account` cho `gofile_quota` & `gofile_dedup`, `--download-root` cho `gofile_download`, `--allow-upload --upload-folder-id UUID` cho `gofile_upload`). Không có công cụ xóa hay công khai dữ liệu qua MCP.
+
+## Tài liệu và Liên kết phát hành
+
+Tra cứu trực tiếp bằng `gft --help`, `gft commands`, `gft examples` và `gft help COMMAND`. Bản phân phối mã nguồn (sdist) chứa đầy đủ tài liệu tiếng Việt/Anh, hướng dẫn CLI/SDK/MCP/Queue, Agent Skill chính thức, kiến trúc và bộ kiểm thử.
+
+- [Trang package trên PyPI](https://pypi.org/project/gofile-tool/)
+- [Lịch sử phiên bản trên PyPI](https://pypi.org/project/gofile-tool/#history)
+
+Giấy phép Apache-2.0 kèm NOTICE và MIT notice gốc trong gói phân phối. Dự án độc lập, không được Gofile bảo trợ hay chứng nhận.

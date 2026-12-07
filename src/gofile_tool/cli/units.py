@@ -1,0 +1,44 @@
+"""Exact human-readable byte quantities and finite duration arguments."""
+
+import argparse
+import re
+from decimal import Decimal, localcontext
+
+
+def quantity(value: str, units: dict[str, int], label: str) -> Decimal:
+    match = re.fullmatch(
+        r"\s*((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?)\s*([A-Za-z/]*)\s*", value
+    )
+    if not match or len(value) > 128:
+        raise argparse.ArgumentTypeError(f"Invalid {label}")
+    suffix = match[2].lower()
+    if suffix not in units:
+        raise argparse.ArgumentTypeError(f"Unknown {label} unit")
+    with localcontext() as context:
+        context.prec = 512
+        return Decimal(match[1]) * units[suffix]
+
+
+def _bytes(value: str) -> Decimal:
+    units = {"": 1, "b": 1}
+    for power, prefix in enumerate(("k", "m", "g", "t"), 1):
+        units[prefix + "b"] = 1000**power
+        units[prefix + "ib"] = 1024**power
+    return quantity(value, units, "byte size (B, KB, MB, GB, KiB, MiB, GiB)")
+
+
+def byte_size(value: str) -> int:
+    amount = _bytes(value)
+    if amount != amount.to_integral_value():
+        raise argparse.ArgumentTypeError("Byte size must resolve to whole bytes")
+    return int(amount)
+
+
+def byte_rate(value: str) -> float:
+    return float(_bytes(value.removesuffix("/s")))
+
+
+def duration(value: str) -> float:
+    return float(
+        quantity(value, {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}, "duration (s, m, h, d)")
+    )

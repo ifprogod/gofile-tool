@@ -1,0 +1,82 @@
+"""Run the short-lived internal provider. Never print account tokens or script output."""
+
+import hashlib
+import json
+import sys
+from typing import TYPE_CHECKING, Any, Optional, cast
+from urllib.parse import unquote, urlsplit
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Route
+
+
+def run(data: dict[str, Any]) -> dict[str, Any]:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        launch: dict[str, Any] = dict(headless=True, chromium_sandbox=data.get("sandbox", True))
+        if data.get("proxy"):
+            u = urlsplit(data["proxy"])
+            # Use Chromium's socks5 spelling for remote DNS; Requests uses socks5h.
+            scheme = "socks5" if u.scheme == "socks5h" else u.scheme
+            # Rely on Transport to validate proxy hosts. Treat this cast as static only; preserve
+            # the worker's existing dynamic input behavior.
+            hostname = cast(str, u.hostname)
+            host = ("[" + hostname + "]") if ":" in hostname else hostname
+            proxy = {"server": f"{scheme}://{host}:{u.port}"}
+            if u.username:
+                proxy["username"] = unquote(u.username)
+            if u.password:
+                proxy["password"] = unquote(u.password)
+            launch["proxy"] = proxy
+        browser = p.chromium.launch(**launch)
+        try:
+            context = browser.new_context(
+                user_agent=data["ua"],
+                locale=data["language"],
+                accept_downloads=False,
+                service_workers="block",
+            )
+            script_hash: list[Optional[str]] = [None]
+
+            def route(r: "Route") -> None:
+                if r.request.url == "https://gofile.io/":
+                    r.fulfill(
+                        status=200,
+                        content_type="text/html",
+                        body='<!doctype html><script src="https://gofile.io/js/wt.obf.js"></script>',
+                    )
+                elif r.request.url == "https://gofile.io/js/wt.obf.js":
+                    response = r.fetch(max_redirects=0)
+                    body = response.body()
+                    if response.status != 200 or len(body) > 8 * 1024 * 1024:
+                        r.abort()
+                        return
+                    script_hash[0] = hashlib.sha256(body).hexdigest()
+                    r.fulfill(response=response, body=body)
+                else:
+                    r.abort()
+
+            context.route("**/*", route)
+            page = context.new_page()
+            page.set_default_timeout(data["timeout_ms"])
+            page.goto("https://gofile.io/", wait_until="load")
+            page.wait_for_function("typeof globalThis.generateWT === 'function'")
+            wt = page.evaluate("(token) => globalThis.generateWT(token)", data["token"])
+            return {"wt": wt, "script_sha256": script_hash[0]}
+        finally:
+            browser.close()
+
+
+def main() -> int:
+    try:
+        wt = run(json.load(sys.stdin))
+        print(json.dumps(wt))
+        return 0
+    except Exception:
+        print(json.dumps({"error": "Browser generator unavailable"}))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

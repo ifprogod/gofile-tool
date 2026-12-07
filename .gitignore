@@ -1,0 +1,22 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.coverage*
+htmlcov/
+build/
+dist/
+.stress-work/
+*.part
+*.part.json
+.gft-lock-*
+*.token
+.env
+artifacts/
+
+# Generated validation and benchmark output.
+reports/

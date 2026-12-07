@@ -1,0 +1,56 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Record actual native runner environment (unsigned)
+        run: python tools/quality/environment_evidence.py --commit "${{ github.sha }}" --output environment-evidence.json
+      - run: python -m pip install -e ".[dev,all]"
+      - run: python -m pytest -q --junitxml=test-results.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            test-results.xml
+            environment-evidence.json
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --require-hashes -r constraints/quality-py313-linux.txt
+      - run: python -m pip install -e ".[dev,all]" --no-deps --no-build-isolation
+      - run: python tools/dev.py lint
+      - run: python tools/dev.py format-check
+      - run: python tools/dev.py types
+      - run: python tools/dev.py security
+      - name: Record unfiltered Bandit findings
+        run: bandit -r src/gofile_tool --ignore-nosec -q -f json -o bandit-unfiltered.json || test "$?" -eq 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bandit-unfiltered
+          path: bandit-unfiltered.json
+      - run: python tools/dev.py docs
+      - run: python tools/dev.py test
+      - run: python tools/dev.py build
+      - run: python tools/quality/check_release_artifacts.py --artifacts dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-packages
+          path: dist/*

@@ -1,0 +1,20 @@
+gofile-tool
+Copyright (c) 2026 gofile-tool contributors
+
+This project is distributed under the Apache License, Version 2.0.
+See LICENSE for the full terms, including the patent grant and termination provisions.
+
+Provenance and retained notices
+------------------------------
+This project was developed from an MIT-licensed gofile-tool distribution.
+The original MIT copyright and permission notice is retained verbatim in
+LICENSES/MIT-original.txt and continues to apply to the corresponding original
+material. The Apache license for this distribution does not remove that notice
+or revoke rights already granted under MIT.
+
+Third-party dependencies retain their respective licenses.
+This NOTICE is informational and does not modify the license terms.
+
+The optional Docker seccomp profile is derived from the Docker/Moby v26.1.5
+seccomp default profile, Copyright Docker, Inc. and contributors, Apache-2.0;
+see docker/README.md for upstream source, digest and modifications.

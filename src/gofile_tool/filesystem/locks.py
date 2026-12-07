@@ -1,0 +1,46 @@
+"""Use cross-platform advisory locks; let SafeStore manage inode lifetime."""
+
+import os
+from typing import Optional, Protocol, cast
+
+from gofile_tool.errors import GofileError
+
+
+class _PosixLocking(Protocol):
+    LOCK_EX: int
+    LOCK_NB: int
+
+    def flock(self, fd: int, operation: int) -> None: ...
+
+
+class _WindowsLocking(Protocol):
+    LK_NBLCK: int
+
+    def locking(self, fd: int, mode: int, nbytes: int) -> None: ...
+
+
+def lock_file(fd: int, platform: Optional[str] = None) -> None:
+    platform = platform or os.name
+    if platform == "posix":
+        import fcntl
+
+        # Treat the cast as a static bridge because Windows type stubs omit POSIX flock.
+        posix_locking = cast(_PosixLocking, fcntl)
+        try:
+            posix_locking.flock(fd, posix_locking.LOCK_EX | posix_locking.LOCK_NB)
+        except BlockingIOError:
+            raise GofileError("BUSY", "Another process is writing this destination") from None
+    else:
+        import msvcrt
+
+        # Account for the reduced msvcrt stub in Linux typeshed; verify the Windows adapter contract
+        # with adapter tests and both mypy platforms.
+        windows_locking = cast(_WindowsLocking, msvcrt)
+        try:
+            # Write a lock byte only when the file is empty, then seek to it and attempt the lock.
+            if os.fstat(fd).st_size == 0:
+                os.write(fd, b"0")
+            os.lseek(fd, 0, 0)
+            windows_locking.locking(fd, windows_locking.LK_NBLCK, 1)
+        except OSError:
+            raise GofileError("BUSY", "Another process is writing this destination") from None

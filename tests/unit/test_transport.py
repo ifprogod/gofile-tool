@@ -1,0 +1,149 @@
+from unittest.mock import Mock
+
+import pytest
+
+from gofile_tool import core
+from gofile_tool.errors import GofileError
+from tests.support.http import Response, network
+
+TOKEN = "test-token-not-a-real-secret"
+
+
+def test_rate_limit_200_retries(monkeypatch, g):
+    g.retries = 1
+    g.auth_mode = "api"
+    s = network(
+        monkeypatch,
+        g,
+        [
+            Response(payload={"status": "error-rateLimit"}),
+            Response(payload={"status": "ok", "data": {}}),
+        ],
+    )
+    pause = Mock()
+    monkeypatch.setattr(g, "pause", pause)
+    assert g.request("GET", "/test")["status"] == "ok"
+    assert s.request.call_count == 2
+    pause.assert_called_once()
+
+
+def test_ambiguous_401_is_not_misdiagnosed_or_retried(monkeypatch, g):
+    g.retries = 5
+    s = network(monkeypatch, g, [Response(status=401, payload={"status": "error-notPremium"})])
+    with pytest.raises(GofileError, match="does not confirm") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "ACCESS_DENIED"
+    assert e.value.api_status == "error-notPremium"
+    assert s.request.call_count == 1
+
+
+def test_mutation_never_replayed(monkeypatch, g):
+    g.retries = 5
+    s = network(monkeypatch, g, [Response(status=500, payload={"status": "error"})])
+    with pytest.raises(GofileError):
+        g.request("DELETE", "/contents")
+    assert s.request.call_count == 1
+
+
+def test_proxy_exclusive():
+    g = core.Gofile(proxy="socks5h://127.0.0.1:9050")
+    with g.session() as s:
+        assert s.trust_env is False
+        assert s.proxies["https"] == g.proxy
+
+
+def test_browser_provider_fail_closed(monkeypatch, g):
+    provider = Mock()
+    provider.get.side_effect = GofileError("WEBSITE_TOKEN_UNAVAILABLE", "missing browser")
+    g.provider = provider
+    s = network(monkeypatch, g, [])
+    with pytest.raises(GofileError):
+        g.info("abc")
+    s.request.assert_not_called()
+
+
+def test_retry_after_deadline(g):
+    import time
+
+    with pytest.raises(GofileError) as e:
+        g.pause(0, time.monotonic() + 1, "120")
+    assert e.value.code == "DEADLINE"
+
+
+@pytest.mark.parametrize(
+    "exception_type,category",
+    [
+        ("ProxyError", "proxy connection error"),
+        ("SSLError", "TLS error"),
+        ("ConnectTimeout", "connection timeout"),
+        ("ReadTimeout", "read timeout"),
+        ("ConnectionError", "connection error"),
+        ("Timeout", "timeout"),
+        ("RequestException", "request error"),
+    ],
+)
+def test_network_error_diagnostics_are_categorized_and_redacted(
+    monkeypatch, g, exception_type, category
+):
+    import requests
+
+    exception = getattr(requests.exceptions, exception_type)(
+        "https://user:secret@example.invalid/path?token=secret"
+    )
+    s = network(monkeypatch, g, [exception])
+    with pytest.raises(GofileError) as error:
+        g.request("GET", "/test")
+    assert error.value.code == "NETWORK_ERROR"
+    assert error.value.retryable is True
+    assert category in str(error.value)
+    assert "secret" not in str(error.value)
+    assert "example.invalid" not in str(error.value)
+    assert s.request.call_count == 1
+
+
+def test_malformed_retry_after_is_logged_without_header_contents(monkeypatch, caplog, g):
+    import time
+
+    from gofile_tool.api import transport
+
+    sleeps = []
+    monkeypatch.setattr(transport.secrets, "randbelow", lambda limit: limit // 2)
+    monkeypatch.setattr(transport.time, "sleep", sleeps.append)
+    g.pause(0, time.monotonic() + 60, "bad-header-private-value")
+    assert sleeps == [1.5]
+    assert "malformed Retry-After" in caplog.text
+    assert "private-value" not in caplog.text
+
+
+@pytest.mark.parametrize("status", ["error-owner", "error-notOwner", "error-limits"])
+@pytest.mark.parametrize("http_status", [200, 401, 403, 429, 503])
+def test_documented_owner_and_quota_errors_are_nonretryable(monkeypatch, g, status, http_status):
+    g.retries = 3
+    session = network(monkeypatch, g, [Response(status=http_status, payload={"status": status})])
+    with pytest.raises(GofileError) as error:
+        g.request("GET", "/test")
+    assert error.value.code == "ACCESS_DENIED"
+    assert error.value.api_status == status
+    assert error.value.retryable is False
+    assert error.value.exit_code == 3
+    assert session.request.call_count == 1
+
+
+@pytest.mark.parametrize("failure", ["timeout", "unavailable"])
+def test_guest_account_creation_is_never_automatically_replayed(monkeypatch, g, failure):
+    import requests
+
+    g.token = None
+    g.retries = 3
+    response = (
+        requests.ReadTimeout("synthetic-no-secret")
+        if failure == "timeout"
+        else Response(status=503, payload={"status": "error"})
+    )
+    session = network(monkeypatch, g, [response])
+    with pytest.raises(GofileError) as error:
+        g.new_account()
+    assert session.request.call_count == 1
+    assert error.value.retryable is False
+    assert "may have been created" in str(error.value)
+    assert g.token is None

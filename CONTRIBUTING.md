@@ -1,0 +1,41 @@
+# Contributing
+
+Work from the repository root (`gofile-tool`). The PyPI distribution is `gofile-tool`; `gft`, `gofile-tool`, and `gf` invoke the unified CLI, `gft-mcp` launches the MCP stdio server, and `gft skill` manages the bundled official Agent Skill.
+
+## 1. Environment Setup & Quality Gate (`0.2.3`)
+
+1. Create an isolated Python virtual environment and install all development + optional extras:
+   ```bash
+   python -m venv .venv
+   . .venv/bin/activate
+   python -m pip install -e '.[quickjs,crypto,dev,mcp,browser]'
+   ```
+2. Add focused unit/integration/security regression tests using local loopback fixtures — default tests must never require live network access or external credentials.
+3. Keep transport, authentication, cryptography, filesystem guards, transfer engines, journals, CLI presentation, Agent Skill packaging, and MCP policy cleanly modularized. Every `.py` module under `src/` and `tools/` must carry a module docstring (`audit_project_structure.py`) and pass `mypy --strict`.
+4. Run the full contributor gate before submitting changes:
+   ```bash
+   python tools/dev.py check
+   ```
+   `tools/dev.py check` runs:
+   - `ruff check src tests tools examples typings`
+   - `ruff format --check src tests tools examples typings`
+   - `mypy --strict src/gofile_tool` and `mypy --strict --explicit-package-bases tools examples`
+   - `bandit -r src/gofile_tool -q`
+   - `build_pypi_description.py --check`, `generate_cli_reference.py --check`, `check_docs.py`, and `audit_project_structure.py`
+   - `pytest` with statement + branch coverage
+
+## 2. Documentation & Generated Artifacts
+
+Whenever CLI flags, commands, limits, SDK methods, MCP tools, or Agent Skill files change:
+1. Keep `src/gofile_tool/skill/` and `skills/gofile-tool/` synchronized and verify with `gft skill check --json`.
+2. Update `README.md`, `README.en.md`, `docs/PYPI_OVERVIEW.md`, guides (`docs/guides/*`), references (`docs/reference/*`), development docs (`docs/development/*`), and `CHANGELOG.md`.
+3. Regenerate derived documentation artifacts:
+   ```bash
+   python tools/dev.py docs-generate
+   python tools/quality/check_docs.py
+   ```
+   Never hand-edit `docs/PYPI_DESCRIPTION.md` or `docs/reference/cli-options.md`.
+
+## 3. Licensing & Provenance
+
+Compatibility target: Python `3.9–3.14` (`>=3.10` for `mcp`). Preserve `LICENSE` (Apache-2.0), `NOTICE`, and `LICENSES/MIT-original.txt`. Submit only contributions you are authorized to license under Apache-2.0. See [workflow](docs/development/workflow.md), [releasing](docs/development/releasing.md), and [verification](docs/development/verification.md).

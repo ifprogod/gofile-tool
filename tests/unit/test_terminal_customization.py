@@ -1,0 +1,138 @@
+"""Presentation is bounded, literal and independent from automation data."""
+
+import json
+
+import pytest
+
+from gofile_tool.cli import engine
+from gofile_tool.cli.catalog import GROUPS, catalog_main
+from gofile_tool.cli.command_help import command_help_text
+from gofile_tool.cli.output import emit, empty_envelope
+from gofile_tool.cli.presentation import add_display_arguments, display_options
+from gofile_tool.cli.profiles import dispatch, expand, profile_main
+from gofile_tool.errors import GofileError
+
+
+def test_command_catalog_filters_aliases_examples_and_locality(capsys):
+    assert catalog_main("commands", ["--group", "transfer", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)["data"]
+    assert {row["command"] for row in data["commands"]} == set(GROUPS["transfer"])
+    assert data["network_access"] is False
+    assert catalog_main("examples", ["dl", "--search", "DOWNLOAD", "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)["data"]["commands"]) == 1
+    assert catalog_main("examples", ["--search", "no-match", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["data"]["commands"] == []
+    with pytest.raises(GofileError):
+        catalog_main("examples", ["unrecognized"])
+    assert dispatch(["commands", "--json"]) == 0
+    capsys.readouterr()
+    assert "Offline command discovery" in command_help_text("examples")
+
+
+@pytest.mark.parametrize("theme", ["cyan", "violet", "ocean", "mono"])
+def test_records_are_literal_and_truncated_only_on_screen(theme, capsys):
+    envelope = empty_envelope()
+    envelope.update(
+        ok=True,
+        command="check-downloads",
+        data={
+            "jobs": [
+                {
+                    "index": i,
+                    "target": f"[red]target{i}[/red]",
+                    "status": "downloaded",
+                    "total_files": 1,
+                    "error_codes": [],
+                }
+                for i in range(4)
+            ],
+            "failed": 0,
+            "admitted_payload_bytes": 12,
+            "observed_payload_bytes": 12,
+        },
+    )
+    emit(envelope, "rich", True, theme=theme, width=100, rows=2, compact=True)
+    text = capsys.readouterr().out
+    assert "[red]target0[/red]" in text
+    assert "target3" not in text
+    assert "showing 2" in text
+    assert "retention renewal" in text
+    emit(envelope, "json", theme=theme, rows=1, compact=True)
+    assert json.loads(capsys.readouterr().out) == envelope
+
+
+def test_targets_profiles_and_catalog_tables_and_fallback(capsys):
+    for data in (
+        {"targets": ["[bold]code[/bold]"], "preview": True},
+        {"profiles": ["weekly"]},
+        {"commands": [{"command": "check", "group": "transfer", "example": "gft ck links.txt"}]},
+        {"arbitrary": "value"},
+    ):
+        envelope = dict(empty_envelope(), ok=True, data=data)
+        emit(envelope, "rich", True, width=100)
+        text = capsys.readouterr().out
+        assert text.strip()
+        if data.get("preview"):
+            assert "PREVIEW" in text
+            assert "[bold]code[/bold]" in text
+
+
+@pytest.mark.parametrize(
+    "flag,value",
+    [
+        ("--width", "39"),
+        ("--width", "1001"),
+        ("--rows", "0"),
+        ("--rows", "100001"),
+        ("--theme", "unknown"),
+    ],
+)
+def test_invalid_display_values_fail_before_work(flag, value, capsys):
+    assert engine.main(["doctor", "--local", flag, value]) == 2
+    assert json.loads(capsys.readouterr().out)["error"]["code"] == "INVALID_INPUT"
+
+
+def test_display_options_defaults_and_bounds():
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    add_display_arguments(parser)
+    assert display_options(None) == {"theme": "cyan", "width": None, "rows": 50, "compact": False}
+    assert display_options(parser.parse_args(["--width", "1000", "--rows", "100000", "--compact"]))[
+        "compact"
+    ]
+
+
+def test_profile_path_resolve_and_presentation(tmp_path, capsys):
+    path = tmp_path / "profiles.json"
+    base = ["--config", str(path), "--json"]
+    assert profile_main(["path", *base]) == 0
+    assert json.loads(capsys.readouterr().out)["data"]["exists"] is False
+    assert profile_main(["init", *base]) == 0
+    capsys.readouterr()
+    assert profile_main(["resolve", "weekly", *base]) == 0
+    data = json.loads(capsys.readouterr().out)["data"]
+    assert data["execution_consent_saved"] is False
+    assert "--jobs=1" in data["options"]
+    assert expand(["pf", "path", *base]) == ["pf", "path", *base]
+    assert dispatch(["config", "list", *base, "--format", "rich", "--theme", "violet"]) == 0
+    assert json.loads(capsys.readouterr().out)["ok"] is True
+
+
+def test_reference_is_generated_from_current_parsers():
+    from tools.quality.generate_cli_reference import ROOT, render
+
+    assert (ROOT / "docs/reference/cli-options.md").read_text() == render()
+
+
+def test_disposable_error_envelope_matches_bundled_schema(tmp_path, capsys):
+    from importlib.resources import files
+
+    import jsonschema
+
+    from gofile_tool.jobs.temp_downloads import main
+
+    assert main([str(tmp_path / "missing")]) == 6
+    envelope = json.loads(capsys.readouterr().out)
+    schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text())
+    jsonschema.validate(envelope, schema)

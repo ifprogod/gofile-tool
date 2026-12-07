@@ -1,0 +1,68 @@
+name: Release packaging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --require-hashes -r constraints/release-py313-linux.txt
+      - run: python -m pip install --no-deps --no-build-isolation .
+      - name: Verify installed SBOM generator identity
+        run: python -c "from importlib.metadata import version; assert 'cyclonedx-bom==8.0.1' == 'cyclonedx-bom==' + version('cyclonedx-bom')"
+      - name: Install git-lfs so the real transfer-agent tests run instead of skipping
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=https://github.com/git-lfs/git-lfs/releases/download/v3.6.1/git-lfs-linux-amd64-v3.6.1.tar.gz
+          curl -sSfL "$url" -o /tmp/git-lfs.tar.gz
+          echo "2138d2e405a12f1a088272e06790b76699b79cb90d0317b77aafaf35de908d76  /tmp/git-lfs.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/git-lfs
+          tar -xzf /tmp/git-lfs.tar.gz -C /tmp/git-lfs
+          sudo install -m 0755 /tmp/git-lfs/git-lfs-3.6.1/git-lfs /usr/local/bin/git-lfs
+          git-lfs version
+      - run: pytest -q
+      - name: Build twice and compare normalized release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          for run in first second; do
+            mkdir -p ".cache/source-$run"
+            git archive HEAD | tar -x -C ".cache/source-$run"
+            (cd ".cache/source-$run" && python -m build --no-isolation --outdir "$GITHUB_WORKSPACE/.cache/raw-$run")
+            mkdir -p ".cache/release-$run"
+            cp ".cache/raw-$run/"*.whl ".cache/release-$run/"
+            for archive in ".cache/raw-$run/"*.tar.gz; do
+              python tools/quality/reproducible_sdist.py "$archive" --epoch "$SOURCE_DATE_EPOCH" \
+                --output ".cache/release-$run/$(basename "$archive")"
+            done
+          done
+          diff -qr .cache/release-first .cache/release-second
+          mkdir -p dist
+          cp .cache/release-first/* dist/
+      - run: python tools/quality/check_release_artifacts.py --artifacts dist
+      - run: twine check --strict dist/*
+      - name: Generate SBOM for an isolated default-runtime resolution
+        run: |
+          python -m venv .cache/sbom-env
+          .cache/sbom-env/bin/python -m pip install dist/*.whl
+          cyclonedx-py environment .cache/sbom-env --pyproject pyproject.toml --mc-type library \
+            --output-reproducible --of JSON -o release-sbom.cdx.json
+      - run: python tools/quality/release_provenance.py --artifacts dist --commit "$GITHUB_SHA" --output PROVENANCE.json
+      - run: python tools/quality/release_provenance.py --artifacts dist --verify PROVENANCE.json
+      - run: sha256sum dist/* release-sbom.cdx.json PROVENANCE.json > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-packages
+          path: |
+            dist/*
+            release-sbom.cdx.json
+            PROVENANCE.json
+            SHA256SUMS
+# Intentionally no automatic PyPI publication or embedded credentials.

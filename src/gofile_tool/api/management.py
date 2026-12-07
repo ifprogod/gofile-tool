@@ -1,0 +1,190 @@
+"""Describe owner-scoped API operations using the documented service contract.
+
+Reuse the audited transport instead of importing other projects' authentication,
+retry, or token-handling code. Treat Premium gates as server-authoritative and never
+automatically replay mutations.
+"""
+
+import hashlib
+import re
+from typing import Any, Optional, Protocol, cast
+
+from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.paths import component, normalize_code
+
+OPERATIONS = {
+    "account": ("GET", "/accounts/getid", ()),
+    "servers": ("GET", "/servers", ()),
+    "mkdir": ("POST", "/contents/createFolder", ("target", "value")),
+    "rename": ("PUT", "/contents/{target}/update", ("target", "value")),
+    "set": ("PUT", "/contents/{target}/update", ("target", "attribute", "value")),
+    "copy": ("POST", "/contents/copy", ("target", "destination")),
+    "move": ("PUT", "/contents/move", ("target", "destination")),
+    "import": ("POST", "/contents/import", ("target",)),
+    "search": ("GET", "/contents/search", ("target", "query")),
+    "direct-link": ("POST", "/contents/{target}/directlinks", ("target", "value")),
+    "update-link": (
+        "PUT",
+        "/contents/{target}/directlinks/{link_id}",
+        ("target", "link_id", "value"),
+    ),
+    "delete-link": ("DELETE", "/contents/{target}/directlinks/{link_id}", ("target", "link_id")),
+    "restore": ("POST", "/contents/restore", ("target",)),
+    "empty-recycle": ("DELETE", "/contents/recycle", ()),
+}
+ATTRIBUTES = {"name", "public", "password", "expiry", "tags", "description", "modTime"}
+SECRET_FIELDS = {"token", "_token", "password", "authorization", "auth", "cookie", "secret"}
+
+
+def redact(value: Any) -> Any:
+    """Remove credential-bearing fields without modifying the caller's object."""
+    if isinstance(value, dict):
+        return {k: redact(v) for k, v in value.items() if k.lower() not in SECRET_FIELDS}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
+def validate_search_bounds(
+    action: str, created_after: Optional[int], created_before: Optional[int]
+) -> None:
+    """Reject invalid or search-only filters before local or remote side effects."""
+    if action != "search" and (created_after is not None or created_before is not None):
+        raise GofileError("INVALID_INPUT", "Creation time filters require search")
+    for bound in (created_after, created_before):
+        if bound is not None and (
+            isinstance(bound, bool) or not isinstance(bound, int) or bound < 0
+        ):
+            raise GofileError(
+                "INVALID_INPUT", "Creation time filters must be non-negative integers"
+            )
+    if created_after is not None and created_before is not None and created_after > created_before:
+        raise GofileError("INVALID_INPUT", "Creation time range is reversed")
+
+
+def _build_payload(
+    action: str,
+    *,
+    target: Optional[str],
+    destination: Optional[str],
+    value: Any,
+    attribute: Optional[str],
+    query: Optional[str],
+    recursive: bool,
+    password: Optional[str],
+    created_after: Optional[int],
+    created_before: Optional[int],
+) -> dict[str, Any]:
+    """Build the service payload for a validated management action."""
+    payload: dict[str, Any] = {}
+    if action == "mkdir":
+        payload = dict(parentFolderId=target, folderName=component(value), public=False)
+    elif action in ("rename", "set"):
+        attribute = "name" if action == "rename" else attribute
+        if attribute not in ATTRIBUTES:
+            raise GofileError("INVALID_INPUT", "Unsupported content attribute")
+        if attribute == "name":
+            component(value)
+        payload = dict(attribute=attribute, attributeValue=value, recursive=recursive)
+    elif action in ("copy", "move"):
+        payload = dict(contentsId=target, folderId=destination)
+    elif action in ("import", "restore"):
+        payload = dict(contentsId=target)
+    elif action == "search":
+        payload = dict(contentId=target, searchedString=query)
+        if created_after is not None:
+            payload["createTimeFrom"] = created_after
+        if created_before is not None:
+            payload["createTimeTo"] = created_before
+    elif action in ("direct-link", "update-link"):
+        if not isinstance(value, dict):
+            raise GofileError("INVALID_INPUT", "Direct-link options must be a JSON object")
+        payload = value
+    if action in ("copy", "import", "search") and password is not None:
+        if not isinstance(password, str):
+            raise GofileError("INVALID_INPUT", "Folder password must be a string")
+        payload["password"] = hashlib.sha256(password.encode()).hexdigest()
+    return payload
+
+
+class _ManagementClient(Protocol):
+    """Describe the transport and owner checks supplied by the composed client."""
+
+    def require_owner(self) -> None: ...
+
+    def request(self, method: str, path: str, *, auth: bool, **kwargs: Any) -> dict[str, Any]: ...
+
+
+class ManagementMixin:
+    """Provide account and content operations after explicit owner authorization."""
+
+    def manage(
+        self: _ManagementClient,
+        action: str,
+        target: Optional[str] = None,
+        *,
+        destination: Optional[str] = None,
+        value: Any = None,
+        attribute: Optional[str] = None,
+        link_id: Optional[str] = None,
+        query: Optional[str] = None,
+        recursive: bool = False,
+        password: Optional[str] = None,
+        created_after: Optional[int] = None,
+        created_before: Optional[int] = None,
+    ) -> dict[str, Any]:
+        if action not in OPERATIONS:
+            raise GofileError("INVALID_INPUT", "Unknown management operation")
+        validate_search_bounds(action, created_after, created_before)
+        method, path, required = OPERATIONS[action]
+        arguments: dict[str, Optional[str]] = dict(
+            target=target,
+            destination=destination,
+            value=value,
+            attribute=attribute,
+            link_id=link_id,
+            query=query,
+        )
+        for field in required:
+            if arguments[field] is None:
+                raise GofileError("INVALID_INPUT", f"{action} requires {field}")
+        if action != "servers":
+            self.require_owner()
+        if action == "account":
+            identity = self.request("GET", path, auth=True).get("data")
+            account_id = identity.get("id") if isinstance(identity, dict) else None
+            if not isinstance(account_id, str) or not re.fullmatch(
+                r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                account_id,
+            ):
+                raise GofileError("SCHEMA_ERROR", "Account identity response has no valid UUID")
+            details = self.request("GET", "/accounts/" + account_id, auth=True)
+            return cast(dict[str, Any], redact(details))
+        for field in ("target", "destination", "link_id"):
+            if arguments[field] is not None:
+                arguments[field] = normalize_code(arguments[field])
+        path = path.format(**arguments)
+        target, destination = arguments["target"], arguments["destination"]
+        payload = _build_payload(
+            action,
+            target=target,
+            destination=destination,
+            value=value,
+            attribute=attribute,
+            query=query,
+            recursive=recursive,
+            password=password,
+            created_after=created_after,
+            created_before=created_before,
+        )
+        key = "params" if method == "GET" else "json"
+        result = self.request(method, path, auth=action != "servers", **{key: payload})
+        if method != "GET" and isinstance(result.get("data"), dict):
+            for item in result["data"].values():
+                if isinstance(item, dict) and str(item.get("status", "")).startswith("error-"):
+                    raise GofileError(
+                        "PARTIAL_FAILURE", "Management operation contains a failed item"
+                    )
+        # Preserve the outer JSON mapping in the annotation; do not treat this cast as validation
+        # of dynamic values.
+        return cast(dict[str, Any], redact(result))

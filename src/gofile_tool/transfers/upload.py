@@ -1,0 +1,207 @@
+"""Streaming uploads; a mutation is replayed only when it provably did not commit.
+
+A retryable rejection from the service (HTTP 429/5xx) or a connect-phase timeout means
+no file was stored, so the request may be replayed within the `--retries` budget. An
+ambiguous failure after bytes were sent (read timeout, reset, truncated body) is never
+replayed automatically.
+"""
+
+import os
+import time
+from pathlib import Path
+from typing import Any, Mapping, Optional, Protocol, Union, cast
+
+import requests
+
+from gofile_tool.api.transport import decode_response
+from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.paths import normalize_code
+from gofile_tool.filesystem.source import hashes, identity, open_source, unchanged
+from gofile_tool.transfers.upload_regions import REGIONAL_UPLOAD_URLS, probe_fastest_region
+from gofile_tool.transfers.upload_stream import GuardedEncoder, _UploadStreamClient
+
+UPLOAD_URL = "https://upload.gofile.io/uploadfile"
+
+
+class _UploadClient(_UploadStreamClient, Protocol):
+    deadline: float
+    retries: int
+    token: Optional[str]
+    upload_region: str
+
+    def session(self) -> Any: ...
+
+    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None: ...
+
+    def new_account(self, *, end: Optional[float] = None) -> bool: ...
+
+    def set_public(
+        self,
+        content_id: Optional[str] = None,
+        code: Optional[str] = None,
+        parent_id: Optional[str] = None,
+    ) -> bool: ...
+
+
+def _validated_upload_response(
+    j: dict[str, Any],
+) -> tuple[dict[str, Any], Optional[str], Optional[str]]:
+    d = j.get("data")
+    if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not d["id"].strip():
+        raise GofileError(
+            "SCHEMA_ERROR", "Upload response has invalid content ID; remote file may exist"
+        )
+    page, code = d.get("downloadPage"), d.get("code")
+    if (page is not None and not isinstance(page, str)) or (
+        code is not None and not isinstance(code, str)
+    ):
+        raise GofileError(
+            "SCHEMA_ERROR", "Upload response has invalid link metadata; remote file may exist"
+        )
+    return d, page, code
+
+
+def _verified_upload_metadata(
+    d: dict[str, Any], snapshot: Mapping[str, int], digest: Mapping[str, str]
+) -> bool:
+    remote_size = d.get("size")
+    if remote_size is not None and (
+        not isinstance(remote_size, int)
+        or isinstance(remote_size, bool)
+        or remote_size != snapshot["size"]
+    ):
+        raise GofileError(
+            "INTEGRITY_ERROR", "Uploaded metadata does not match source; remote file may exist"
+        )
+    remote_md5 = d.get("md5")
+    if remote_md5 is not None and not isinstance(remote_md5, str):
+        raise GofileError(
+            "INTEGRITY_ERROR", "Uploaded metadata does not match source; remote file may exist"
+        )
+    verified = (
+        remote_size is not None
+        and isinstance(remote_md5, str)
+        and remote_md5.lower() == digest["md5"]
+    )
+    if remote_md5 and not verified:
+        raise GofileError(
+            "INTEGRITY_ERROR", "Uploaded metadata does not match source; remote file may exist"
+        )
+    return verified
+
+
+class UploadMixin:
+    def upload(
+        self: _UploadClient,
+        path: Union[str, os.PathLike[str]],
+        folder_id: Optional[str] = None,
+        public: bool = False,
+        timeout: Optional[float] = None,
+        *,
+        _end: Optional[float] = None,
+        expected: Optional[Mapping[str, int]] = None,
+    ) -> dict[str, Any]:
+        if not path or not Path(path).is_file():
+            raise GofileError("INVALID_INPUT", "Upload source must be a file")
+        end = _end if _end is not None else time.monotonic() + (timeout or self.deadline)
+        fields: dict[str, Any] = {}
+        if folder_id:
+            fields["folderId"] = normalize_code(folder_id)
+        with open_source(path) as fh, self.session() as s:
+            snapshot = identity(fh)
+            if expected is not None and snapshot != expected:
+                raise GofileError("INTEGRITY_ERROR", "Source no longer matches upload plan")
+            digest = hashes(fh, end, self.remaining)
+            unchanged(fh, snapshot)
+            if not self.token:
+                self.new_account(end=end)
+            fields["token"] = self.token
+            fields["file"] = (Path(path).name, fh, "application/octet-stream")
+            encoder = GuardedEncoder(fields, fh, snapshot, self, end)
+            if self.upload_region == "auto":
+                target_url = UPLOAD_URL
+            elif self.upload_region == "fastest":
+                cached_url = getattr(self, "_resolved_upload_url", None)
+                if not isinstance(cached_url, str) or not cached_url:
+                    _, cached_url = probe_fastest_region(
+                        self.session, timeout=min(4.0, self.remaining(end))
+                    )
+                    setattr(self, "_resolved_upload_url", cached_url)
+                target_url = cached_url
+            else:
+                target_url = REGIONAL_UPLOAD_URLS[self.upload_region]
+            # Account creation supplies a token; the cast is static only.
+            attempt = 0
+            while True:
+                retry_after = None
+                try:
+                    with s.post(
+                        target_url,
+                        data=encoder,
+                        headers={
+                            "Content-Type": encoder.content_type,
+                            "Authorization": "Bearer " + cast(str, self.token),
+                        },
+                        timeout=self.remaining(end),
+                        allow_redirects=False,
+                    ) as r:
+                        retry_after = r.headers.get("Retry-After")
+                        j = decode_response(r)
+                    break
+                except requests.ConnectTimeout:
+                    # The connection was never established, so nothing was sent.
+                    error = GofileError(
+                        "NETWORK_ERROR",
+                        "Upload connection timed out before any data was sent",
+                        retryable=True,
+                    )
+                except requests.RequestException:
+                    raise GofileError(
+                        "NETWORK_ERROR",
+                        "Upload failed; completion is unknown. No automatic replay was attempted.",
+                    ) from None
+                except GofileError as e:
+                    if not e.retryable:
+                        raise
+                    error = e
+                if attempt >= self.retries:
+                    raise GofileError(
+                        error.code,
+                        f"{error} (upload gave up after {attempt + 1} attempt(s))",
+                        retryable=error.retryable,
+                        http_status=error.http_status,
+                        api_status=error.api_status,
+                    ) from None
+                self.pause(attempt, end, retry_after)
+                attempt += 1
+                fh.seek(0)
+                encoder = GuardedEncoder(fields, fh, snapshot, self, end)
+            unchanged(fh, snapshot)
+            if hashes(fh, end, self.remaining) != digest:
+                raise GofileError("INTEGRITY_ERROR", "Source content changed during upload")
+        d, page, code = _validated_upload_response(j)
+        verified = _verified_upload_metadata(d, snapshot, digest)
+        result: dict[str, Any] = dict(
+            sha256=digest["sha256"],
+            verified_remote=verified,
+            ok=True,
+            file_id=d["id"],
+            name=d.get("name"),
+            size=d.get("size"),
+            md5=d.get("md5"),
+            page=d.get("downloadPage"),
+            public=None,
+            public_requested=public,
+        )
+        if public:
+            try:
+                self.set_public(d["id"], parent_id=d.get("parentFolder"))
+                result["public"] = True
+            except GofileError as e:
+                result.update(ok=False, error=e.as_dict())
+        # Construct a share URL only when the API supplies a usable identifier.
+        if page:
+            result["link"] = page
+        elif code:
+            result["link"] = "https://gofile.io/d/" + code
+        return result

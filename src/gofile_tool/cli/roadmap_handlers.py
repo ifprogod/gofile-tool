@@ -1,0 +1,254 @@
+"""CLI handlers for the 0.4.0 backup, storage, envelope, and control-plane features."""
+
+from __future__ import annotations
+
+import os
+import sys
+import threading
+from argparse import Namespace
+from pathlib import Path
+from typing import Any, Optional
+
+from gofile_tool.errors import GofileError
+
+
+def _job_path(args: Namespace) -> Path:
+    if not args.target:
+        raise GofileError("INVALID_INPUT", f"{args.cmd} requires a job spec or audit path")
+    return Path(args.target)
+
+
+def run_backup_job_command(client: Any, args: Namespace) -> dict[str, Any]:
+    from gofile_tool.jobs.backup_spec import load_job_spec, run_backup_job
+
+    job = load_job_spec(_job_path(args))
+    return run_backup_job(client, job)
+
+
+def run_backup_drill_command(client: Any, args: Namespace) -> dict[str, Any]:
+    from gofile_tool.jobs.backup_spec import load_job_spec, run_restore_drill
+
+    job = load_job_spec(_job_path(args))
+    if args.out in (".", ""):
+        raise GofileError("INVALID_INPUT", "backup-drill requires -o/--out work directory")
+    return run_restore_drill(client, job, args.out)
+
+
+def run_schedule_command(client: Any, args: Namespace) -> dict[str, Any]:
+    from gofile_tool.jobs.backup_spec import load_job_spec, run_backup_job
+    from gofile_tool.jobs.scheduler import Scheduler
+
+    job = load_job_spec(_job_path(args))
+    if not job.schedule:
+        raise GofileError("INVALID_INPUT", f"Backup job {job.name!r} has no schedule")
+    scheduler = Scheduler()
+    scheduler.add(job.name, job.schedule, lambda: run_backup_job(client, job))
+    if args.once or args.max_cycles == 1:
+        results = scheduler.run_pending()
+        return {"ok": True, "job": job.name, "runs": len(results), "results": results}
+    stop_event = threading.Event()
+    iterations = scheduler.run_forever(
+        stop_event,
+        poll_seconds=max(0.05, float(args.watch_interval)),
+        max_iterations=None if args.max_cycles == 0 else args.max_cycles,
+    )
+    return {"ok": True, "job": job.name, "iterations": iterations}
+
+
+def run_plugin_list_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.plugins.sdk import PLUGIN_API_VERSION, default_registry
+    from gofile_tool.storage import LocalStorage
+    from gofile_tool.storage.s3 import S3Storage
+    from gofile_tool.storage.sftp import SFTPStorage
+    from gofile_tool.storage.webdav import WebDAVStorage
+
+    registry = default_registry()
+    builtins = (
+        ("local", LocalStorage),
+        ("s3", S3Storage),
+        ("sftp", SFTPStorage),
+        ("webdav", WebDAVStorage),
+    )
+    for name, factory in builtins:
+        if not any(item.name == name for item in registry.manifests("storage")):
+            from gofile_tool.plugins.sdk import PluginManifest
+
+            registry.register(
+                PluginManifest(
+                    name=name,
+                    version="1.0.0",
+                    api_version=PLUGIN_API_VERSION,
+                    kind="storage",
+                    factory=factory,
+                )
+            )
+    return {
+        "ok": True,
+        "api_version": PLUGIN_API_VERSION,
+        "plugins": [
+            {"name": item.name, "kind": item.kind, "version": item.version, "api": item.api_version}
+            for item in registry.manifests()
+        ],
+    }
+
+
+def run_controlplane_user_add_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.controlplane import ROLES, ControlPlane
+
+    if not args.target:
+        raise GofileError("INVALID_INPUT", "controlplane-user-add requires a subject")
+    if args.role not in ROLES:
+        raise GofileError("INVALID_INPUT", f"Unknown role {args.role!r}; choose {sorted(ROLES)}")
+    audit_path = args.audit_log or ".gft-controlplane-audit.jsonl"
+    plane = ControlPlane(audit_path)
+    return plane.add_principal(args.target, args.role)
+
+
+def run_audit_verify_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.controlplane import AuditLog
+
+    if not args.target:
+        raise GofileError("INVALID_INPUT", "audit-verify requires an audit JSONL path")
+    result = AuditLog(args.target).verify()
+    if not result.get("ok", False):
+        # A broken chain must fail the command, not just report ok=false with exit 0.
+        raise GofileError(
+            "INTEGRITY_ERROR",
+            "Audit hash chain is broken at record {index} ({reason}); "
+            "{count} record(s) verified".format(
+                index=result.get("broken_at"),
+                reason=result.get("reason", "unknown"),
+                count=result.get("records", 0),
+            ),
+        )
+    return result
+
+
+def _envelope_output(args: Namespace, suffix: str) -> Path:
+    if args.out not in (".", "", None):
+        return Path(args.out)
+    if not args.target:
+        raise GofileError("INVALID_INPUT", f"{args.cmd} requires an input file")
+    return Path(str(args.target) + suffix)
+
+
+def _envelope_recipients(args: Namespace) -> tuple[list[str], list[str]]:
+    passphrases: list[str] = []
+    for env_name in getattr(args, "passphrase_env", None) or []:
+        value = os.environ.get(env_name)
+        if not value:
+            raise GofileError(
+                "INVALID_INPUT", f"Passphrase environment variable {env_name} is empty"
+            )
+        passphrases.append(value)
+    if args.key_env:
+        value = os.environ.get(args.key_env)
+        if not value:
+            raise GofileError("INVALID_INPUT", f"--key-env {args.key_env} is empty")
+        passphrases.append(value)
+    recipients = list(getattr(args, "recipient", None) or [])
+    if getattr(args, "recipient_pubkey", None):
+        recipients.append(args.recipient_pubkey)
+    if not passphrases and not recipients:
+        raise GofileError(
+            "INVALID_INPUT",
+            "Provide --key-env ENV, --passphrase-env ENV (repeatable), or --recipient HEX",
+        )
+    return passphrases, recipients
+
+
+def run_envelope_encrypt_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.transfers.envelope import encrypt_file
+
+    if not args.target:
+        raise GofileError("INVALID_INPUT", "envelope-encrypt requires an input file")
+    passphrases, recipients = _envelope_recipients(args)
+    return encrypt_file(
+        args.target,
+        _envelope_output(args, ".gftenc03"),
+        passphrases=passphrases,
+        recipient_pubkeys=recipients,
+        kdf=args.kdf,
+    )
+
+
+def run_envelope_decrypt_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.transfers.envelope import decrypt_file
+
+    if not args.target:
+        raise GofileError("INVALID_INPUT", "envelope-decrypt requires an input file")
+    passphrase = None
+    private_key = None
+    if args.key_env:
+        passphrase = os.environ.get(args.key_env)
+        if not passphrase:
+            raise GofileError("INVALID_INPUT", f"--key-env {args.key_env} is empty")
+    if args.identity_key_env:
+        private_key = os.environ.get(args.identity_key_env)
+        if not private_key:
+            raise GofileError(
+                "INVALID_INPUT", f"--identity-key-env {args.identity_key_env} is empty"
+            )
+    if not passphrase and not private_key:
+        raise GofileError(
+            "INVALID_INPUT", "envelope-decrypt requires --key-env or --identity-key-env"
+        )
+    return decrypt_file(
+        args.target,
+        _envelope_output(args, ".plain"),
+        passphrase=passphrase,
+        private_key=private_key,
+    )
+
+
+def run_webui_command(args: Namespace) -> dict[str, Any]:
+    from gofile_tool.observability import Metrics
+    from gofile_tool.webui import WebUIServer, WebUIState
+
+    token = os.environ.get("GFT_WEB_TOKEN") or None
+    state = WebUIState(Metrics(), token=token)
+    server = WebUIServer(
+        state,
+        host=args.bind_host,
+        port=args.port,
+        allow_remote=bool(getattr(args, "allow_remote", False)),
+    )
+    if args.once:
+        server.start()
+        url = server.url()
+        server.stop()
+        return {"ok": True, "url": url, "bound": True, "serving": False}
+    print(f"gofile-tool web console: {server.url()}", file=sys.stderr, flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.stop()
+    return {"ok": True, "serving": False}
+
+
+def dispatch_local(args: Namespace) -> Optional[dict[str, Any]]:
+    """Run commands that must not construct a Gofile API client."""
+    if args.cmd == "plugin-list":
+        return run_plugin_list_command(args)
+    if args.cmd == "controlplane-user-add":
+        return run_controlplane_user_add_command(args)
+    if args.cmd == "audit-verify":
+        return run_audit_verify_command(args)
+    if args.cmd == "envelope-encrypt":
+        return run_envelope_encrypt_command(args)
+    if args.cmd == "envelope-decrypt":
+        return run_envelope_decrypt_command(args)
+    if args.cmd == "webui":
+        return run_webui_command(args)
+    return None
+
+
+def dispatch_network(client: Any, args: Namespace) -> Optional[dict[str, Any]]:
+    """Run expansion commands that operate on Gofile through the existing client."""
+    if args.cmd == "backup-run":
+        return run_backup_job_command(client, args)
+    if args.cmd == "backup-drill":
+        return run_backup_drill_command(client, args)
+    if args.cmd == "schedule":
+        return run_schedule_command(client, args)
+    return None

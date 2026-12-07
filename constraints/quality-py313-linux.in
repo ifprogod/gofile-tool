@@ -1,0 +1,25 @@
+# Linux x86_64, Python 3.13 quality toolchain; not a universal consumer lock.
+requests>=2.31,<3
+PySocks>=1.7.1,<2
+requests-toolbelt>=1.0,<2
+rich>=13.7,<16
+defusedxml>=0.7,<1
+pytest>=8
+pytest-cov>=7
+coverage>=7.10
+hypothesis>=6
+build>=1
+ruff>=0.9
+jsonschema>=4
+mcp>=2.3,<2.4; python_version >= '3.10'
+playwright>=1.45,<2
+mypy==2.4.1
+types-defusedxml>=0.7
+bandit==1.9.4
+setuptools==84.2.1
+wheel==0.48.0
+cryptography>=44
+httpx[http2]>=0.27,<1
+quickjs>=1.19,<2
+zstandard>=0.22,<1
+keyring>=25,<26

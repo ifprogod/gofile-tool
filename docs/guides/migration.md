@@ -1,0 +1,101 @@
+# Migration guide (`0.1.0` → `0.3.3`)
+
+## `0.3.2` → `0.3.3`
+
+Version `0.3.3` is a cross-process hardening release: `0.3.2` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Three behaviour changes matter when upgrading:
+
+1. **`gft-mcp --host` must be an IP literal or a hostname.** `host:port` forms and other malformed values are rejected at startup (exit code 2), and an unresolvable host or a port already in use is reported as `Invalid MCP policy` (exit code 2) instead of a bare exit status.
+2. **A loopback `streamable-http` bind now validates `Host` and `Origin`.** A local client must reach it as `127.0.0.1`, `localhost`, or the bound loopback address; another name is answered with `421`, and a foreign `Origin` with `403`. A non-loopback bind is unchanged and still warned about.
+3. **`audit-verify` tolerates a record that is still being written.** A final fragment without its newline is ignored by readers; `append` still refuses to extend such a log, so repair the file before adding records.
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
+
+## `0.3.1` → `0.3.2`
+
+Version `0.3.2` is a follow-up hardening release: `0.3.1` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
+
+1. **`gft-mcp --host`, `--port`, and `--path` require `--transport streamable-http`.** Passing them with the default `stdio` transport is rejected (exit code 2) instead of silently ignored; without them the HTTP transport binds `127.0.0.1:8000/mcp` explicitly rather than relying on SDK defaults.
+2. **A file that vanishes during `sync` is skipped, not fatal.** `gft sync` lists the paths in `vanished`; with `--mirror` the remote object of a vanished file is kept until the next run.
+
+The MCP tool `gofile_repo_snapshots` accepts the new optional `key_env` argument for encrypted repositories, and control-plane principals are now stored next to the audit log (`<audit>.principals.json`, mode `0600`) instead of living only in memory.
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
+
+## `0.3.0` → `0.3.1`
+
+Version `0.3.1` is a security and reliability release: `0.3.0` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
+
+1. **Encrypted repositories need `--key-env` for `snapshots` and `check`.** Snapshot metadata is now stored encrypted, so `gft repo --repo-action snapshots` and `gft repo --repo-action check` (with or without `--prune`) return `AUTH_REQUIRED` (exit code 3) until the passphrase is supplied. Pass the same `--key-env` variable used for `backup` and `restore`. Plaintext repositories, and legacy plaintext snapshot documents read with the key, are unaffected. The MCP tool `gofile_repo_snapshots` has no key parameter and therefore only works with plaintext repositories.
+2. **Options a command does not use are rejected.** The parser fails closed with `INVALID_INPUT` (exit code 2) and the message `Option(s) not used by 'gft <cmd>': <flags>. Run 'gft help <cmd>' for its options.` instead of silently accepting stray flags; remove them from scripts. `gft help <cmd>` lists the accepted options.
+
+See the [changelog](../../CHANGELOG.md) for the full list of audit fixes.
+
+---
+## `0.2.3` → `0.3.0`
+
+Version `0.3.0` is **100% backward-compatible** with `0.2.3` CLI scripts, JSON envelopes (`schema_version: "1"`), `GFTENC01` encrypted files, `.gftpack.json` manifests, SQLite/JSON upload journals, and `gft-mcp` default 4-tool / 8-tool startup configurations, while keeping the original four lightweight core dependencies (`requests`, `PySocks`, `requests-toolbelt`, `rich`). The hardening update additionally uses `defusedxml` for WebDAV XML parsing so DTD/entity attacks are rejected before data reaches storage plugins.
+
+### New capabilities in `0.3.0`
+
+1. **FastCDC Deduplicated Backup Repository (`gft repo`)**: `init`, `backup`, `snapshots`, `restore`, and `check --prune --yes` with Gear rolling-hash deduplication, optional encryption, and Ed25519 manifest signatures.
+2. **Reed-Solomon Erasure Coding & Zero-Staging Direct Unpack**: `pack-upload --parity-shards N`, `pack-inspect`, and `pack-download --direct-unpack` (`0 bytes` temp staging disk via parallel `os.pwrite`).
+3. **`GFTENC02` (`argon2id`, `X25519`, `AES-GCM-SIV`) & Ed25519 Signing**: `gft keygen`, `gft sign`, `gft verify-sig`, random-access `decrypt_range`, and `--resume-segments` `.part.gftseg` download checkpoints.
+4. **Local Protocol Gateways (`gft serve`), Git LFS, Watch, Lifecycle & TUI**: `gft serve --protocol http|webdav|s3`, `gft git-lfs`, `gft watch`, `gft lifecycle`, `--webhook-url`, and `gft tui`.
+5. **`AsyncGofile` HTTP/2, AIMD Congestion Control, OS Keyring & MCP v2**: optional extras `http2`, `zstd`, `keyring`, `all`, plus `gft-mcp --allow-pack --allow-repo --allow-resources --transport streamable-http`.
+
+---
+
+## `0.2.2` → `0.2.3`
+
+Version `0.2.3` is **100% backward-compatible** with existing `0.2.2` CLI scripts, JSON envelopes (`schema_version: "1"`), `profiles.json` files, `state.part.json` upload journals, and `download_queue` directories, while unlocking major performance, scale, and workflow upgrades:
+
+### Recommended upgrades when moving from `0.2.2` to `0.2.3`
+
+1. **Switch container/CI authentication from Chromium to QuickJS (~80 ms)**:
+   - Install `python -m pip install 'gofile-tool[quickjs,crypto]'` and pass `--auth-mode quickjs` or `--auth-mode auto` (`Gofile(..., auth_mode="auto")` in Python). You no longer need Playwright Chromium or custom Docker seccomp profiles unless you specifically choose `--auth-mode browser`.
+2. **Adopt `with Gofile(...) as client:` in Python (SDK v2)**:
+   - `Gofile` now supports context-manager lifecycle cleanup for its persistent `HTTPAdapter(64, 1024)` connection pool, `TokenPool` (`token_pool=[...]`), byte-level `progress_callback`, and first-class methods: `stream_upload`, `stream_download`, `archive_upload`, `archive_download`, `pack_upload`, `pack_download`, `sync_push`, `sync_pull`, `sync_bidirectional`, `dedup`, `clone`, `quota`, and `reconcile_job`.
+3. **Use `--journal-backend sqlite` and `gft job-reconcile` for large recursive uploads**:
+   - Existing `state.part.json` journals continue to work (now raised to `512 MiB` and `10,000,000` files). New large jobs should pass `--journal-backend sqlite --upload-workers 32` for O(1) WAL checkpoints, and use `gft job-reconcile --job-dir DIR --apply` instead of manual inspection after crashes.
+4. **Use first-class `gft queue` and `gft skill`**:
+   - `python -m gofile_tool.jobs.download_queue` remains supported, and `gft queue` (`gft q`) is now available directly on `gft` with `gft queue drain --jobs 1..128`.
+   - Run `gft skill install -o ~/.claude/skills --force` to install the official bundled Agent Skill.
+5. **Expanded MCP server (`gft-mcp`)**:
+   - Default `gft-mcp --read-root DIR` still exposes only the 2 offline tools (`gofile_plan_upload`, `gofile_job_status`), and `--allow-network --download-root DIR` still exposes the same 4 tools as `0.2.2`. New opt-in startup flags `--allow-tree` (`gofile_tree`), `--allow-account` (`gofile_quota`, `gofile_dedup`), and `--allow-upload --upload-folder-id UUID` (`gofile_upload`) expand the server up to 8 operator-scoped tools.
+
+---
+
+## `0.2.1` → `0.2.2`
+
+- The `[mcp]` extra moved from MCP Python SDK `1.30` to `2.3` (`>=2.3,<2.4`, Python `>=3.10`). Direct Python SDK consumers migrating custom wrappers must replace `FastMCP` with `MCPServer` and convert camelCase attributes to snake_case.
+- Added `gft check` / `gft ck`, `gft profile` (`pf`, `config`), `gft commands` / `gft examples`, `doctor --local`, `doctor --network-only`, and the persistent `download_queue`.
+- HTTP 200 with `error-notOwner`, `error-owner`, or `error-limits` maps to `ACCESS_DENIED` (exit code `3`).
+- Management outputs redact `auth` fields while preserving `directLink` URLs.
+
+---
+
+## `0.2.0` → `0.2.1`
+
+- Added English/Vietnamese localization (`--lang vi`, `GFT_LANG=vi`) for `error.message` and `warnings` while keeping `error.code` and `str(error)` in English.
+- Guest `--export-token` files became create-only (`COLLISION` unless `--force`).
+- Raw `--token` CLI argv flags were removed in favor of `--token-file`, `--token-pool`, `GOFILE_TOKEN`, or `--token-stdin`.
+- HTTP 401/403 with `error-notPremium` maps to `ACCESS_DENIED` rather than claiming the content ID exists.
+
+---
+
+## `0.1.0` → `0.2.0`
+
+| Previous `0.1.0` behavior | `0.2.x` behavior |
+|---|---|
+| Long `gofile-tool` command only | Short `gft` primary CLI (`gofile-tool` and `gf` remain aliases) |
+| Implicit `pip`/`apt`/`brew`/Tor actions | Removed; dependencies and `--proxy` are explicit |
+| `_token` echoed in JSON output | Removed; use `--export-token FILE` (`0600`) |
+| Uploads made public implicitly | Explicit `--public` required |
+| Overwrote differing existing files | Raises `COLLISION` without clobbering |
+| Cooperative CLI timeout only | Hard process-tree supervisor deadline watchdog |
+
+Read [the automation contract](../reference/automation_contract.md) and [API compatibility](gofile-api-compatibility.vi.md) before upgrading automated pipelines.

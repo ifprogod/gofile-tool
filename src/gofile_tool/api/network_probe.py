@@ -1,0 +1,78 @@
+"""Probe fixed Gofile HTTPS endpoints without authentication when explicitly requested."""
+
+import time
+from typing import Protocol
+
+import requests
+
+from gofile_tool.api.transport import network_failure_message
+from gofile_tool.errors import GofileError
+
+# Use a fixed allowlist to prevent SSRF; never transmit account credentials.
+_ENDPOINTS = (
+    ("website", "https://gofile.io/"),
+    ("api", "https://api.gofile.io/"),
+    ("upload", "https://upload.gofile.io/"),
+)
+
+
+class _ProbeClient(Protocol):
+    deadline: float
+
+    def session(self) -> requests.Session: ...
+
+    def remaining(self, end: float) -> float: ...
+
+
+class _NoAuth(requests.auth.AuthBase):
+    """Suppress Requests' automatic .netrc credentials without disabling proxy env."""
+
+    def __call__(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
+        return request
+
+
+def probe_endpoints(client: _ProbeClient) -> list[dict[str, object]]:
+    """Report connectivity only, not account permissions or download availability.
+
+    The same requests Session/proxy policy as API and transfers is used. Do not
+    follow redirects, retry, send tokens, or create guest accounts.
+    """
+    end = time.monotonic() + client.deadline
+    checks: list[dict[str, object]] = []
+    for name, url in _ENDPOINTS:
+        try:
+            with (
+                client.session() as session,
+                session.request(
+                    "HEAD",
+                    url,
+                    auth=_NoAuth(),
+                    timeout=client.remaining(end),
+                    allow_redirects=False,
+                ) as response,
+            ):
+                checks.append(
+                    {"endpoint": name, "reachable": True, "http_status": response.status_code}
+                )
+        except requests.RequestException as exc:
+            checks.append(
+                {
+                    "endpoint": name,
+                    "reachable": False,
+                    "http_status": None,
+                    "error": network_failure_message(exc).replace("API network", "Network", 1),
+                }
+            )
+        except GofileError as exc:
+            if exc.code != "DEADLINE":
+                raise
+            checks.append(
+                {
+                    "endpoint": name,
+                    "reachable": False,
+                    "http_status": None,
+                    "error": "Deadline exceeded",
+                }
+            )
+            break
+    return checks

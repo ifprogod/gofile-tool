@@ -1,0 +1,93 @@
+"""Generate offline, allowlisted diagnostics; never serialize argv, environment values, or logs."""
+
+import importlib.util
+import json
+import os
+import sys
+import uuid
+from pathlib import Path
+from typing import Any, Optional
+from urllib.parse import urlsplit
+
+from gofile_tool import __version__
+from gofile_tool.filesystem.store import ANCHORED, SafeStore
+
+
+def local_report(
+    output: str = ".", *, proxy: Optional[str] = None, sandbox: bool = True
+) -> dict[str, Any]:
+    """Run read-only advisory checks; do not claim network, ACL, or native-platform certification."""
+    checks = []
+    path = Path(output)
+    ready = path.is_dir() and os.access(path, os.W_OK)
+    checks.append(
+        dict(
+            code="OUTPUT_DIRECTORY",
+            status="ok" if ready else "warning",
+            remediation="Use an existing writable output directory; no write probe was performed.",
+        )
+    )
+    valid_proxy = True
+    if proxy:
+        try:
+            parsed = urlsplit(proxy)
+            valid_proxy = (
+                parsed.scheme in ("http", "https", "socks5", "socks5h")
+                and bool(parsed.hostname)
+                and (parsed.port is None or 1 <= parsed.port <= 65535)
+                and not parsed.query
+                and not parsed.fragment
+            )
+        except ValueError:
+            valid_proxy = False
+    checks.append(
+        dict(
+            code="PROXY_CONFIGURATION",
+            status="ok" if valid_proxy else "warning",
+            remediation="Use an HTTP(S) or SOCKS5(h) proxy URL with a valid host/port; no connection was attempted.",
+        )
+    )
+    checks.append(
+        dict(
+            code="BROWSER_SANDBOX",
+            status="ok" if sandbox else "warning",
+            remediation="Keep the browser sandbox enabled; local checks do not launch Chromium.",
+        )
+    )
+    return dict(
+        diagnostic_version=1,
+        diagnostic_id=uuid.uuid4().hex,
+        version=__version__,
+        python=".".join(map(str, sys.version_info[:3])),
+        platform=sys.platform,
+        filesystem_guard="posix-dirfd-nofollow" if ANCHORED else "portable-private-directory",
+        extras={
+            name: importlib.util.find_spec(name) is not None
+            for name in ("playwright", "quickjs", "cryptography", "mcp")
+        },
+        proxy_configured=bool(proxy),
+        checks=checks,
+        advisory=True,
+        network_access=False,
+        credential_access=False,
+        telemetry=False,
+    )
+
+
+def export_report(
+    filename: str, *, output: str = ".", proxy: Optional[str] = None, sandbox: bool = True
+) -> dict[str, Any]:
+    """Create a 0600 export of locally generated facts; never export arbitrary caller data."""
+    path = Path(filename)
+    if not path.is_absolute():
+        # A relative name belongs in the requested output directory, and the
+        # advisory check must describe the directory the file is written to.
+        path = Path(output) / path
+    path = path.absolute()
+    report = local_report(str(path.parent), proxy=proxy, sandbox=sandbox)
+    with SafeStore(path.parent, {"name": path.name}) as store:
+        with store.open("", "xb") as stream:
+            stream.write((json.dumps(report, ensure_ascii=True, sort_keys=True) + "\n").encode())
+            stream.flush()
+            os.fsync(stream.fileno())
+    return report
