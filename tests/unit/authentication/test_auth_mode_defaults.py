@@ -20,7 +20,6 @@ from gofile_tool.authentication.provider import (
 from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
 from gofile_tool.cli.parser import build_parser
 from gofile_tool.errors import GofileError
-from gofile_tool.integrations.mcp import launcher, server
 from gofile_tool.jobs import download_queue, temp_downloads
 
 
@@ -49,6 +48,9 @@ def test_queue_treats_a_non_default_auth_mode_as_an_execution_option(tmp_path: A
 def test_mcp_launcher_and_server_default_to_auto(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
+    pytest.importorskip("mcp")
+    from gofile_tool.integrations.mcp import launcher, server
+
     captured: dict[str, Any] = {}
     declared_default = inspect.signature(server.create_server).parameters["auth_mode"].default
 

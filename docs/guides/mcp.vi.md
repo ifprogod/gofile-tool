@@ -93,5 +93,5 @@ Công cụ `gofile_repo_snapshots` (cờ `--allow-repo`, phạm vi `gofile:repo`
 ## 6. Kiểm thử MCP
 
 ```bash
-python -m pytest tests/integration/test_mcp.py tests/regression/test_architecture_upgrades.py -q
+python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```

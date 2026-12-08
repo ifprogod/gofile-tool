@@ -18,13 +18,7 @@ import pytest
 
 from gofile_tool.errors import GofileError
 from gofile_tool.gateways import http_stream, range_util, s3, webdav
-from tests.regression.test_ecosystem_modules import (
-    GatewayClient,
-    _dav_client,
-    _http_request,
-    _raiser,
-    _s3_client,
-)
+from tests.support.gateway import GatewayClient, dav_client, http_request, raiser, s3_client
 
 
 def _serve(server: Any) -> tuple[str, int]:
@@ -58,13 +52,13 @@ def test_http_gateway_streams_get_in_bounded_windows(
     server = http_stream.create_http_gateway(client, "root1", port=0)
     host, port = _serve(server)
     try:
-        status, headers, body = _http_request(host, port, "GET", "/movie.mp4")
+        status, headers, body = http_request(host, port, "GET", "/movie.mp4")
         assert status == 200 and body == payload
         assert headers["Content-Length"] == "50"
         assert ranges == ["bytes=0-15", "bytes=16-31", "bytes=32-47", "bytes=48-49"]
 
         ranges.clear()
-        status, headers, body = _http_request(
+        status, headers, body = http_request(
             host, port, "GET", "/movie.mp4", headers={"Range": "bytes=5-40"}
         )
         assert status == 206 and body == payload[5:41]
@@ -72,7 +66,7 @@ def test_http_gateway_streams_get_in_bounded_windows(
         assert ranges == ["bytes=5-20", "bytes=21-36", "bytes=37-40"]
 
         ranges.clear()
-        status, _, body = _http_request(host, port, "HEAD", "/movie.mp4")
+        status, _, body = http_request(host, port, "HEAD", "/movie.mp4")
         assert status == 200 and body == b"" and ranges == []
     finally:
         server.shutdown()
@@ -102,7 +96,7 @@ def test_http_gateway_midstream_failure_truncates_the_body(
     host, port = _serve(server)
     try:
         with pytest.raises(http.client.IncompleteRead) as err:
-            _http_request(host, port, "GET", "/movie.mp4")
+            http_request(host, port, "GET", "/movie.mp4")
         assert err.value.partial == payload[:16]
         assert calls["n"] == 2
     finally:
@@ -111,20 +105,20 @@ def test_http_gateway_midstream_failure_truncates_the_body(
 
 
 def test_webdav_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _dav_client()
+    client = dav_client()
     ranges = _range_recorder(client)
     monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
 
     server = webdav.create_webdav_gateway(client, "root1", port=0)
     host, port = _serve(server)
     try:
-        status, headers, body = _http_request(host, port, "GET", "/note.txt")
+        status, headers, body = http_request(host, port, "GET", "/note.txt")
         assert status == 200 and body == b"dav payload"
         assert headers["Content-Length"] == "11"
         assert ranges == ["bytes=0-3", "bytes=4-7", "bytes=8-10"]
 
         ranges.clear()
-        status, headers, body = _http_request(
+        status, headers, body = http_request(
             host, port, "GET", "/note.txt", headers={"Range": "bytes=2-6"}
         )
         assert status == 206 and body == b"v pay"
@@ -132,7 +126,7 @@ def test_webdav_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) 
         assert ranges == ["bytes=2-5", "bytes=6-6"]
 
         ranges.clear()
-        status, _, body = _http_request(host, port, "HEAD", "/note.txt")
+        status, _, body = http_request(host, port, "HEAD", "/note.txt")
         assert status == 200 and body == b"" and ranges == []
     finally:
         server.shutdown()
@@ -142,22 +136,22 @@ def test_webdav_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) 
 def test_webdav_first_window_failure_becomes_a_status_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    client = _dav_client()
+    client = dav_client()
     server = webdav.create_webdav_gateway(client, "root1", port=0)
     host, port = _serve(server)
     try:
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", _raiser(GofileError("RATE_LIMIT", "slow"))
+            range_util, "fetch_remote_slice", raiser(GofileError("RATE_LIMIT", "slow"))
         )
-        status, headers, _ = _http_request(host, port, "GET", "/note.txt")
+        status, headers, _ = http_request(host, port, "GET", "/note.txt")
         assert status == 503 and headers.get("Retry-After") == "5"
 
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", _raiser(GofileError("NETWORK_ERROR", "boom"))
+            range_util, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
         )
-        assert _http_request(host, port, "GET", "/note.txt")[0] == 502
+        assert http_request(host, port, "GET", "/note.txt")[0] == 502
         assert (
-            _http_request(host, port, "GET", "/note.txt", headers={"Range": "bytes=0-3"})[0] == 502
+            http_request(host, port, "GET", "/note.txt", headers={"Range": "bytes=0-3"})[0] == 502
         )
     finally:
         server.shutdown()
@@ -165,7 +159,7 @@ def test_webdav_first_window_failure_becomes_a_status_code(
 
 
 def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _dav_client()
+    client = dav_client()
     monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
     real = range_util.fetch_remote_slice
     calls = {"n": 0}
@@ -182,7 +176,7 @@ def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyP
     host, port = _serve(server)
     try:
         with pytest.raises(http.client.IncompleteRead) as err:
-            _http_request(host, port, "GET", "/note.txt")
+            http_request(host, port, "GET", "/note.txt")
         assert err.value.partial == b"dav "
         assert calls["n"] == 2
     finally:
@@ -191,20 +185,20 @@ def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyP
 
 
 def test_s3_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    client = _s3_client()
+    client = s3_client()
     ranges = _range_recorder(client)
     monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
 
     server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
     host, port = _serve(server)
     try:
-        status, headers, body = _http_request(host, port, "GET", "/mybucket/obj.txt")
+        status, headers, body = http_request(host, port, "GET", "/mybucket/obj.txt")
         assert status == 200 and body == b"s3 payload"
         assert headers["Content-Length"] == "10"
         assert ranges == ["bytes=0-3", "bytes=4-7", "bytes=8-9"]
 
         ranges.clear()
-        status, headers, body = _http_request(
+        status, headers, body = http_request(
             host, port, "GET", "/mybucket/obj.txt", headers={"Range": "bytes=1-5"}
         )
         assert status == 206 and body == b"3 pay"
@@ -218,7 +212,7 @@ def test_s3_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) -> N
 def test_s3_first_window_failure_and_midstream_truncation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    client = _s3_client()
+    client = s3_client()
     monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
     real = range_util.fetch_remote_slice
 
@@ -226,16 +220,16 @@ def test_s3_first_window_failure_and_midstream_truncation(
     host, port = _serve(server)
     try:
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", _raiser(GofileError("NETWORK_ERROR", "boom"))
+            range_util, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
         )
-        assert _http_request(host, port, "GET", "/mybucket/obj.txt")[0] == 502
+        assert http_request(host, port, "GET", "/mybucket/obj.txt")[0] == 502
         assert (
-            _http_request(host, port, "GET", "/mybucket/obj.txt", headers={"Range": "bytes=0-3"})[0]
+            http_request(host, port, "GET", "/mybucket/obj.txt", headers={"Range": "bytes=0-3"})[0]
             == 502
         )
 
-        monkeypatch.setattr(range_util, "fetch_remote_slice", _raiser(RuntimeError("bug")))
-        status, _, body = _http_request(host, port, "GET", "/mybucket/obj.txt")
+        monkeypatch.setattr(range_util, "fetch_remote_slice", raiser(RuntimeError("bug")))
+        status, _, body = http_request(host, port, "GET", "/mybucket/obj.txt")
         assert status == 500 and b"Gateway request failed" in body
 
         calls = {"n": 0}
@@ -248,7 +242,7 @@ def test_s3_first_window_failure_and_midstream_truncation(
 
         monkeypatch.setattr(range_util, "fetch_remote_slice", flaky)
         with pytest.raises(http.client.IncompleteRead) as err:
-            _http_request(host, port, "GET", "/mybucket/obj.txt")
+            http_request(host, port, "GET", "/mybucket/obj.txt")
         assert err.value.partial == b"s3 p"
         assert calls["n"] == 2
     finally:

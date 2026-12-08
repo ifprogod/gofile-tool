@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from gofile_tool.integrations.mcp import launcher, server
-
 pytest.importorskip("mcp")
 
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
+
+from gofile_tool.integrations.mcp import launcher, server  # noqa: E402
 
 # --------------------------------------------------------------------------------------
 # integrations/mcp/launcher.py — host validation, bind preflight, DNS-rebinding protection

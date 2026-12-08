@@ -1,11 +1,13 @@
 """Message localization: English default, Vietnamese catalog, CLI wiring."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 from gofile_tool import GofileError, i18n
 from gofile_tool.api.transport import decode_response
+from gofile_tool.authentication.provider import BrowserTokenProvider
 from gofile_tool.cli import engine
 from gofile_tool.cli.output import emit
 from tests.support.http import Response
@@ -132,3 +134,69 @@ def test_worker_stderr_privacy_notice_is_translated():
     assert i18n.translate("Worker stderr omitted to prevent sensitive data exposure") == (
         "Đã ẩn stderr của worker để tránh lộ dữ liệu nhạy cảm"
     )
+
+
+def test_sdk_exceptions_stay_english_when_vi_is_active(tmp_path):
+    """F005: str(GofileError) must stay English; only as_dict() localizes."""
+    i18n.set_language("vi")
+    with pytest.raises(GofileError) as api_err:
+        decode_response(Response(status=404, payload={"status": "error-notFound"}))
+    assert str(api_err.value).startswith("Gofile request failed (HTTP 404, status error-notFound)")
+    assert api_err.value.as_dict()["message"].startswith(
+        "Yêu cầu Gofile thất bại (HTTP 404, trạng thái error-notFound)"
+    )
+
+    mapped = engine._map_exception(FileNotFoundError(2, "No such file", str(tmp_path / "gone")))
+    assert str(mapped).startswith("File or directory not found: ")
+    assert mapped.as_dict()["message"].startswith("Không tìm thấy file hoặc thư mục: ")
+
+
+def test_early_language_configuration_and_parse_errors(monkeypatch):
+    """F006: --lang and GFT_LANG apply before parser/help failures."""
+    monkeypatch.delenv("GFT_LANG", raising=False)
+    i18n.configure_from_argv(None)
+    assert i18n.LANG == "en"
+    i18n.configure_from_argv(["--lang", "vi"])
+    assert i18n.LANG == "vi"
+    i18n.configure_from_argv(["--lang=en"])
+    assert i18n.LANG == "en"
+    i18n.configure_from_argv(["--lang"])
+    assert i18n.LANG == "en"
+
+    envelope, code, args = engine.run(["--lang", "vi"])
+    assert code == 2 and args is None
+    assert "thiếu tham số bắt buộc: COMMAND" in envelope["error"]["message"]
+
+    envelope2, code2, args2 = engine.run(["info", "--bogus-flag", "--lang", "vi"])
+    assert code2 == 2 and args2 is None
+    assert "tham số không được nhận diện: --bogus-flag" in envelope2["error"]["message"]
+
+
+def test_browser_token_unavailable_translates_to_vietnamese(monkeypatch):
+    """F007: Provider error message matches the Vietnamese i18n catalog key."""
+    monkeypatch.setattr(
+        "subprocess.run",
+        lambda *a, **kw: (_ for _ in ()).throw(OSError("chromium missing")),
+    )
+    i18n.set_language("vi")
+    provider = BrowserTokenProvider()
+    with pytest.raises(GofileError) as exc:
+        provider.get("tok", timeout=1)
+    localized = exc.value.as_dict()["message"]
+    assert "Trình cung cấp token trình duyệt không khả dụng" in localized
+    assert "Browser token provider unavailable" not in localized
+
+
+def test_vietnamese_catalog_translates_worker_and_dedup_messages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    # 6. Vietnamese localization for 0.2.3 messages
+    i18n.set_language("vi")
+    try:
+        assert "1..1024" in i18n.translate("workers must be 1..1024")
+        assert "--yes" in i18n.translate(
+            "dedup --apply deletes duplicate remote files and requires --yes"
+        )
+    finally:
+        i18n.set_language("en")

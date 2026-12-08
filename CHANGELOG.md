@@ -5,6 +5,30 @@ changes may still change before publication.
 
 Paths in entries older than `0.3.4` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
+## Unreleased
+
+Test-suite maintenance only: no runtime module, flag, default, exit code, or file format changed.
+
+### Changed
+
+- **Every test module now covers one package or one feature.** The `13` cross-package suites of
+  `0.3.4` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
+  that sit beside the runtime code they exercise. `tests/unit/` has `216` modules, `tests/contract/`
+  `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. The suite is `2,528`
+  tests. `docs/development/layout-map.md` section 4 maps every split.
+- **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
+  that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
+  CI job, where the `mcp` extra cannot be installed.
+  `tests/contract/tooling/test_optional_dependency_guards.py` enforces this for every optional extra.
+
+### Fixed
+
+- `tests/unit/integrations/mcp/test_mcp_launcher_preflight.py` placed its `importorskip` guard after
+  the import it was meant to guard, and three other modules imported the MCP server unguarded:
+  without the `mcp` extra three of the four failed at collection and the fourth at run time.
+- `docs/development/testing.md` showed an install command without the `zstd`, `http2`, and `keyring`
+  extras that the suite exercises, and numbered two sections out of order.
+
 ## 0.3.4 — 2026-12-07
 
 Repository layout release. Every `0.3.3` CLI script, JSON envelope (`schema_version: "1"`),

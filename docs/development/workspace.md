@@ -6,28 +6,28 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
 - `src/gofile_tool/`: `112` strictly typed runtime modules, `schema.json`, `py.typed`, and `skill/` bundled Agent Skill assets.
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored with `src/gofile_tool/skill/`.
-- `tests/`: `164` test modules in five groups, plus shared harnesses.
+- `tests/`: `273` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/
   ├── conftest.py                 # shared fixtures; every directory is a package
-  ├── contract/                   # 25 repository contracts
+  ├── contract/                   # 27 repository contracts
   │   ├── docs/                   #   5  documentation links, anchors, examples
   │   ├── layout/                 #   2  this layout, enforced as a test
-  │   ├── release/                #   6  artifacts, provenance, SBOM, version sync
+  │   ├── release/                #   7  artifacts, provenance, SBOM, version sync
   │   ├── security/               #   3  container, Docker context, Bandit waivers
-  │   └── tooling/                #   9  task runner, pins, type gate, reports
-  ├── regression/                 # 13 cross-package regression suites
-  ├── unit/                       # 96 modules mirroring src/gofile_tool/
+  │   └── tooling/                #  10  task runner, pins, type gate, optional-extra guards, reports
+  ├── unit/                       # 216 modules mirroring src/gofile_tool/
   │   ├── api/ authentication/ client/ controlplane/ gateways/
   │   ├── cli/ (+ engine/ presentation/ supervisor/)
   │   ├── filesystem/ (+ store/)  integrations/ (+ mcp/)
-  │   ├── jobs/ storage/ webui/  transfers/ (+ download/ upload/)
-  │   └── test_i18n.py            #   top-level gofile_tool/i18n.py
+  │   ├── jobs/ observability/ plugins/ skill/ storage/ webui/
+  │   ├── transfers/ (+ download/ pack/ upload/)
+  │   └── test_<module>.py        #   top-level async_client, diagnostics, hardening, i18n, __init__
   ├── security/                   # 18 adversarial and property-based tests
   ├── integration/                # 12 process, wire, and MCP session tests
   ├── fixtures/                   # service.py, proxy.py
-  └── support/                    # http.py, lfs_agent.py
+  └── support/                    # ctx_response.py gateway.py http.py lfs_agent.py pack_manifest.py repo_client.py
   ```
 
 - `examples/`: import-safe, strictly typed examples (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
@@ -44,13 +44,15 @@ every group, the package chain, descriptive file names, the mirror of `tests/uni
 | Before `0.3.4` | Since `0.3.4` |
 |---|---|
 | `tests/test_*.py` (`4` files) | `tests/contract/{docs,security,tooling}/` |
-| `tests/unit/test_*.py` (`125` files, flat) | `tests/unit/<package>/` (`96`), `tests/contract/` (`21`), `tests/regression/` (`13`) |
+| `tests/unit/test_*.py` (`125` files, flat) | `tests/unit/<package>/` (`216`), `tests/contract/` (`27`) |
 | `tests/unit/test_v050_audit_n13_followups.py` | `tests/unit/controlplane/`, `tests/unit/integrations/mcp/` (split by module) |
 | `tests/platform/test_windows_adapters_fake.py` | `tests/unit/filesystem/`, `tests/unit/cli/supervisor/` (split by module) |
 | `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.en.md` |
 
 The complete old → new table for every changed path is in [layout-map.md](layout-map.md). Test
 modules are internal, so there is no shim at an old path: a stale reference fails at import.
+The `13` cross-package suites of `0.3.4` (`tests/regression/`) and the multi-theme unit suites were
+split by package afterwards; section 4 of the map lists every split.
 
 ## 3. Artifact Hygiene & Clean Snapshot Rules
 

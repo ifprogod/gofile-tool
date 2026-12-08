@@ -13,7 +13,7 @@ from gofile_tool.cli import v030_handlers
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers import repo
 from gofile_tool.transfers.crypto import MAGIC
-from tests.unit.transfers.test_transfer_engines import InMemoryGofileRepoClient
+from tests.support.repo_client import InMemoryGofileRepoClient
 
 PASSPHRASE = "repo-secret"
 CHUNKS = {"min_chunk": 1024, "avg_chunk": 2048, "max_chunk": 4096}

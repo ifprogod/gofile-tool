@@ -120,3 +120,15 @@ def test_fish_completion_covers_commands_and_flags_for_all_entrypoints():
         )
         expected_flags.update({"--group", "--search"})
         assert flags == expected_flags
+
+
+def test_output_mode_honors_argv_when_args_is_none(monkeypatch):
+    """F006c: Early errors before parse_args succeed still honor --json and --format."""
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    assert output_mode(None, ["--json"]) == "json"
+    assert output_mode(None, ["--format", "plain"]) == "plain"
+    assert output_mode(None, ["--format=json"]) == "json"
+    assert output_mode(None, ["--format", "unknown"]) == "rich"
+    assert output_mode(None, ["--format=unknown"]) == "rich"
+    assert output_mode(None, ["--format"]) == "rich"
+    assert output_mode(None, None) == "rich"

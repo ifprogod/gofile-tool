@@ -1,0 +1,27 @@
+"""SafeStore leaves no lock litter and `clean-locks` removes stale locks."""
+
+import os
+from pathlib import Path
+
+from gofile_tool.cli.engine import run as cli_run
+from gofile_tool.filesystem.store import SafeStore
+
+
+def test_zero_litter_locks_and_clean_locks(tmp_path: Path) -> None:
+    out = tmp_path / "downloads"
+    out.mkdir()
+    with SafeStore(out, {"name": "video.mp4"}) as store:
+        with store.open(".part", "wb") as fh:
+            fh.write(b"payload")
+        store.commit()
+    # Zero .gft-lock-* files inside destination folder on POSIX!
+    if os.name == "posix":
+        assert [p.name for p in out.iterdir()] == ["video.mp4"]
+
+    # Legacy .gft-lock-* inside target dir is cleaned when idle
+    legacy_lock = out / ".gft-lock-deadbeef"
+    legacy_lock.write_bytes(b"")
+    env, code, _ = cli_run(["clean-locks", str(out), "--json"])
+    assert code == 0 and env["ok"] is True
+    assert env["data"]["removed"] >= 1
+    assert not legacy_lock.exists()
