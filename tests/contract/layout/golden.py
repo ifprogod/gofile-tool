@@ -162,7 +162,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
     "unit/client": (
         "test_account_contract.py",
         "test_client_convenience_methods.py",
-        "test_client_v030_wrappers.py",
+        "test_client_transfer_wrappers.py",
         "test_client_wrapper_methods.py",
         "test_content_boundaries.py",
         "test_content_child_ids.py",

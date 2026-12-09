@@ -1,4 +1,4 @@
-"""Regression tests for the crypto/signing audit findings (S-01, S-02)."""
+"""Regression tests: every crypto header byte is authenticated, and signatures are strict."""
 
 from __future__ import annotations
 

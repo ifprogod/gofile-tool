@@ -1,5 +1,7 @@
 """SafeStore must preserve fdopen read/create/truncate/append semantics."""
 
+import json
+
 import pytest
 
 from gofile_tool.filesystem import store as module
@@ -80,5 +82,5 @@ def test_download_manifest_recursion_failure_is_treated_as_corrupt(storage, monk
 
     # Python decoder depth limits differ; assert the error-handling contract,
     # while the worker test separately exercises a real deeply nested manifest.
-    monkeypatch.setattr(module.json, "load", fail_decode)
+    monkeypatch.setattr(json, "load", fail_decode)
     assert current.read_manifest() is None

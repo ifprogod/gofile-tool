@@ -37,7 +37,7 @@ def test_pack_upload_validation_single_pass_and_progress(
     with pytest.raises(GofileError, match="regular file"):
         pack.pack_upload(client, tmp_path / "missing.bin")
 
-    # R-09: a parity pack above the data-shard ceiling raises chunk_size instead of failing.
+    # A parity pack above the data-shard ceiling raises chunk_size instead of failing.
     monkeypatch.setattr(pack.manifest, "MAX_DATA_SHARDS", 1)
     monkeypatch.setattr(pack.send, "MAX_DATA_SHARDS", 1)
     limited = pack.pack_upload(

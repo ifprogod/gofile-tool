@@ -16,7 +16,7 @@ def _fail_after_closing(monkeypatch):
         real_close(fd)
         raise OSError("synthetic close failure")
 
-    monkeypatch.setattr(engine.os, "close", fail_close)
+    monkeypatch.setattr(os, "close", fail_close)
     return calls
 
 
@@ -74,7 +74,7 @@ def test_force_close_fails_before_release_without_retry(tmp_path, monkeypatch):
         calls.append(fd)
         raise OSError("synthetic close failure")
 
-    monkeypatch.setattr(engine.os, "close", fail_before_close)
+    monkeypatch.setattr(os, "close", fail_before_close)
     try:
         envelope, code, _ = engine.run(["doctor", "--export-token", str(path), "--force"])
         assert code == 6 and envelope["error"]["code"] == "FILESYSTEM_ERROR"

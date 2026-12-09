@@ -1,22 +1,5 @@
 """One-file transfer: retries, ranges, segmented bitmap checkpoints, and atomic publication."""
 
-import hashlib as hashlib
-import json as json
-import os as os
-import re as re
-import sys as sys
-import threading as threading
-import time as time
-from concurrent.futures import ThreadPoolExecutor as ThreadPoolExecutor
-from typing import Any as Any
-from typing import Callable as Callable
-from typing import Optional as Optional
-from typing import Protocol as Protocol
-from typing import Union as Union
-from typing import cast as cast
-
-import requests as requests
-
 from gofile_tool.errors import GofileError as GofileError
 from gofile_tool.filesystem.paths import safe_destination as safe_destination
 from gofile_tool.filesystem.paths import trusted_download_url as trusted_download_url

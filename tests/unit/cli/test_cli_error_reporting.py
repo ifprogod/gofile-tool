@@ -1,5 +1,6 @@
 """CLI error envelopes for token export, batch input, value files, and upload-tree."""
 
+import os
 from unittest.mock import Mock
 
 import pytest
@@ -59,9 +60,7 @@ def test_export_token_missing_directory(tmp_path):
 
 
 def test_permission_denied_reported(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        engine.os, "open", Mock(side_effect=PermissionError(13, "Permission denied"))
-    )
+    monkeypatch.setattr(os, "open", Mock(side_effect=PermissionError(13, "Permission denied")))
     envelope, code, _ = engine.run(["upload", "fixture", "--export-token", str(tmp_path / "t")])
     assert code == 2
     assert envelope["error"]["code"] == "INVALID_INPUT"
@@ -69,16 +68,14 @@ def test_permission_denied_reported(tmp_path, monkeypatch):
 
 
 def test_directory_instead_of_file_reported(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        engine.os, "open", Mock(side_effect=IsADirectoryError(21, "Is a directory"))
-    )
+    monkeypatch.setattr(os, "open", Mock(side_effect=IsADirectoryError(21, "Is a directory")))
     envelope, code, _ = engine.run(["upload", "fixture", "--export-token", str(tmp_path / "t")])
     assert code == 2
     assert "directory" in envelope["error"]["message"]
 
 
 def test_other_oserror_maps_to_filesystem_error(tmp_path, monkeypatch):
-    monkeypatch.setattr(engine.os, "open", Mock(side_effect=OSError(5, "I/O error")))
+    monkeypatch.setattr(os, "open", Mock(side_effect=OSError(5, "I/O error")))
     envelope, code, _ = engine.run(["upload", "fixture", "--export-token", str(tmp_path / "t")])
     assert code == 6
     assert envelope["error"]["code"] == "FILESYSTEM_ERROR"

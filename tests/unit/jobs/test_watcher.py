@@ -176,7 +176,7 @@ def test_watch_directory_bounded_runs_still_fail_fast(
 def test_watch_command_reports_continuous_errors(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from gofile_tool.cli import v030_handlers
+    from gofile_tool.cli import command_handlers
 
     captured: dict[str, Any] = {}
 
@@ -196,7 +196,7 @@ def test_watch_command_reports_continuous_errors(
         max_cycles=0,
         hash_cache="hc.db",
     )
-    result = v030_handlers.run_watch_command(_WatchClient(), args, {"include": ["*.txt"]})
+    result = command_handlers.run_watch_command(_WatchClient(), args, {"include": ["*.txt"]})
     assert result == {"errors": 1}
     assert captured["interval"] == 0.25 and captured["max_cycles"] == 0
     assert captured["workers"] == 256 and captured["hash_cache"] == "hc.db"

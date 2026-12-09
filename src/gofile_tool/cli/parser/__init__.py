@@ -1,12 +1,5 @@
 """Define CLI vocabulary and input policy independently from command execution."""
 
-import argparse as argparse
-import json as json
-import sys as sys
-from typing import NoReturn as NoReturn
-from typing import Optional as Optional
-from typing import Sequence as Sequence
-
 from gofile_tool import __version__ as __version__
 from gofile_tool.api.contents import SORT_FIELDS as SORT_FIELDS
 from gofile_tool.authentication.provider import AUTH_MODES as AUTH_MODES

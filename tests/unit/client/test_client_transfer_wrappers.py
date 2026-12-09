@@ -1,4 +1,4 @@
-"""Client 0.3.0 wrapper methods: archive, pack, repo, sync, dedup."""
+"""Client wrapper methods: archive, pack, repo, sync, dedup."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 
-def test_client_v030_wrapper_methods(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_client_transfer_wrapper_methods(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import gofile_tool.api.dedup as dedup_mod
     import gofile_tool.client as client_mod
     import gofile_tool.transfers.archive as archive_mod

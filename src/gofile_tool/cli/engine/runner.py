@@ -73,11 +73,11 @@ def _local_result(args: Namespace) -> Optional[dict[str, Any]]:
         from gofile_tool.cli.completion import completion
 
         return {"shell": args.target, "script": completion(args.target)}
-    from gofile_tool.cli.roadmap_handlers import dispatch_local
+    from gofile_tool.cli.expansion_handlers import dispatch_local
 
-    roadmap = dispatch_local(args)
-    if roadmap is not None:
-        return roadmap
+    handled = dispatch_local(args)
+    if handled is not None:
+        return handled
     if args.local:
         from gofile_tool.diagnostics import export_report, local_report
 

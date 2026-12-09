@@ -1,4 +1,4 @@
-"""Regression tests for the Web UI hardening findings (S-05, U-09).
+"""Regression tests: the Web UI shell is public, its data endpoints require the token.
 
 The shell is public and data-free, data endpoints require the header token, the
 token travels in the URL fragment, and every unsafe bind/port/token combination

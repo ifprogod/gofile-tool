@@ -4,6 +4,7 @@ import os
 import stat
 import subprocess
 import sys
+import uuid
 
 import pytest
 
@@ -160,7 +161,7 @@ def test_existing_final_id_never_overwritten(tmp_path, monkeypatch, kind):
     before = {
         str(p.relative_to(queue.root)): p.read_bytes() for p in queue.root.rglob("*") if p.is_file()
     }
-    monkeypatch.setattr(q.uuid, "uuid4", lambda: SimpleNamespace(hex=target_id))
+    monkeypatch.setattr(uuid, "uuid4", lambda: SimpleNamespace(hex=target_id))
     with pytest.raises(GofileError) as error:
         queue.add("synthetic", str(tmp_path / "unused-output"))
     assert error.value.code == "COLLISION"

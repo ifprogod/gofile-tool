@@ -1,4 +1,4 @@
-"""0.3.0 command handlers: signing, pack/archive/repo, lifecycle, watch, LFS, serve, TUI."""
+"""Command handlers: signing, pack/archive/repo, lifecycle, watch, LFS, serve, TUI."""
 
 from __future__ import annotations
 
@@ -8,22 +8,22 @@ from pathlib import Path
 
 import pytest
 
-from gofile_tool.cli import v030_handlers
+from gofile_tool.cli import command_handlers
 from gofile_tool.errors import GofileError
 
 
-def test_v030_handlers_keygen_sign_and_verify(
+def test_command_handlers_keygen_sign_and_verify(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("GFT_PASS", raising=False)
-    assert v030_handlers._env_secret(None, "--pass") is None
+    assert command_handlers._env_secret(None, "--pass") is None
     with pytest.raises(GofileError, match="is not set or empty"):
-        v030_handlers._env_secret("GFT_PASS", "--pass")
+        command_handlers._env_secret("GFT_PASS", "--pass")
 
     monkeypatch.setenv("GFT_PASS", "hunter2")
-    assert v030_handlers._env_secret("GFT_PASS", "--pass") == "hunter2"
+    assert command_handlers._env_secret("GFT_PASS", "--pass") == "hunter2"
 
-    res = v030_handlers.run_keygen_command(
+    res = command_handlers.run_keygen_command(
         Namespace(
             out=str(tmp_path / "key"),
             passphrase_env="GFT_PASS",
@@ -34,7 +34,7 @@ def test_v030_handlers_keygen_sign_and_verify(
     assert (tmp_path / "key").exists()
 
     with pytest.raises(GofileError, match="Key output file already exists"):
-        v030_handlers.run_keygen_command(
+        command_handlers.run_keygen_command(
             Namespace(
                 out=str(tmp_path / "key"),
                 passphrase_env=None,
@@ -50,7 +50,7 @@ def test_v030_handlers_keygen_sign_and_verify(
     kp = generate_ed25519_keypair()
     priv_hex, pub_hex = kp["private_key"], kp["public_key"]
     monkeypatch.setenv("GFT_SIGN_KEY", priv_hex)
-    sig_res = v030_handlers.run_sign_command(
+    sig_res = command_handlers.run_sign_command(
         Namespace(
             target=str(payload),
             sign_key_env="GFT_SIGN_KEY",
@@ -60,7 +60,7 @@ def test_v030_handlers_keygen_sign_and_verify(
     )
     assert sig_res["ok"] is True
 
-    ver_res = v030_handlers.run_verify_sig_command(
+    ver_res = command_handlers.run_verify_sig_command(
         Namespace(
             target=str(sig_path),
             verify_pubkey=pub_hex,
@@ -71,10 +71,12 @@ def test_v030_handlers_keygen_sign_and_verify(
     # Invalid signature raises VALIDATION_ERROR.
     sig_path.write_text(json.dumps({"algorithm": "ed25519", "signature": "00" * 64}))
     with pytest.raises(GofileError, match="gft_signature"):
-        v030_handlers.run_verify_sig_command(Namespace(target=str(sig_path), verify_pubkey=pub_hex))
+        command_handlers.run_verify_sig_command(
+            Namespace(target=str(sig_path), verify_pubkey=pub_hex)
+        )
 
 
-def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
+def test_command_handlers_pack_archive_repo_lifecycle_watch_lfs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import gofile_tool.integrations.git_lfs as lfs_mod
@@ -85,14 +87,14 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
     import gofile_tool.transfers.repo as repo_mod
 
     monkeypatch.setattr(pack_mod, "pack_inspect", lambda c, code, **kw: {"code": code})
-    assert v030_handlers.run_pack_inspect_command(
+    assert command_handlers.run_pack_inspect_command(
         object(),
         Namespace(target="c1", password=None),
         Namespace(code="c1", password=None, passphrase_env=None),
     ) == {"code": "c1"}
 
     monkeypatch.setattr(arch_mod, "archive_extract_member", lambda c, code, m, d, **kw: {"m": m})
-    assert v030_handlers.run_archive_extract_command(
+    assert command_handlers.run_archive_extract_command(
         object(),
         Namespace(target="c1", member="a.txt", out=str(tmp_path)),
         None,
@@ -103,10 +105,10 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
     monkeypatch.setattr(repo_mod, "repo_snapshots", lambda c, f, **kw: [{"id": "s1"}])
     monkeypatch.setattr(repo_mod, "repo_restore", lambda c, f, s, d, **kw: {"restored": s})
 
-    assert v030_handlers.run_repo_command(
+    assert command_handlers.run_repo_command(
         object(), Namespace(repo_action="init", folder_id="f1"), {}
     ) == {"init": "f1"}
-    assert v030_handlers.run_repo_command(
+    assert command_handlers.run_repo_command(
         object(),
         Namespace(
             repo_action="backup",
@@ -118,10 +120,10 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
         ),
         {},
     ) == {"snap": "f1"}
-    assert v030_handlers.run_repo_command(
+    assert command_handlers.run_repo_command(
         object(), Namespace(repo_action="snapshots", folder_id="f1", passphrase_env=None), {}
     ) == [{"id": "s1"}]
-    assert v030_handlers.run_repo_command(
+    assert command_handlers.run_repo_command(
         object(),
         Namespace(
             repo_action="restore",
@@ -136,12 +138,14 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
         {},
     ) == {"restored": "latest"}
     with pytest.raises(GofileError, match="Unsupported repo action"):
-        v030_handlers.run_repo_command(object(), Namespace(repo_action="bogus", folder_id="f1"), {})
+        command_handlers.run_repo_command(
+            object(), Namespace(repo_action="bogus", folder_id="f1"), {}
+        )
 
     monkeypatch.setattr(lc_mod, "lifecycle_audit", lambda c, f, **kw: {"audit": f})
     monkeypatch.setattr(lc_mod, "lifecycle_keepalive", lambda c, f, **kw: {"keepalive": f})
     monkeypatch.setattr(lc_mod, "lifecycle_heal", lambda *a, **kw: {"heal": "t1"})
-    assert v030_handlers.run_lifecycle_command(
+    assert command_handlers.run_lifecycle_command(
         object(),
         Namespace(
             lifecycle_action="audit",
@@ -153,11 +157,11 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
             yes=True,
         ),
     ) == {"audit": "t1"}
-    assert v030_handlers.run_lifecycle_command(
+    assert command_handlers.run_lifecycle_command(
         object(),
         Namespace(lifecycle_action="keepalive", target="t1", folder_id=None, out=None, yes=True),
     ) == {"keepalive": "t1"}
-    assert v030_handlers.run_lifecycle_command(
+    assert command_handlers.run_lifecycle_command(
         object(),
         Namespace(
             lifecycle_action="heal",
@@ -170,13 +174,13 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
         ),
     ) == {"heal": "t1"}
     with pytest.raises(GofileError, match="Unsupported lifecycle action"):
-        v030_handlers.run_lifecycle_command(
+        command_handlers.run_lifecycle_command(
             object(),
             Namespace(lifecycle_action="bogus", target="t1", folder_id=None, out=None, yes=True),
         )
 
     monkeypatch.setattr(watch_mod, "watch_directory", lambda *a, **kw: {"cycles": 1})
-    assert v030_handlers.run_watch_command(
+    assert command_handlers.run_watch_command(
         object(),
         Namespace(
             target=str(tmp_path),
@@ -191,14 +195,14 @@ def test_v030_handlers_pack_archive_repo_lifecycle_watch_lfs(
 
     monkeypatch.setattr(lfs_mod, "run_git_lfs_agent", lambda *a, **kw: {"uploads": 0, "errors": 0})
     assert (
-        v030_handlers.run_git_lfs_command(object(), Namespace(lfs_mode="transfer", folder_id="f1"))[
-            "ok"
-        ]
+        command_handlers.run_git_lfs_command(
+            object(), Namespace(lfs_mode="transfer", folder_id="f1")
+        )["ok"]
         is True
     )
 
 
-def test_v030_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_command_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
     import gofile_tool.cli.tui as tui_mod
     import gofile_tool.gateways.s3 as s3_mod
     import gofile_tool.gateways.webdav as dav_mod
@@ -235,7 +239,7 @@ def test_v030_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
             }
         },
     )
-    res_bind = v030_handlers.run_serve_command(
+    res_bind = command_handlers.run_serve_command(
         client,
         Namespace(
             protocol="webdav",
@@ -253,7 +257,7 @@ def test_v030_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert res_bind["ok"] is True
 
-    res_n = v030_handlers.run_serve_command(
+    res_n = command_handlers.run_serve_command(
         client,
         Namespace(
             protocol="s3",
@@ -272,6 +276,6 @@ def test_v030_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
     assert res_n["ok"] is True
 
     monkeypatch.setattr(tui_mod, "run_interactive_tui", lambda *a, **kw: {"ok": True})
-    assert "local_entries" in v030_handlers.run_tui_command(
+    assert "local_entries" in command_handlers.run_tui_command(
         client, Namespace(target="c1", no_color=True, json=False, out=".", tui_once=False), None
     )

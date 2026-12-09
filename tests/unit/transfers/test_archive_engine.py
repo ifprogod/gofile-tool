@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 from pathlib import Path
 from typing import Any
@@ -95,7 +96,7 @@ def test_archive_zstd_xz_seekable_index_and_x25519(
 
     # Missing zstandard error branch
     monkeypatch.setattr(
-        archive.importlib,
+        importlib,
         "import_module",
         lambda name: (_ for _ in ()).throw(ImportError("no zstd")),
     )

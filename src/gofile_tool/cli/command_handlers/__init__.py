@@ -1,16 +1,6 @@
-"""CLI execution handlers for v0.3.0 subsystems (`repo`, `serve`, `lifecycle`, `watch`,
-`git-lfs`, `pack-inspect`, `archive-extract`, `keygen`, `sign`, `verify-sig`, `tui`).
+"""CLI execution handlers for `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`,
+`pack-inspect`, `archive-extract`, `keygen`, `sign`, `verify-sig`, and `tui`.
 """
-
-import contextlib as contextlib
-import json as json
-import os as os
-import sys as sys
-import tempfile as tempfile
-from argparse import Namespace as Namespace
-from pathlib import Path as Path
-from typing import Any as Any
-from typing import Optional as Optional
 
 from gofile_tool.errors import GofileError as GofileError
 

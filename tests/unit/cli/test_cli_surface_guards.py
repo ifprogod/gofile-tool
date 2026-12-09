@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from gofile_tool.cli.command_handlers import run_sign_command
 from gofile_tool.cli.command_help import (
     allowed_option_dests,
     command_help_text,
@@ -16,7 +17,6 @@ from gofile_tool.cli.command_help import (
 from gofile_tool.cli.engine import run
 from gofile_tool.cli.option_policy import reject_unused_options
 from gofile_tool.cli.parser import build_parser
-from gofile_tool.cli.v030_handlers import run_sign_command
 from gofile_tool.controlplane import AuditLog
 from gofile_tool.errors import GofileError
 from gofile_tool.jobs import temp_downloads as td

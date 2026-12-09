@@ -1,4 +1,4 @@
-"""N-11 audit round: real `git lfs` custom-transfer integration (skipped without the binary).
+"""Real `git lfs` custom-transfer integration (skipped without the binary).
 
 Set `GFT_TEST_GIT_LFS` to a `git-lfs` executable to run these tests when the binary is
 not on `PATH`.

@@ -23,8 +23,8 @@ def test_store_closes_leaf_descriptor_when_setup_fails(tmp_path, monkeypatch, op
             raise OSError("injected descriptor setup failure")
 
         with monkeypatch.context() as patch:
-            patch.setattr(module.os, "open", track_open)
-            patch.setattr(module.os, operation, failure)
+            patch.setattr(os, "open", track_open)
+            patch.setattr(os, operation, failure)
             with pytest.raises(OSError, match="injected descriptor setup failure"):
                 store.open(mode=mode)
         assert len(opened) == 1
@@ -60,9 +60,9 @@ def test_setup_failure_preserved_when_close_fails(tmp_path, monkeypatch, release
             raise OSError("injected close failure")
 
         with monkeypatch.context() as patch:
-            patch.setattr(module.os, "open", track_open)
-            patch.setattr(module.os, "ftruncate", failure)
-            patch.setattr(module.os, "close", close_failure)
+            patch.setattr(os, "open", track_open)
+            patch.setattr(os, "ftruncate", failure)
+            patch.setattr(os, "close", close_failure)
             with pytest.raises(OSError, match="injected truncate failure"):
                 store.open(mode="wb")
         assert close_calls == opened and len(opened) == 1

@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -170,7 +171,7 @@ def test_limiter_disk_floor_cancellation_and_deadline(tmp_path, monkeypatch):
     args = td._parser().parse_args(["links", "--max-bytes", "10"])
     signal = td._RunSignal(time.monotonic() + 30)
     limiter = td._PayloadLimiter(args, tmp_path, signal)
-    monkeypatch.setattr(td.shutil, "disk_usage", lambda p: SimpleNamespace(free=0))
+    monkeypatch.setattr(shutil, "disk_usage", lambda p: SimpleNamespace(free=0))
     with pytest.raises(GofileError, match="safety margin"):
         limiter.consume(3, signal.end)
     assert signal.is_set()

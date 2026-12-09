@@ -36,7 +36,7 @@ from gofile_tool import Gofile
 from gofile_tool.api import transport
 from gofile_tool.transfers import upload
 from gofile_tool.jobs.journal import Journal
-transport.client.API = {base!r}
+transport.API = {base!r}
 upload.UPLOAD_URL = {base!r} + '/uploadfile'
 original = Journal.write
 def crash(self, state):

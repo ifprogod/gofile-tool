@@ -30,12 +30,23 @@ OPTIONAL_IMPORTS = {
 TOOLING_EXTRAS = {"all", "dev", "release"}
 
 
-def _imported_pairs(node: ast.AST) -> list[tuple[str, str]]:
-    """`(module, name)` for every binding an import statement could resolve to."""
+def _imported_pairs(node: ast.AST, package: str = "") -> list[tuple[str, str]]:
+    """`(module, name)` for every binding an import statement could resolve to.
+
+    Relative imports are resolved against `package`, the dotted package the importing module
+    lives in (`from .json import Journal` in `jobs/journal/__init__.py` ->
+    `gofile_tool.jobs.journal.json`). Without that, a package whose parts hold the optional
+    import would look dependency-free.
+    """
     if isinstance(node, ast.Import):
         return [(alias.name, "") for alias in node.names]
-    if isinstance(node, ast.ImportFrom) and node.level == 0:
-        return [(node.module or "", alias.name) for alias in node.names]
+    if isinstance(node, ast.ImportFrom):
+        if node.level == 0:
+            return [(node.module or "", alias.name) for alias in node.names]
+        base = package.split(".") if package else []
+        base = base[: len(base) - (node.level - 1)]
+        module = ".".join([*base, *([node.module] if node.module else [])])
+        return [(module, alias.name) for alias in node.names]
     return []
 
 
@@ -59,6 +70,7 @@ def _runtime_requirements() -> dict[str, set[str]]:
     for path in sorted(RUNTIME.rglob("*.py")):
         relative = path.relative_to(RUNTIME).with_suffix("")
         parts = list(relative.parts)
+        package = ".".join(["gofile_tool", *parts[:-1]])
         if parts[-1] == "__init__":
             parts.pop()
         key = ".".join(["gofile_tool", *parts])
@@ -66,7 +78,7 @@ def _runtime_requirements() -> dict[str, set[str]]:
         needs: set[str] = set()
         targets: set[str] = set()
         for node in tree.body:  # top level only: TYPE_CHECKING and try/except imports are lazy
-            for module, name in _imported_pairs(node):
+            for module, name in _imported_pairs(node, package):
                 root = _optional_root(module)
                 if root is not None:
                     needs.add(root)

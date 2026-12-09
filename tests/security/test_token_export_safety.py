@@ -24,7 +24,7 @@ def test_force_rejects_symlink_without_touching_referent(tmp_path, monkeypatch):
     if os.name == "nt":
         # Simulate the platform predicate without requiring symlink privileges.
         link.write_text("fixture-placeholder")
-        monkeypatch.setattr(engine.os.path, "islink", lambda path: True)
+        monkeypatch.setattr(os.path, "islink", lambda path: True)
     else:
         link.symlink_to(target)
     envelope, code, _ = engine.run(["schema", "--export-token", str(link), "--force"])
@@ -38,7 +38,7 @@ def test_force_replace_failure_keeps_original(tmp_path, monkeypatch):
     monkeypatch.setenv("GOFILE_TOKEN", "fixture-new")
     path = tmp_path / "token"
     path.write_text("fixture-original\n")
-    monkeypatch.setattr(engine.os, "replace", Mock(side_effect=OSError("disk error")))
+    monkeypatch.setattr(os, "replace", Mock(side_effect=OSError("disk error")))
     envelope, code, _ = engine.run(["schema", "--export-token", str(path), "--force"])
     assert code == 6 and not envelope["ok"]
     assert path.read_text() == "fixture-original\n"
@@ -49,7 +49,7 @@ def test_cleanup_failure_is_reported_without_disclosing_path(tmp_path, monkeypat
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     path = tmp_path / "sensitive-name"
     monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("bad config")))
-    monkeypatch.setattr(engine.os, "unlink", Mock(side_effect=OSError("denied")))
+    monkeypatch.setattr(os, "unlink", Mock(side_effect=OSError("denied")))
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path), "--force"])
     assert code == 2
     assert any("remove" in warning.lower() for warning in envelope["warnings"])
@@ -72,7 +72,7 @@ def test_partial_os_writes_are_retried(tmp_path, monkeypatch):
     path = tmp_path / "token"
     path.write_text("fixture-old")
     original = os.write
-    monkeypatch.setattr(engine.os, "write", lambda fd, payload: original(fd, payload[:2]))
+    monkeypatch.setattr(os, "write", lambda fd, payload: original(fd, payload[:2]))
     envelope, code, _ = engine.run(["schema", "--export-token", str(path), "--force"])
     assert code == 0 and envelope["ok"]
     assert path.read_text() == "fixture-new\n"
@@ -82,7 +82,7 @@ def test_zero_length_write_preserves_old_token(tmp_path, monkeypatch):
     monkeypatch.setenv("GOFILE_TOKEN", "fixture-new")
     path = tmp_path / "token"
     path.write_text("fixture-old")
-    monkeypatch.setattr(engine.os, "write", lambda fd, payload: 0)
+    monkeypatch.setattr(os, "write", lambda fd, payload: 0)
     envelope, code, _ = engine.run(["schema", "--export-token", str(path), "--force"])
     assert code == 6 and not envelope["ok"]
     assert path.read_text() == "fixture-old"
@@ -106,7 +106,7 @@ def test_second_replacement_failure_keeps_first_complete_token(tmp_path, monkeyp
         client.token_callback("fixture-second")
         return {}
 
-    monkeypatch.setattr(engine.os, "replace", replace_once)
+    monkeypatch.setattr(os, "replace", replace_once)
     monkeypatch.setattr(engine.runner, "execute", execute)
     envelope, code, _ = engine.run(["schema", "--export-token", str(path), "--force"])
     assert code == 6 and not envelope["ok"]
@@ -128,7 +128,7 @@ def test_force_export_rejects_nonregular_target_before_mutation(tmp_path, monkey
     path.write_text("keep")
     original_isfile = os.path.isfile
     monkeypatch.setattr(
-        engine.os.path,
+        os.path,
         "isfile",
         lambda candidate: False if str(candidate) == str(path) else original_isfile(candidate),
     )

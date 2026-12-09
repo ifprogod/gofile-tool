@@ -53,10 +53,10 @@ def test_archive_extraction_dirfd_error_edges(
         return real_open(path, flags, *args, **kwargs)
 
     real_open = os.open
-    monkeypatch.setattr(archive.os, "open", fail_root)
+    monkeypatch.setattr(os, "open", fail_root)
     fallback_out = archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "fallback-root")
     assert fallback_out == ["a.txt"]
-    monkeypatch.setattr(archive.os, "open", real_open)
+    monkeypatch.setattr(os, "open", real_open)
 
     nested = _simple_tar(tmp_path / "nested.tar", [("dir/a.txt", b"x", 0o644)])
 
@@ -66,10 +66,10 @@ def test_archive_extraction_dirfd_error_edges(
         return real_mkdir(path, mode, dir_fd=dir_fd)
 
     real_mkdir = os.mkdir
-    monkeypatch.setattr(archive.os, "mkdir", fail_mkdir)
+    monkeypatch.setattr(os, "mkdir", fail_mkdir)
     with pytest.raises(GofileError, match="Cannot create directory"):
         archive.SafeTarExtractor.extract_all(nested, tmp_path / "mkdir-denied")
-    monkeypatch.setattr(archive.os, "mkdir", real_mkdir)
+    monkeypatch.setattr(os, "mkdir", real_mkdir)
 
     def fail_stat(path: Any, *args: Any, **kwargs: Any) -> Any:
         if path == "a.txt":
@@ -77,10 +77,10 @@ def test_archive_extraction_dirfd_error_edges(
         return real_stat(path, *args, **kwargs)
 
     real_stat = os.stat
-    monkeypatch.setattr(archive.os, "stat", fail_stat)
+    monkeypatch.setattr(os, "stat", fail_stat)
     with pytest.raises(GofileError, match="Cannot inspect extraction target"):
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "stat-denied")
-    monkeypatch.setattr(archive.os, "stat", real_stat)
+    monkeypatch.setattr(os, "stat", real_stat)
 
     overwrite_dir = tmp_path / "overwrite"
     overwrite_dir.mkdir()
@@ -89,27 +89,27 @@ def test_archive_extraction_dirfd_error_edges(
     def fail_rename(*args: Any, **kwargs: Any) -> None:
         raise OSError("rename denied")
 
-    monkeypatch.setattr(archive.os, "rename", fail_rename)
+    monkeypatch.setattr(os, "rename", fail_rename)
     with pytest.raises(GofileError, match="Cannot publish"):
         archive.SafeTarExtractor.extract_all(tar_path, overwrite_dir, overwrite=True)
-    monkeypatch.setattr(archive.os, "rename", os.rename)
+    monkeypatch.setattr(os, "rename", os.rename)
 
     def link_exists(*args: Any, **kwargs: Any) -> None:
         raise FileExistsError
 
-    monkeypatch.setattr(archive.os, "link", link_exists)
+    monkeypatch.setattr(os, "link", link_exists)
     with pytest.raises(GofileError) as collision:
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "link-race")
     assert collision.value.code == "COLLISION"
-    monkeypatch.setattr(archive.os, "link", os.link)
+    monkeypatch.setattr(os, "link", os.link)
 
     def link_denied(*args: Any, **kwargs: Any) -> None:
         raise OSError("link denied")
 
-    monkeypatch.setattr(archive.os, "link", link_denied)
+    monkeypatch.setattr(os, "link", link_denied)
     with pytest.raises(GofileError, match="Cannot publish"):
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "link-denied")
-    monkeypatch.setattr(archive.os, "link", os.link)
+    monkeypatch.setattr(os, "link", os.link)
 
     non_dir = tmp_path / "non-dir"
     non_dir.mkdir()
@@ -130,10 +130,10 @@ def test_archive_extraction_dirfd_error_edges(
             raise OSError("create denied")
         return real_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(archive.os, "open", fail_file_open)
+    monkeypatch.setattr(os, "open", fail_file_open)
     with pytest.raises(GofileError, match="Cannot create"):
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "create-denied")
-    monkeypatch.setattr(archive.os, "open", real_open)
+    monkeypatch.setattr(os, "open", real_open)
 
 
 def test_archive_extraction_fallback_edges(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -188,11 +188,11 @@ def test_archive_extraction_fallback_edges(monkeypatch: pytest.MonkeyPatch, tmp_
     def link_exists(*args: Any, **kwargs: Any) -> None:
         raise FileExistsError
 
-    monkeypatch.setattr(archive.os, "link", link_exists)
+    monkeypatch.setattr(os, "link", link_exists)
     with pytest.raises(GofileError) as link_collision:
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "fallback-race")
     assert link_collision.value.code == "COLLISION"
-    monkeypatch.setattr(archive.os, "link", original_link)
+    monkeypatch.setattr(os, "link", original_link)
 
 
 def test_archive_remaining_dirfd_edges(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -214,9 +214,9 @@ def test_archive_remaining_dirfd_edges(monkeypatch: pytest.MonkeyPatch, tmp_path
             raise OSError("no dirfd")
         return real_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(archive.os, "open", fail_root)
+    monkeypatch.setattr(os, "open", fail_root)
     assert archive.SafeTarExtractor.extract_all(tar_path, target_root) == ["a.txt"]
-    monkeypatch.setattr(archive.os, "open", real_open)
+    monkeypatch.setattr(os, "open", real_open)
 
     existing_dir = tmp_path / "existing-dir"
     existing_dir.mkdir()

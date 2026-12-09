@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from unittest.mock import Mock
 
 import pytest
@@ -131,9 +132,9 @@ def test_token_sources_conflict_before_side_effect(tmp_path):
 def test_supervisor_hidden_prompt_sends_token_only_via_worker_stdin(monkeypatch, capsys, tmp_path):
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     monkeypatch.setattr(
-        supervisor.sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
+        sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
     )
-    monkeypatch.setattr(supervisor.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr("getpass.getpass", lambda prompt: TOKEN)
     captured = []
 
@@ -154,7 +155,7 @@ def test_supervisor_hidden_prompt_sends_token_only_via_worker_stdin(monkeypatch,
     assert TOKEN not in json.dumps(sent["argv"])
     assert sent["token"] == TOKEN
     assert child_env.get("GOFILE_TOKEN") != TOKEN
-    assert TOKEN not in " ".join(supervisor.sys.argv)
+    assert TOKEN not in " ".join(sys.argv)
     assert TOKEN not in capsys.readouterr().out
 
 
@@ -187,9 +188,9 @@ def test_token_file_rejects_directory_and_nonascii(tmp_path):
 def test_supervisor_rejects_login_without_tty(monkeypatch, capsys, tmp_path):
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     monkeypatch.setattr(
-        supervisor.sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
+        sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
     )
-    monkeypatch.setattr(supervisor.sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     with pytest.raises(SystemExit) as status:
         supervisor.entrypoint()
     assert status.value.code == 3
@@ -200,9 +201,9 @@ def test_supervisor_rejects_login_without_tty(monkeypatch, capsys, tmp_path):
 def test_supervisor_rejects_bad_interactive_token(monkeypatch, capsys, tmp_path, secret):
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     monkeypatch.setattr(
-        supervisor.sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
+        sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
     )
-    monkeypatch.setattr(supervisor.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr("getpass.getpass", lambda prompt: secret)
     with pytest.raises(SystemExit) as status:
         supervisor.entrypoint()
@@ -215,9 +216,9 @@ def test_supervisor_rejects_prompt_that_cannot_hide_input(monkeypatch, capsys, t
 
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     monkeypatch.setattr(
-        supervisor.sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
+        sys, "argv", ["gft", "login", "--export-token", str(tmp_path / "key"), "--json"]
     )
-    monkeypatch.setattr(supervisor.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
 
     def unsafe_prompt(prompt):
         raise getpass.GetPassWarning("no echo control")
@@ -296,10 +297,8 @@ def test_supervisor_reads_token_stdin_and_forwards_over_worker_stdin_only(
     from io import StringIO
 
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
-    monkeypatch.setattr(
-        supervisor.sys, "argv", ["gft", "info", "fixture", "--token-stdin", "--json"]
-    )
-    monkeypatch.setattr(supervisor.sys, "stdin", StringIO(TOKEN + "\n"))
+    monkeypatch.setattr(sys, "argv", ["gft", "info", "fixture", "--token-stdin", "--json"])
+    monkeypatch.setattr(sys, "stdin", StringIO(TOKEN + "\n"))
     captured = []
 
     def watch(cmd, payload, deadline, *, env=None):
@@ -320,5 +319,5 @@ def test_supervisor_reads_token_stdin_and_forwards_over_worker_stdin_only(
     assert TOKEN not in json.dumps(worker_request["argv"])
     assert worker_request["token"] == TOKEN
     assert child_env.get("GOFILE_TOKEN") != TOKEN
-    assert TOKEN not in " ".join(supervisor.sys.argv)
+    assert TOKEN not in " ".join(sys.argv)
     assert TOKEN not in capsys.readouterr().out

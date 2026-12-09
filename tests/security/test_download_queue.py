@@ -195,10 +195,10 @@ def test_add_invalid_options(tmp_path, options):
 
 def test_queue_bounds(tmp_path, monkeypatch):
     queue, _, _ = setup_job(tmp_path)
-    monkeypatch.setattr(q.os, "listdir", lambda *a: [f"{i:032x}" for i in range(1_000_000)])
+    monkeypatch.setattr(os, "listdir", lambda *a: [f"{i:032x}" for i in range(1_000_000)])
     with pytest.raises(GofileError, match="limited"):
         queue.add("valid", ".")
-    monkeypatch.setattr(q.os, "listdir", lambda *a: [f"{i:032x}" for i in range(1_000_001)])
+    monkeypatch.setattr(os, "listdir", lambda *a: [f"{i:032x}" for i in range(1_000_001)])
     with pytest.raises(GofileError, match="exceeds"):
         queue.list()
 

@@ -32,11 +32,11 @@ def execute_extended(
         return clean_idle_locks(args.target)
     if args.cmd in ("encrypt", "decrypt"):
         return _run_crypto(args)
-    from gofile_tool.cli.roadmap_handlers import dispatch_network
+    from gofile_tool.cli.expansion_handlers import dispatch_network
 
-    roadmap = dispatch_network(client, args)
-    if roadmap is not None:
-        return roadmap
+    handled = dispatch_network(client, args)
+    if handled is not None:
+        return handled
     if args.cmd == "quota":
         from gofile_tool.api.quota import compute_pool_quota, compute_quota
 
@@ -244,7 +244,7 @@ def execute_extended(
         "serve",
         "tui",
     ):
-        from gofile_tool.cli import v030_handlers as h
+        from gofile_tool.cli import command_handlers as h
 
         if args.cmd == "keygen":
             return h.run_keygen_command(args)

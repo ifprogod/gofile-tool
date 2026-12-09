@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from gofile_tool.cli import v030_handlers
+from gofile_tool.cli import command_handlers
 from gofile_tool.errors import GofileError
 
 POSIX = os.name == "posix"
@@ -20,7 +20,7 @@ def test_keygen_force_repairs_existing_private_key_mode(tmp_path: Path) -> None:
     key_path = tmp_path / "identity.json"
     key_path.write_text("stale", encoding="utf-8")
     os.chmod(key_path, 0o644)
-    result = v030_handlers.run_keygen_command(
+    result = command_handlers.run_keygen_command(
         Namespace(out=str(key_path), passphrase_env=None, force=True, key_type="x25519")
     )
     assert result["ok"] is True
@@ -38,7 +38,7 @@ def test_keygen_refuses_symlink_destination(tmp_path: Path) -> None:
     link = tmp_path / "link.json"
     link.symlink_to(target)
     with pytest.raises(GofileError, match="symbolic link"):
-        v030_handlers.run_keygen_command(
+        command_handlers.run_keygen_command(
             Namespace(out=str(link), passphrase_env=None, force=True, key_type="x25519")
         )
     assert target.read_text(encoding="utf-8") == "do not replace"

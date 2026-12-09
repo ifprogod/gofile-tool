@@ -124,7 +124,7 @@ def test_cancelled_download_cleanup_survives_filesystem_fault(
 
 
 def test_exhausted_server_errors_are_network_errors() -> None:
-    # I-07: a 5xx whose body is not a rate-limit envelope must not be reported as RATE_LIMIT.
+    # A 5xx whose body is not a rate-limit envelope must not be reported as RATE_LIMIT.
     for status in (500, 502, 503):
         with pytest.raises(GofileError) as exc:
             decode_response(Response(status=status, payload={"status": "error-server"}))

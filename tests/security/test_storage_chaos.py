@@ -78,7 +78,7 @@ def test_envelope_disk_full_is_atomic(monkeypatch: pytest.MonkeyPatch, tmp_path:
     source = tmp_path / "plain"
     source.write_bytes(b"payload")
     destination = tmp_path / "encrypted"
-    monkeypatch.setattr("gofile_tool.transfers.envelope.os.fsync", _enospc)
+    monkeypatch.setattr("os.fsync", _enospc)
     with pytest.raises(OSError):
         envelope.encrypt_file(source, destination, passphrases=["pw"])
     assert not destination.exists()

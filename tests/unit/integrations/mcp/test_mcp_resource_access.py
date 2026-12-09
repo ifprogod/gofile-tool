@@ -1,6 +1,7 @@
 """MCP resource reads: scope checks, semaphore sharing, admission errors, and ceilings.
 
-Regression coverage for the MCP audit findings S-04, I-05, I-07, I-08, and R-06."""
+Every read is scope-checked, shares the operation semaphore, and stays under the result
+ceiling."""
 
 from __future__ import annotations
 

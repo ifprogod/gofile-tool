@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import time
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def test_upload_raw_file_buffered_link_and_direct(
     res = pack._upload_raw_file(client, empty, "empty.bin", "root1", end, direct=False)
     assert res["md5"] == hashlib.md5(b"", usedforsecurity=False).hexdigest()
 
-    monkeypatch.setattr(pack.os, "link", raiser(OSError("no hard links")))
+    monkeypatch.setattr(os, "link", raiser(OSError("no hard links")))
     res = pack._upload_raw_file(client, src, "copied.bin", "root1", end, direct=False)
     assert res["sha256"] == hashlib.sha256(b"hello-file").hexdigest()
     assert any(f["name"] == "copied.bin" for f in client.files_by_id.values())

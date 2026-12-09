@@ -1,4 +1,4 @@
-"""N-11 audit round: encrypted repository metadata is never exposed without its key."""
+"""Regression tests: encrypted repository metadata is never exposed without its key."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from gofile_tool.cli import v030_handlers
+from gofile_tool.cli import command_handlers
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers import repo
 from gofile_tool.transfers.crypto import MAGIC
@@ -147,12 +147,12 @@ def test_cli_forwards_key_env_to_snapshots_and_check(monkeypatch: pytest.MonkeyP
         yes=True,
         prune=False,
     )
-    assert v030_handlers.run_repo_command(
+    assert command_handlers.run_repo_command(
         object(), Namespace(repo_action="snapshots", **base), {}
     ) == {"ok": True}
-    assert v030_handlers.run_repo_command(object(), Namespace(repo_action="check", **base), {}) == {
-        "ok": True
-    }
+    assert command_handlers.run_repo_command(
+        object(), Namespace(repo_action="check", **base), {}
+    ) == {"ok": True}
     assert seen == {
         "snapshots": {"passphrase": PASSPHRASE},
         "check": {"prune": False, "passphrase": PASSPHRASE},

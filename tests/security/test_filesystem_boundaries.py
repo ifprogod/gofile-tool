@@ -80,7 +80,7 @@ def test_portable_leaf_symlink_after_enter(tmp_path, monkeypatch):
 
 def test_manifest_temp_cleanup_when_replace_fails(tmp_path, monkeypatch):
     with store.SafeStore(tmp_path, {"name": "file"}) as storage:
-        monkeypatch.setattr(store.os, "replace", Mock(side_effect=OSError("replace failed")))
+        monkeypatch.setattr(os, "replace", Mock(side_effect=OSError("replace failed")))
         with pytest.raises(OSError):
             storage.write_manifest({"id": "file"})
     assert not list(tmp_path.glob("file.manifest-*"))

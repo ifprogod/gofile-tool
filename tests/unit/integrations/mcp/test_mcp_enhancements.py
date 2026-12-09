@@ -1,4 +1,4 @@
-"""MCP server 0.3.0 enhancements."""
+"""MCP server enhancements: tools, resources, and bounded scans."""
 
 import asyncio
 from pathlib import Path
@@ -9,7 +9,7 @@ import pytest
 from gofile_tool.jobs.journal import open_journal
 
 
-def test_mcp_030_enhancements(tmp_path: Path) -> None:
+def test_mcp_server_enhancements(tmp_path: Path) -> None:
     pytest.importorskip("mcp")
     from gofile_tool.integrations.mcp.server import create_server
 

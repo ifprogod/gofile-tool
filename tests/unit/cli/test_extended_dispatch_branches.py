@@ -1,4 +1,4 @@
-"""Extended command dispatch: dispatch, crypto, batch, and the 0.3.0 table."""
+"""Extended command dispatch: dispatch, crypto, batch, and the command table."""
 
 from __future__ import annotations
 
@@ -243,7 +243,7 @@ def test_extended_crypto_and_batch_branches(
     assert downloads[0]["resume_segments"] is True
 
 
-def test_extended_v030_dispatch_table(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_extended_dispatch_table(monkeypatch: pytest.MonkeyPatch) -> None:
     handlers = {
         "keygen": "run_keygen_command",
         "sign": "run_sign_command",
@@ -260,7 +260,7 @@ def test_extended_v030_dispatch_table(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     for command, handler in handlers.items():
         monkeypatch.setattr(
-            f"gofile_tool.cli.v030_handlers.{handler}",
+            f"gofile_tool.cli.command_handlers.{handler}",
             lambda *a, _command=command, **k: calls.append(_command) or {"cmd": _command},
         )
     for command in handlers:

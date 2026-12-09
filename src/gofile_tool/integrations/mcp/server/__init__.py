@@ -1,28 +1,8 @@
 """MCP v2 server registration (`stdio` & `streamable-http`) with tools, resources, and strict bounds.
 
-Compatibility façade: besides `create_server`, it re-exports every module-level name of the
+Compatibility façade: besides `create_server`, it re-exports the public names of the
 pre-split `server.py`, each from the module that owns it now.
 """
-
-import contextlib as contextlib
-import json as json
-import math as math
-import os as os
-import threading as threading
-from pathlib import Path as Path
-from typing import Annotated as Annotated
-from typing import Any as Any
-from typing import Callable as Callable
-from typing import Iterator as Iterator
-from typing import Mapping as Mapping
-from typing import Optional as Optional
-from typing import Union as Union
-from typing import cast as cast
-
-from mcp.server import MCPServer as MCPServer
-from mcp.types import CallToolResult as CallToolResult
-from mcp.types import ToolAnnotations as ToolAnnotations
-from pydantic import Field as Field
 
 from gofile_tool import Gofile as Gofile
 from gofile_tool import GofileError as GofileError

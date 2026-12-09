@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -38,7 +39,7 @@ def test_runtime_lock_and_idle_cleanup_reject_a_world_writable_temp_dir(
     bad_lock_dir = bad_tmp / f"gft-locks-{uid}"
     bad_lock_dir.mkdir(mode=0o777)
     os.chmod(bad_lock_dir, 0o777)
-    monkeypatch.setattr(store_mod.tempfile, "gettempdir", lambda: str(bad_tmp))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(bad_tmp))
     assert _runtime_lock_dir_fd() is None
     os.chmod(bad_lock_dir, 0o700)
     # Place a directory & symlink & busy lock inside runtime lock dir:
@@ -68,9 +69,7 @@ def test_runtime_lock_dir_fd_is_none_when_the_directory_cannot_be_opened(
 ) -> None:
 
     # _runtime_lock_dir_fd OSError & _open_runtime_lock OSError / hardlinked lockfile:
-    monkeypatch.setattr(
-        store_mod.os, "open", lambda *a, **k: (_ for _ in ()).throw(OSError("denied"))
-    )
+    monkeypatch.setattr(os, "open", lambda *a, **k: (_ for _ in ()).throw(OSError("denied")))
     assert _runtime_lock_dir_fd() is None
     monkeypatch.undo()
 
@@ -88,7 +87,7 @@ def test_open_runtime_lock_falls_back_on_leaf_open_and_stat_failures(
     os.chmod(bad_lock_dir, 0o777)
     os.chmod(bad_lock_dir, 0o700)
 
-    monkeypatch.setattr(store_mod.tempfile, "gettempdir", lambda: str(bad_tmp))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(bad_tmp))
     orig_open = os.open
 
     def fail_leaf_open(path: Any, flags: int, mode: int = 0o777, *, dir_fd: Any = None) -> int:
@@ -96,13 +95,13 @@ def test_open_runtime_lock_falls_back_on_leaf_open_and_stat_failures(
             raise OSError("leaf fail")
         return orig_open(path, flags, mode)
 
-    monkeypatch.setattr(store_mod.os, "open", fail_leaf_open)
+    monkeypatch.setattr(os, "open", fail_leaf_open)
     assert _open_runtime_lock(os.stat(tmp_path), "x.bin") is None
     monkeypatch.undo()
 
-    monkeypatch.setattr(store_mod.tempfile, "gettempdir", lambda: str(bad_tmp))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(bad_tmp))
     monkeypatch.setattr(
-        store_mod.os,
+        os,
         "fstat",
         lambda fd: SimpleNamespace(
             st_mode=os.stat(bad_lock_dir).st_mode if fd == 0 else 0o100600,
@@ -112,7 +111,7 @@ def test_open_runtime_lock_falls_back_on_leaf_open_and_stat_failures(
     )
     # Hardlink check on leaf lock returns None:
     monkeypatch.undo()
-    monkeypatch.setattr(store_mod.tempfile, "gettempdir", lambda: str(bad_tmp))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(bad_tmp))
     real_fstat = os.fstat
     calls = {"n": 0}
 
@@ -123,7 +122,7 @@ def test_open_runtime_lock_falls_back_on_leaf_open_and_stat_failures(
             return SimpleNamespace(st_mode=st.st_mode, st_uid=st.st_uid, st_nlink=2)
         return st
 
-    monkeypatch.setattr(store_mod.os, "fstat", fake_fstat)
+    monkeypatch.setattr(os, "fstat", fake_fstat)
     assert _open_runtime_lock(os.stat(tmp_path), "hardlinked.bin") is None
     monkeypatch.undo()
 
@@ -138,9 +137,7 @@ def test_clean_idle_locks_keeps_legacy_lock_files(
     (leg_dir / ".gft-lock-1").write_text("", encoding="utf-8")
     monkeypatch.setattr(store_mod.locks, "ANCHORED", False)
     monkeypatch.setattr(store_mod.store, "ANCHORED", False)
-    monkeypatch.setattr(
-        store_mod.os, "open", lambda *a, **k: (_ for _ in ()).throw(OSError("cannot open"))
-    )
+    monkeypatch.setattr(os, "open", lambda *a, **k: (_ for _ in ()).throw(OSError("cannot open")))
     assert clean_idle_locks(leg_dir)["removed"] == 0
     monkeypatch.undo()
 
@@ -150,6 +147,6 @@ def test_clean_idle_locks_without_a_temp_directory(
 ) -> None:
 
     # 3. clean_idle_locks when ANCHORED=True and runtime_dir does not exist:
-    monkeypatch.setattr(store_mod.tempfile, "gettempdir", lambda: str(tmp_path / "nonexistent_tmp"))
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "nonexistent_tmp"))
     assert clean_idle_locks(None)["removed"] == 0
     monkeypatch.undo()

@@ -1,4 +1,4 @@
-"""Regression tests for the unsafe-remote-name audit finding (R-01)."""
+"""Regression tests: unsafe remote names never become local paths."""
 
 from __future__ import annotations
 

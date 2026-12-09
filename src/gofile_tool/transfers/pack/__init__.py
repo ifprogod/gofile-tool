@@ -3,27 +3,6 @@ Reed-Solomon erasure parity healing, single-pass Merkle hashing, Ed25519 manifes
 multi-account RAID-0 shard striping (`gftpack` v1 & v2).
 """
 
-import hashlib as hashlib
-import io as io
-import json as json
-import os as os
-import shutil as shutil
-import tempfile as tempfile
-import threading as threading
-import time as time
-from concurrent.futures import ThreadPoolExecutor as ThreadPoolExecutor
-from pathlib import Path as Path
-from typing import Any as Any
-from typing import Callable as Callable
-from typing import Mapping as Mapping
-from typing import Optional as Optional
-from typing import Sequence as Sequence
-from typing import Union as Union
-from typing import cast as cast
-
-import requests as requests
-from requests_toolbelt.multipart.encoder import MultipartEncoder as MultipartEncoder
-
 from gofile_tool.api.transport import decode_response as decode_response
 from gofile_tool.errors import GofileError as GofileError
 from gofile_tool.filesystem.paths import component as component

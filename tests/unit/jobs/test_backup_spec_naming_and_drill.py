@@ -1,6 +1,7 @@
 """Backup archive naming, timestamp ranking, drill selection, and prune.
 
-Regression coverage for the backup naming/drill audit finding U-06."""
+The drill restores the newest archive: timestamped names outrank legacy names, and
+collision counters sort numerically."""
 
 from __future__ import annotations
 

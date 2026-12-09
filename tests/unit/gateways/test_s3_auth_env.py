@@ -9,7 +9,7 @@ import pytest
 
 
 def test_s3_gateway_auth_env_splits_access_key_and_secret(monkeypatch: pytest.MonkeyPatch) -> None:
-    from gofile_tool.cli import v030_handlers as handlers
+    from gofile_tool.cli import command_handlers as handlers
 
     captured: dict[str, Any] = {}
 

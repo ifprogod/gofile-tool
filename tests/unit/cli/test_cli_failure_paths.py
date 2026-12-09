@@ -1,6 +1,8 @@
 """Cancellation, diagnostics, output and credential cleanup fault injection."""
 
 import json
+import os
+import signal
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -36,7 +38,7 @@ def test_engine_catches_unexpected_failures(monkeypatch, failure, code):
 def test_export_cleanup_after_failed_construction(monkeypatch, tmp_path, unlink_failure):
     monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("invalid")))
     if unlink_failure:
-        monkeypatch.setattr(engine.os, "unlink", Mock(side_effect=OSError("denied")))
+        monkeypatch.setattr(os, "unlink", Mock(side_effect=OSError("denied")))
     assert engine.run(["doctor", "--export-token", str(tmp_path / "token")])[1] == 2
 
 
@@ -116,7 +118,7 @@ def test_explicit_output_mode():
 
 @pytest.mark.parametrize("already_exited", [True, False])
 def test_process_cleanup_branches(monkeypatch, already_exited):
-    monkeypatch.setattr(supervisor.signal, "SIGKILL", 9, raising=False)
+    monkeypatch.setattr(signal, "SIGKILL", 9, raising=False)
     process = Mock(pid=123)
     monkeypatch.setattr(
         supervisor.entry,

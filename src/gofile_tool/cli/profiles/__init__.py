@@ -1,16 +1,5 @@
 """Bounded, declarative CLI profiles. Never execute configuration as code."""
 
-import argparse as argparse
-import json as json
-import os as os
-import re as re
-import stat as stat
-from pathlib import Path as Path
-from typing import Any as Any
-from typing import Optional as Optional
-from typing import Sequence as Sequence
-from urllib.parse import urlsplit as urlsplit
-
 from gofile_tool.cli.output import emit as emit
 from gofile_tool.cli.output import empty_envelope as empty_envelope
 from gofile_tool.cli.vocabulary import FRONTEND_NAMES as FRONTEND_NAMES

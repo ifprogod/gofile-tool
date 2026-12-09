@@ -1,4 +1,4 @@
-"""Regression tests for the flat-parser audit finding (U-01).
+"""Regression tests: the option policy matches the per-command help.
 
 Every command now accepts only the command-specific options documented by
 `gft help COMMAND`; credential, routing, timeout and output options stay global.
@@ -248,7 +248,7 @@ def test_option_help_only_advertises_commands_that_accept_the_option() -> None:
     """A slash-separated command list in an option's help must be accurate.
 
     `--chunk-size` and `--encrypt-filenames` used to advertise `archive-upload`,
-    which never read them, so U-01 rejected them there even though the global
+    which never read them, so the policy rejected them there even though the global
     `--help` text listed the command.
     """
     known = set(COMMANDS) | set(EXTENDED_COMMANDS) | set(ALIASES)

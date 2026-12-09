@@ -33,12 +33,12 @@ def peak_rss_kib() -> Optional[int]:
 
 def run(multipliers: Sequence[int], repetitions: int) -> dict[str, object]:
     results: list[dict[str, object]] = []
-    original_api, original_guard = transport.client.API, download_worker.trusted_download_url
+    original_api, original_guard = transport.API, download_worker.trusted_download_url
     try:
         with tempfile.TemporaryDirectory(prefix="gft-benchmark-fixture-") as temporary:
             print("Synthetic benchmark directory: " + temporary, file=sys.stderr)
             with service() as (base, state):
-                transport.client.API = base
+                transport.API = base
 
                 def fixture_only(url: object) -> str:
                     if not isinstance(url, str) or not url.startswith(base + "/store/"):
@@ -82,7 +82,7 @@ def run(multipliers: Sequence[int], repetitions: int) -> dict[str, object]:
                         }
                     )
     finally:
-        transport.client.API = original_api
+        transport.API = original_api
         download_worker.http.trusted_download_url = original_guard
         download_worker.transfer.trusted_download_url = original_guard
     return {"scope": "loopback simulator; includes fixture server in process", "results": results}

@@ -1,4 +1,4 @@
-"""CLI and handler coverage for 0.4.0 expansion commands."""
+"""CLI and handler coverage for the expansion commands."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from gofile_tool.cli import roadmap_handlers as handlers
+from gofile_tool.cli import expansion_handlers as handlers
 from gofile_tool.cli.engine import run
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers.crypto import generate_x25519_keypair

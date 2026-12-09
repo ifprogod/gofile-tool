@@ -8,14 +8,17 @@ Paths in entries older than `0.3.4` name files as they were at that release; `do
 ## Unreleased
 
 Runtime structure, throughput, and test-suite maintenance: no flag, default, exit code, or
-file format changed, and every import path and public name is unchanged.
+file format changed, and every public import path and name is unchanged. Two internal CLI
+handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
+`cli/roadmap_handlers` -> `cli/expansion_handlers`).
 
 ### Changed
 
 - **Every runtime module of `400` lines or more is now a package.** `27` modules became
   packages (`18` of `400` lines or more and `9` smaller ones whose size or mixed responsibilities
-  made them hard to review). The façade (`__init__.py`) re-exports every name the module exposed,
-  so import paths and attribute access are unchanged; the largest part is `300` lines. The S3
+  made them hard to review). The façade (`__init__.py`) re-exports every public name the module
+  exposed, so import paths and attribute access are unchanged; the largest part is `300` lines.
+  The S3
   gateway handler, the HTTP transport, and the control-plane audit log were split by
   responsibility. `docs/development/layout-map.md` section 5 maps every module to its parts.
 - **Large uploads hash SHA-256 and MD5 on two threads.** A source of `8 MiB` or more is digested
@@ -47,9 +50,26 @@ file format changed, and every import path and public name is unchanged.
   that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
   CI job, where the `mcp` extra cannot be installed.
   `tests/contract/tooling/test_optional_dependency_guards.py` enforces this for every optional extra.
+- **Package façades no longer re-export imported modules.** The `26` façades also re-exported
+  `318` stdlib, typing, and third-party names that the former single modules happened to import,
+  so that `monkeypatch.setattr("gofile_tool.transfers.pack.os.replace", ...)` kept working.
+  They now re-export the package's own API and first-party names only, and tests patch the
+  imported module itself.
+- **Two internal handler modules lost their release labels.** `cli/v030_handlers` is now
+  `cli/command_handlers` and `cli/roadmap_handlers` is now `cli/expansion_handlers`; the local
+  variables and test names that carried the same labels were renamed with them.
 
 ### Fixed
 
+- **`gofile_tool.api.transport.API` is overridable again.** The transport split copied the base
+  URL into `api/transport/client.py`, so assigning `gofile_tool.api.transport.API` (tests,
+  loopback simulators) no longer redirected requests. `request` reads the package attribute.
+- **The optional-extra analysis follows relative imports.**
+  `tests/contract/tooling/test_optional_dependency_guards.py` ignored `from .part import ...`, so
+  a package whose parts held the optional import looked dependency-free.
+- **The PyPI overview quoted the wrong FastCDC bounds** (`1..16 MiB`, average `4 MiB`; the
+  defaults are `64 KiB` / `256 KiB` / `1 MiB`), and test docstrings and release notes used audit
+  labels (`U-06`, `N-10`, ...) that no document in the repository defines.
 - `tests/unit/integrations/mcp/test_mcp_launcher_preflight.py` placed its `importorskip` guard after
   the import it was meant to guard, and three other modules imported the MCP server unguarded:
   without the `mcp` extra three of the four failed at collection and the fourth at run time.
@@ -133,7 +153,7 @@ Cross-process hardening release for the control plane and the MCP HTTP launcher.
 
 ## 0.3.2 — 2026-12-07
 
-Follow-up hardening release for the N-10 fail-safe items and the remaining audit
+Follow-up hardening release for the fail-safe items left by the second review round and the remaining audit
 recommendations. Every `0.3.1` CLI script, JSON envelope (`schema_version: "1"`),
 `GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal, and `gft-mcp` startup
 configuration keeps working. Two behaviour changes are listed under **Changed**.

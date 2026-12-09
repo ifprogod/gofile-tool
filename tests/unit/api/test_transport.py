@@ -1,3 +1,5 @@
+import secrets
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -63,7 +65,6 @@ def test_browser_provider_fail_closed(monkeypatch, g):
 
 
 def test_retry_after_deadline(g):
-    import time
 
     with pytest.raises(GofileError) as e:
         g.pause(0, time.monotonic() + 1, "120")
@@ -102,13 +103,10 @@ def test_network_error_diagnostics_are_categorized_and_redacted(
 
 
 def test_malformed_retry_after_is_logged_without_header_contents(monkeypatch, caplog, g):
-    import time
-
-    from gofile_tool.api import transport
 
     sleeps = []
-    monkeypatch.setattr(transport.secrets, "randbelow", lambda limit: limit // 2)
-    monkeypatch.setattr(transport.time, "sleep", sleeps.append)
+    monkeypatch.setattr(secrets, "randbelow", lambda limit: limit // 2)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
     g.pause(0, time.monotonic() + 60, "bad-header-private-value")
     assert sleeps == [1.5]
     assert "malformed Retry-After" in caplog.text

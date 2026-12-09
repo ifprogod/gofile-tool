@@ -1,5 +1,6 @@
 """Signal policy is scoped and never registered from a library worker thread."""
 
+import os
 import signal
 import threading
 
@@ -9,7 +10,7 @@ from gofile_tool.cli import supervisor
 
 
 def test_termination_guard_restores_handler(monkeypatch):
-    monkeypatch.setattr(supervisor.os, "name", "posix")
+    monkeypatch.setattr(os, "name", "posix")
     previous = signal.getsignal(signal.SIGTERM)
     with pytest.raises(KeyboardInterrupt):
         with supervisor.termination_guard():
@@ -34,6 +35,6 @@ def test_termination_guard_non_main_thread():
 
 
 def test_termination_guard_non_posix(monkeypatch):
-    monkeypatch.setattr(supervisor.os, "name", "nt")
+    monkeypatch.setattr(os, "name", "nt")
     with supervisor.termination_guard():
         assert signal.getsignal(signal.SIGTERM) is not None

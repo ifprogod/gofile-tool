@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import requests
 
-import gofile_tool.api.transport as transport_mod
 from gofile_tool import Gofile, TokenPool
 
 
@@ -61,7 +61,7 @@ def test_transport_session_lease_and_rate_limit_website_rotation(
             return _Resp(200, {}, {"status": "ok", "data": {"ok": 1}})
 
     dummy = DummySession()
-    monkeypatch.setattr(transport_mod.requests, "Session", lambda: dummy)
+    monkeypatch.setattr(requests, "Session", lambda: dummy)
     c2 = Gofile(token_pool=TokenPool(["tokA", "tokB"]), proxy="http://127.0.0.1:8080", retries=1)
     monkeypatch.setattr(c2, "provider", SimpleNamespace(get=lambda tok, timeout=45: f"wt-{tok}"))
     monkeypatch.setattr(c2, "pause", lambda *a, **k: None)

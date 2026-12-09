@@ -24,7 +24,12 @@ from .response import (
     network_failure_message,
 )
 
-API = "https://api.gofile.io"
+
+def _api_base() -> str:
+    """Return the API base URL from the package, where it stays overridable."""
+    from gofile_tool.api.transport import API
+
+    return API
 
 
 class Transport:
@@ -215,7 +220,7 @@ class Transport:
                 try:
                     with session.request(
                         method,
-                        API + path,
+                        _api_base() + path,
                         headers=headers,
                         timeout=self.remaining(end),
                         allow_redirects=False,

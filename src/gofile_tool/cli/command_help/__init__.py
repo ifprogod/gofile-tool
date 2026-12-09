@@ -1,8 +1,5 @@
 """Render focused, command-specific help from the shared parser vocabulary."""
 
-import argparse as argparse
-from typing import Optional as Optional
-
 from gofile_tool.api.management import OPERATIONS as OPERATIONS
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS  # noqa: F401
 from gofile_tool.cli.extended_commands import NO_TARGET as NO_TARGET

@@ -1,4 +1,4 @@
-"""Regression tests for the gateway audit findings N-08 (streamed GET bodies) and N-09.
+"""Regression tests: gateway GET bodies are relayed in bounded windows.
 
 A gateway GET used to fetch the whole object into memory before writing it to the
 socket (RSS 237 MB after a 64 MiB GET). Bodies are now relayed in bounded windows:

@@ -1,4 +1,4 @@
-"""CLI handlers for the 0.4.0 backup, storage, envelope, and control-plane features."""
+"""CLI handlers for the backup, storage, envelope, Web UI, and control-plane commands."""
 
 from __future__ import annotations
 

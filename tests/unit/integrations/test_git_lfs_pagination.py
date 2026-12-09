@@ -1,4 +1,4 @@
-"""Regression tests for the Git LFS pagination audit finding (I-06)."""
+"""Regression tests: Git LFS object lookups read every page instead of the first."""
 
 from __future__ import annotations
 

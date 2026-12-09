@@ -33,7 +33,7 @@ def test_supervisor_failure_envelopes(monkeypatch, capsys, error, expected):
 def test_token_stdin_rejects_empty_oversized_or_invalid_values(monkeypatch, raw, expected):
     from io import StringIO
 
-    monkeypatch.setattr(supervisor.sys, "stdin", StringIO(raw))
+    monkeypatch.setattr(sys, "stdin", StringIO(raw))
     with pytest.raises(GofileError, match=expected):
         supervisor._read_token_stdin()
 
@@ -43,7 +43,7 @@ def test_token_stdin_requires_non_tty(monkeypatch):
         def isatty(self):
             return True
 
-    monkeypatch.setattr(supervisor.sys, "stdin", TTY())
+    monkeypatch.setattr(sys, "stdin", TTY())
     with pytest.raises(GofileError, match="piped or redirected"):
         supervisor._read_token_stdin()
 
@@ -57,11 +57,11 @@ def test_token_stdin_requires_non_tty(monkeypatch):
     ],
 )
 def test_supervisor_rejects_invalid_token_stdin_combinations(monkeypatch, capsys, argv, token_env):
-    monkeypatch.setattr(supervisor.sys, "argv", argv)
+    monkeypatch.setattr(sys, "argv", argv)
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     if token_env:
         monkeypatch.setenv("GOFILE_TOKEN", token_env)
-    monkeypatch.setattr(supervisor.sys, "stdin", __import__("io").StringIO("fixture-token\\n"))
+    monkeypatch.setattr(sys, "stdin", __import__("io").StringIO("fixture-token\\n"))
     with pytest.raises(SystemExit) as error:
         supervisor.entrypoint()
     assert error.value.code == 2

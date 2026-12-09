@@ -6,26 +6,6 @@ Supports `ListBuckets`, `ListObjectsV2`, `HeadObject`, `GetObject` (with `Range`
 Litestream, DVC, and `aws --endpoint-url` workflows.
 """
 
-import hashlib as hashlib
-import hmac as hmac
-import secrets as secrets
-import shutil as shutil
-import tempfile as tempfile
-import threading as threading
-import time as time
-from datetime import datetime as datetime
-from datetime import timezone as timezone
-from http.server import ThreadingHTTPServer as ThreadingHTTPServer
-from pathlib import Path as Path
-from typing import Any as Any
-from typing import Iterator as Iterator
-from typing import Optional as Optional
-from typing import cast as cast
-from urllib.parse import parse_qs as parse_qs
-from urllib.parse import quote as quote
-from urllib.parse import unquote as unquote
-from urllib.parse import urlsplit as urlsplit
-
 from gofile_tool.filesystem.paths import component as component
 from gofile_tool.filesystem.paths import normalize_code as normalize_code
 from gofile_tool.gateways.http_errors import SPOOL_CHUNK_BYTES as SPOOL_CHUNK_BYTES

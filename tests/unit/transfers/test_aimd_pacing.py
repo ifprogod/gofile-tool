@@ -1,4 +1,4 @@
-"""R-08 regression tests: adaptive pacing (AIMD) must gate transfer workers.
+"""Regression tests: adaptive pacing (AIMD) must gate transfer workers.
 
 Before the fix the AIMD window wrapped only `transport.request`; download
 segments, whole-file downloads, upload-tree files, pack parts and repo chunks
