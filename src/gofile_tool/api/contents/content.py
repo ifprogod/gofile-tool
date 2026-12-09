@@ -30,6 +30,7 @@ class ContentMixin:
         content_filter: Optional[str] = None,
         max_depth: Optional[int] = None,
     ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
         code = normalize_code(code)
         if page is None or page_size is None:
             raise GofileError("INVALID_INPUT", "Invalid pagination")
@@ -75,6 +76,7 @@ class ContentMixin:
         *,
         _end: Optional[float] = None,
     ) -> list[dict[str, Any]]:
+        """Return every file below `code` as flat records with relative paths."""
         end = _end if _end is not None else time.monotonic() + self.deadline
         result: list[dict[str, Any]] = []
         folders: set[str] = set()
@@ -131,6 +133,7 @@ class ContentMixin:
         return result
 
     def require_owner(self: _ContentClient) -> None:
+        """Raise `AUTH_REQUIRED` unless the client holds an owner token."""
         if not self.token:
             raise GofileError(
                 "AUTH_REQUIRED",
@@ -138,6 +141,7 @@ class ContentMixin:
             )
 
     def delete(self: _ContentClient, *ids: Any) -> dict[str, Any]:
+        """Delete the given content ids (owner token required)."""
         self.require_owner()
         flat_ids: list[Any]
         if len(ids) == 1 and isinstance(ids[0], (list, tuple, set)):

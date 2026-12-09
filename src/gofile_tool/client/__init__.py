@@ -73,6 +73,7 @@ class Gofile(
         journal_backend: str = "json",
         **selection: Any,
     ) -> dict[str, Any]:
+        """Upload a directory tree with a resumable journal."""
         from gofile_tool.transfers.upload_tree import upload_tree
 
         return upload_tree(

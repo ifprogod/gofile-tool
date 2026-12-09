@@ -58,6 +58,10 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
 - **Two internal handler modules lost their release labels.** `cli/v030_handlers` is now
   `cli/command_handlers` and `cli/roadmap_handlers` is now `cli/expansion_handlers`; the local
   variables and test names that carried the same labels were renamed with them.
+- **The public SDK surface is documented.** `Gofile.info`, `delete`, `download`, `upload`,
+  `upload_tree`, `manage`, and every `AsyncGofile` method now carry a one-line docstring.
+  `AsyncGofile` reads `gofile_tool.api.transport.API` at call time, like the synchronous
+  transport, so overriding the package attribute redirects both.
 
 ### Fixed
 

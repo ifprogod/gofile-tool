@@ -10,7 +10,8 @@ import os
 import time
 from typing import Any, Optional, Sequence, Union
 
-from gofile_tool.api.transport import API, decode_response
+from gofile_tool.api import transport as _transport
+from gofile_tool.api.transport import decode_response
 from gofile_tool.client import Gofile
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -22,6 +23,11 @@ def _load_httpx() -> Optional[Any]:
     except ImportError:
         return None
     return httpx
+
+
+def _api_base() -> str:
+    """Return the API base URL from the package, where it stays overridable."""
+    return _transport.API
 
 
 class AsyncGofile:
@@ -53,10 +59,12 @@ class AsyncGofile:
 
     @property
     def sync_client(self) -> Gofile:
+        """The synchronous client that performs every transfer."""
         return self._sync
 
     @property
     def token(self) -> Optional[str]:
+        """Account token of the underlying client, if any."""
         return self._sync.token
 
     async def __aenter__(self) -> "AsyncGofile":
@@ -64,14 +72,14 @@ class AsyncGofile:
         if httpx_mod is not None:
             try:
                 self._httpx_client = httpx_mod.AsyncClient(
-                    base_url=API,
+                    base_url=_api_base(),
                     http2=True,
                     timeout=self._timeout,
                 )
                 self.http2_enabled = True
             except Exception:
                 self._httpx_client = httpx_mod.AsyncClient(
-                    base_url=API,
+                    base_url=_api_base(),
                     http2=False,
                     timeout=self._timeout,
                 )
@@ -140,13 +148,16 @@ class AsyncGofile:
             attempt += 1
 
     async def account(self) -> dict[str, Any]:
+        """Return account metadata for the configured owner token."""
         self._sync.require_owner()
         return await self.request("GET", "/accounts/getid")
 
     async def servers(self) -> dict[str, Any]:
+        """Return currently advertised Gofile storage servers."""
         return await self.request("GET", "/servers")
 
     async def quota(self) -> dict[str, Any]:
+        """Return storage usage and sliding 30-day `ipTraffic` usage summary."""
         return await asyncio.to_thread(self._sync.quota)
 
     async def info(
@@ -157,11 +168,13 @@ class AsyncGofile:
         page_size: int = 100,
         password: Optional[str] = None,
     ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
         return await asyncio.to_thread(
             self._sync.info, code, page=page, page_size=page_size, password=password
         )
 
     async def mkdir(self, parent_folder_id: str, name: str) -> dict[str, Any]:
+        """Create a subfolder inside `parent_folder_id`."""
         self._sync.require_owner()
         return await self.request(
             "POST",
@@ -170,6 +183,7 @@ class AsyncGofile:
         )
 
     async def delete(self, content_ids: Sequence[str]) -> dict[str, Any]:
+        """Delete the given content ids (owner token required)."""
         self._sync.require_owner()
         joined = ",".join(normalize_code(cid) for cid in content_ids)
         return await self.request("DELETE", "/contents", json_body={"contentsId": joined})
@@ -180,6 +194,7 @@ class AsyncGofile:
         outdir: Union[str, os.PathLike[str]] = ".",
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
+        """Download a file or folder into `outdir` and return one record per file."""
         return await asyncio.to_thread(self._sync.download, code, outdir, **kwargs)
 
     async def upload(
@@ -187,6 +202,7 @@ class AsyncGofile:
         path: Union[str, os.PathLike[str]],
         **kwargs: Any,
     ) -> dict[str, Any]:
+        """Upload one local file and verify its size and MD5 against the pre-upload digest."""
         return await asyncio.to_thread(self._sync.upload, path, **kwargs)
 
     async def pack_upload(
@@ -194,6 +210,7 @@ class AsyncGofile:
         source_path: Union[str, os.PathLike[str]],
         **kwargs: Any,
     ) -> dict[str, Any]:
+        """Split a large file into verified chunks (+ optional RS parity) and upload."""
         return await asyncio.to_thread(self._sync.pack_upload, source_path, **kwargs)
 
     async def pack_download(
@@ -202,6 +219,7 @@ class AsyncGofile:
         outdir: Union[str, os.PathLike[str]] = ".",
         **kwargs: Any,
     ) -> dict[str, Any]:
+        """Download and reassemble a `.gftpack` folder with Merkle/SHA-256 verification."""
         return await asyncio.to_thread(self._sync.pack_download, code, outdir, **kwargs)
 
     async def sync_push(
@@ -210,6 +228,7 @@ class AsyncGofile:
         folder_id: str,
         **kwargs: Any,
     ) -> dict[str, Any]:
+        """Incrementally push new/changed local files into `folder_id`."""
         return await asyncio.to_thread(self._sync.sync_push, source_dir, folder_id, **kwargs)
 
     async def sync_pull(
@@ -218,7 +237,9 @@ class AsyncGofile:
         local_dir: Union[str, os.PathLike[str]],
         **kwargs: Any,
     ) -> dict[str, Any]:
+        """Incrementally pull missing remote files from `remote_code` into `local_dir`."""
         return await asyncio.to_thread(self._sync.sync_pull, remote_code, local_dir, **kwargs)
 
     async def deduplicate(self, folder_id: str, **kwargs: Any) -> dict[str, Any]:
+        """Audit (and optionally prune when `apply=True`) duplicate files in `folder_id`."""
         return await asyncio.to_thread(self._sync.dedup, folder_id, **kwargs)

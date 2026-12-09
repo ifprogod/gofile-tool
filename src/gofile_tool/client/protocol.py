@@ -20,4 +20,5 @@ class _OpsClient(Protocol):
         password: Optional[str] = None,
         created_after: Optional[int] = None,
         created_before: Optional[int] = None,
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Run one management operation by name, validating its required arguments."""

@@ -110,9 +110,11 @@ def _build_payload(
 class _ManagementClient(Protocol):
     """Describe the transport and owner checks supplied by the composed client."""
 
-    def require_owner(self) -> None: ...
+    def require_owner(self) -> None:
+        """Raise `AUTH_REQUIRED` unless the client holds an owner token."""
 
-    def request(self, method: str, path: str, *, auth: bool, **kwargs: Any) -> dict[str, Any]: ...
+    def request(self, method: str, path: str, *, auth: bool, **kwargs: Any) -> dict[str, Any]:
+        """Send one API request and return the decoded `data` payload."""
 
 
 class ManagementMixin:
@@ -133,6 +135,7 @@ class ManagementMixin:
         created_after: Optional[int] = None,
         created_before: Optional[int] = None,
     ) -> dict[str, Any]:
+        """Run one management operation by name, validating its required arguments."""
         if action not in OPERATIONS:
             raise GofileError("INVALID_INPUT", "Unknown management operation")
         validate_search_bounds(action, created_after, created_before)

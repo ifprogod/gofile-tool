@@ -101,6 +101,7 @@ class UploadMixin:
         _end: Optional[float] = None,
         expected: Optional[Mapping[str, int]] = None,
     ) -> dict[str, Any]:
+        """Upload one local file and verify its size and MD5 against the pre-upload digest."""
         if not path or not Path(path).is_file():
             raise GofileError("INVALID_INPUT", "Upload source must be a file")
         end = _end if _end is not None else time.monotonic() + (timeout or self.deadline)

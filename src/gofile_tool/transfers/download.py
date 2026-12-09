@@ -47,6 +47,7 @@ class DownloadMixin:
         refresh_links: bool = False,
         **selection: Any,
     ) -> list[dict[str, Any]]:
+        """Download a file or folder into `outdir` and return one record per file."""
         if (
             not isinstance(workers, int)
             or isinstance(workers, bool)
