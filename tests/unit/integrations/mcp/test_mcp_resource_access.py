@@ -64,7 +64,7 @@ def test_resource_read_requires_scope_and_redacts_errors(
 ) -> None:
     policy = ScopePolicy({"gofile:plan", "gofile:read", "gofile:resources"})
     mcp = _server(tmp_path, allow_network=True, allow_resources=True, scope_policy=policy)
-    monkeypatch.setattr(server, "fetch_remote_slice", lambda *a, **k: PREVIEW)
+    monkeypatch.setattr(server.resources, "fetch_remote_slice", lambda *a, **k: PREVIEW)
 
     async def exercise() -> None:
         content = await _read(mcp)
@@ -129,7 +129,7 @@ def test_resource_read_startup_scope_check(tmp_path: Path) -> None:
 def test_resource_read_shares_the_operation_semaphore(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(server, "fetch_remote_slice", lambda *a, **k: PREVIEW)
+    monkeypatch.setattr(server.resources, "fetch_remote_slice", lambda *a, **k: PREVIEW)
     entered = threading.Event()
     release = threading.Event()
 

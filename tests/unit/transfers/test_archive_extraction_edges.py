@@ -137,7 +137,7 @@ def test_archive_extraction_dirfd_error_edges(
 
 
 def test_archive_extraction_fallback_edges(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(archive, "_DIRFD_SUPPORTED", False)
+    monkeypatch.setattr(archive.tar_object, "_DIRFD_SUPPORTED", False)
     tar_path = _simple_tar(tmp_path / "a.tar", [("a.txt", b"x", 0o755)])
     dest = tmp_path / "dest"
     dest.mkdir()
@@ -177,7 +177,7 @@ def test_archive_extraction_fallback_edges(monkeypatch: pytest.MonkeyPatch, tmp_
     with pytest.raises(GofileError, match="Unreadable tar member"):
         archive.SafeTarExtractor.extract_all(tar_path, tmp_path / "unreadable")
     monkeypatch.undo()
-    monkeypatch.setattr(archive, "_DIRFD_SUPPORTED", False)
+    monkeypatch.setattr(archive.tar_object, "_DIRFD_SUPPORTED", False)
 
     replaced = archive.SafeTarExtractor.extract_all(tar_path, collision_dir, overwrite=True)
     assert replaced == ["a.txt"]

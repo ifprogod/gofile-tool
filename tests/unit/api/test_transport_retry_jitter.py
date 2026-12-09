@@ -9,7 +9,7 @@ from gofile_tool.api import transport
 def test_retry_jitter_uses_os_randomness_and_retains_bounds(monkeypatch):
     random_number = Mock(return_value=2**52)
     monkeypatch.setattr(
-        transport, "secrets", SimpleNamespace(randbelow=random_number), raising=False
+        transport.client, "secrets", SimpleNamespace(randbelow=random_number), raising=False
     )
     sleep = Mock()
     monkeypatch.setattr(transport.time, "sleep", sleep)

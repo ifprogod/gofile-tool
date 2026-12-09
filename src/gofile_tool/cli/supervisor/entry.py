@@ -1,0 +1,157 @@
+"""Watch mode and the deadline-enforcing process entry point."""
+
+import json
+import os
+import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess
+import sys
+from contextlib import nullcontext
+from typing import ContextManager, NoReturn, Optional, Sequence, cast
+
+from gofile_tool import i18n
+from gofile_tool.cli.output import emit, empty_envelope, output_mode, write_help
+from gofile_tool.cli.parser import ALIASES, build_parser, configure_deadline, help_text_for_argv
+from gofile_tool.errors import GofileError
+
+from .process import stderr_tail, terminate_tree, termination_guard
+from .worker import _build_worker_request, _process_worker_result
+
+
+def watch(
+    command: Sequence[str],
+    input_data: str,
+    deadline: float,
+    *,
+    env: Optional[dict[str, str]] = None,
+) -> tuple[str, str, int]:
+    """Run a trusted command; pass untrusted data in input_data, never command.
+
+    This helper does not sandbox an arbitrary executable. The CLI supplies a
+    fixed worker command and sends its arguments over standard input.
+    """
+    kw = (
+        {"start_new_session": True}
+        if os.name == "posix"
+        # Access this Windows-only constant with getattr because other platform stubs omit it.
+        else {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP")}
+    )
+    with termination_guard():
+        proc = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+            shell=False,  # nosec B603  # trusted worker command; external data uses stdin
+            **kw,
+        )
+        try:
+            stdout, stderr = proc.communicate(input_data, timeout=deadline)
+            # Rely on communicate() to wait for termination and set returncode; keep the cast static only.
+            return stdout, stderr or "", cast(int, proc.returncode)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            terminate_tree(proc)
+            raise
+
+
+def entrypoint() -> NoReturn:
+    argv = sys.argv[1:]
+    args = None
+    envelope = empty_envelope()
+    code = 0
+    try:
+        from gofile_tool.cli.profiles import dispatch, expand
+
+        argv = expand(argv)
+        routed = dispatch(argv)
+        if routed is not None:
+            sys.exit(routed)
+        i18n.configure_from_argv(argv)
+        help_text = help_text_for_argv(argv)
+        if help_text is not None:
+            write_help(help_text, sys.stdout, no_color="--no-color" in argv)
+            sys.stdout.flush()
+            sys.exit(0)
+        args = build_parser().parse_args(argv)
+        configure_deadline(args)
+        if args.deadline <= 0:
+            raise GofileError("INVALID_INPUT", "deadline must be positive")
+        from math import isfinite
+
+        if not isfinite(args.deadline):
+            raise GofileError("INVALID_INPUT", "deadline must be finite")
+        envelope["command"] = ALIASES.get(args.cmd, args.cmd)
+        if envelope["command"] in (
+            "stream-upload",
+            "stream-download",
+            "serve",
+            "tui",
+            "git-lfs",
+        ) or (envelope["command"] == "batch" and args.target == "-"):
+            if args.token_stdin:
+                raise GofileError(
+                    "INVALID_INPUT",
+                    "--token-stdin cannot be combined with stdin/stdout streaming commands; use --token-file",
+                )
+            from gofile_tool.cli.engine import main as engine_main
+
+            with termination_guard():
+                sys.exit(engine_main(argv))
+        worker_env = os.environ.copy()
+        worker_argv, worker_token = _build_worker_request(args, argv, worker_env)
+        mode = output_mode(args)
+        context: ContextManager[object] = nullcontext()
+        if (
+            mode == "rich"
+            and sys.stderr.isatty()
+            and not args.no_color
+            and not os.environ.get("NO_COLOR")
+        ):
+            from rich.console import Console
+
+            context = Console(stderr=True, no_color=False).status(
+                "GFT · " + envelope["command"], spinner="dots"
+            )
+        worker_request: object = worker_argv
+        if worker_token is not None:
+            worker_request = {"argv": worker_argv, "token": worker_token}
+        with context:
+            stdout, stderr, code = watch(
+                [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
+                json.dumps(worker_request),
+                args.deadline,
+                env=worker_env,
+            )
+        envelope, code = _process_worker_result(stdout, stderr, code, envelope)
+    except GofileError as e:
+        envelope["error"] = e.as_dict()
+        code = e.exit_code
+    except subprocess.TimeoutExpired as e:
+        envelope["error"] = GofileError(
+            "DEADLINE",
+            "Hard CLI deadline reached; process-tree termination may be incomplete. Check exported"
+            " credentials before retrying mutations.",
+        ).as_dict()
+        code = 4
+        tail = stderr_tail(getattr(e, "stderr", None))
+        if tail:
+            envelope.setdefault("warnings", []).append(
+                i18n.translate("Worker stderr omitted to prevent sensitive data exposure")
+            )
+    except KeyboardInterrupt:
+        envelope["error"] = GofileError(
+            "CANCELLED", "Cancelled; process-tree termination may be incomplete"
+        ).as_dict()
+        code = 130
+    except OSError:
+        envelope["error"] = GofileError("WORKER_ERROR", "Unable to start command worker").as_dict()
+        code = 6
+    from gofile_tool.cli.presentation import display_options
+
+    emit(
+        envelope,
+        output_mode(args, argv),
+        args.no_color if args is not None else ("--no-color" in argv),
+        **display_options(args),
+    )
+    sys.exit(code)

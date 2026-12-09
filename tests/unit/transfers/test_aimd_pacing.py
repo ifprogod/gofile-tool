@@ -184,9 +184,12 @@ def test_gated_never_exceeds_the_window() -> None:
 def test_segmented_download_segments_share_the_window(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(dw_mod, "MIN_SEGMENT_SIZE", 1)
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 1)
     monkeypatch.setattr(
-        dw_mod, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+    monkeypatch.setattr(
+        dw_mod.transfer, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
     )
     size = 12
     lock = threading.Lock()
@@ -228,9 +231,12 @@ def test_segmented_download_segments_share_the_window(
 def test_segmented_download_throttles_the_window_on_429(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(dw_mod, "MIN_SEGMENT_SIZE", 1)
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 1)
     monkeypatch.setattr(
-        dw_mod, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+    monkeypatch.setattr(
+        dw_mod.transfer, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
     )
     size = 12
 
@@ -260,7 +266,10 @@ def test_whole_file_download_is_gated_and_reports_throttles(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        dw_mod, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+    monkeypatch.setattr(
+        dw_mod.transfer, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
     )
     payload = b"abcd"
     entry = {

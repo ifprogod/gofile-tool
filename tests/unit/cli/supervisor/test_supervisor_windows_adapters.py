@@ -1,5 +1,6 @@
 """Windows termination adapter contracts with mocks on any OS; NOT native Windows execution."""
 
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -9,11 +10,13 @@ from gofile_tool.cli import supervisor
 
 
 def test_mock_windows_termination_uses_tree_flag(monkeypatch):
-    monkeypatch.setattr(supervisor, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.entry, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.process, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.worker, "os", SimpleNamespace(name="nt"))
     call = Mock()
-    monkeypatch.setattr(supervisor.subprocess, "run", call)
+    monkeypatch.setattr(subprocess, "run", call)
     monkeypatch.setattr(
-        supervisor, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
+        supervisor.process, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
     )
     proc = Mock(pid=123)
     proc.poll.return_value = None
@@ -43,9 +46,13 @@ def test_mock_windows_taskkill_resolves_system_directory(monkeypatch):
 
 
 def test_mock_windows_failure_still_kills_parent(monkeypatch):
-    monkeypatch.setattr(supervisor, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.entry, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.process, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.worker, "os", SimpleNamespace(name="nt"))
     monkeypatch.setattr(
-        supervisor, "windows_taskkill_path", Mock(side_effect=OSError("system path unavailable"))
+        supervisor.process,
+        "windows_taskkill_path",
+        Mock(side_effect=OSError("system path unavailable")),
     )
     proc = Mock(pid=123)
     proc.poll.return_value = None

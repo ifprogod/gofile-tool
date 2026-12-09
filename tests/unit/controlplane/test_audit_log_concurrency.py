@@ -68,7 +68,7 @@ def test_audit_append_waits_for_a_busy_writer_lock(
     holder = os.open(log.lock_path, os.O_RDWR | os.O_CREAT, 0o600)
     try:
         lock_file(holder)
-        monkeypatch.setattr(controlplane, "_LOCK_TIMEOUT", 0.05)
+        monkeypatch.setattr(controlplane.audit, "_LOCK_TIMEOUT", 0.05)
         with pytest.raises(GofileError) as caught:
             log.append("alice", "one")
         assert caught.value.code == "BUSY"

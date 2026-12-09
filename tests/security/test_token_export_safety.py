@@ -10,7 +10,7 @@ def test_force_failed_initialization_preserves_existing_token(tmp_path, monkeypa
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     path = tmp_path / "token"
     path.write_text("fixture-old-secret\n")
-    monkeypatch.setattr(engine, "Gofile", Mock(side_effect=ValueError("bad config")))
+    monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("bad config")))
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path), "--force"])
     assert code == 2 and not envelope["ok"]
     assert path.read_text() == "fixture-old-secret\n"
@@ -48,7 +48,7 @@ def test_force_replace_failure_keeps_original(tmp_path, monkeypatch):
 def test_cleanup_failure_is_reported_without_disclosing_path(tmp_path, monkeypatch):
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     path = tmp_path / "sensitive-name"
-    monkeypatch.setattr(engine, "Gofile", Mock(side_effect=ValueError("bad config")))
+    monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("bad config")))
     monkeypatch.setattr(engine.os, "unlink", Mock(side_effect=OSError("denied")))
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path), "--force"])
     assert code == 2
@@ -107,7 +107,7 @@ def test_second_replacement_failure_keeps_first_complete_token(tmp_path, monkeyp
         return {}
 
     monkeypatch.setattr(engine.os, "replace", replace_once)
-    monkeypatch.setattr(engine, "execute", execute)
+    monkeypatch.setattr(engine.runner, "execute", execute)
     envelope, code, _ = engine.run(["schema", "--export-token", str(path), "--force"])
     assert code == 6 and not envelope["ok"]
     assert path.read_text() == "fixture-first\n"
@@ -116,7 +116,7 @@ def test_second_replacement_failure_keeps_first_complete_token(tmp_path, monkeyp
 
 def test_force_export_directory_is_rejected_before_client_creation(tmp_path, monkeypatch):
     client = Mock()
-    monkeypatch.setattr(engine, "Gofile", client)
+    monkeypatch.setattr(engine.runner, "Gofile", client)
     envelope, code, _ = engine.run(["schema", "--export-token", str(tmp_path), "--force"])
     assert code == 2 and not envelope["ok"]
     client.assert_not_called()

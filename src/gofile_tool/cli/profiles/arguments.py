@@ -1,0 +1,71 @@
+"""Expansion of a profile invocation into plain CLI arguments."""
+
+import argparse
+from pathlib import Path
+from typing import Sequence
+
+from gofile_tool.cli.vocabulary import frontend_command
+
+from .model import _invalid, _parser_for, default_path, load, profile_arguments
+
+
+def expand(argv: Sequence[str]) -> list[str]:
+    """Explicit CLI options replace profile options, including mutually exclusive pairs."""
+    if argv and frontend_command(argv[0]) == "profile":
+        return list(argv)
+    if not any(
+        arg in ("-p", "--profile", "--config")
+        or (arg.startswith("-p") and not arg.startswith("--"))
+        or arg.startswith(("--profile=", "--config="))
+        for arg in argv
+    ):
+        return list(argv)
+    bootstrap = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    bootstrap.add_argument("-p", "--profile")
+    bootstrap.add_argument("--config", type=Path, default=default_path())
+    try:
+        settings, rest = bootstrap.parse_known_args(argv)
+    except argparse.ArgumentError:
+        raise _invalid() from None
+    if not settings.profile:
+        raise _invalid()
+    profiles = load(settings.config)["profiles"]
+    if settings.profile not in profiles:
+        raise _invalid()
+    command, target, arguments = profile_arguments(profiles[settings.profile])
+    from gofile_tool.cli.parser import ALIASES
+
+    canonical = frontend_command(ALIASES.get(command, command))
+    if rest and not rest[0].startswith("-"):
+        if frontend_command(ALIASES.get(rest[0], rest[0])) != canonical:
+            raise _invalid()
+        rest = rest[1:]
+    parser = _parser_for(command)
+    overridden = set()
+    positional = False
+    skip = False
+    for item in rest:
+        if skip:
+            skip = False
+            continue
+        option = item.split("=", 1)[0]
+        action = parser._option_string_actions.get(option)
+        attached = False
+        if action is None and len(option) > 2 and not option.startswith("--"):
+            action = parser._option_string_actions.get(option[:2])
+            attached = action is not None
+        if action:
+            overridden.add(action.dest)
+            skip = action.nargs != 0 and "=" not in item and not attached
+            for group in parser._mutually_exclusive_groups:
+                if action in group._group_actions:
+                    overridden.update(member.dest for member in group._group_actions)
+        elif not item.startswith("-"):
+            positional = True
+    prefix = [canonical]
+    if target is not None and not positional:
+        prefix.append(target)
+    for dest, values in arguments:
+        if dest not in overridden:
+            prefix.extend(values)
+    return prefix + rest

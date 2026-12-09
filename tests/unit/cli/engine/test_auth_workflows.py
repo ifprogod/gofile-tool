@@ -102,7 +102,7 @@ def test_token_file_rejects_malformed_content(tmp_path, monkeypatch, content):
     key.write_text(content)
     key.chmod(0o600)
     client = Mock()
-    monkeypatch.setattr(engine, "Gofile", client)
+    monkeypatch.setattr(engine.runner, "Gofile", client)
     env, code, _ = engine.run(["info", "abc", "--token-file", str(key)])
     assert code == 2 and not env["ok"]
     client.assert_not_called()
@@ -145,7 +145,7 @@ def test_supervisor_hidden_prompt_sends_token_only_via_worker_stdin(monkeypatch,
             0,
         )
 
-    monkeypatch.setattr(supervisor, "watch", watch)
+    monkeypatch.setattr(supervisor.entry, "watch", watch)
     with pytest.raises(SystemExit) as status:
         supervisor.entrypoint()
     assert status.value.code == 0
@@ -310,7 +310,7 @@ def test_supervisor_reads_token_stdin_and_forwards_over_worker_stdin_only(
             0,
         )
 
-    monkeypatch.setattr(supervisor, "watch", watch)
+    monkeypatch.setattr(supervisor.entry, "watch", watch)
     with pytest.raises(SystemExit) as status:
         supervisor.entrypoint()
     assert status.value.code == 0

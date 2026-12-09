@@ -23,7 +23,7 @@ def test_archive_upload_and_download_without_encryption(
     arc_src.mkdir()
     (arc_src / "x.txt").write_bytes(b"plain")
     monkeypatch.setattr(
-        "gofile_tool.transfers.archive.pack_upload",
+        "gofile_tool.transfers.archive.upload.pack_upload",
         lambda *a, **k: {"ok": True, "pack_folder_id": "pf"},
     )
     res_au_plain = archive_upload(

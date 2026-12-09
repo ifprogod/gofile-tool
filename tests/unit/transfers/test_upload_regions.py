@@ -65,7 +65,7 @@ def test_cli_passes_region_to_client_without_network(monkeypatch, tmp_path):
 
 def test_non_upload_cli_rejects_region_before_side_effect(monkeypatch, tmp_path):
     created = Mock()
-    monkeypatch.setattr("gofile_tool.cli.engine.Gofile", created)
+    monkeypatch.setattr("gofile_tool.cli.engine.runner.Gofile", created)
     export = tmp_path / "token"
     result, code, _ = run(["account", "--upload-region", "ap-sgp", "--export-token", str(export)])
     assert code == 2 and result["error"]["code"] == "INVALID_INPUT"

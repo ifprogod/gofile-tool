@@ -1,0 +1,134 @@
+"""Key generation, manifest signing, and signature verification handlers."""
+
+import contextlib
+import json
+import os
+import tempfile
+from argparse import Namespace
+from pathlib import Path
+from typing import Any, Optional
+
+from gofile_tool.errors import GofileError
+
+
+def _atomic_write_json(path: Path, payload: Any, *, overwrite: bool) -> None:
+    """Write JSON through an owner-only temporary file and atomic publication.
+
+    Private keys must never inherit a loose mode from an older destination.  The
+    temporary file is created in the destination directory, forced to 0600,
+    fsynced, then published with no-clobber hard-link semantics or os.replace.
+    """
+    dst = Path(os.path.abspath(path.expanduser()))
+    if dst.is_symlink():
+        raise GofileError("UNSAFE_PATH", f"Refusing to replace a symbolic link: {dst}")
+    if dst.exists() and not overwrite:
+        raise GofileError("COLLISION", f"Output file already exists: {dst}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=f".{dst.name}.", suffix=".tmp", dir=dst.parent)
+    tmp = Path(temporary)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if overwrite:
+            os.replace(tmp, dst)
+        else:
+            try:
+                os.link(tmp, dst, follow_symlinks=False)
+            except FileExistsError:
+                raise GofileError("COLLISION", f"Output file already exists: {dst}") from None
+            tmp.unlink()
+        if os.name == "posix":
+            dir_fd = os.open(dst.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            tmp.unlink()
+
+
+def _env_secret(env_name: Optional[str], flag_label: str) -> Optional[str]:
+    if not env_name:
+        return None
+    val = os.environ.get(env_name)
+    if not val or not val.strip():
+        raise GofileError(
+            "INVALID_INPUT", f"{flag_label} {env_name} is not set or empty in environment"
+        )
+    return val.strip()
+
+
+def run_keygen_command(args: Namespace) -> dict[str, Any]:
+    """Generate an `x25519` encryption keypair or `ed25519` signing keypair."""
+    alg = getattr(args, "key_type", "x25519")
+    if alg == "ed25519":
+        from gofile_tool.transfers.signing import generate_ed25519_keypair
+
+        kp = generate_ed25519_keypair()
+    else:
+        from gofile_tool.transfers.crypto import generate_x25519_keypair
+
+        kp = generate_x25519_keypair()
+    if args.out and args.out != ".":
+        dst = Path(os.path.abspath(Path(args.out).expanduser()))
+        force = bool(getattr(args, "force", False))
+        if dst.exists() and not force:
+            raise GofileError("COLLISION", f"Key output file already exists: {dst}")
+        _atomic_write_json(dst, kp, overwrite=force)
+        return {
+            "ok": True,
+            "algorithm": kp["algorithm"],
+            "public_key": kp["public_key"],
+            "saved_to": str(dst),
+        }
+    return {"ok": True, **kp}
+
+
+def run_sign_command(args: Namespace) -> dict[str, Any]:
+    """Sign a JSON manifest file in place (or to `-o`) with an Ed25519 private key."""
+    from gofile_tool.transfers.signing import sign_manifest
+
+    priv = _env_secret(getattr(args, "sign_key_env", None), "--sign-key-env")
+    if not priv:
+        raise GofileError("INVALID_INPUT", "sign requires --sign-key-env ENV_VAR")
+    src = Path(args.target).resolve()
+    if not src.is_file():
+        raise GofileError("NOT_FOUND", f"Manifest file not found: {src}")
+    payload = json.loads(src.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
+    signed = sign_manifest(payload, priv)
+    dst = Path(args.out).resolve() if args.out and args.out != "." else src
+    # In-place signing is the default; a separate -o target must never clobber an
+    # existing file unless the operator opts in with --force (same rule as keygen).
+    if dst != src and dst.exists() and not bool(getattr(args, "force", False)):
+        raise GofileError(
+            "COLLISION", f"Signed manifest output already exists: {dst}; pass --force to replace it"
+        )
+    dst.write_text(json.dumps(signed, indent=2), encoding="utf-8")
+    return {
+        "ok": True,
+        "path": str(dst),
+        "public_key": signed["gft_signature"]["public_key"],
+    }
+
+
+def run_verify_sig_command(args: Namespace) -> dict[str, Any]:
+    """Verify an Ed25519-signed JSON manifest file against `--verify-pubkey`."""
+    from gofile_tool.transfers.signing import verify_manifest
+
+    pub = getattr(args, "verify_pubkey", None)
+    if not pub:
+        raise GofileError("INVALID_INPUT", "verify-sig requires --verify-pubkey HEX")
+    src = Path(args.target).resolve()
+    if not src.is_file():
+        raise GofileError("NOT_FOUND", f"Manifest file not found: {src}")
+    payload = json.loads(src.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
+    res = verify_manifest(payload, pub)
+    return {"ok": True, "path": str(src), **res}

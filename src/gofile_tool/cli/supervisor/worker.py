@@ -1,0 +1,95 @@
+"""Subprocess worker request building and result handling."""
+
+import json
+import os
+import sys
+from argparse import Namespace
+from typing import Any, Optional, Sequence
+
+from gofile_tool import i18n
+from gofile_tool.errors import GofileError
+
+from .process import stderr_tail
+
+
+def _read_token_stdin() -> str:
+    """Read one bounded token line without putting the secret in argv or terminal echo."""
+    if sys.stdin.isatty():
+        raise GofileError("INVALID_INPUT", "--token-stdin requires piped or redirected stdin")
+    raw = sys.stdin.readline(8195)
+    if not raw or len(raw) > 8194 or (not raw.endswith("\n") and len(raw) > 8192):
+        raise GofileError(
+            "INVALID_INPUT", "Token stdin must contain one line of at most 8192 bytes"
+        )
+    token = raw.rstrip("\r\n")
+    if not token or len(token) > 8192 or any(ord(ch) < 33 or ord(ch) > 126 for ch in token):
+        raise GofileError("INVALID_INPUT", "Invalid token stdin content")
+    return token
+
+
+def _build_worker_request(
+    args: Namespace, argv: Sequence[str], worker_env: dict[str, str]
+) -> tuple[list[str], Optional[str]]:
+    """Prepare worker arguments and route credentials through stdin only."""
+    worker_argv = list(argv)
+    worker_token = None
+    if args.token_stdin:
+        if args.cmd == "guest":
+            raise GofileError(
+                "INVALID_INPUT", "guest creates a new token; --token-stdin is not applicable"
+            )
+        if args.token_file or os.environ.get("GOFILE_TOKEN"):
+            raise GofileError(
+                "INVALID_INPUT", "Use only one of --token-stdin, --token-file, or GOFILE_TOKEN"
+            )
+        worker_token = _read_token_stdin()
+        worker_argv = [item for item in worker_argv if item != "--token-stdin"]
+    if (
+        args.cmd == "login"
+        and args.export_token
+        and not args.target
+        and not args.token_file
+        and not worker_token
+        and not worker_env.get("GOFILE_TOKEN")
+    ):
+        if not sys.stdin.isatty():
+            raise GofileError(
+                "AUTH_REQUIRED", "login needs a terminal or GOFILE_TOKEN/--token-file"
+            )
+        import getpass
+        import warnings
+
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", getpass.GetPassWarning)
+                token = getpass.getpass(i18n.translate("Gofile account API token (hidden): "))
+        except (getpass.GetPassWarning, EOFError):
+            raise GofileError("AUTH_REQUIRED", "Unable to read a hidden token") from None
+        if not token or any(ord(ch) < 33 or ord(ch) > 126 for ch in token):
+            raise GofileError("INVALID_INPUT", "Invalid account token")
+        # Keep the prompt token out of argv and environment; send it through worker stdin.
+        worker_token = token
+    return worker_argv, worker_token
+
+
+def _process_worker_result(
+    stdout: str, stderr: str, code: int, envelope: dict[str, Any]
+) -> tuple[dict[str, Any], int]:
+    """Validate worker output and expose only a fixed stderr warning."""
+    try:
+        parsed = json.loads(stdout)
+    except ValueError:
+        parsed = None
+    if not isinstance(parsed, dict):
+        envelope["error"] = GofileError(
+            "WORKER_ERROR", "Worker exited without a valid result"
+        ).as_dict()
+        code = 6
+    else:
+        envelope = parsed
+    tail = stderr_tail(stderr)
+    if tail and code:
+        envelope.setdefault("warnings", []).append(
+            i18n.translate("Worker stderr omitted to prevent sensitive data exposure")
+        )
+    return envelope, code

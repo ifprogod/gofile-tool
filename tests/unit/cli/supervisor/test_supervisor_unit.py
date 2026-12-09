@@ -15,7 +15,7 @@ from gofile_tool.errors import GofileError
 )
 def test_supervisor_failure_envelopes(monkeypatch, capsys, error, expected):
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
-    monkeypatch.setattr(supervisor, "watch", Mock(side_effect=error))
+    monkeypatch.setattr(supervisor.entry, "watch", Mock(side_effect=error))
     with pytest.raises(SystemExit) as e:
         supervisor.entrypoint()
     assert e.value.code == expected and not json.loads(capsys.readouterr().out)["ok"]
@@ -78,7 +78,7 @@ def test_supervisor_success(monkeypatch, capsys):
         "error": None,
         "warnings": [],
     }
-    monkeypatch.setattr(supervisor, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
     with pytest.raises(SystemExit) as e:
         supervisor.entrypoint()
     assert e.value.code == 0 and json.loads(capsys.readouterr().out) == envelope
@@ -86,7 +86,7 @@ def test_supervisor_success(monkeypatch, capsys):
 
 def test_supervisor_malformed_worker(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
-    monkeypatch.setattr(supervisor, "watch", lambda *a, **kw: ("not json", "", 0))
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: ("not json", "", 0))
     with pytest.raises(SystemExit) as e:
         supervisor.entrypoint()
     assert e.value.code == 6
@@ -112,7 +112,7 @@ def test_bad_args_json_even_on_terminal(monkeypatch, capsys):
 def test_help_is_command_specific_and_does_not_start_worker(monkeypatch, capsys, argv, expected):
     monkeypatch.setattr(sys, "argv", argv)
     watch = Mock(side_effect=AssertionError("help must not start worker"))
-    monkeypatch.setattr(supervisor, "watch", watch)
+    monkeypatch.setattr(supervisor.entry, "watch", watch)
     with pytest.raises(SystemExit) as error:
         supervisor.entrypoint()
     assert error.value.code == 0

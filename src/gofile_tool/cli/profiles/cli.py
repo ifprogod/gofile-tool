@@ -1,0 +1,102 @@
+"""Profile subcommand parser, entry point, and dispatch."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+from gofile_tool.cli.output import emit, empty_envelope
+from gofile_tool.cli.vocabulary import FRONTEND_NAMES, FrontendParser, frontend_command
+
+from .model import _invalid, default_path, load, profile_arguments
+
+
+def profile_parser() -> argparse.ArgumentParser:
+    parser = FrontendParser(
+        prog="gft profile",
+        description="Local JSON profiles; CLI flags override options. No inline credentials or saved execution consent.",
+        epilog="Usage: gft profile init; edit the JSON; gft ck -p weekly -x. Config: ~/.config/gofile-tool/profiles.json",
+    )
+    parser.add_argument("action", choices=("init", "list", "show", "validate", "path", "resolve"))
+    parser.add_argument("name", nargs="?")
+    parser.add_argument("--config", type=Path, default=default_path())
+    parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="auto")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--no-color", action="store_true")
+    from gofile_tool.cli.presentation import add_display_arguments
+
+    add_display_arguments(parser)
+    return parser
+
+
+def profile_main(argv: Sequence[str]) -> int:
+    args = profile_parser().parse_args(argv)
+    envelope = empty_envelope()
+    envelope["command"] = "profile"
+    if args.action == "path":
+        data: Any = {"path": str(args.config.absolute()), "exists": args.config.exists()}
+    elif args.action == "init":
+        args.config.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        content: dict[str, Any] = {
+            "version": 1,
+            "profiles": {
+                "weekly": {
+                    "command": "check",
+                    "target": "links.txt",
+                    "options": {"unlimited": True, "jobs": 1, "workers": 4},
+                },
+                "fast": {"command": "download", "options": {"workers": 8, "limit-rate": "10MiB/s"}},
+            },
+        }
+        fd = os.open(args.config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(content, stream, indent=2)
+            stream.write("\n")
+        data = {"created": str(args.config)}
+    else:
+        content = load(args.config)
+        data = {"profiles": sorted(content["profiles"])}
+        if args.action in ("show", "resolve"):
+            if args.name not in content["profiles"]:
+                raise _invalid()
+            data = content["profiles"][args.name]
+            if args.action == "resolve":
+                command, target, arguments = profile_arguments(data)
+                data = dict(
+                    command=command,
+                    target=target,
+                    options=[value for _, values in arguments for value in values],
+                    execution_consent_saved=False,
+                    network_access=False,
+                )
+    envelope.update(ok=True, data=data)
+    from gofile_tool.cli.output import output_mode
+    from gofile_tool.cli.presentation import display_options
+
+    emit(envelope, output_mode(args), args.no_color, **display_options(args))
+    return 0
+
+
+def dispatch(argv: Sequence[str]) -> Optional[int]:
+    if argv and argv[0] in ("commands", "examples"):
+        from gofile_tool.cli.catalog import catalog_main
+
+        return catalog_main(argv[0], argv[1:])
+    if argv and frontend_command(argv[0]) == "check":
+        from gofile_tool.jobs.temp_downloads import main
+
+        return main(argv[1:])
+    if argv and frontend_command(argv[0]) == "queue":
+        from gofile_tool.jobs.download_queue import main as queue_main
+
+        return queue_main(argv[1:])
+    if argv and frontend_command(argv[0]) == "profile":
+        return profile_main(argv[1:])
+    if argv and frontend_command(argv[0]) == "skill":
+        from gofile_tool.cli.skill_cli import skill_main
+
+        return skill_main(argv[1:])
+    if len(argv) == 2 and argv[0] == "help" and argv[1] in FRONTEND_NAMES:
+        return dispatch([argv[1], "--help"])
+    return None

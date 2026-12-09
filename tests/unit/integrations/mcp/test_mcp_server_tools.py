@@ -118,12 +118,12 @@ def test_mcp_server_tree_account_pack_repo_and_resource(tmp_path: Path) -> None:
                 }
             ]
 
-    original = server_mod.fetch_remote_slice
+    original = server_mod.resources.fetch_remote_slice
 
     def _fake_slice(client: Any, link: str, offset: int, length: int) -> bytes:
         return payload[offset : offset + length]
 
-    server_mod.fetch_remote_slice = _fake_slice
+    server_mod.resources.fetch_remote_slice = _fake_slice
     try:
         mcp = server_mod.create_server(
             tmp_path,
@@ -164,7 +164,7 @@ def test_mcp_server_tree_account_pack_repo_and_resource(tmp_path: Path) -> None:
 
         asyncio.run(exercise())
     finally:
-        server_mod.fetch_remote_slice = original
+        server_mod.resources.fetch_remote_slice = original
 
 
 def test_mcp_server_resource_listing_and_pack_repo_errors(tmp_path: Path) -> None:

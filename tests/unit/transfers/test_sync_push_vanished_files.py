@@ -20,7 +20,7 @@ def _vanishing_plan(monkeypatch: pytest.MonkeyPatch, victim: Path) -> None:
         victim.unlink()
         return result
 
-    monkeypatch.setattr(sync, "plan_upload", plan)
+    monkeypatch.setattr(sync.push, "plan_upload", plan)
 
 
 @pytest.mark.parametrize(
@@ -98,7 +98,7 @@ def test_sync_push_still_fails_when_a_planned_path_is_not_a_regular_file(
         (src / "a.txt").mkdir()
         return result
 
-    monkeypatch.setattr(sync, "plan_upload", plan)
+    monkeypatch.setattr(sync.push, "plan_upload", plan)
     with pytest.raises(GofileError) as caught:
         sync.sync_push(client, src, "root1")
     assert caught.value.code == "INVALID_INPUT"

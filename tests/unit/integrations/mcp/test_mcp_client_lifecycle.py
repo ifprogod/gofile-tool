@@ -100,7 +100,7 @@ def test_mcp_repo_snapshots_takes_the_key_from_the_server_environment(
         calls.append(passphrase)
         return {"ok": True, "folder_id": folder_id, "count": 0, "snapshots": []}
 
-    monkeypatch.setattr(server, "repo_snapshots", fake_repo_snapshots)
+    monkeypatch.setattr(server.tools_repo, "repo_snapshots", fake_repo_snapshots)
     monkeypatch.setenv("GFT_REPO_KEY", "  correct horse  ")
     monkeypatch.setenv("GFT_REPO_KEY_BLANK", "   ")
     mcp = _mcp_server(tmp_path, allow_repo=True)

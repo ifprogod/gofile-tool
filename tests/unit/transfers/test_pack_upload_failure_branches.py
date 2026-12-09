@@ -34,7 +34,7 @@ def test_pack_upload_concurrent_failures_and_truncated_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    monkeypatch.setattr(pack_mod, "MIN_CHUNK_BYTES", 2)
+    monkeypatch.setattr(pack_mod.send, "MIN_CHUNK_BYTES", 2)
     p_src = tmp_path / "p_src.bin"
     p_src.write_bytes(b"abcd")
 
@@ -71,7 +71,13 @@ def test_pack_upload_concurrent_failures_and_truncated_source(
             self._fh.__exit__(*a)
 
     monkeypatch.setattr(
-        pack_mod, "open_source", lambda path: EmptyAfterFirstOpen(orig_open_source(path))
+        pack_mod.download, "open_source", lambda path: EmptyAfterFirstOpen(orig_open_source(path))
+    )
+    monkeypatch.setattr(
+        pack_mod.transport, "open_source", lambda path: EmptyAfterFirstOpen(orig_open_source(path))
+    )
+    monkeypatch.setattr(
+        pack_mod.send, "open_source", lambda path: EmptyAfterFirstOpen(orig_open_source(path))
     )
     with pytest.raises(GofileError) as tr_err:
         pack_upload(TwoFailPackClient(), p_src, folder_id="parentfld", chunk_size=4, workers=1)

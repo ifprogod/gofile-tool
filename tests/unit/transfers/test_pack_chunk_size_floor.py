@@ -26,7 +26,8 @@ def test_parity_pack_raises_chunk_size_instead_of_failing(
     client = _WarnPackClient()
     src = tmp_path / "big.bin"
     src.write_bytes(os.urandom(5 * MIB + 123))
-    monkeypatch.setattr(pack, "MAX_DATA_SHARDS", 2)
+    monkeypatch.setattr(pack.manifest, "MAX_DATA_SHARDS", 2)
+    monkeypatch.setattr(pack.send, "MAX_DATA_SHARDS", 2)
 
     up = pack.pack_upload(client, src, folder_id="root1", chunk_size=MIB, parity_shards=1)
     assert up["ok"] is True

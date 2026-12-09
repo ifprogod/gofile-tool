@@ -308,7 +308,7 @@ def test_extended_cli_batch_dedup_clone_boundaries(
     batch_list = tmp_path / "targets.txt"
     batch_list.write_text("code1\n", encoding="utf-8")
     monkeypatch.setattr(
-        engine,
+        engine.runner,
         "Gofile",
         lambda **kw: SimpleNamespace(
             token="tok",

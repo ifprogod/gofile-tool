@@ -73,7 +73,7 @@ def test_engine_accepts_worker_credential_without_environment(monkeypatch):
         created.append(kwargs)
         return SimpleNamespace(warnings=[])
 
-    monkeypatch.setattr(engine, "Gofile", make_client)
+    monkeypatch.setattr(engine.runner, "Gofile", make_client)
     envelope, code, _ = engine.run(["schema", "--json"], token_override="fixture-worker-token")
     assert code == 0 and envelope["ok"]
     assert created[0]["token"] == "fixture-worker-token"

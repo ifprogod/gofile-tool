@@ -8,7 +8,8 @@ from gofile_tool.filesystem import store as module
 @pytest.fixture(params=["portable", "platform"])
 def storage(tmp_path, monkeypatch, request):
     if request.param == "portable":
-        monkeypatch.setattr(module, "ANCHORED", False)
+        monkeypatch.setattr(module.locks, "ANCHORED", False)
+        monkeypatch.setattr(module.store, "ANCHORED", False)
     with module.SafeStore(tmp_path, {"name": "payload"}) as current:
         yield current, tmp_path / "payload"
 

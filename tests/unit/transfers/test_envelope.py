@@ -217,12 +217,13 @@ def test_envelope_import_and_limit_edges(monkeypatch: pytest.MonkeyPatch, tmp_pa
         envelope._x25519_public_bytes("zz" * 32)
     with pytest.raises(GofileError):
         envelope.read_header(io.BytesIO(b"NOTGFT03"))
-    monkeypatch.setattr(envelope, "MAX_HEADER_BYTES", 1)
+    monkeypatch.setattr(envelope.stream, "MAX_HEADER_BYTES", 1)
     with pytest.raises(GofileError):
         envelope.encrypt_stream(io.BytesIO(b"x"), io.BytesIO(), passphrases=["x"])
-    monkeypatch.setattr(envelope, "MAX_HEADER_BYTES", 1 << 20)
-    monkeypatch.setattr(envelope, "FRAME_BYTES", 4)
-    monkeypatch.setattr(envelope, "_FINAL_FLAG", 1)
+    monkeypatch.setattr(envelope.stream, "MAX_HEADER_BYTES", 1 << 20)
+    monkeypatch.setattr(envelope.keys, "FRAME_BYTES", 4)
+    monkeypatch.setattr(envelope.stream, "FRAME_BYTES", 4)
+    monkeypatch.setattr(envelope.stream, "_FINAL_FLAG", 1)
     with pytest.raises(GofileError):
         envelope.encrypt_stream(io.BytesIO(b"abcdefgh"), io.BytesIO(), passphrases=["x"])
     monkeypatch.undo()

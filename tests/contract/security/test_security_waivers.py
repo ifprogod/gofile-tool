@@ -16,16 +16,20 @@ def test_bandit_waivers_are_exactly_the_reviewed_process_boundaries():
             "shell=False,  # nosec B603  # fixed interpreter/module; secrets go through stdin",
         ),
         (
-            "cli/supervisor.py",
+            "cli/supervisor/entry.py",
             "import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess",
         ),
         (
-            "cli/supervisor.py",
-            "shell=False,  # nosec B603  # system-directory taskkill and child PID only",
+            "cli/supervisor/entry.py",
+            "shell=False,  # nosec B603  # trusted worker command; external data uses stdin",
         ),
         (
-            "cli/supervisor.py",
-            "shell=False,  # nosec B603  # trusted worker command; external data uses stdin",
+            "cli/supervisor/process.py",
+            "import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess",
+        ),
+        (
+            "cli/supervisor/process.py",
+            "shell=False,  # nosec B603  # system-directory taskkill and child PID only",
         ),
     }
     actual = []

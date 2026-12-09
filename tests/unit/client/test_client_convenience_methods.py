@@ -14,7 +14,9 @@ def test_client_convenience_methods(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(c, "manage", lambda op, *a, **k: {"op": op})
     assert c.account() == {"op": "account"}
     assert c.servers() == {"op": "servers"}
-    monkeypatch.setattr("gofile_tool.client.compute_quota", lambda client: {"account_id": "acc1"})
+    monkeypatch.setattr(
+        "gofile_tool.client.content.compute_quota", lambda client: {"account_id": "acc1"}
+    )
     assert c.quota() == {"account_id": "acc1"}
     monkeypatch.setattr(
         "gofile_tool.client.reconcile_upload_job",

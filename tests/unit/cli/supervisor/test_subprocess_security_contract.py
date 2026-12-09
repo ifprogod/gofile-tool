@@ -28,7 +28,7 @@ def test_watch_uses_no_shell_and_untrusted_payload_on_stdin(monkeypatch):
     process = Mock(returncode=0)
     process.communicate.return_value = ("ok", "")
     popen = Mock(return_value=process)
-    monkeypatch.setattr(supervisor.subprocess, "Popen", popen)
+    monkeypatch.setattr(subprocess, "Popen", popen)
     payload = "synthetic-token-not-real"
     command = [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"]
     assert supervisor.watch(command, payload, 10) == ("ok", "", 0)
@@ -42,11 +42,13 @@ def test_windows_taskkill_uses_owned_pid_and_system_path_without_shell(monkeypat
     process = Mock(pid=123)
     process.poll.return_value = None
     run = Mock()
-    monkeypatch.setattr(supervisor, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.entry, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.process, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.worker, "os", SimpleNamespace(name="nt"))
     monkeypatch.setattr(
-        supervisor, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
+        supervisor.process, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
     )
-    monkeypatch.setattr(supervisor.subprocess, "run", run)
+    monkeypatch.setattr(subprocess, "run", run)
     supervisor.terminate_tree(process)
     args, kwargs = run.call_args
     assert args[0] == [r"C:\Windows\System32\taskkill.exe", "/PID", "123", "/T", "/F"]
@@ -57,7 +59,7 @@ def test_windows_taskkill_uses_owned_pid_and_system_path_without_shell(monkeypat
 @pytest.mark.parametrize("error", [subprocess.TimeoutExpired("worker", 1), KeyboardInterrupt()])
 def test_cleanup_message_does_not_claim_descendants_were_killed(monkeypatch, capsys, error):
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--lang", "en", "--json"])
-    monkeypatch.setattr(supervisor, "watch", Mock(side_effect=error))
+    monkeypatch.setattr(supervisor.entry, "watch", Mock(side_effect=error))
     with pytest.raises(SystemExit):
         supervisor.entrypoint()
     message = json.loads(capsys.readouterr().out)["error"]["message"].lower()

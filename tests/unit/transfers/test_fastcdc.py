@@ -32,6 +32,73 @@ def test_fastcdc_cut_windows_are_deterministic() -> None:
     assert sizes == [1054, 4096, 1938]
 
 
+def _reference_cuts(data: bytes, min_size: int, avg_size: int, max_size: int) -> list[int]:
+    """Plain per-byte FastCDC scan; the oracle for the block-scanned implementation."""
+    bits = max(2, avg_size.bit_length() - 1)
+    mask_s = repo._mask_for_bits(bits + 1)
+    mask_l = repo._mask_for_bits(max(1, bits - 1))
+    cuts: list[int] = []
+    start = 0
+    while start < len(data):
+        window = data[start : start + max_size]
+        size = len(window)
+        if size <= min_size and start + max_size >= len(data):
+            cuts.append(len(data))
+            break
+        limit_s = min(size, avg_size)
+        fp = 0
+        cut = size
+        for idx in range(min_size, limit_s):
+            fp = ((fp << 1) + repo._GEAR_TABLE[window[idx]]) & 0xFFFFFFFFFFFFFFFF
+            if (fp & mask_s) == 0:
+                cut = idx + 1
+                break
+        if cut == size and limit_s < size:
+            for idx in range(limit_s, size):
+                fp = ((fp << 1) + repo._GEAR_TABLE[window[idx]]) & 0xFFFFFFFFFFFFFFFF
+                if (fp & mask_l) == 0:
+                    cut = idx + 1
+                    break
+        start += cut
+        cuts.append(start)
+    return cuts
+
+
+@pytest.mark.parametrize(
+    ("bounds", "size"),
+    [
+        ((65536, 262144, 1048576), 3_000_000),
+        ((1024, 4096, 8192), 300_000),
+        ((1024, 5000, 9000), 300_000),
+        ((1500, 3000, 7000), 300_000),
+        ((4096, 4096, 4096), 300_000),
+    ],
+)
+def test_fastcdc_matches_per_byte_reference(bounds: tuple[int, int, int], size: int) -> None:
+    import random
+
+    data = random.Random(20261204).randbytes(size)
+    min_size, avg_size, max_size = bounds
+    ends: list[int] = []
+    position = 0
+    for chunk in repo.fastcdc_chunks(
+        io.BytesIO(data), min_size=min_size, avg_size=avg_size, max_size=max_size
+    ):
+        position += len(chunk)
+        ends.append(position)
+    assert ends == _reference_cuts(data, min_size, avg_size, max_size)
+    assert ends[-1] == size
+
+
+def test_fastcdc_fixed_size_chunks_when_min_equals_max() -> None:
+    data = bytes(range(256)) * 40  # 10,240 bytes
+    chunks = list(
+        repo.fastcdc_chunks(io.BytesIO(data), min_size=4096, avg_size=4096, max_size=4096)
+    )
+    assert [len(chunk) for chunk in chunks] == [4096, 4096, 2048]
+    assert b"".join(chunks) == data
+
+
 def test_fastcdc_and_repo_end_to_end(tmp_path: Path) -> None:
     with pytest.raises(GofileError, match="Invalid FastCDC bounds"):
         list(repo.fastcdc_chunks(io.BytesIO(b"x"), min_size=512, avg_size=1024, max_size=2048))

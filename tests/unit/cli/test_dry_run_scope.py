@@ -16,7 +16,7 @@ COMMANDS = next(action.choices for action in build_parser()._actions if action.d
 )
 def test_dry_run_rejected_before_client_or_token_side_effects(monkeypatch, tmp_path, command):
     client = Mock()
-    monkeypatch.setattr(engine, "Gofile", client)
+    monkeypatch.setattr(engine.runner, "Gofile", client)
     token = tmp_path / "export.token"
     envelope, code, _ = engine.run(
         [command, "target", "--yes", "--dry-run", "--export-token", str(token), "--json"]

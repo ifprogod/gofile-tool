@@ -1,0 +1,98 @@
+"""Gateway serving and terminal UI handlers."""
+
+import sys
+from argparse import Namespace
+from typing import Any, Optional
+
+from .security import _env_secret
+
+
+def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
+    from gofile_tool.gateways import (
+        create_http_gateway,
+        create_s3_gateway,
+        create_webdav_gateway,
+    )
+
+    proto = getattr(args, "protocol", "http")
+    host = getattr(args, "bind_host", "127.0.0.1")
+    port = int(getattr(args, "port", 8080))
+    auth_secret = _env_secret(getattr(args, "gateway_auth_env", None), "--gateway-auth-env")
+    passphrase = _env_secret(getattr(args, "key_env", None), "--key-env")
+    priv_key = _env_secret(getattr(args, "identity_key_env", None), "--identity-key-env")
+
+    if proto == "http":
+        srv = create_http_gateway(
+            client,
+            args.target,
+            host=host,
+            port=port,
+            password=password,
+            passphrase=passphrase,
+            private_key=priv_key,
+            auth_secret=auth_secret,
+        )
+    elif proto == "webdav":
+        srv = create_webdav_gateway(
+            client,
+            args.target,
+            host=host,
+            port=port,
+            auth_secret=auth_secret,
+        )
+    else:
+        access_key = auth_secret
+        secret_key: Optional[str] = None
+        if auth_secret and ":" in auth_secret:
+            access_key, _, secret_key = auth_secret.partition(":")
+        srv = create_s3_gateway(
+            client,
+            args.target,
+            bucket_name=getattr(args, "bucket", "gofile"),
+            host=host,
+            port=port,
+            access_key=access_key,
+            secret_key=secret_key or None,
+        )
+    raw_host = srv.server_address[0]
+    bound_host = raw_host.decode("ascii") if isinstance(raw_host, bytes) else str(raw_host)
+    bound_port = int(srv.server_address[1])
+    endpoint = f"http://{bound_host}:{bound_port}"
+    try:
+        max_req = int(getattr(args, "serve_requests", 0))
+        if max_req < 0:
+            return {"ok": True, "protocol": proto, "endpoint": endpoint, "dry_run": True}
+        if max_req > 0:
+            for _ in range(max_req):
+                srv.handle_request()
+            return {"ok": True, "protocol": proto, "endpoint": endpoint, "served_requests": max_req}
+        srv.serve_forever()
+        return {"ok": True, "protocol": proto, "endpoint": endpoint}
+    finally:
+        srv.server_close()
+
+
+def run_tui_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
+    from gofile_tool.cli.tui import (
+        collect_tui_snapshot,
+        render_tui_snapshot,
+        run_interactive_tui,
+    )
+
+    if args.json or getattr(args, "once", False) or not sys.stdin.isatty():
+        snap = collect_tui_snapshot(
+            client,
+            local_dir=args.out,
+            remote_target=args.target,
+            password=password,
+        )
+        if not args.json and getattr(args, "format", "auto") != "json":
+            snap["rendered"] = render_tui_snapshot(snap, no_color=bool(args.no_color))
+        return snap
+    return run_interactive_tui(
+        client,
+        local_dir=args.out,
+        remote_target=args.target,
+        password=password,
+        no_color=bool(args.no_color),
+    )

@@ -70,7 +70,7 @@ def test_management_over_real_loopback_http(monkeypatch):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    monkeypatch.setattr(transport, "API", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setattr(transport.client, "API", f"http://127.0.0.1:{server.server_port}")
     client = Gofile(token="test-owner", retries=0)
     try:
         for action, method, path, expected in CASES:

@@ -5,9 +5,13 @@ from pathlib import Path
 
 
 def test_transfer_delegates_protocol_boundaries():
-    source = Path(__file__).resolve().parents[4] / "src/gofile_tool/transfers/download_worker.py"
-    tree = ast.parse(source.read_text())
-    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    package = Path(__file__).resolve().parents[4] / "src/gofile_tool/transfers/download_worker"
+    functions = {}
+    for part in ("http.py", "transfer.py"):
+        tree = ast.parse((package / part).read_text())
+        functions.update(
+            {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+        )
     helpers = {"_metadata", "_follow_redirects", "_response_range", "_write_chunks"}
     assert helpers <= functions.keys()
     calls = {

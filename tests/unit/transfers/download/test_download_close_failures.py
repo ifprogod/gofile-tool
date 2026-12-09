@@ -32,7 +32,8 @@ def test_download_close_failure_preserves_outcome(
         def bad_url(value):
             raise OSError("primary filesystem fault")
 
-        monkeypatch.setattr(download_worker, "trusted_download_url", bad_url)
+        monkeypatch.setattr(download_worker.http, "trusted_download_url", bad_url)
+        monkeypatch.setattr(download_worker.transfer, "trusted_download_url", bad_url)
     elif scenario == "unexpected":
 
         def bad_session():

@@ -6,8 +6,11 @@ from pathlib import Path
 
 def test_download_policy_seams_are_explicit_and_called():
     root = Path(__file__).resolve().parents[4]
-    tree = ast.parse((root / "src/gofile_tool/transfers/download_worker.py").read_text())
-    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    package = root / "src/gofile_tool/transfers/download_worker"
+    functions = {}
+    for part in ("http.py", "transfer.py"):
+        tree = ast.parse((package / part).read_text())
+        functions.update({n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)})
     helpers = {"_assert_access", "_prepare_partial", "_download_status_complete"}
     assert helpers <= functions.keys()
     calls = {

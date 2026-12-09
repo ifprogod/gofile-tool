@@ -80,7 +80,7 @@ def test_search_single_time_bound(monkeypatch):
 
 def test_time_filter_cli_rejected_before_export_or_client(monkeypatch, tmp_path):
     client = Mock()
-    monkeypatch.setattr("gofile_tool.cli.engine.Gofile", client)
+    monkeypatch.setattr("gofile_tool.cli.engine.runner.Gofile", client)
     export = tmp_path / "token"
     result, code, _ = run(["account", "--created-before", "5", "--export-token", str(export)])
     assert code == 2 and result["error"]["code"] == "INVALID_INPUT"
@@ -90,7 +90,7 @@ def test_time_filter_cli_rejected_before_export_or_client(monkeypatch, tmp_path)
 
 def test_invalid_search_range_fails_before_export_or_client(monkeypatch, tmp_path):
     client = Mock()
-    monkeypatch.setattr("gofile_tool.cli.engine.Gofile", client)
+    monkeypatch.setattr("gofile_tool.cli.engine.runner.Gofile", client)
     export = tmp_path / "token"
     result, code, _ = run(
         [

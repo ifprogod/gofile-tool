@@ -98,7 +98,7 @@ def test_other_oserror_maps_to_filesystem_error(tmp_path, monkeypatch):
 
 
 def test_value_error_keeps_invalid_input_with_detail(tmp_path, monkeypatch):
-    monkeypatch.setattr(engine, "Gofile", Mock(side_effect=ValueError("bad number")))
+    monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("bad number")))
     envelope, code, _ = engine.run(["doctor", "--export-token", str(tmp_path / "t")])
     assert code == 2
     assert envelope["error"]["code"] == "INVALID_INPUT"
@@ -293,7 +293,7 @@ def test_supervisor_reports_worker_stderr_without_exposing_content(monkeypatch, 
     from gofile_tool.cli import supervisor
 
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
-    monkeypatch.setattr(supervisor, "watch", lambda *a, **kw: ("not json", "boom detail", 1))
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: ("not json", "boom detail", 1))
     with pytest.raises(SystemExit) as e:
         supervisor.entrypoint()
     out = json.loads(capsys.readouterr().out)
@@ -310,7 +310,7 @@ def test_supervisor_deadline_reports_stderr_without_exposing_content(monkeypatch
 
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
     monkeypatch.setattr(
-        supervisor,
+        supervisor.entry,
         "watch",
         Mock(side_effect=subprocess.TimeoutExpired("x", 1, stderr="partial log")),
     )
@@ -336,7 +336,9 @@ def test_supervisor_quiet_on_success(monkeypatch, capsys):
         "error": None,
         "warnings": [],
     }
-    monkeypatch.setattr(supervisor, "watch", lambda *a, **kw: (json.dumps(envelope), "noise", 0))
+    monkeypatch.setattr(
+        supervisor.entry, "watch", lambda *a, **kw: (json.dumps(envelope), "noise", 0)
+    )
     with pytest.raises(SystemExit) as e:
         supervisor.entrypoint()
     out = json.loads(capsys.readouterr().out)
@@ -368,7 +370,7 @@ def test_supervisor_never_surfaces_untrusted_stderr(monkeypatch, capsys, timeout
         fake_watch = Mock(side_effect=subprocess.TimeoutExpired("x", 1, stderr=fixture_stderr))
     else:
         fake_watch = Mock(return_value=("not json", fixture_stderr, 1))
-    monkeypatch.setattr(supervisor, "watch", fake_watch)
+    monkeypatch.setattr(supervisor.entry, "watch", fake_watch)
     with pytest.raises(SystemExit) as exc:
         supervisor.entrypoint()
     result = capsys.readouterr()
@@ -393,7 +395,7 @@ def test_supervisor_withholds_stderr_from_real_child(monkeypatch, capsys):
         return watch([sys.executable, "-c", program], fixture_secret, deadline, env=env)
 
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
-    monkeypatch.setattr(supervisor, "watch", run_child)
+    monkeypatch.setattr(supervisor.entry, "watch", run_child)
     with pytest.raises(SystemExit) as exc:
         supervisor.entrypoint()
     out = capsys.readouterr()

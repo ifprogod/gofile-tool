@@ -1,0 +1,93 @@
+"""Durable directory upload job orchestration."""
+
+import os
+from typing import Any, Optional, Union, cast
+
+from gofile_tool.errors import GofileError
+from gofile_tool.jobs.journal import open_journal
+
+from .common import _JobRun, _UploadTreeClient
+from .ledger import _checkpoint, _validate_history, _verify_completed
+from .parallel import run_parallel
+from .prepare import prepare_job
+from .sequential import run_sequential
+from .state import load_state
+
+MAX_UPLOAD_WORKERS = 256
+
+
+def upload_tree(
+    client: _UploadTreeClient,
+    source: Union[str, os.PathLike[str]],
+    destination: Optional[str],
+    job_dir: Optional[Union[str, os.PathLike[str]]],
+    *,
+    resume: bool = False,
+    workers: int = 1,
+    reconcile: bool = False,
+    journal_backend: str = "json",
+    **selection: Any,
+) -> dict[str, Any]:
+    """Upload a directory tree into `destination`, journaled for resume without replay."""
+    client.require_owner()
+    if (
+        not isinstance(workers, int)
+        or isinstance(workers, bool)
+        or not 1 <= workers <= MAX_UPLOAD_WORKERS
+    ):
+        raise GofileError("INVALID_INPUT", f"upload workers must be 1..{MAX_UPLOAD_WORKERS}")
+    job = prepare_job(client, source, destination, job_dir, workers=workers, **selection)
+    if resume and reconcile:
+        from gofile_tool.jobs.reconcile import reconcile_upload_job
+
+        reconcile_upload_job(cast(Any, client), job.job, apply=True, _end=job.end)
+
+    results: list[dict[str, Any]] = []
+    with open_journal(job.job, backend=journal_backend) as journal:
+        state = load_state(journal, journal.read(), job, resume=resume)
+        run = _JobRun(
+            client=client,
+            workers=workers,
+            root=job.root,
+            end=job.end,
+            plan=job.plan,
+            prepared=job.prepared,
+            state=state,
+            journal=journal,
+            results=results,
+        )
+        try:
+            _validate_history(state, job.prepared)
+            remote_root = client.info(job.destination, _end=job.end)["data"]
+            if remote_root.get("type") != "folder":
+                raise GofileError("INVALID_INPUT", "Upload destination must be a folder")
+            for path, record in state["files"].items():
+                if record["state"] == "done":
+                    _verify_completed(client, record, job.prepared[path], job.end)
+            if workers == 1:
+                run_sequential(run)
+            else:
+                run_parallel(run)
+        except (GofileError, OSError) as error:
+            if isinstance(error, OSError):
+                error = GofileError(
+                    "FILESYSTEM_ERROR", "Job persistence failed; completion may be unknown"
+                )
+            return dict(
+                files=results,
+                total=job.plan["total"],
+                completed=len(results),
+                failed=1,
+                inflight=state.get("inflight"),
+                error=error.as_dict(),
+                job_dir=str(job.job),
+            )
+        finally:
+            _checkpoint(journal, state, force=True)
+        return dict(
+            files=results,
+            total=job.plan["total"],
+            completed=len(results),
+            failed=0,
+            job_dir=str(job.job),
+        )

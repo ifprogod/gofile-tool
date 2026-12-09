@@ -91,7 +91,7 @@ def test_audit_read_tolerates_a_log_removed_between_the_check_and_the_open(
             raise FileNotFoundError(str(path))
         return real_open(file, *args, **kwargs)
 
-    monkeypatch.setattr(controlplane, "open", vanishing, raising=False)
+    monkeypatch.setattr(controlplane.audit, "open", vanishing, raising=False)
     assert AuditLog(path).verify() == {"ok": True, "records": 0, "head": "0" * 64}
 
 

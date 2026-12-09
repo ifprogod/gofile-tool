@@ -1,0 +1,44 @@
+"""Shared types of the durable directory upload executor."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping, Optional, Protocol
+
+from gofile_tool.transfers.upload_plan import UploadPlan
+
+
+class _UploadTreeClient(Protocol):
+    token: Optional[str]
+    deadline: float
+
+    def require_owner(self) -> None: ...
+
+    def remaining(self, end: float) -> object: ...
+
+    def info(self, code: str, *, _end: float) -> dict[str, Any]: ...
+
+    def request(self, method: str, path: str, *, end: float, json: object) -> dict[str, Any]: ...
+
+    def upload(
+        self,
+        path: Path,
+        *,
+        folder_id: str,
+        _end: float,
+        expected: Mapping[str, int],
+    ) -> dict[str, Any]: ...
+
+
+@dataclass
+class _JobRun:
+    """Mutable state of one journaled upload run, shared by both executors."""
+
+    client: _UploadTreeClient
+    workers: int
+    root: Path
+    end: float
+    plan: UploadPlan
+    prepared: dict[str, dict[str, Any]]
+    state: dict[str, Any]
+    journal: Any
+    results: list[dict[str, Any]]

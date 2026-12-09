@@ -18,7 +18,8 @@ def test_runtime_lock_helpers_fall_back_when_anchoring_is_disabled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # filesystem/store.py branches:
-    monkeypatch.setattr(store_mod, "ANCHORED", False)
+    monkeypatch.setattr(store_mod.locks, "ANCHORED", False)
+    monkeypatch.setattr(store_mod.store, "ANCHORED", False)
     assert _runtime_lock_dir_fd() is None
     assert _open_runtime_lock(os.stat(tmp_path), "leaf") is None
     assert clean_idle_locks(None)["removed"] == 0
@@ -48,7 +49,12 @@ def test_runtime_lock_and_idle_cleanup_reject_a_world_writable_temp_dir(
     busy_lock = bad_lock_dir / "busy.lock"
     busy_lock.write_text("", encoding="utf-8")
     monkeypatch.setattr(
-        store_mod,
+        store_mod.locks,
+        "lock_file",
+        lambda fd: (_ for _ in ()).throw(GofileError("BUSY", "held")),
+    )
+    monkeypatch.setattr(
+        store_mod.store,
         "lock_file",
         lambda fd: (_ for _ in ()).throw(GofileError("BUSY", "held")),
     )
@@ -130,7 +136,8 @@ def test_clean_idle_locks_keeps_legacy_lock_files(
     leg_dir = tmp_path / "leg"
     leg_dir.mkdir()
     (leg_dir / ".gft-lock-1").write_text("", encoding="utf-8")
-    monkeypatch.setattr(store_mod, "ANCHORED", False)
+    monkeypatch.setattr(store_mod.locks, "ANCHORED", False)
+    monkeypatch.setattr(store_mod.store, "ANCHORED", False)
     monkeypatch.setattr(
         store_mod.os, "open", lambda *a, **k: (_ for _ in ()).throw(OSError("cannot open"))
     )

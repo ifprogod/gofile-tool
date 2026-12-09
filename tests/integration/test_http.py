@@ -45,7 +45,8 @@ def server():
 def test_real_http_resume(server, endpoint, tmp_path, monkeypatch):
     url, data, calls = server
     # Loopback URL is allowed ONLY within this test fixture.
-    monkeypatch.setattr(transfers, "trusted_download_url", lambda u: u)
+    monkeypatch.setattr(transfers.http, "trusted_download_url", lambda u: u)
+    monkeypatch.setattr(transfers.transfer, "trusted_download_url", lambda u: u)
     f = dict(
         id="fixture",
         name="file.bin",

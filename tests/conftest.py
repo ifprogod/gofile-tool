@@ -30,7 +30,7 @@ def isolate_ambient_proxy_environment(monkeypatch):
 @pytest.fixture
 def fake_service(monkeypatch):
     with service() as (base, state):
-        monkeypatch.setattr(transport, "API", base)
+        monkeypatch.setattr(transport.client, "API", base)
         monkeypatch.setattr(uploads, "UPLOAD_URL", base + "/uploadfile")
         original = transfers.trusted_download_url
 
@@ -39,5 +39,6 @@ def fake_service(monkeypatch):
                 return url
             return original(url)
 
-        monkeypatch.setattr(transfers, "trusted_download_url", fixture_only)
+        monkeypatch.setattr(transfers.http, "trusted_download_url", fixture_only)
+        monkeypatch.setattr(transfers.transfer, "trusted_download_url", fixture_only)
         yield base, state

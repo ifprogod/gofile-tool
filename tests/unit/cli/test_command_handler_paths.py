@@ -267,7 +267,7 @@ def test_atomic_json_non_posix_branch(monkeypatch: pytest.MonkeyPatch, tmp_path:
         def __getattr__(self, name: str) -> Any:
             return getattr(real_os, name)
 
-    monkeypatch.setattr(v030_handlers, "os", OSProxy())
+    monkeypatch.setattr(v030_handlers.security, "os", OSProxy())
     target = tmp_path / "windows.json"
     v030_handlers._atomic_write_json(target, {"ok": True}, overwrite=False)
     assert json.loads(target.read_text(encoding="utf-8")) == {"ok": True}

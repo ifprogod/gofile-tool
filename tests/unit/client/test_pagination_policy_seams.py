@@ -5,10 +5,12 @@ from pathlib import Path
 
 
 def test_recursive_walk_calls_explicit_pagination_policy():
-    root = Path(__file__).resolve().parents[3]
-    tree = ast.parse((root / "src/gofile_tool/api/contents.py").read_text())
-    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
-    assert "_pagination_terminal" in functions
+    package = Path(__file__).resolve().parents[3] / "src/gofile_tool/api/contents"
+    options = ast.parse((package / "options.py").read_text())
+    assert "_pagination_terminal" in {
+        n.name for n in options.body if isinstance(n, ast.FunctionDef)
+    }
+    tree = ast.parse((package / "content.py").read_text())
     mixin = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "ContentMixin")
     walk = next(n for n in mixin.body if isinstance(n, ast.FunctionDef) and n.name == "walk")
     calls = {

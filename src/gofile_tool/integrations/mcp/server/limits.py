@@ -1,0 +1,27 @@
+"""Startup bounds of the MCP server: policy constants, never tool arguments."""
+
+MAX_SCAN_ENTRIES = 10_000_000
+
+
+MAX_SCAN_DEPTH = 1024
+
+
+MAX_FILE_BYTES = 64 * 1024 * 1024
+
+
+MAX_RESOURCE_PREVIEW_BYTES = 64 * 1024
+
+
+METADATA_PAGE_SIZE = 100
+
+
+REQUEST_TIMEOUT = 10.0
+
+
+OPERATION_DEADLINE = 60.0
+
+
+DOWNLOAD_RATE = 2 * 1024 * 1024
+
+
+DOWNLOAD_WORKERS = 2

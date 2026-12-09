@@ -1,0 +1,90 @@
+"""Argument definitions for upload jobs, sync, and object options."""
+
+import argparse
+
+from gofile_tool.cli.units import byte_rate, byte_size
+
+
+def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
+    """Upload job, sync direction, pack chunk, archive, and link refresh options."""
+    transfer.add_argument(
+        "--upload-workers",
+        type=int,
+        default=1,
+        help="parallel workers for recursive upload, 1..256 (default 1)",
+    )
+    transfer.add_argument(
+        "--verify",
+        dest="no_verify",
+        action="store_false",
+        default=argparse.SUPPRESS,
+        help="enable hashes; override a profile",
+    )
+    transfer.add_argument("--no-verify", action="store_true", help="explicit size-only validation")
+    transfer.add_argument(
+        "--limit-rate", "--rate", type=byte_rate, default=0, help="aggregate bytes/sec; 0 unlimited"
+    )
+    transfer.add_argument("--job-dir", help="private upload job directory outside source")
+    transfer.add_argument(
+        "--resume", action="store_true", help="resume job after verifying completed files"
+    )
+    transfer.add_argument(
+        "--reconcile",
+        action="store_true",
+        help="reconcile inflight upload records against remote metadata before --resume",
+    )
+    transfer.add_argument(
+        "--journal-backend",
+        choices=("json", "sqlite"),
+        default="json",
+        help="durable upload journal backend: json (default) or sqlite (O(1) WAL)",
+    )
+    transfer.add_argument(
+        "--apply",
+        action="store_true",
+        help="job-reconcile: apply repaired state (saves timestamped backup)",
+    )
+    transfer.add_argument(
+        "--pull",
+        action="store_true",
+        help="sync: pull remote folder into local --out (default sync direction is push)",
+    )
+    transfer.add_argument(
+        "--mirror",
+        action="store_true",
+        help="sync: prune remote orphan files/folders not present locally (requires --yes unless --dry-run)",
+    )
+    transfer.add_argument(
+        "--bidirectional",
+        action="store_true",
+        help="sync: two-way merge with --folder-id; changed local files replace remote copies",
+    )
+    transfer.add_argument(
+        "--chunk-size",
+        type=byte_size,
+        default=64 * 1024 * 1024,
+        help="pack-upload: chunk size >=1MiB (default 64MiB; parity packs raise it above 128 shards)",
+    )
+    transfer.add_argument(
+        "--name",
+        help="stream-upload / archive-upload: remote filename override",
+    )
+    transfer.add_argument(
+        "--file",
+        dest="file_name",
+        help="stream-download: select specific filename inside a multi-file folder",
+    )
+    transfer.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="archive-download: overwrite existing extracted files",
+    )
+    transfer.add_argument(
+        "--key-env",
+        help="encrypt/decrypt/archive/repo: environment variable containing passphrase",
+    )
+    transfer.add_argument(
+        "--refresh-links",
+        action="store_true",
+        help="refresh denied download links once with identity checks",
+    )

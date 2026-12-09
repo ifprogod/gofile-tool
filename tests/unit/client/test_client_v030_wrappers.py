@@ -15,7 +15,7 @@ def test_client_v030_wrapper_methods(tmp_path: Path, monkeypatch: pytest.MonkeyP
     import gofile_tool.transfers.repo as repo_mod
     import gofile_tool.transfers.sync as sync_mod
 
-    monkeypatch.setattr(sync_mod, "sync_push", lambda *a, **kw: {"mode": "push"})
+    monkeypatch.setattr(sync_mod.pull, "sync_push", lambda *a, **kw: {"mode": "push"})
     for _n in (
         "sync_push",
         "sync_pull",
@@ -29,9 +29,22 @@ def test_client_v030_wrapper_methods(tmp_path: Path, monkeypatch: pytest.MonkeyP
         "repo_restore",
         "dedup_folder",
     ):
-        if hasattr(client_mod, _n):
-            monkeypatch.setattr(client_mod, _n, lambda *a, **kw: {"mode": "ok"})
-    monkeypatch.setattr(sync_mod, "sync_pull", lambda *a, **kw: {"mode": "pull"})
+        _owner = {
+            "sync_push": client_mod.sync,
+            "sync_pull": client_mod.sync,
+            "sync_bidirectional": client_mod.sync,
+            "pack_upload": client_mod.pack,
+            "pack_download": client_mod.pack,
+            "archive_upload": client_mod.pack,
+            "archive_download": client_mod.pack,
+            "repo_init": client_mod.repo,
+            "repo_backup": client_mod.repo,
+            "repo_restore": client_mod.repo,
+            "dedup_folder": client_mod.repo,
+        }.get(_n, client_mod)
+        if hasattr(_owner, _n):
+            monkeypatch.setattr(_owner, _n, lambda *a, **kw: {"mode": "ok"})
+    monkeypatch.setattr(sync_mod.pull, "sync_pull", lambda *a, **kw: {"mode": "pull"})
     monkeypatch.setattr(sync_mod, "sync_bidirectional", lambda *a, **kw: {"mode": "bi"})
     monkeypatch.setattr(pack_mod, "pack_upload", lambda *a, **kw: {"mode": "pack_up"})
     monkeypatch.setattr(pack_mod, "pack_download", lambda *a, **kw: {"mode": "pack_dn"})

@@ -226,7 +226,7 @@ def test_nonpositive_deadline_defense_in_supervisor(monkeypatch, capsys, deadlin
 
     monkeypatch.setattr(sys, "argv", ["gft", "doctor"])
     monkeypatch.setattr(
-        supervisor,
+        supervisor.entry,
         "build_parser",
         lambda: SimpleNamespace(
             parse_args=lambda argv: Namespace(

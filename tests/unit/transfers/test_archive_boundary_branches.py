@@ -129,7 +129,7 @@ def test_archive_upload_pack_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     (src_dir / "empty_sub").mkdir(parents=True)
     (src_dir / "doc.txt").write_bytes(b"hello archive")
     monkeypatch.setattr(
-        "gofile_tool.transfers.archive.pack_upload",
+        "gofile_tool.transfers.archive.upload.pack_upload",
         lambda client, path, **kw: {"ok": True, "pack_folder_id": "pf1"},
     )
     au = archive_upload(

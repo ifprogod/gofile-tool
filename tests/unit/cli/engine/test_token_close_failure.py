@@ -22,7 +22,7 @@ def _fail_after_closing(monkeypatch):
 
 def test_close_failure_keeps_original_error_and_attempts_cleanup(tmp_path, monkeypatch):
     path = tmp_path / "token"
-    monkeypatch.setattr(engine, "Gofile", Mock(side_effect=ValueError("synthetic failure")))
+    monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("synthetic failure")))
     calls = _fail_after_closing(monkeypatch)
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path)])
     assert code == 2 and envelope["error"]["code"] == "INVALID_INPUT"
@@ -34,9 +34,9 @@ def test_close_failure_keeps_original_error_and_attempts_cleanup(tmp_path, monke
 def test_close_failure_after_success_reports_possible_completion(tmp_path, monkeypatch):
     path = tmp_path / "token"
     monkeypatch.setattr(
-        engine, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
+        engine.runner, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
     )
-    monkeypatch.setattr(engine, "execute", Mock(return_value={"result": "synthetic"}))
+    monkeypatch.setattr(engine.runner, "execute", Mock(return_value={"result": "synthetic"}))
     calls = _fail_after_closing(monkeypatch)
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path)])
     assert code == 6 and not envelope["ok"]
@@ -51,7 +51,7 @@ def test_force_close_failure_never_retries_close_and_preserves_old_file(tmp_path
     path = tmp_path / "token"
     path.write_text("old")
     monkeypatch.setattr(
-        engine, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
+        engine.runner, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
     )
     calls = _fail_after_closing(monkeypatch)
     envelope, code, _ = engine.run(["doctor", "--export-token", str(path), "--force"])
@@ -65,7 +65,7 @@ def test_force_close_fails_before_release_without_retry(tmp_path, monkeypatch):
     path = tmp_path / "token"
     path.write_text("old")
     monkeypatch.setattr(
-        engine, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
+        engine.runner, "Gofile", Mock(return_value=SimpleNamespace(token="synthetic", warnings=[]))
     )
     real_close = os.close
     calls = []

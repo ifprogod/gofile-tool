@@ -130,7 +130,7 @@ def test_cli_listing_options_rejected_for_download_before_any_side_effect(
     monkeypatch, tmp_path, options
 ):
     client = Mock()
-    monkeypatch.setattr("gofile_tool.cli.engine.Gofile", client)
+    monkeypatch.setattr("gofile_tool.cli.engine.runner.Gofile", client)
     export = tmp_path / "token"
     result, code, _ = run(["download", "content", "--export-token", str(export), *options])
     assert code == 2 and result["error"]["code"] == "INVALID_INPUT"
@@ -143,7 +143,7 @@ def test_cli_listing_options_rejected_for_download_before_any_side_effect(
 )
 def test_invalid_cli_info_before_side_effect(monkeypatch, tmp_path, options):
     client = Mock()
-    monkeypatch.setattr("gofile_tool.cli.engine.Gofile", client)
+    monkeypatch.setattr("gofile_tool.cli.engine.runner.Gofile", client)
     export = tmp_path / "token"
     result, code, _ = run(["info", "content", "--export-token", str(export), *options])
     assert code == 2 and result["error"]["code"] == "INVALID_INPUT"

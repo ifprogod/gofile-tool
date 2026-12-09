@@ -48,7 +48,7 @@ def test_recursive_folder_and_duplicate_child(monkeypatch):
 
 
 def test_depth_guard(monkeypatch):
-    monkeypatch.setattr(contents, "MAX_DEPTH", 0)
+    monkeypatch.setattr(contents.content, "MAX_DEPTH", 0)
     client = Gofile()
     monkeypatch.setattr(
         client,
@@ -66,7 +66,7 @@ def test_page_limit_and_no_progress(monkeypatch):
     )
     with pytest.raises(GofileError, match="no progress"):
         client.walk("root")
-    monkeypatch.setattr(contents, "MAX_PAGES", 1)
+    monkeypatch.setattr(contents.content, "MAX_PAGES", 1)
     with pytest.raises(GofileError, match="safety limit"):
         client.walk("root")
 

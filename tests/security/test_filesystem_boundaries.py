@@ -55,7 +55,8 @@ def test_containment_rechecks_path_after_static_checks(tmp_path, monkeypatch):
 
 
 def test_portable_store_write_manifest_and_commit(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "ANCHORED", False)
+    monkeypatch.setattr(store.locks, "ANCHORED", False)
+    monkeypatch.setattr(store.store, "ANCHORED", False)
     with store.SafeStore(tmp_path, {"name": "file"}) as storage:
         storage.write_manifest({"id": "file"})
         with storage.open(".part", "wb") as stream:
@@ -69,7 +70,8 @@ def test_portable_store_write_manifest_and_commit(tmp_path, monkeypatch):
     reason="POSIX symlink race contract; portable adapters are tested separately",
 )
 def test_portable_leaf_symlink_after_enter(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "ANCHORED", False)
+    monkeypatch.setattr(store.locks, "ANCHORED", False)
+    monkeypatch.setattr(store.store, "ANCHORED", False)
     with store.SafeStore(tmp_path, {"name": "file"}) as storage:
         (tmp_path / "file.part").symlink_to(tmp_path / "outside")
         with pytest.raises(GofileError):

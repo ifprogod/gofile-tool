@@ -37,7 +37,7 @@ def _fast_argon2(monkeypatch: pytest.MonkeyPatch) -> None:
     # The header-binding property must not depend on the KDF cost; a deterministic
     # stand-in keeps the per-byte tamper sweep fast without weakening the assertions.
     monkeypatch.setattr(
-        crypto,
+        crypto.stream,
         "_derive_argon2id_key",
         lambda passphrase, salt: hashlib.sha256(salt + (passphrase or "").encode()).digest(),
     )

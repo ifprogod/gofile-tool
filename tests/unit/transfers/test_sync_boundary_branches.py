@@ -20,7 +20,7 @@ def test_sync_boundary_branches(
 ) -> None:
 
     # --- sync.py branches ---
-    monkeypatch.setattr(sync_mod, "MAX_SYNC_PAGES", 1)
+    monkeypatch.setattr(sync_mod.tree, "MAX_SYNC_PAGES", 1)
     sync_src = tmp_path / "sync_src"
     (sync_src / "newsub").mkdir(parents=True)
     (sync_src / "same.txt").write_bytes(b"same")

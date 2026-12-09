@@ -1,6 +1,7 @@
 """Cancellation, diagnostics, output and credential cleanup fault injection."""
 
 import json
+import subprocess
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -27,13 +28,13 @@ def test_password_environment_validation(monkeypatch):
     "failure,code", [(KeyboardInterrupt(), 130), (RuntimeError("internal"), 6)]
 )
 def test_engine_catches_unexpected_failures(monkeypatch, failure, code):
-    monkeypatch.setattr(engine, "execute", Mock(side_effect=failure))
+    monkeypatch.setattr(engine.runner, "execute", Mock(side_effect=failure))
     assert engine.run(["doctor"])[1] == code
 
 
 @pytest.mark.parametrize("unlink_failure", [False, True])
 def test_export_cleanup_after_failed_construction(monkeypatch, tmp_path, unlink_failure):
-    monkeypatch.setattr(engine, "Gofile", Mock(side_effect=ValueError("invalid")))
+    monkeypatch.setattr(engine.runner, "Gofile", Mock(side_effect=ValueError("invalid")))
     if unlink_failure:
         monkeypatch.setattr(engine.os, "unlink", Mock(side_effect=OSError("denied")))
     assert engine.run(["doctor", "--export-token", str(tmp_path / "token")])[1] == 2
@@ -42,7 +43,7 @@ def test_export_cleanup_after_failed_construction(monkeypatch, tmp_path, unlink_
 @pytest.mark.parametrize("token", [None, "existing-token"])
 def test_credentials_before_execution(monkeypatch, tmp_path, token):
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
-    monkeypatch.setattr(engine, "execute", lambda *args: {})
+    monkeypatch.setattr(engine.runner, "execute", lambda *args: {})
     args = ["schema", "--export-token", str(tmp_path / "token"), "--browser-no-sandbox"]
     if token:
         monkeypatch.setenv("GOFILE_TOKEN", token)
@@ -118,15 +119,27 @@ def test_process_cleanup_branches(monkeypatch, already_exited):
     monkeypatch.setattr(supervisor.signal, "SIGKILL", 9, raising=False)
     process = Mock(pid=123)
     monkeypatch.setattr(
-        supervisor,
+        supervisor.entry,
+        "os",
+        SimpleNamespace(name="posix", killpg=Mock(side_effect=ProcessLookupError())),
+    )
+    monkeypatch.setattr(
+        supervisor.process,
+        "os",
+        SimpleNamespace(name="posix", killpg=Mock(side_effect=ProcessLookupError())),
+    )
+    monkeypatch.setattr(
+        supervisor.worker,
         "os",
         SimpleNamespace(name="posix", killpg=Mock(side_effect=ProcessLookupError())),
     )
     supervisor.terminate_tree(process)
-    monkeypatch.setattr(supervisor, "os", SimpleNamespace(name="nt"))
-    monkeypatch.setattr(supervisor.subprocess, "run", Mock())
+    monkeypatch.setattr(supervisor.entry, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.process, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(supervisor.worker, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(subprocess, "run", Mock())
     monkeypatch.setattr(
-        supervisor, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
+        supervisor.process, "windows_taskkill_path", lambda: r"C:\Windows\System32\taskkill.exe"
     )
     process.poll.return_value = 0 if already_exited else None
     supervisor.terminate_tree(process)
@@ -137,7 +150,7 @@ def test_rich_supervisor_spinner(monkeypatch, capsys):
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     envelope = engine.empty_envelope()
     envelope.update(ok=True, command="doctor")
-    monkeypatch.setattr(supervisor, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
     with pytest.raises(SystemExit) as error:
         supervisor.entrypoint()
     assert error.value.code == 0

@@ -42,7 +42,7 @@ def test_bad_proxy_never_echoed(tmp_path, proxy):
 
 def test_local_cli_no_client_no_token_reads(monkeypatch, tmp_path):
     client = Mock(side_effect=AssertionError("must not construct client"))
-    monkeypatch.setattr(engine, "Gofile", client)
+    monkeypatch.setattr(engine.runner, "Gofile", client)
     monkeypatch.setenv("GOFILE_TOKEN", "SECRET_ENV")
     monkeypatch.setenv("HTTPS_PROXY", "https://SECRET_PROXY@host")
     output = tmp_path / "diagnostic.json"

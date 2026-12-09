@@ -142,7 +142,13 @@ def test_archive_unsupported_compression_and_truncated_tar(
                 return self._fh.read(min(size, max(0, 517 - pos)))
             return self._fh.read(size)
 
-    monkeypatch.setattr(archive, "open_source", lambda path: _TruncatedTarSource(Path(path)))
+    monkeypatch.setattr(archive.build, "open_source", lambda path: _TruncatedTarSource(Path(path)))
+    monkeypatch.setattr(
+        archive.download, "open_source", lambda path: _TruncatedTarSource(Path(path))
+    )
+    monkeypatch.setattr(
+        archive.extract, "open_source", lambda path: _TruncatedTarSource(Path(path))
+    )
     with pytest.raises(GofileError, match="Truncated tar data"):
         archive.build_tar_index(broken)
 

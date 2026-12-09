@@ -1,0 +1,174 @@
+"""MCP launcher policy: host validation, bind preflight, and transport security."""
+
+import argparse
+import ipaddress
+import re
+import socket
+from typing import TYPE_CHECKING, Any, Optional, Protocol
+
+if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
+    from mcp.server.transport_security import TransportSecuritySettings
+
+
+MIN_RESULT_BYTES = 1024
+
+
+DEFAULT_HTTP_HOST = "127.0.0.1"
+
+
+DEFAULT_HTTP_PORT = 8000
+
+
+DEFAULT_HTTP_PATH = "/mcp"
+
+
+_SDK_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+_HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
+
+
+_BOUNDS: tuple[tuple[str, float, float, bool], ...] = (
+    ("--max-plan-files", 1, 10_000_000, True),
+    ("--max-file-bytes", 0, float("inf"), True),
+    ("--download-workers", 1, 1024, True),
+    ("--download-segments", 1, 128, True),
+    ("--download-rate", 0, float("inf"), True),
+    ("--request-timeout", 0, float("inf"), False),
+    ("--operation-deadline", 0, float("inf"), False),
+    ("--retries", 0, 100, True),
+    ("--max-concurrent", 1, float("inf"), True),
+    ("--max-result-bytes", MIN_RESULT_BYTES, float("inf"), True),
+)
+
+
+class _Server(Protocol):
+    def run(self, *, transport: str, **kwargs: Any) -> None: ...
+
+
+def _is_loopback(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _valid_host(host: str) -> bool:
+    """Accept an IP literal or a syntactically valid hostname, nothing else.
+
+    `host:port` forms, paths and other mistakes are rejected here so the operator gets a
+    policy error instead of a silent failure inside the HTTP server.
+    """
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    name = host[:-1] if host.endswith(".") else host
+    if not name or len(name) > 253:
+        return False
+    labels = name.split(".")
+    return all(_HOST_LABEL.fullmatch(label) for label in labels)
+
+
+def _preflight_bind(host: str, port: int) -> Optional[str]:
+    """Return an operator-facing reason when `host:port` cannot be bound, else `None`.
+
+    The HTTP server logs nothing at the configured log level and exits with a bare status
+    when it cannot resolve or bind, so both are checked here and reported as policy errors.
+    """
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        return f"--host {host!r} cannot be resolved: {exc}"
+    if not infos:
+        return f"--host {host!r} cannot be resolved"
+    failure: Optional[OSError] = None
+    for family, socktype, proto, _canonical, address in infos:
+        try:
+            sock = socket.socket(family, socktype, proto)
+        except OSError as exc:
+            failure = exc
+            continue
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if family == socket.AF_INET6 and hasattr(socket, "IPV6_V6ONLY"):
+                sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            sock.bind(address)
+        except OSError as exc:
+            failure = exc
+        else:
+            return None
+        finally:
+            sock.close()
+    return f"cannot bind {host}:{port}: {failure}"
+
+
+def _transport_security(host: str) -> Optional["TransportSecuritySettings"]:
+    """DNS-rebinding protection (Host/Origin allowlist) for every loopback bind.
+
+    The SDK enables it only for three literal loopback hosts; any other address in
+    127.0.0.0/8 is protected here as well. A non-loopback bind is left to the SDK default
+    (no allowlist) because a reverse proxy or tunnel legitimately rewrites `Host`.
+    """
+    if not _is_loopback(host):
+        return None
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    allowed_hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+    allowed_origins = ["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"]
+    if host not in _SDK_LOOPBACK_HOSTS:
+        allowed_hosts += [host, f"{host}:*"]
+        allowed_origins += [f"http://{host}", f"http://{host}:*"]
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
+
+
+def _http_policy(
+    args: argparse.Namespace,
+) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
+    """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
+
+    `--host`, `--port`, and `--path` only mean something for `streamable-http`, so passing
+    them with `stdio` is rejected instead of silently ignored.
+    """
+    given = [
+        flag
+        for flag, value in (("--host", args.host), ("--port", args.port), ("--path", args.path))
+        if value is not None
+    ]
+    if args.transport != "streamable-http":
+        if given:
+            return f"{', '.join(given)} require --transport streamable-http", None
+        return None, None
+    host = args.host if args.host is not None else DEFAULT_HTTP_HOST
+    if not _valid_host(host):
+        return "--host must be a bare hostname or IP address", None
+    port = args.port if args.port is not None else DEFAULT_HTTP_PORT
+    if not 1 <= port <= 65535:
+        return "--port must be between 1 and 65535", None
+    path = args.path if args.path is not None else DEFAULT_HTTP_PATH
+    if (
+        not path.startswith("/")
+        or len(path) > 256
+        or any(ch.isspace() or ch in "?#" for ch in path)
+    ):
+        return "--path must start with '/' and contain no query, fragment, or whitespace", None
+    return None, (host, port, path)
+
+
+def _bounds_error(args: argparse.Namespace) -> Optional[str]:
+    """Reject out-of-range numeric policy at startup instead of failing per call."""
+    for flag, low, high, inclusive in _BOUNDS:
+        value = getattr(args, flag.lstrip("-").replace("-", "_"))
+        below = value < low if inclusive else value <= low
+        if below or value > high:
+            upper = "unlimited" if high == float("inf") else str(int(high))
+            lower = str(int(low)) if inclusive else f">{int(low)}"
+            return f"{flag} must be between {lower} and {upper} (got {value})"
+    return None

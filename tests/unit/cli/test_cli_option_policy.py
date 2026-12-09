@@ -181,9 +181,11 @@ def test_reject_unused_options_lists_flags_in_parser_order() -> None:
 
 def _run(argv: list[str], monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], int]:
     monkeypatch.setattr(
-        engine, "Gofile", lambda **kw: SimpleNamespace(token=None, warnings=[], close=lambda: None)
+        engine.runner,
+        "Gofile",
+        lambda **kw: SimpleNamespace(token=None, warnings=[], close=lambda: None),
     )
-    monkeypatch.setattr(engine, "execute", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(engine.runner, "execute", lambda *a, **k: {"ok": True})
     envelope, code, _ = engine.run(argv)
     return envelope, code
 

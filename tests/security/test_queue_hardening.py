@@ -132,7 +132,8 @@ def test_cancel_acknowledges_marker_and_directory_flush(tmp_path, monkeypatch):
 def test_portable_cancel_retry_and_explicit_resume(tmp_path, monkeypatch):
     from gofile_tool.filesystem import store
 
-    monkeypatch.setattr(store, "ANCHORED", False)
+    monkeypatch.setattr(store.locks, "ANCHORED", False)
+    monkeypatch.setattr(store.store, "ANCHORED", False)
     queue, identifier, client = job(tmp_path)
     assert queue.cancel(identifier)["status"] == "cancel_requested"
     assert queue.cancel(identifier)["status"] == "cancel_requested"
@@ -417,7 +418,8 @@ def test_snapshot_reads_complete_old_or_new_during_publication(tmp_path, portabl
     from gofile_tool.filesystem import store
 
     if portable:
-        monkeypatch.setattr(store, "ANCHORED", False)
+        monkeypatch.setattr(store.locks, "ANCHORED", False)
+        monkeypatch.setattr(store.store, "ANCHORED", False)
     queue, identifier, client = job(tmp_path)
     script = """
 import json,os,sys
@@ -470,7 +472,8 @@ def test_process_death_at_initial_running_journal_boundary(tmp_path, point, port
     if point == "directory" and os.name != "posix":
         pytest.skip("POSIX anchored directory flush only")
     if portable:
-        monkeypatch.setattr(store, "ANCHORED", False)
+        monkeypatch.setattr(store.locks, "ANCHORED", False)
+        monkeypatch.setattr(store.store, "ANCHORED", False)
     queue, identifier, client = job(tmp_path)
     script = """
 import os,stat,sys

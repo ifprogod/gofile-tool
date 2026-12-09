@@ -1,0 +1,279 @@
+"""HTTP transport: pooled sessions, bounded retry, and guest-account bootstrap."""
+
+import logging
+import os
+import secrets
+import threading
+import time
+from typing import Any, Callable, Iterable, Optional, cast
+
+import requests
+from requests.adapters import HTTPAdapter
+
+from gofile_tool.authentication.provider import LANG, UA
+from gofile_tool.authentication.token_pool import TokenPool
+from gofile_tool.errors import GofileError
+
+from .config import build_provider, resolve_token, validate_transport_options, validated_proxy
+from .response import (
+    _REAL_REQUESTS_SESSION,
+    _CancelSignal,
+    _SessionLease,
+    _TokenProvider,
+    decode_response,
+    network_failure_message,
+)
+
+API = "https://api.gofile.io"
+
+
+class Transport:
+    def __init__(
+        self,
+        token: Optional[str] = None,
+        use_tor: bool = False,
+        verbose: bool = False,
+        proxy: Optional[str] = None,
+        timeout: float = 30,
+        retries: int = 2,
+        deadline: float = 300,
+        provider: Optional[_TokenProvider] = None,
+        auth_mode: str = "auto",
+        browser_sandbox: bool = True,
+        token_callback: Optional[Callable[[str], None]] = None,
+        limit_rate: float = 0,
+        cancel_event: Optional[_CancelSignal] = None,
+        upload_region: str = "auto",
+        token_pool: Optional[Iterable[str]] = None,
+        progress_callback: Optional[Callable[[int, int], None]] = None,
+        adaptive_rate: bool = False,
+        keyring_account: Optional[str] = None,
+        retry_guest: bool = False,
+        strict_names: bool = False,
+    ) -> None:
+        validate_transport_options(
+            upload_region=upload_region,
+            use_tor=use_tor,
+            timeout=timeout,
+            deadline=deadline,
+            retries=retries,
+            auth_mode=auth_mode,
+        )
+        self.upload_region = upload_region
+        self.token_pool: Optional[TokenPool] = (
+            token_pool
+            if isinstance(token_pool, TokenPool)
+            else (TokenPool(token_pool) if token_pool is not None else None)
+        )
+        self.token = resolve_token(token, self.token_pool, keyring_account)
+        self.proxy = validated_proxy(proxy or os.environ.get("GOFILE_PROXY"))
+        self.timeout, self.retries, self.deadline = timeout, retries, deadline
+        self.retry_guest = bool(retry_guest)
+        self.strict_names = bool(strict_names)
+        self.warnings: list[str] = []
+        self.auth_mode = auth_mode
+        self.provider = build_provider(provider, auth_mode, self.proxy, browser_sandbox)
+        self.token_callback = token_callback
+        self.root: Any = None
+        self._resolved_upload_url: Optional[str] = None
+        self._session_lock = threading.Lock()
+        self._pooled_session: Optional[requests.Session] = None
+        self.verbose = verbose
+        self.cancel_event = cancel_event
+        from gofile_tool.transfers.aimd import AIMDController
+        from gofile_tool.transfers.limiter import BandwidthLimiter
+
+        self.limiter = BandwidthLimiter(limit_rate, progress_callback=progress_callback)
+        self.aimd: Optional[AIMDController] = AIMDController() if adaptive_rate else None
+        self.transfer_aimd: Optional[AIMDController] = None
+
+    def transfer_window(self, concurrency: int) -> Any:
+        """Return the AIMD window that gates transfer threads (created on first use).
+
+        The window starts at the requested concurrency, so adaptive pacing never
+        slows a healthy transfer; it only shrinks after 429/timeouts and recovers
+        additively.  The first caller fixes the bound for this client.
+        """
+        from gofile_tool.transfers.aimd import AIMDController
+
+        if self.aimd is None:
+            return None
+        if self.transfer_aimd is None:
+            bound = max(1, min(int(concurrency), 1024))
+            self.transfer_aimd = AIMDController(initial=bound, min_window=1, max_window=bound)
+        return self.transfer_aimd
+
+    def _build_raw_session(self) -> Any:
+        s = requests.Session()
+        if isinstance(s, _REAL_REQUESTS_SESSION):
+            adapter = HTTPAdapter(pool_connections=64, pool_maxsize=1024)
+            s.mount("https://", adapter)
+            s.mount("http://", adapter)
+        if self.proxy:
+            s.trust_env = False
+            s.proxies = {"http": self.proxy, "https": self.proxy}
+        s.headers.update({"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
+        return s
+
+    def close(self) -> None:
+        """Close pooled HTTP sockets and transient state cleanly."""
+        self._resolved_upload_url = None
+        with self._session_lock:
+            if self._pooled_session is not None:
+                self._pooled_session.close()
+                self._pooled_session = None
+
+    def __enter__(self) -> Any:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def session(self) -> Any:
+        # Respect test doubles when `requests.Session` is monkeypatched.
+        if requests.Session is not _REAL_REQUESTS_SESSION:
+            return self._build_raw_session()
+        with self._session_lock:
+            if self._pooled_session is None:
+                self._pooled_session = self._build_raw_session()
+            return _SessionLease(self._pooled_session)
+
+    def rotate_token(self) -> bool:
+        """Advance to the next token in `token_pool` when rate-limited."""
+        if self.token_pool is None or len(self.token_pool) <= 1:
+            return False
+        prev = self.token
+        nxt = self.token_pool.rotate(prev)
+        if nxt == prev:
+            return False
+        self.token = nxt
+        return True
+
+    def remaining(self, end: float) -> float:
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise GofileError("CANCELLED", "Transfer cancelled")
+        left = end - time.monotonic()
+        if left <= 0:
+            raise GofileError("DEADLINE", "Operation deadline exceeded", retryable=True)
+        return min(self.timeout, left)
+
+    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None:
+        # Match random.random()'s [0, 1) jitter range and 53-bit precision; use the OS CSPRNG
+        # instead of process-global pseudorandom state.
+        delay = min(30, 2**attempt + secrets.randbelow(2**53) / 2**53)
+        if retry_after:
+            try:
+                delay = max(delay, max(0, float(retry_after)))
+            except ValueError:
+                from email.utils import parsedate_to_datetime
+
+                try:
+                    delay = max(delay, parsedate_to_datetime(retry_after).timestamp() - time.time())
+                except (ValueError, TypeError, OverflowError):
+                    logging.getLogger(__name__).warning(
+                        "Ignoring malformed Retry-After header; using exponential backoff"
+                    )
+        if delay >= end - time.monotonic():
+            raise GofileError("DEADLINE", "Retry wait exceeds operation deadline", retryable=True)
+        time.sleep(delay)
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        *,
+        end: Optional[float] = None,
+        auth: bool = True,
+        website: bool = False,
+        **kw: Any,
+    ) -> dict[str, Any]:
+        end = end if end is not None else time.monotonic() + self.deadline
+        self.remaining(end)
+        if auth and not self.token:
+            self.new_account(end=end)
+        headers = dict(kw.pop("headers", {}))
+        # Use account creation to establish the token for authenticated calls. Treat the cast as
+        # static only; preserve existing dynamic SDK behavior.
+        if auth:
+            headers["Authorization"] = "Bearer " + cast(str, self.token)
+        if website and self.auth_mode != "api":
+            headers["X-Website-Token"] = self.provider.get(
+                cast(str, self.token), timeout=self.remaining(end)
+            )
+            headers["X-BL"] = LANG
+        # Assume guest account creation can commit before its response is lost. Never automatically
+        # replay any mutation.
+        account_creation = method.upper() == "POST" and path == "/accounts"
+        replayable = method.upper() == "GET" or (account_creation and self.retry_guest)
+        attempts = self.retries + 1 if replayable else 1
+        with self.session() as session:
+            attempt = 0
+            while True:
+                retry_after = None
+                if self.aimd is not None:
+                    self.aimd.acquire()
+                try:
+                    with session.request(
+                        method,
+                        API + path,
+                        headers=headers,
+                        timeout=self.remaining(end),
+                        allow_redirects=False,
+                        **kw,
+                    ) as r:
+                        retry_after = r.headers.get("Retry-After")
+                        decoded = decode_response(r)
+                    if self.aimd is not None:
+                        self.aimd.release_success()
+                    return decoded
+                except requests.RequestException as exc:
+                    if self.aimd is not None:
+                        self.aimd.release_throttle()
+                    error = GofileError(
+                        "NETWORK_ERROR", network_failure_message(exc), retryable=True
+                    )
+                except GofileError as e:
+                    if self.aimd is not None:
+                        if e.code == "RATE_LIMIT":
+                            self.aimd.release_throttle()
+                        else:
+                            self.aimd.release_success()
+                    error = e
+                if account_creation and error.retryable and attempt == attempts - 1:
+                    replay_note = (
+                        f"{attempt + 1} attempt(s) were made; one or more guest accounts "
+                        "may have been created."
+                        if self.retry_guest
+                        else "No automatic replay was attempted."
+                    )
+                    raise GofileError(
+                        error.code,
+                        "Guest account creation failed; an account may have been created. "
+                        + replay_note,
+                        retryable=False,
+                        http_status=error.http_status,
+                        api_status=error.api_status,
+                    ) from None
+                if not error.retryable or attempt == attempts - 1:
+                    raise error
+                if error.code == "RATE_LIMIT" and auth and self.rotate_token():
+                    headers["Authorization"] = "Bearer " + cast(str, self.token)
+                    if website and self.auth_mode != "api":
+                        headers["X-Website-Token"] = self.provider.get(
+                            cast(str, self.token), timeout=self.remaining(end)
+                        )
+                self.pause(attempt, end, retry_after)
+                attempt += 1
+
+    def new_account(self, *, end: Optional[float] = None) -> bool:
+        j = self.request("POST", "/accounts", auth=False, end=end)
+        d = j.get("data") or {}
+        if not isinstance(d, dict) or not isinstance(d.get("token"), str) or not d["token"]:
+            raise GofileError(
+                "SCHEMA_ERROR",
+                "Guest response has no account token; an account may have been created",
+            )
+        self.token, self.root = d["token"], d.get("rootFolder")
+        if self.token_callback:
+            self.token_callback(cast(str, self.token))
+        return True

@@ -293,7 +293,8 @@ def test_storage_backup_and_drill_prune_only_archives_and_close_plugins(
     (source / "a.txt").write_bytes(b"alpha")
     store = tmp_path / "store"
     storage = _ClosingStorage(store)
-    monkeypatch.setattr(backup_spec, "_open_storage", lambda job: storage)
+    monkeypatch.setattr(backup_spec.drill, "_open_storage", lambda job: storage)
+    monkeypatch.setattr(backup_spec.storage, "_open_storage", lambda job: storage)
     options = {"root": str(store)}
     keep_all = BackupJob("nightly", source, "folder", storage="local", storage_options=options)
     keys = [_run_storage_backup(keep_all)["key"] for _ in range(3)]

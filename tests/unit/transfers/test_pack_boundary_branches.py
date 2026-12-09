@@ -41,7 +41,7 @@ def test_pack_upload_url_and_stream_gating(
         upload_region="fastest",
     )
     monkeypatch.setattr(
-        pack_mod,
+        pack_mod.transport,
         "probe_fastest_region",
         lambda sf, timeout=4.0: ("eu-par", "https://upload-eu-par.gofile.io/uploadfile"),
     )
@@ -70,7 +70,7 @@ def test_pack_slice_stream_and_zero_disk_upload_errors(
         upload_region="fastest",
     )
     monkeypatch.setattr(
-        pack_mod,
+        pack_mod.transport,
         "probe_fastest_region",
         lambda sf, timeout=4.0: ("eu-par", "https://upload-eu-par.gofile.io/uploadfile"),
     )
@@ -145,7 +145,7 @@ def test_pack_upload_validation_and_chunk_failures(
         upload_region="fastest",
     )
     monkeypatch.setattr(
-        pack_mod,
+        pack_mod.transport,
         "probe_fastest_region",
         lambda sf, timeout=4.0: ("eu-par", "https://upload-eu-par.gofile.io/uploadfile"),
     )
@@ -190,7 +190,7 @@ def test_pack_upload_validation_and_chunk_failures(
     assert pu0["part_count"] == 1
 
     # Multi-part error skip in pack_upload:
-    monkeypatch.setattr(pack_mod, "MIN_CHUNK_BYTES", 2)
+    monkeypatch.setattr(pack_mod.send, "MIN_CHUNK_BYTES", 2)
     big_p = tmp_path / "bigp.bin"
     big_p.write_bytes(b"01234567")
 

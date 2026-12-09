@@ -7,15 +7,38 @@ Paths in entries older than `0.3.4` name files as they were at that release; `do
 
 ## Unreleased
 
-Test-suite maintenance only: no runtime module, flag, default, exit code, or file format changed.
+Runtime structure, throughput, and test-suite maintenance: no flag, default, exit code, or
+file format changed, and every import path and public name is unchanged.
 
 ### Changed
 
+- **Every runtime module of `400` lines or more is now a package.** `27` modules became
+  packages (`18` of `400` lines or more and `9` smaller ones whose size or mixed responsibilities
+  made them hard to review). The façade (`__init__.py`) re-exports every name the module exposed,
+  so import paths and attribute access are unchanged; the largest part is `300` lines. The S3
+  gateway handler, the HTTP transport, and the control-plane audit log were split by
+  responsibility. `docs/development/layout-map.md` section 5 maps every module to its parts.
+- **Large uploads hash SHA-256 and MD5 on two threads.** A source of `8 MiB` or more is digested
+  with positional reads on one shared descriptor instead of a single sequential pass. On the
+  loopback simulator a `256 MiB` upload takes `1.15 s` instead of `1.74 s`.
+- **The source is no longer re-hashed after an upload.** `upload` read and hashed the whole file a
+  second time after the transfer. The remote size and MD5 are still compared with the pre-upload
+  digest, and the source identity (device, inode, size, mtime, ctime) is still compared with the
+  pre-upload snapshot, so a file rewritten during the transfer is still reported as
+  `INTEGRITY_ERROR`; only a rewrite that leaves both checks untouched now goes unnoticed.
+- **The `upload-tree` JSON journal checkpoints at most every `0.2 s`.** It rewrote and fsynced its
+  whole document after every event; it now batches writes and always writes once more when the job
+  ends. An interrupted job resumes from a checkpoint at most `0.2 s` behind. The SQLite journal is
+  unchanged.
+- **FastCDC scans 64 bytes at a time.** Repository backup chunking is about `1.7x` faster
+  (`5.2` to `8.9 MiB/s` on the simulator) and cuts the same chunks, which
+  `tests/unit/transfers/test_fastcdc.py` checks against a reference implementation.
 - **Every test module now covers one package or one feature.** The `13` cross-package suites of
   `0.3.4` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
   that sit beside the runtime code they exercise. `tests/unit/` has `216` modules, `tests/contract/`
-  `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. The suite is `2,528`
-  tests. `docs/development/layout-map.md` section 4 maps every split.
+  `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
+  holds the `i18n` tests beside the package. The suite is `2,535` tests.
+  `docs/development/layout-map.md` section 4 maps every split.
 - **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
   that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
   CI job, where the `mcp` extra cannot be installed.

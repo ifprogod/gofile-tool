@@ -55,7 +55,11 @@ def test_segmented_range_download_over_loopback(
         try:
             url = f"http://127.0.0.1:{port}/big.bin"
             monkeypatch.setattr(
-                "gofile_tool.transfers.download_worker.trusted_download_url",
+                "gofile_tool.transfers.download_worker.http.trusted_download_url",
+                lambda u: u,
+            )
+            monkeypatch.setattr(
+                "gofile_tool.transfers.download_worker.transfer.trusted_download_url",
                 lambda u: u,
             )
             client = Gofile(token="guest-tok", auth_mode="api")

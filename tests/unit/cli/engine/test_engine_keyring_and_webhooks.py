@@ -34,8 +34,8 @@ def test_engine_adaptive_rate_and_webhook_paths(monkeypatch: pytest.MonkeyPatch)
             return None
 
     sent: list[tuple[str, str, dict[str, Any], str | None]] = []
-    monkeypatch.setattr(engine, "Gofile", FakeClient)
-    monkeypatch.setattr(engine, "execute", lambda *a, **k: {"done": True})
+    monkeypatch.setattr(engine.runner, "Gofile", FakeClient)
+    monkeypatch.setattr(engine.runner, "execute", lambda *a, **k: {"done": True})
     monkeypatch.setattr(
         "gofile_tool.jobs.webhooks.send_webhook",
         lambda url, event, envelope, signing_key=None: sent.append(

@@ -21,7 +21,7 @@ def test_sync_paged_client_failures_and_pull_collisions(
 
     # 10. sync.py: page += 1 (70), 2 concurrent failing workers (203->exit),
     # sync_pull same-size different-md5 COLLISION (267->270), and sync_pull to_fetch==[] (288->296):
-    monkeypatch.setattr(sync_mod, "MAX_SYNC_PAGES", 2)
+    monkeypatch.setattr(sync_mod.tree, "MAX_SYNC_PAGES", 2)
     s_dir = tmp_path / "s_dir"
     s_dir.mkdir()
     (s_dir / "f1.txt").write_bytes(b"111")

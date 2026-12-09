@@ -47,7 +47,8 @@ def test_crypto_missing_dependency_has_an_actionable_error(
 def test_crypto_stream_frame_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     # Multi-chunk stream (> FRAME_PLAIN_BYTES) + decrypt error cases:
-    monkeypatch.setattr(crypto_mod, "FRAME_PLAIN_BYTES", 8)
+    monkeypatch.setattr(crypto_mod.ranges, "FRAME_PLAIN_BYTES", 8)
+    monkeypatch.setattr(crypto_mod.stream, "FRAME_PLAIN_BYTES", 8)
     sink = io.BytesIO()
     encrypt_stream(io.BytesIO(b"0123456789abcdef!"), sink, "pw")
     valid_ct = sink.getvalue()

@@ -172,7 +172,7 @@ def test_missing_and_corrupt_snapshots(tmp_path, monkeypatch):
         path.write_bytes(data)
         with pytest.raises(GofileError):
             queue.status(identifier)
-    monkeypatch.setattr(q, "MAX_JOURNAL", 2)
+    monkeypatch.setattr(q.queue, "MAX_JOURNAL", 2)
     with pytest.raises(GofileError):
         queue.status(identifier)
     path.unlink()
@@ -239,7 +239,8 @@ def test_cli_local_commands_and_runtime_auth(tmp_path, capsys, monkeypatch):
 def test_portable_queue_adapter(tmp_path, monkeypatch):
     from gofile_tool.filesystem import store
 
-    monkeypatch.setattr(store, "ANCHORED", False)
+    monkeypatch.setattr(store.locks, "ANCHORED", False)
+    monkeypatch.setattr(store.store, "ANCHORED", False)
     queue, identifier, client = setup_job(tmp_path)
     assert len(queue.list()) == 1
     assert queue.run(identifier, client)["status"] == "done"

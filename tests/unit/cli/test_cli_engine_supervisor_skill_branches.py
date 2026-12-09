@@ -53,7 +53,7 @@ def test_cli_commands_engine_supervisor_and_skill_branches(
             assert kw["journal_backend"] == "sqlite"
             return {"files": [], "completed": 0, "failed": 0}
 
-    monkeypatch.setattr(engine, "Gofile", StubClient)
+    monkeypatch.setattr(engine.runner, "Gofile", StubClient)
     assert (
         engine.main(
             [

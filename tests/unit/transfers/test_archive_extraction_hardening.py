@@ -72,7 +72,7 @@ def test_extraction_portable_fallback_and_interrupted_cleanup(
     info.size = 1
     info.mode = 0o755
     tar_path = _make_tar(tmp_path / "one.tar", [(info, b"x")])
-    monkeypatch.setattr(archive, "_DIRFD_SUPPORTED", False)
+    monkeypatch.setattr(archive.tar_object, "_DIRFD_SUPPORTED", False)
     out = tmp_path / "fallback"
     result = archive.SafeTarExtractor.extract_all(tar_path, out)
     assert result == ["a.txt"]

@@ -75,7 +75,8 @@ def run(size: int, repetitions: int, duration: float, root: Path) -> dict[str, o
                 raise ValueError("Unexpected non-fixture URL")
             return url
 
-        download_worker.trusted_download_url = fixture_only
+        download_worker.http.trusted_download_url = fixture_only
+        download_worker.transfer.trusted_download_url = fixture_only
         client = Gofile(token="synthetic-fixture-token", auth_mode="api", retries=0, deadline=900)
         metadata = {
             "id": "fixture",
@@ -126,7 +127,8 @@ def run(size: int, repetitions: int, duration: float, root: Path) -> dict[str, o
             "provider_md5_verified": True,
         }
     finally:
-        download_worker.trusted_download_url = old_guard
+        download_worker.http.trusted_download_url = old_guard
+        download_worker.transfer.trusted_download_url = old_guard
         parent.close()
         stop.set()
         server.join(timeout=10)

@@ -1,0 +1,223 @@
+"""Parallel HTTP range downloads with per-segment SHA-256 checkpoints."""
+
+import hashlib
+import json
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+
+from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.store import SafeStore
+from gofile_tool.transfers.aimd import gated, transfer_window
+
+from .common import SEGMENT_BITMAP_SUFFIX
+from .http import _DownloadClient, _follow_redirects, _response_range
+
+MIN_SEGMENT_SIZE = 1 * 1024 * 1024
+
+
+def _load_verified_bitmap(
+    store: SafeStore, rw_fd: int, size: int, ranges: list[tuple[int, int]]
+) -> dict[str, str]:
+    pread = getattr(os, "pread", None)
+    if pread is None or store.size(".part") != size:
+        return {}
+    try:
+        with store.open(SEGMENT_BITMAP_SUFFIX) as bfh:
+            doc = json.load(bfh)
+    except (FileNotFoundError, ValueError, OSError):
+        return {}
+    if (
+        not isinstance(doc, dict)
+        or doc.get("size") != size
+        or doc.get("ranges") != [[lo, hi] for lo, hi in ranges]
+        or not isinstance(doc.get("done"), dict)
+    ):
+        return {}
+    verified: dict[str, str] = {}
+    for k, sha_hex in doc["done"].items():
+        if not isinstance(k, str) or not k.isdigit() or not isinstance(sha_hex, str):
+            continue
+        idx = int(k)
+        if 0 <= idx < len(ranges):
+            lo, hi = ranges[idx]
+            data = pread(rw_fd, hi - lo + 1, lo)
+            if len(data) == hi - lo + 1 and hashlib.sha256(data).hexdigest() == sha_hex:
+                verified[k] = sha_hex
+    return verified
+
+
+def _save_bitmap(
+    store: SafeStore, size: int, ranges: list[tuple[int, int]], done: dict[str, str]
+) -> None:
+    payload = {
+        "size": size,
+        "ranges": [[lo, hi] for lo, hi in ranges],
+        "done": dict(done),
+    }
+    with store.open(SEGMENT_BITMAP_SUFFIX, "wb") as bfh:
+        bfh.write(json.dumps(payload).encode("utf-8"))
+        bfh.flush()
+        os.fsync(bfh.fileno())
+
+
+def _transfer_segmented(
+    self: _DownloadClient,
+    store: SafeStore,
+    url: str,
+    size: int,
+    segments: int,
+    end: float,
+    *,
+    resume_bitmap: bool = False,
+) -> bool:
+    """Download non-overlapping HTTP byte ranges in parallel using `os.pwrite`.
+
+    When `resume_bitmap=True`, persists per-segment SHA-256 checkpoints in `.part.gftseg`
+    so interrupted downloads resume only missing HTTP Range segments on the next run.
+    """
+    pwrite = getattr(os, "pwrite", None)
+    if pwrite is None or segments <= 1 or size < MIN_SEGMENT_SIZE * 2:
+        return False
+    count = min(segments, max(2, size // MIN_SEGMENT_SIZE))
+    step = (size + count - 1) // count
+    ranges = [
+        (i * step, min(size - 1, (i + 1) * step - 1)) for i in range(count) if i * step < size
+    ]
+
+    rw_fd = store.open_rw_fd(".part")
+    completed: dict[str, str] = {}
+    err_lock = threading.Lock()
+    try:
+        if resume_bitmap:
+            completed = _load_verified_bitmap(store, rw_fd, size, ranges)
+        if not completed:
+            os.ftruncate(rw_fd, size)
+
+        def fetch_range(
+            seg_idx: int, seg_start: int, seg_end: int, allow_200_fallback: bool = False
+        ) -> str:
+            if str(seg_idx) in completed:
+                return "cached_206"
+            expected_len = seg_end - seg_start + 1
+            headers = {
+                "Cookie": f"accountToken={self.token}",
+                "Accept-Encoding": "identity",
+                "Range": f"bytes={seg_start}-{seg_end}",
+            }
+            attempt = 0
+            while True:
+                retry_after = None
+                try:
+                    with self.session() as s:
+                        r = _follow_redirects(self, s, url, headers, end)
+                        with r:
+                            retry_after = r.headers.get("Retry-After")
+                            if allow_200_fallback and r.status_code == 200:
+                                pos = 0
+                                for chunk in r.iter_content(1 << 20):
+                                    self.remaining(end)
+                                    if chunk:
+                                        if pos + len(chunk) > size:
+                                            raise GofileError(
+                                                "INTEGRITY_ERROR",
+                                                "Response exceeds advertised size",
+                                            )
+                                        self.limiter.consume(len(chunk), end, self.cancel_event)
+                                        pwrite(rw_fd, chunk, pos)
+                                        pos += len(chunk)
+                                if pos != size:
+                                    raise GofileError(
+                                        "INTEGRITY_ERROR",
+                                        "Incomplete full-body fallback",
+                                        retryable=True,
+                                    )
+                                return "full_200"
+                            if r.status_code == 429 or r.status_code >= 500:
+                                raise GofileError(
+                                    "RATE_LIMIT" if r.status_code == 429 else "NETWORK_ERROR",
+                                    "Download service temporarily unavailable",
+                                    retryable=True,
+                                    http_status=r.status_code,
+                                )
+                            if r.status_code != 206:
+                                raise GofileError(
+                                    "ACCESS_DENIED",
+                                    "Segmented range denied",
+                                    http_status=r.status_code,
+                                )
+                            actual_start, actual_end_excl = _response_range(r, seg_start, size)
+                            if actual_start != seg_start or actual_end_excl != seg_end + 1:
+                                raise GofileError("INTEGRITY_ERROR", "Segment range mismatch")
+                            written = 0
+                            seg_sha = hashlib.sha256()
+                            for chunk in r.iter_content(1 << 20):
+                                self.remaining(end)
+                                if chunk:
+                                    if written + len(chunk) > expected_len:
+                                        raise GofileError(
+                                            "INTEGRITY_ERROR", "Segment exceeds expected range"
+                                        )
+                                    self.limiter.consume(len(chunk), end, self.cancel_event)
+                                    pwrite(rw_fd, chunk, seg_start + written)
+                                    seg_sha.update(chunk)
+                                    written += len(chunk)
+                            if written != expected_len:
+                                raise GofileError(
+                                    "NETWORK_ERROR", "Truncated HTTP range segment", retryable=True
+                                )
+                            if resume_bitmap:
+                                with err_lock:
+                                    completed[str(seg_idx)] = seg_sha.hexdigest()
+                                    _save_bitmap(store, size, ranges, completed)
+                            return "ok_206"
+                except requests.RequestException:
+                    err = GofileError("NETWORK_ERROR", "Download connection failed", retryable=True)
+                except GofileError as e:
+                    err = e
+                if not err.retryable or attempt == self.retries:
+                    raise err
+                self.pause(attempt, end, retry_after)
+                attempt += 1
+
+        first_mode = fetch_range(0, ranges[0][0], ranges[0][1], allow_200_fallback=not completed)
+        if first_mode == "full_200":
+            store.remove(SEGMENT_BITMAP_SUFFIX)
+            os.fsync(rw_fd)
+            return True
+
+        errors: list[BaseException] = []
+
+        def worker(indexed_bounds: tuple[int, tuple[int, int]]) -> None:
+            if errors:
+                return
+            s_idx, bounds = indexed_bounds
+            try:
+                gated(
+                    controller, fetch_range, s_idx, bounds[0], bounds[1], allow_200_fallback=False
+                )
+            except BaseException as exc:
+                with err_lock:
+                    if not errors:
+                        errors.append(exc)
+
+        indexed_rest = [(i, ranges[i]) for i in range(1, len(ranges))]
+        controller = transfer_window(self, min(len(indexed_rest), segments))
+        with ThreadPoolExecutor(max_workers=min(len(indexed_rest), segments)) as pool:
+            list(pool.map(worker, indexed_rest))
+        if errors:
+            raise errors[0]
+        store.remove(SEGMENT_BITMAP_SUFFIX)
+        os.fsync(rw_fd)
+        return True
+    except BaseException:
+        if not (resume_bitmap and completed):
+            store.remove(".part")
+            store.remove(SEGMENT_BITMAP_SUFFIX)
+        else:
+            os.fsync(rw_fd)
+        raise
+    finally:
+        os.close(rw_fd)

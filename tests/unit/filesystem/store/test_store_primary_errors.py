@@ -23,7 +23,8 @@ def test_enter_keeps_primary_lock_error_when_cleanup_fails(tmp_path, monkeypatch
 
     try:
         with monkeypatch.context() as patch:
-            patch.setattr(module, "lock_file", fail_lock)
+            patch.setattr(module.locks, "lock_file", fail_lock)
+            patch.setattr(module.store, "lock_file", fail_lock)
             patch.setattr(store, "close", fail_close)
             with pytest.raises(GofileError) as error:
                 store.__enter__()

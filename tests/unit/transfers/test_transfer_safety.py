@@ -1,6 +1,7 @@
 """Failure-oriented contracts for source descriptors, throttling and refresh."""
 
 import hashlib
+import os
 import threading
 import time
 from unittest.mock import Mock
@@ -116,11 +117,45 @@ def test_upload_identity_and_response(tmp_path, g, monkeypatch):
     )
     with pytest.raises(GofileError, match="metadata"):
         g.upload(path)
-    from gofile_tool.transfers import upload
+    # A source rewritten while the request is in flight is rejected by the post-upload
+    # identity check (device, inode, size, mtime, ctime), without a second full re-hash.
+    session.post.return_value = Response(
+        payload={
+            "status": "ok",
+            "data": {"id": "id", "size": 3, "md5": hashlib.md5(b"abc").hexdigest()},
+        }
+    )
 
-    monkeypatch.setattr(upload, "hashes", Mock(side_effect=[{"md5": "x"}, {"md5": "y"}]))
-    with pytest.raises(GofileError, match="content changed"):
+    def _rewrite_source(*args, **kwargs):
+        path.write_bytes(b"abcd")
+        return session.post.return_value
+
+    session.post.side_effect = _rewrite_source
+    with pytest.raises(GofileError, match="source changed"):
         g.upload(path)
+    session.post.side_effect = None
+    path.write_bytes(b"abc")
+    assert g.upload(path)["verified_remote"]
+
+
+def test_parallel_hashes_match_reference_for_large_source(tmp_path):
+    path = tmp_path / "large"
+    payload = os.urandom(source.PARALLEL_HASH_MIN_BYTES + 12345)
+    path.write_bytes(payload)
+    with source.open_source(path) as stream:
+        digest = source.hashes(stream, time.monotonic() + 60, lambda end: None)
+        assert stream.tell() == 0
+    assert digest == {
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "md5": hashlib.md5(payload, usedforsecurity=False).hexdigest(),
+    }
+
+    def _expired(end):
+        raise GofileError("NETWORK_ERROR", "deadline")
+
+    with source.open_source(path) as stream:
+        with pytest.raises(GofileError, match="deadline"):
+            source.hashes(stream, 0, _expired)
 
 
 @pytest.mark.parametrize(

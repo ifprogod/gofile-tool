@@ -27,9 +27,12 @@ def test_download_rejects_zero_segments(tmp_path: Path, monkeypatch: pytest.Monk
 def test_segmented_transfer_single_segment_and_full_body_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(dw_mod, "MIN_SEGMENT_SIZE", 4)
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 4)
     monkeypatch.setattr(
-        dw_mod, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+    monkeypatch.setattr(
+        dw_mod.transfer, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
     )
 
     def _make_client(get_fn: Any, retries: int = 0) -> Any:
@@ -102,9 +105,12 @@ def test_segmented_transfer_single_segment_and_full_body_fallback(
 def test_segmented_transfer_retry_and_worker_error_branches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(dw_mod, "MIN_SEGMENT_SIZE", 4)
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 4)
     monkeypatch.setattr(
-        dw_mod, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+    monkeypatch.setattr(
+        dw_mod.transfer, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
     )
 
     def _make_client(get_fn: Any, retries: int = 0) -> Any:
@@ -194,11 +200,12 @@ def test_segmented_transfer_retry_and_worker_error_branches(
 def test_transfer_one_integrity_and_collision_branches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(dw_mod, "MIN_SEGMENT_SIZE", 4)
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 4)
 
     # transfer_one post-segmented bad MD5 & destination race collision & fallback False:
     c_full = Gofile(token="tok", auth_mode="api")
-    monkeypatch.setattr(dw_mod, "trusted_download_url", lambda link: link)
+    monkeypatch.setattr(dw_mod.http, "trusted_download_url", lambda link: link)
+    monkeypatch.setattr(dw_mod.transfer, "trusted_download_url", lambda link: link)
 
     def _write_bad_part(
         self: Any, store: SafeStore, url: str, size: int, segs: int, end: float
@@ -207,7 +214,7 @@ def test_transfer_one_integrity_and_collision_branches(
             f.write(b"0123456789")
         return True
 
-    monkeypatch.setattr(dw_mod, "_transfer_segmented", _write_bad_part)
+    monkeypatch.setattr(dw_mod.transfer, "_transfer_segmented", _write_bad_part)
     r_bad_md5 = dw_mod.transfer_one(
         c_full,
         {
@@ -235,7 +242,7 @@ def test_transfer_one_integrity_and_collision_branches(
         (tmp_path / "race.bin").write_bytes(b"appeared!")
         return True
 
-    monkeypatch.setattr(dw_mod, "_transfer_segmented", seg_with_race)
+    monkeypatch.setattr(dw_mod.transfer, "_transfer_segmented", seg_with_race)
     r_race = dw_mod.transfer_one(
         c_full,
         {

@@ -349,7 +349,8 @@ def test_same_second_storage_backups_rank_by_collision_counter(
         ],
         payload.getvalue(),
     )
-    monkeypatch.setattr(backup_spec, "_open_storage", lambda job_: storage)
+    monkeypatch.setattr(backup_spec.drill, "_open_storage", lambda job_: storage)
+    monkeypatch.setattr(backup_spec.storage, "_open_storage", lambda job_: storage)
     assert _prune_storage(storage, job) == [
         "nightly/20260101T000000Z.tar.gz",
         "nightly/20260101T000000Z-1.tar.gz",

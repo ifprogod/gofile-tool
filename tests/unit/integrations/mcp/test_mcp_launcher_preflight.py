@@ -12,7 +12,7 @@ pytest.importorskip("mcp")
 
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
 
-from gofile_tool.integrations.mcp import launcher, server  # noqa: E402
+from gofile_tool.integrations.mcp import launcher, launcher_policy, server  # noqa: E402
 
 # --------------------------------------------------------------------------------------
 # integrations/mcp/launcher.py — host validation, bind preflight, DNS-rebinding protection
@@ -64,8 +64,8 @@ def test_launcher_host_validation_table() -> None:
         "127.0.0.1:80",
         "[::1]",
     )
-    assert [launcher._valid_host(host) for host in valid] == [True] * len(valid)
-    assert [launcher._valid_host(host) for host in invalid] == [False] * len(invalid)
+    assert [launcher_policy._valid_host(host) for host in valid] == [True] * len(valid)
+    assert [launcher_policy._valid_host(host) for host in invalid] == [False] * len(invalid)
 
 
 def test_launcher_reports_unresolvable_and_unbindable_endpoints(
@@ -80,11 +80,11 @@ def test_launcher_reports_unresolvable_and_unbindable_endpoints(
     def unresolvable(*args: Any, **kwargs: Any) -> Any:
         raise socket.gaierror(-2, "Name or service not known")
 
-    monkeypatch.setattr(launcher.socket, "getaddrinfo", unresolvable)
+    monkeypatch.setattr(launcher_policy.socket, "getaddrinfo", unresolvable)
     assert launcher.main([*base, "--host", "no-such-host.invalid"]) == 2
     assert "cannot be resolved" in capsys.readouterr().err
 
-    monkeypatch.setattr(launcher.socket, "getaddrinfo", lambda *a, **kw: [])
+    monkeypatch.setattr(launcher_policy.socket, "getaddrinfo", lambda *a, **kw: [])
     assert launcher.main([*base, "--host", "no-such-host.invalid"]) == 2
     assert "cannot be resolved" in capsys.readouterr().err
 
@@ -92,8 +92,8 @@ def test_launcher_reports_unresolvable_and_unbindable_endpoints(
     def ipv6_only(*args: Any, **kwargs: Any) -> Any:
         return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", int(args[1])))]
 
-    monkeypatch.setattr(launcher.socket, "getaddrinfo", ipv6_only)
-    monkeypatch.setattr(launcher.socket, "socket", _raise_oserror)
+    monkeypatch.setattr(launcher_policy.socket, "getaddrinfo", ipv6_only)
+    monkeypatch.setattr(launcher_policy.socket, "socket", _raise_oserror)
     assert launcher.main([*base, "--host", "::1"]) == 2
     assert "cannot bind ::1" in capsys.readouterr().err
     monkeypatch.undo()
@@ -152,9 +152,9 @@ def test_launcher_preflight_sets_the_ipv6_only_option(tmp_path: Path) -> None:
         return [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", 443))]
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(launcher.socket, "getaddrinfo", one_address)
-        patch.setattr(launcher.socket, "socket", make_socket)
-        assert launcher._preflight_bind("::1", 443) is None
+        patch.setattr(launcher_policy.socket, "getaddrinfo", one_address)
+        patch.setattr(launcher_policy.socket, "socket", make_socket)
+        assert launcher_policy._preflight_bind("::1", 443) is None
     assert created[0].options == [
         (socket.SOL_SOCKET, socket.SO_REUSEADDR, 1),
         (socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1),
@@ -180,7 +180,7 @@ def test_launcher_preflight_accepts_the_second_resolved_address(
                 (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.2", port)),
             ]
 
-        monkeypatch.setattr(launcher.socket, "getaddrinfo", two_addresses)
+        monkeypatch.setattr(launcher_policy.socket, "getaddrinfo", two_addresses)
         assert (
             launcher.main(
                 [
@@ -211,7 +211,7 @@ def test_launcher_enables_dns_rebinding_protection_for_every_loopback_bind(
     base = ["--read-root", str(root), "--transport", "streamable-http", "--port", str(port)]
 
     # The three hosts the SDK protects by itself.
-    default = launcher._transport_security("127.0.0.1")
+    default = launcher_policy._transport_security("127.0.0.1")
     assert isinstance(default, TransportSecuritySettings)
     assert default.enable_dns_rebinding_protection is True
     assert default.allowed_hosts == ["127.0.0.1:*", "localhost:*", "[::1]:*"]
@@ -222,12 +222,12 @@ def test_launcher_enables_dns_rebinding_protection_for_every_loopback_bind(
     ]
 
     # Another address in 127.0.0.0/8 is protected here, not left to the SDK default.
-    other = launcher._transport_security("127.0.0.2")
+    other = launcher_policy._transport_security("127.0.0.2")
     assert other is not None and other.enable_dns_rebinding_protection is True
     assert "127.0.0.2:*" in other.allowed_hosts and "http://127.0.0.2:*" in other.allowed_origins
 
     # A non-loopback bind keeps the SDK default and is warned about.
-    assert launcher._transport_security("0.0.0.0") is None
+    assert launcher_policy._transport_security("0.0.0.0") is None
     assert launcher.main([*base, "--host", "0.0.0.0"]) == 0
     assert captured["transport_security"] is None
     assert "bound to 0.0.0.0" in capsys.readouterr().err

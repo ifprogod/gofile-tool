@@ -89,7 +89,6 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_async_client.py",
         "test_diagnostics.py",
         "test_hardening.py",
-        "test_i18n.py",
         "test_package.py",
     ),
     "unit/api": (
@@ -211,6 +210,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_webdav.py",
         "test_xml_mini.py",
     ),
+    "unit/i18n": ("test_i18n.py",),
     "unit/integrations": (
         "test_git_lfs_agent.py",
         "test_git_lfs_pagination.py",

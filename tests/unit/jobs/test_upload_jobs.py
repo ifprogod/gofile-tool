@@ -127,14 +127,14 @@ def test_bad_inputs_and_bounds(job, monkeypatch):
             client.upload_tree(src, "dest", dst)
     from gofile_tool.transfers import upload_tree
 
-    original = upload_tree.plan_upload
+    original = upload_tree.prepare.plan_upload
 
     def excessive(*args, **kwargs):
         plan = original(*args, **kwargs)
         plan["total"] = 10_000_001
         return plan
 
-    monkeypatch.setattr(upload_tree, "plan_upload", excessive)
+    monkeypatch.setattr(upload_tree.prepare, "plan_upload", excessive)
     with pytest.raises(GofileError, match="10000000"):
         client.upload_tree(root, "dest", directory)
     client.request.assert_not_called()
@@ -165,12 +165,14 @@ def test_journal_corruption_and_size(tmp_path, monkeypatch):
     with Journal(tmp_path) as journal:
         assert journal.read() is None
         journal.write({"version": 1})
-        monkeypatch.setattr(module, "MAX_JOURNAL", 1)
+        monkeypatch.setattr(module.api, "MAX_JOURNAL", 1)
+        monkeypatch.setattr(module.json, "MAX_JOURNAL", 1)
         with pytest.raises(GofileError):
             journal.read()
         with pytest.raises(GofileError):
             journal.write({"version": 1})
-        monkeypatch.setattr(module, "MAX_JOURNAL", 1024)
+        monkeypatch.setattr(module.api, "MAX_JOURNAL", 1024)
+        monkeypatch.setattr(module.json, "MAX_JOURNAL", 1024)
         with journal.store.open(".part.json", "wb") as stream:
             stream.write(b"{")
         with pytest.raises(GofileError, match="corrupt"):
@@ -184,7 +186,7 @@ def test_cli_upload_job(job, monkeypatch):
     client, root, directory, _ = job
     from gofile_tool.cli import engine
 
-    monkeypatch.setattr(engine, "Gofile", lambda **kw: client)
+    monkeypatch.setattr(engine.runner, "Gofile", lambda **kw: client)
     args = ["up", str(root), "--recursive", "--folder-id", "dest", "--job-dir", str(directory)]
     output, code, _ = run(args)
     assert code == 0 and output["data"]["completed"] == 1
