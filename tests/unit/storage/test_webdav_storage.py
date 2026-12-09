@@ -1,16 +1,17 @@
-"""WebDAV storage backend against a fake session."""
+"""WebDAV storage uploads, authentication, downloads, and status mapping."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import urlsplit
 
 import pytest
 
 from gofile_tool.errors import GofileError
 from gofile_tool.jobs.backup_spec import BackupJob, _prune_storage
 from gofile_tool.storage.webdav import WebDAVStorage
+from tests.support.webdav import DAV_TREE, DavSession
 
 
 class _Response:
@@ -146,184 +147,8 @@ def test_webdav_no_auth_and_empty_chunks(tmp_path: Path) -> None:
     assert target.read_bytes() == b"data"
 
 
-class _DavResponse:
-    def __init__(self, status_code: int, content: bytes = b"", fail: bool = False) -> None:
-        self.status_code = status_code
-        self.content = content
-        self.closed = False
-        self._fail = fail
-
-    def iter_content(self, size: int) -> Any:
-        if self._fail:
-            raise ConnectionError("stream broke")
-        yield self.content
-
-    def close(self) -> None:
-        self.closed = True
-
-
-class _DavSession:
-    """In-memory WebDAV tree; leaves are bytes, collections are dicts."""
-
-    def __init__(self, tree: dict[str, Any], base: str = "/dav") -> None:
-        self.tree = tree
-        self.base = base
-        self.statuses: dict[str, int] = {}
-        self.deleted: list[str] = []
-        self.responses: list[_DavResponse] = []
-        self.extra: list[tuple[str, bool]] = []
-        self.duplicate = False
-        self.fail_stream = False
-
-    def _find(self, path: str) -> Any:
-        node: Any = self.tree
-        for part in [item for item in path.split("/") if item]:
-            if not isinstance(node, dict) or part not in node:
-                return None
-            node = node[part]
-        return node
-
-    def _path(self, url: str) -> str:
-        return unquote(urlsplit(url).path)[len(self.base) :]
-
-    def _href(self, path: str, is_collection: bool) -> str:
-        return quote(self.base + path + ("/" if is_collection else ""))
-
-    def request(self, method: str, url: str, headers: dict[str, str], timeout: float) -> Any:
-        assert method == "PROPFIND" and headers["Depth"] == "1"
-        if "propfind" in self.statuses:
-            return _DavResponse(self.statuses["propfind"])
-        path = self._path(url)
-        node = self._find(path)
-        if node is None:
-            return _DavResponse(404)
-        entries = [(path, isinstance(node, dict))]
-        if isinstance(node, dict):
-            for name, child in node.items():
-                entries.append((f"{path}/{name}", isinstance(child, dict)))
-        entries.extend(self.extra)
-        parts = []
-        for entry_path, is_collection in entries:
-            resource = "<d:collection/>" if is_collection else ""
-            parts.append(
-                f"<d:response><d:href>{self._href(entry_path, is_collection)}</d:href>"
-                f"<d:propstat><d:prop><d:resourcetype>{resource}</d:resourcetype>"
-                "</d:prop></d:propstat></d:response>"
-            )
-            if self.duplicate:
-                parts.append(parts[-1])
-        # Responses without an href, and hrefs outside the base collection, are ignored.
-        parts.append("<d:response><d:propstat/></d:response>")
-        parts.append("<d:response><d:href>/elsewhere/evil.bin</d:href></d:response>")
-        parts.append("<d:response><d:href>http://[bad</d:href></d:response>")
-        parts.append("<d:responsedescription>ignored</d:responsedescription>")
-        xml = (
-            '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">'
-            + "".join(parts)
-            + "</d:multistatus>"
-        )
-        return _DavResponse(207, xml.encode())
-
-    def get(self, url: str, stream: bool, timeout: float) -> _DavResponse:
-        if "get" in self.statuses:
-            response = _DavResponse(self.statuses["get"])
-        else:
-            node = self._find(self._path(url))
-            response = _DavResponse(200 if isinstance(node, bytes) else 404, node or b"")
-        self.responses.append(response)
-        if self.fail_stream:
-            response._fail = True
-        return response
-
-    def put(self, url: str, data: Any, timeout: float) -> _DavResponse:
-        if "put" in self.statuses:
-            return _DavResponse(self.statuses["put"])
-        self.tree[self._path(url).lstrip("/")] = data.read()
-        return _DavResponse(201)
-
-    def head(self, url: str, timeout: float) -> _DavResponse:
-        if "head" in self.statuses:
-            return _DavResponse(self.statuses["head"])
-        return _DavResponse(200 if isinstance(self._find(self._path(url)), bytes) else 404)
-
-    def delete(self, url: str, timeout: float) -> _DavResponse:
-        if "delete" in self.statuses:
-            return _DavResponse(self.statuses["delete"])
-        path = self._path(url).strip("/")
-        self.deleted.append(path)
-        # A real server removes a collection and everything below it.
-        parts = path.split("/")
-        parent: Any = self.tree
-        for part in parts[:-1]:
-            parent = parent.get(part) if isinstance(parent, dict) else None
-            if parent is None:
-                return _DavResponse(404)
-        if not isinstance(parent, dict) or parts[-1] not in parent:
-            return _DavResponse(404)
-        del parent[parts[-1]]
-        return _DavResponse(204)
-
-
-_DAV_TREE: dict[str, Any] = {
-    "nightly": {
-        "20260101T000000Z.tar.gz": b"one",
-        "20260102T000000Z.tar.gz": b"two",
-        "sub": {"deep.bin": b"deep"},
-    },
-    "nightly2": {"20260103T000000Z.tar.gz": b"other job"},
-    "a b.tar": b"spaced",
-}
-
-
-def test_webdav_list_returns_recursive_full_keys() -> None:
-    session = _DavSession(_DAV_TREE)
-    session.duplicate = True
-    storage = WebDAVStorage("https://dav.example/dav", session=session)
-    assert storage.list() == [
-        "a b.tar",
-        "nightly/20260101T000000Z.tar.gz",
-        "nightly/20260102T000000Z.tar.gz",
-        "nightly/sub/deep.bin",
-        "nightly2/20260103T000000Z.tar.gz",
-    ]
-    # The prefix collection itself and sibling collections are never returned.
-    assert storage.list("nightly") == [
-        "nightly/20260101T000000Z.tar.gz",
-        "nightly/20260102T000000Z.tar.gz",
-        "nightly/sub/deep.bin",
-    ]
-    assert storage.list("nightly/sub") == ["nightly/sub/deep.bin"]
-    assert storage.list("nightly2") == ["nightly2/20260103T000000Z.tar.gz"]
-    assert storage.list("missing") == []
-    # A prefix naming one object lists that key (percent-decoded).
-    session.duplicate = False
-    assert storage.list("a b.tar") == ["a b.tar"]
-    session.duplicate = True
-    # A response naming a sibling collection must not leak into this prefix.
-    session.extra = [("/nightly2/20260103T000000Z.tar.gz", False)]
-    assert storage.list("nightly") == [
-        "nightly/20260101T000000Z.tar.gz",
-        "nightly/20260102T000000Z.tar.gz",
-        "nightly/sub/deep.bin",
-    ]
-    assert storage._href_key("http://[bad") is None
-    assert storage._href_key("/elsewhere/x") is None
-    assert storage._href_key("/dav/a%20b.tar") == "a b.tar"
-
-
-def test_webdav_retention_never_deletes_the_job_collection() -> None:
-    session = _DavSession(_DAV_TREE)
-    storage = WebDAVStorage("https://dav.example/dav", session=session)
-    job = BackupJob("nightly", Path("."), "folder", retention=1)
-    assert _prune_storage(storage, job) == ["nightly/20260101T000000Z.tar.gz"]
-    assert session.deleted == ["nightly/20260101T000000Z.tar.gz"]
-    # The collection and every remaining backup survive.
-    assert set(session.tree) == {"nightly", "nightly2", "a b.tar"}
-    assert set(session.tree["nightly"]) == {"20260102T000000Z.tar.gz", "sub"}
-
-
 def test_webdav_download_is_symlink_safe_and_closes_responses(tmp_path: Path) -> None:
-    session = _DavSession({"obj.bin": b"payload"})
+    session = DavSession({"obj.bin": b"payload"})
     storage = WebDAVStorage("https://dav.example/dav", session=session)
     out = tmp_path / "out.bin"
     assert storage.download("obj.bin", out)["ok"] is True
@@ -355,7 +180,7 @@ def test_webdav_download_is_symlink_safe_and_closes_responses(tmp_path: Path) ->
 
 
 def test_webdav_status_mapping_and_session_ownership(tmp_path: Path) -> None:
-    session = _DavSession({"obj.bin": b"payload"})
+    session = DavSession({"obj.bin": b"payload"})
     storage = WebDAVStorage("https://dav.example/dav", session=session)
     out = tmp_path / "out.bin"
     expected = {
@@ -413,3 +238,50 @@ def test_webdav_status_mapping_and_session_ownership(tmp_path: Path) -> None:
     with pytest.raises(GofileError) as symlinked:
         WebDAVStorage("https://dav.example/dav", session=session).upload(link, "obj.bin")
     assert symlinked.value.code == "INVALID_INPUT"
+
+
+def test_webdav_list_returns_recursive_full_keys() -> None:
+    session = DavSession(DAV_TREE)
+    session.duplicate = True
+    storage = WebDAVStorage("https://dav.example/dav", session=session)
+    assert storage.list() == [
+        "a b.tar",
+        "nightly/20260101T000000Z.tar.gz",
+        "nightly/20260102T000000Z.tar.gz",
+        "nightly/sub/deep.bin",
+        "nightly2/20260103T000000Z.tar.gz",
+    ]
+    # The prefix collection itself and sibling collections are never returned.
+    assert storage.list("nightly") == [
+        "nightly/20260101T000000Z.tar.gz",
+        "nightly/20260102T000000Z.tar.gz",
+        "nightly/sub/deep.bin",
+    ]
+    assert storage.list("nightly/sub") == ["nightly/sub/deep.bin"]
+    assert storage.list("nightly2") == ["nightly2/20260103T000000Z.tar.gz"]
+    assert storage.list("missing") == []
+    # A prefix naming one object lists that key (percent-decoded).
+    session.duplicate = False
+    assert storage.list("a b.tar") == ["a b.tar"]
+    session.duplicate = True
+    # A response naming a sibling collection must not leak into this prefix.
+    session.extra = [("/nightly2/20260103T000000Z.tar.gz", False)]
+    assert storage.list("nightly") == [
+        "nightly/20260101T000000Z.tar.gz",
+        "nightly/20260102T000000Z.tar.gz",
+        "nightly/sub/deep.bin",
+    ]
+    assert storage._href_key("http://[bad") is None
+    assert storage._href_key("/elsewhere/x") is None
+    assert storage._href_key("/dav/a%20b.tar") == "a b.tar"
+
+
+def test_webdav_retention_never_deletes_the_job_collection() -> None:
+    session = DavSession(DAV_TREE)
+    storage = WebDAVStorage("https://dav.example/dav", session=session)
+    job = BackupJob("nightly", Path("."), "folder", retention=1)
+    assert _prune_storage(storage, job) == ["nightly/20260101T000000Z.tar.gz"]
+    assert session.deleted == ["nightly/20260101T000000Z.tar.gz"]
+    # The collection and every remaining backup survive.
+    assert set(session.tree) == {"nightly", "nightly2", "a b.tar"}
+    assert set(session.tree["nightly"]) == {"20260102T000000Z.tar.gz", "sub"}

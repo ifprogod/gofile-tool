@@ -1,9 +1,8 @@
-"""HTTP gateway: remote slices, virtual files, catalog, listing, ranges, auth, upstream failures."""
+"""HTTP stream building blocks: remote slices, virtual files, and virtual catalogs."""
 
 from __future__ import annotations
 
 import json
-import threading
 from pathlib import Path
 from typing import Any
 
@@ -11,8 +10,8 @@ import pytest
 import requests
 
 from gofile_tool.errors import GofileError
-from gofile_tool.gateways import http_stream, range_util
-from tests.support.gateway import FakeResp, GatewayClient, http_request, raiser
+from gofile_tool.gateways import range_util
+from tests.support.gateway import FakeResp, GatewayClient
 
 
 def test_fetch_remote_slice_variants(tmp_path: Path) -> None:
@@ -251,100 +250,6 @@ def test_build_virtual_catalog_encrypted_variants(tmp_path: Path) -> None:
     assert MAGIC and MAGIC_V2 and HEADER_V1_LEN and HEADER_V2_LEN
 
 
-def test_http_gateway_serves_listing_ranges_and_auth(tmp_path: Path) -> None:
-    client = GatewayClient()
-    src = tmp_path / "movie.mp4"
-    payload = b"0123456789" * 5
-    src.write_bytes(payload)
-    client.upload(src, folder_id="root1")
-
-    server = http_stream.create_http_gateway(client, "root1", port=0)
-    host, port = server.server_address[0], server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        status, headers, body = http_request(host, port, "GET", "/")
-        assert status == 200
-        assert json.loads(body.decode("utf-8"))["files"][0]["name"] == "movie.mp4"
-
-        status, headers, body = http_request(host, port, "GET", "/movie.mp4")
-        assert status == 200 and body == payload
-        assert headers["Accept-Ranges"] == "bytes"
-
-        status, headers, body = http_request(
-            host, port, "GET", "/movie.mp4", headers={"Range": "bytes=5-9"}
-        )
-        assert status == 206 and body == payload[5:10]
-        assert headers["Content-Range"] == f"bytes 5-9/{len(payload)}"
-
-        status, _, _ = http_request(
-            host, port, "GET", "/movie.mp4", headers={"Range": "bytes=999-1999"}
-        )
-        assert status == 416
-
-        status, _, _ = http_request(host, port, "GET", "/missing.mp4")
-        assert status == 404
-
-        status, _, body = http_request(host, port, "HEAD", "/movie.mp4")
-        assert status == 200 and body == b""
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
-def test_http_gateway_bearer_auth(tmp_path: Path) -> None:
-    client = GatewayClient()
-    src = tmp_path / "f.bin"
-    src.write_bytes(b"data")
-    client.upload(src, folder_id="root1")
-
-    server = http_stream.create_http_gateway(client, "root1", port=0, auth_secret="s3cret")
-    host, port = server.server_address[0], server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        status, headers, _ = http_request(host, port, "GET", "/f.bin")
-        assert status == 401
-        assert headers["WWW-Authenticate"] == 'Bearer realm="gft-http"'
-
-        status, _, body = http_request(
-            host, port, "GET", "/f.bin", headers={"Authorization": "Bearer s3cret"}
-        )
-        assert status == 200 and body == b"data"
-
-        status, _, _ = http_request(
-            host, port, "GET", "/f.bin", headers={"Authorization": "Bearer wrong"}
-        )
-        assert status == 401
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
-def test_http_gateway_head_listing_and_head_range(tmp_path: Path) -> None:
-    client = GatewayClient()
-    src = tmp_path / "f.bin"
-    src.write_bytes(b"0123456789")
-    client.upload(src, folder_id="root1")
-
-    server = http_stream.create_http_gateway(client, "root1", port=0)
-    host, port = server.server_address[0], server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        status, _, body = http_request(host, port, "HEAD", "/")
-        assert status == 200 and body == b""
-
-        status, headers, body = http_request(
-            host, port, "HEAD", "/f.bin", headers={"Range": "bytes=2-5"}
-        )
-        assert status == 206 and body == b""
-        assert headers["Content-Range"] == "bytes 2-5/10"
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
 def test_fetch_remote_slice_chunk_boundaries(tmp_path: Path) -> None:
     client = GatewayClient()
     payload = b"0123456789" * 10
@@ -402,50 +307,3 @@ def test_build_virtual_catalog_gftenc_v2(tmp_path: Path) -> None:
     cat = range_util.build_virtual_catalog(client, "root1", passphrase="pw")
     assert cat["v2.txt"].mode == "encrypted"
     assert cat["v2.txt"].size == len(b"v2 encrypted payload")
-
-
-def test_http_gateway_upstream_failures_become_status_codes(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    client = GatewayClient()
-    src = tmp_path / "movie.mp4"
-    src.write_bytes(b"0123456789")
-    client.upload(src, folder_id="root1")
-    server = http_stream.create_http_gateway(client, "root1", port=0)
-    host, port = server.server_address[0], server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        status, _, body = http_request(host, port, "GET", "/movie.mp4")
-        assert status == 200 and body == b"0123456789"
-
-        monkeypatch.setattr(
-            range_util.RemoteVirtualFile,
-            "read_range",
-            raiser(GofileError("RATE_LIMIT", "slow")),
-        )
-        status, headers, _ = http_request(host, port, "GET", "/movie.mp4")
-        assert status == 503 and headers.get("Retry-After") == "5"
-        status, _, _ = http_request(host, port, "GET", "/movie.mp4", headers={"Range": "bytes=0-3"})
-        assert status == 503
-
-        monkeypatch.setattr(
-            range_util.RemoteVirtualFile,
-            "read_range",
-            raiser(GofileError("NETWORK_ERROR", "boom")),
-        )
-        assert http_request(host, port, "GET", "/movie.mp4")[0] == 502
-
-        monkeypatch.setattr(range_util.RemoteVirtualFile, "read_range", raiser(RuntimeError("bug")))
-        status, _, body = http_request(host, port, "GET", "/movie.mp4")
-        assert status == 500 and b"Gateway request failed" in body
-
-        handler_cls = server.RequestHandlerClass
-        stub = handler_cls.__new__(handler_cls)
-        stub._responded = True
-        stub.close_connection = False
-        handler_cls.do_GET(stub)
-        assert stub.close_connection is True
-    finally:
-        server.shutdown()
-        server.server_close()

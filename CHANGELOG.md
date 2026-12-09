@@ -39,6 +39,10 @@ file format changed, and every import path and public name is unchanged.
   `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
   holds the `i18n` tests beside the package. The suite is `2,535` tests.
   `docs/development/layout-map.md` section 4 maps every split.
+- **No test module is `400` lines or longer.** Nine modules that were still too long were split
+  again by feature (`287` test modules in `32` groups), and the test doubles that two of the new
+  modules share moved to `tests/support/`. The golden lists of the layout contract moved to
+  `tests/contract/layout/golden.py`.
 - **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
   that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
   CI job, where the `mcp` extra cannot be installed.
