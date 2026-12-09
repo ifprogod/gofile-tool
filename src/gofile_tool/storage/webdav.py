@@ -27,6 +27,8 @@ def _local_name(tag: str) -> str:
 
 
 class WebDAVStorage:
+    """Storage plugin backed by one WebDAV collection."""
+
     name = "webdav"
 
     def __init__(
@@ -121,6 +123,7 @@ class WebDAVStorage:
         os.fsync(stream.fileno())
 
     def upload(self, source: Path, key: str) -> dict[str, Any]:
+        """Upload `source` to `key` with one `PUT` and return its metadata."""
         src = regular_source(source)
         with open(src, "rb") as stream:
             response = self._call(
@@ -137,6 +140,7 @@ class WebDAVStorage:
         }
 
     def download(self, key: str, destination: Path) -> dict[str, Any]:
+        """Download `key` to `destination` through a temporary file."""
         response = self._call(
             "download", lambda: self.session.get(self._url(key), stream=True, timeout=self.timeout)
         )
@@ -196,6 +200,7 @@ class WebDAVStorage:
         return sorted(found)
 
     def delete(self, key: str) -> None:
+        """Delete `key`; an already missing object is accepted."""
         response = self._call(
             "delete", lambda: self.session.delete(self._url(key), timeout=self.timeout)
         )
@@ -203,6 +208,7 @@ class WebDAVStorage:
             raise transient_status_error(response.status_code, "WebDAV DELETE")
 
     def exists(self, key: str) -> bool:
+        """Report whether `key` exists; a failing server is an error, not absence."""
         response = self._call(
             "stat", lambda: self.session.head(self._url(key), timeout=self.timeout)
         )

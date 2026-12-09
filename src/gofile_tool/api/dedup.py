@@ -29,9 +29,9 @@ def _collect_owned_files(
     visited: set[str] = {norm_root}
     lock = threading.Lock()
     guard = NameGuard(client)
-    guard = NameGuard(client)
 
     def scan_folder(folder_id: str, rel_parts: list[str]) -> list[tuple[str, list[str]]]:
+        """Page one folder, collect its files, and return the subfolders left to scan."""
         seen_ids: set[str] = set()
         subfolders: list[tuple[str, list[str]]] = []
         local_files: list[dict[str, Any]] = []

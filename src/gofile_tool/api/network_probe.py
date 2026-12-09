@@ -19,9 +19,13 @@ _ENDPOINTS = (
 class _ProbeClient(Protocol):
     deadline: float
 
-    def session(self) -> requests.Session: ...
+    def session(self) -> requests.Session:
+        """Return the requests session used for the probe."""
+        ...
 
-    def remaining(self, end: float) -> float: ...
+    def remaining(self, end: float) -> float:
+        """Return the seconds left before the deadline `end`."""
+        ...
 
 
 class _NoAuth(requests.auth.AuthBase):

@@ -7,6 +7,7 @@ THEMES = {"cyan": "cyan", "violet": "magenta", "ocean": "blue", "mono": "default
 
 
 def terminal_width(value: str) -> int:
+    """Parse a terminal width of 40 to 1000 columns."""
     width = int(value)
     if not 40 <= width <= 1000:
         raise argparse.ArgumentTypeError("Width must be 40..1000 columns")
@@ -14,6 +15,7 @@ def terminal_width(value: str) -> int:
 
 
 def display_rows(value: str) -> int:
+    """Parse a table row limit of 1 to 100000 rows."""
     rows = int(value)
     if not 1 <= rows <= 100_000:
         raise argparse.ArgumentTypeError("Rows must be 1..100000")
@@ -21,6 +23,7 @@ def display_rows(value: str) -> int:
 
 
 def add_display_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add the presentation-only `--theme`, `--width`, `--rows`, and `--compact` options."""
     group = parser.add_argument_group("terminal presentation (JSON is unchanged)")
     group.add_argument(
         "--theme",
@@ -38,6 +41,7 @@ def add_display_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def display_options(args: Optional[argparse.Namespace]) -> dict[str, Any]:
+    """Return the presentation options to pass to `emit` for parsed arguments."""
     return {
         key: getattr(args, key, default)
         for key, default in (("theme", "cyan"), ("width", None), ("rows", 50), ("compact", False))

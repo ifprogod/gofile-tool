@@ -29,6 +29,7 @@ def register_network_tools(ctx: _ServerContext) -> None:
         """Read a paginated metadata page (`page`, `page_size`) without leaking secrets."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Read one metadata page and return a bounded summary of it and its children."""
             with ctx.client(cancel) as c:
                 resp = c.info(
                     normalize_code(content), page=page, page_size=page_size, password=ctx.password
@@ -39,6 +40,7 @@ def register_network_tools(ctx: _ServerContext) -> None:
             fields = ("id", "type", "name", "size", "md5")
 
             def summary(item: Mapping[str, Any]) -> dict[str, Any]:
+                """Return the allowed metadata fields present in `item`."""
                 return {key: item[key] for key in fields if key in item}
 
             data = summary(metadata)
@@ -73,6 +75,7 @@ def register_tree_tools(ctx: _ServerContext) -> None:
         """List nested files recursively (`id`, `path`, `size`, `md5`) without secret links."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Walk the folder, apply the selection, and return bounded file records."""
             with ctx.client(cancel) as c:
                 items = c.walk(normalize_code(content), password=ctx.password)
             selected = select_files(
@@ -107,6 +110,7 @@ def register_account_tools(ctx: _ServerContext) -> None:
         """Read storage usage and 30-day sliding `ipTraffic` usage summary."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Return the account storage and traffic usage summary."""
             with ctx.client(cancel) as c:
                 return compute_quota(c)
 
@@ -121,6 +125,7 @@ def register_account_tools(ctx: _ServerContext) -> None:
         """Read-only duplicate file audit (`apply=False`) for an owned folder."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Return the read-only duplicate audit for the folder."""
             with ctx.client(cancel) as c:
                 return dedup_folder(
                     c,

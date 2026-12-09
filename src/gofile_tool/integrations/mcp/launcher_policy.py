@@ -43,7 +43,9 @@ _BOUNDS: tuple[tuple[str, float, float, bool], ...] = (
 
 
 class _Server(Protocol):
-    def run(self, *, transport: str, **kwargs: Any) -> None: ...
+    def run(self, *, transport: str, **kwargs: Any) -> None:
+        """Serve the MCP application on the named transport."""
+        ...
 
 
 def _is_loopback(host: str) -> bool:

@@ -30,6 +30,7 @@ class SafeTarExtractor:
         max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
         max_member_bytes: int = DEFAULT_MAX_MEMBER_BYTES,
     ) -> list[str]:
+        """Extract a tar or compressed tar into `dest_root` under the given limits."""
         dest = dest_root.resolve()
         dest.mkdir(parents=True, exist_ok=True)
         limits = {

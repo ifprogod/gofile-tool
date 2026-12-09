@@ -12,10 +12,12 @@ from .queue import DownloadQueue
 
 class _QueueParser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
+        """Reject invalid arguments with `GofileError` instead of exiting."""
         raise GofileError("INVALID_INPUT", message)
 
 
 def queue_parser() -> argparse.ArgumentParser:
+    """Build the `gft queue` parser for the persistent download queue."""
     parser = _QueueParser(prog="gft queue", description=__doc__)
     parser.add_argument("action", choices=["add", "list", "status", "cancel", "run", "drain"])
     parser.add_argument("target", nargs="?")
@@ -40,6 +42,7 @@ def queue_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Run one queue action, print its JSON result, and return the exit code."""
     parser = queue_parser()
     try:
         args = parser.parse_args(argv)

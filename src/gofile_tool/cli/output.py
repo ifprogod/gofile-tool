@@ -8,10 +8,12 @@ from typing import Any, Optional, Protocol, Sequence, TextIO, cast
 
 
 def empty_envelope() -> dict[str, Any]:
+    """Return a fresh failure envelope with the schema version and no result."""
     return dict(schema_version="1", ok=False, command=None, data=None, error=None, warnings=[])
 
 
 def output_mode(args: Optional[Namespace] = None, argv: Optional[Sequence[str]] = None) -> str:
+    """Return `json`, `plain`, or `rich` from arguments, raw argv, or terminal capability."""
     if args and args.json:
         return "json"
     if args and args.format != "auto":
@@ -33,7 +35,11 @@ def output_mode(args: Optional[Namespace] = None, argv: Optional[Sequence[str]] 
 
 
 class HelpStream(Protocol):
-    def write(self, text: str, /) -> object: ...
+    """Minimal stream surface used to write help text."""
+
+    def write(self, text: str, /) -> object:
+        """Write `text` to the stream."""
+        ...
 
 
 def write_help(text: str, stream: HelpStream, *, no_color: bool = False) -> None:
@@ -90,6 +96,7 @@ def emit(
     rows: int = MAX_DISPLAY_FILES,
     compact: bool = False,
 ) -> None:
+    """Render one envelope as JSON, plain text, or Rich output, translating warnings."""
     from gofile_tool.i18n import translate
 
     if envelope.get("warnings"):

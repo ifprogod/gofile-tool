@@ -13,6 +13,8 @@ from gofile_tool.errors import GofileError
 
 @dataclass(frozen=True)
 class BackupJob:
+    """One validated backup job: source, destination folder, and options."""
+
     name: str
     source: Path
     folder_id: str
@@ -46,6 +48,7 @@ def _toml_loads(text: str) -> dict[str, Any]:
 
 
 def load_job_spec(path: str | os.PathLike[str]) -> BackupJob:
+    """Load and validate a `.json` or `.toml` backup job specification."""
     spec_path = Path(os.path.abspath(Path(path).expanduser()))
     if not spec_path.is_file() or spec_path.is_symlink():
         raise GofileError("INVALID_INPUT", f"Backup job spec is not a regular file: {spec_path}")
@@ -65,6 +68,7 @@ def load_job_spec(path: str | os.PathLike[str]) -> BackupJob:
 
 
 def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
+    """Validate one job specification mapping and resolve paths against `base_dir`."""
     unknown = set(data) - {
         "name",
         "source",

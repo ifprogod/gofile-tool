@@ -11,6 +11,7 @@ from .security import _env_secret
 def run_pack_inspect_command(
     client: Any, args: Namespace, password: Optional[str]
 ) -> dict[str, Any]:
+    """Inspect a remote pack manifest without downloading its payload."""
     from gofile_tool.transfers.pack import pack_inspect
 
     return pack_inspect(
@@ -24,6 +25,7 @@ def run_pack_inspect_command(
 def run_archive_extract_command(
     client: Any, args: Namespace, password: Optional[str]
 ) -> dict[str, Any]:
+    """Extract one indexed member of a remote archive to the output directory."""
     from gofile_tool.transfers.archive import archive_extract_member
 
     member = getattr(args, "member", None) or getattr(args, "file_name", None)
@@ -33,6 +35,7 @@ def run_archive_extract_command(
 
 
 def run_repo_command(client: Any, args: Namespace, selection: dict[str, Any]) -> dict[str, Any]:
+    """Run one repository action: `init`, `backup`, `snapshots`, `restore`, or `check`."""
     from gofile_tool.transfers.repo import (
         repo_backup,
         repo_check,

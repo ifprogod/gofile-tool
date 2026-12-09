@@ -63,6 +63,7 @@ def _direct_pwrite_unpack(
             shard_folders[scode] = _index_remote_pack_files(client, scode, None, end)
 
     def resolve_remote(entry: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """Return the remote record of a manifest entry from its shard or main folder."""
         nm = component(entry["name"])
         scode = entry.get("shard_code")
         if isinstance(scode, str) and scode:
@@ -83,6 +84,7 @@ def _direct_pwrite_unpack(
             done_bytes = 0
 
             def stream_part(idx_and_part: tuple[int, dict[str, Any]]) -> None:
+                """Download one part into its offset and record a missing part or failure."""
                 nonlocal done_bytes
                 idx, part = idx_and_part
                 if fatal_errors:
@@ -102,6 +104,7 @@ def _direct_pwrite_unpack(
                     }
 
                     def fetch(state: FetchState) -> int:
+                        """Fetch one part, hash it, and write it at its offset."""
                         part_sha = hashlib.sha256()
                         written = 0
                         with client.session() as s:

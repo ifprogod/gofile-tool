@@ -74,6 +74,7 @@ EXAMPLES = {
 
 
 def catalog_parser(command: str) -> argparse.ArgumentParser:
+    """Build the offline discovery parser for `commands` or `examples`."""
     parser = FrontendParser(
         prog="gft " + command, description="Offline command discovery; examples are not executed."
     )
@@ -88,6 +89,7 @@ def catalog_parser(command: str) -> argparse.ArgumentParser:
 
 
 def catalog_main(command: str, argv: Sequence[str]) -> int:
+    """Print matching commands or examples and return the process exit code."""
     args = catalog_parser(command).parse_args(argv)
     aliases = {
         **ALIASES,

@@ -99,6 +99,7 @@ def _transfer_segmented(
         def fetch_range(
             seg_idx: int, seg_start: int, seg_end: int, allow_200_fallback: bool = False
         ) -> str:
+            """Download one segment into its offset and return how it was satisfied."""
             if str(seg_idx) in completed:
                 return "cached_206"
             expected_len = seg_end - seg_start + 1
@@ -191,6 +192,7 @@ def _transfer_segmented(
         errors: list[BaseException] = []
 
         def worker(indexed_bounds: tuple[int, tuple[int, int]]) -> None:
+            """Run one gated segment fetch and keep the first failure."""
             if errors:
                 return
             s_idx, bounds = indexed_bounds

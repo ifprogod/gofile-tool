@@ -26,6 +26,7 @@ def probe_fastest_region(
     """Probe documented Gofile regional upload hosts concurrently and return (region, url)."""
 
     def probe_one(region: str, url: str) -> tuple[float, str, str]:
+        """Measure one region with an `OPTIONS` request and return its latency."""
         started = time.monotonic()
         with session_factory() as session:
             with session.options(url, timeout=min(timeout, 3.5), allow_redirects=False) as resp:

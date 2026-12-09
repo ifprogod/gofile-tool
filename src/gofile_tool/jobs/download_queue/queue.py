@@ -52,6 +52,8 @@ def _publish_job(store: SafeStore, state: dict[str, Any]) -> None:
 
 
 class DownloadQueue:
+    """Persistent on-disk queue of download jobs."""
+
     def __init__(self, directory: Union[str, os.PathLike[str]]) -> None:
         self.root = Path(directory).absolute()
 
@@ -68,6 +70,7 @@ class DownloadQueue:
     def add(
         self, code: str, output: str, *, workers: int = 4, verify: bool = True, **selection: Any
     ) -> dict[str, Any]:
+        """Validate and persist one queued download job and return its state."""
         code = normalize_code(code)
         if (
             type(workers) is not int
@@ -100,6 +103,7 @@ class DownloadQueue:
         return state
 
     def status(self, identifier: str) -> dict[str, Any]:
+        """Return the validated state of one queued job."""
         path = self._path(identifier)
         # Writer uses atomic manifest replacement. A distinct read lock permits
         # complete old-or-new snapshots while the runner owns its execution lock.
@@ -120,6 +124,7 @@ class DownloadQueue:
         return _validate(state, identifier)
 
     def list(self) -> list[dict[str, Any]]:
+        """Return the validated state of every queued job, sorted by id."""
         if not self.root.exists():
             return []
         with SafeStore(self.root, {"name": "queue-index"}) as store:
@@ -158,6 +163,7 @@ class DownloadQueue:
         return {"total": len(ran), "completed": len(ran) - failed, "failed": failed, "jobs": ran}
 
     def cancel(self, identifier: str) -> dict[str, str]:
+        """Request cancellation of one unfinished job and return its new status."""
         state = self.status(identifier)
         if state["status"] == "done":
             return dict(id=identifier, status="done")
@@ -178,6 +184,7 @@ class DownloadQueue:
         resume: bool = False,
         password: Optional[str] = None,
     ) -> dict[str, Any]:
+        """Run or resume one queued job for the client's account and return its final state."""
         if not isinstance(client.token, str) or not client.token:
             raise GofileError("AUTH_REQUIRED", "Queue execution requires an explicit account token")
         path = self._path(identifier)

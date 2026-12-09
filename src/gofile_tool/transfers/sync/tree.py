@@ -130,6 +130,7 @@ def _index_remote_tree(
     guard = NameGuard(client)
 
     def scan_one_folder(folder_id: str, rel_parts: list[str]) -> list[tuple[str, list[str]]]:
+        """Page one folder and return its subfolders; collect its files and directories."""
         seen: set[str] = set()
         subfolders: list[tuple[str, list[str]]] = []
         page = 1

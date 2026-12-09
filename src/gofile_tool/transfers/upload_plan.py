@@ -36,6 +36,8 @@ class _PlannedFile(TypedDict):
 
 
 class UploadPlan(TypedDict):
+    """Result of planning one upload: per-file records, directories, and totals."""
+
     planned: bool
     operation: str
     files: list[_PlannedFile]

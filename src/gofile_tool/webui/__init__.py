@@ -90,6 +90,8 @@ def validate_token(token: object) -> str:
 
 
 class WebUIState:
+    """Metrics, access token, and start time shown by the web console."""
+
     def __init__(
         self,
         metrics: Metrics,
@@ -105,6 +107,8 @@ class WebUIState:
 
 
 class WebUIServer:
+    """Loopback-first HTTP server for the local web console."""
+
     def __init__(
         self,
         state: WebUIState,
@@ -145,9 +149,12 @@ class WebUIServer:
         state = self.state
 
         class Handler(BaseHTTPRequestHandler):
+            """Serve the console assets and the token-protected health endpoint."""
+
             server_version = "gofile-tool-webui/1"
 
             def log_message(self, format: str, *args: Any) -> None:
+                """Discard the default request log."""
                 return
 
             def _token_matches(self, supplied: str) -> bool:
@@ -176,6 +183,7 @@ class WebUIServer:
                 self._send(raw, "application/json; charset=utf-8", status)
 
             def do_GET(self) -> None:
+                """Serve the console page, its static assets, or the health endpoint."""
                 path = urlparse(self.path).path
                 if path == "/":
                     self._send(_INDEX.encode("utf-8"), "text/html; charset=utf-8")
@@ -199,6 +207,7 @@ class WebUIServer:
         return Handler
 
     def start(self, *, background: bool = True) -> "WebUIServer":
+        """Bind the server and, by default, serve it on a background thread."""
         self._httpd = ThreadingHTTPServer((self.host, self.port), self._handler())
         self.port = int(self._httpd.server_address[1])
         if background:
@@ -207,6 +216,7 @@ class WebUIServer:
         return self
 
     def serve_forever(self) -> None:
+        """Serve requests in the calling thread until the server is stopped."""
         if self._httpd is None:
             self.start(background=False)
         if self._httpd is None:  # defensive: start() either binds or raises
@@ -214,6 +224,7 @@ class WebUIServer:
         self._httpd.serve_forever()
 
     def stop(self) -> None:
+        """Stop the server and join its background thread."""
         if self._httpd is not None:
             self._httpd.shutdown()
             self._httpd.server_close()
@@ -223,6 +234,7 @@ class WebUIServer:
             self._thread = None
 
     def url(self) -> str:
+        """Return the console URL; the token stays in the fragment."""
         # The fragment keeps the token out of every request the server or a proxy sees.
         return f"http://{self.host}:{self.port}/#token={self.state.token}"
 

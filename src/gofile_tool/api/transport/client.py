@@ -33,6 +33,8 @@ def _api_base() -> str:
 
 
 class Transport:
+    """Authenticated Gofile API transport with pooled sessions, deadlines, and retries."""
+
     def __init__(
         self,
         token: Optional[str] = None,
@@ -135,6 +137,7 @@ class Transport:
         self.close()
 
     def session(self) -> Any:
+        """Return a session for one request; real clients share one pooled session."""
         # Respect test doubles when `requests.Session` is monkeypatched.
         if requests.Session is not _REAL_REQUESTS_SESSION:
             return self._build_raw_session()
@@ -155,6 +158,7 @@ class Transport:
         return True
 
     def remaining(self, end: float) -> float:
+        """Return the next request timeout, or raise on cancellation or an expired deadline."""
         if self.cancel_event is not None and self.cancel_event.is_set():
             raise GofileError("CANCELLED", "Transfer cancelled")
         left = end - time.monotonic()
@@ -163,6 +167,7 @@ class Transport:
         return min(self.timeout, left)
 
     def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None:
+        """Wait out exponential backoff with jitter, honoring `Retry-After` and the deadline."""
         # Match random.random()'s [0, 1) jitter range and 53-bit precision; use the OS CSPRNG
         # instead of process-global pseudorandom state.
         delay = min(30, 2**attempt + secrets.randbelow(2**53) / 2**53)
@@ -192,6 +197,7 @@ class Transport:
         website: bool = False,
         **kw: Any,
     ) -> dict[str, Any]:
+        """Send one API request, retrying only replayable calls, and return the decoded payload."""
         end = end if end is not None else time.monotonic() + self.deadline
         self.remaining(end)
         if auth and not self.token:
@@ -271,6 +277,7 @@ class Transport:
                 attempt += 1
 
     def new_account(self, *, end: Optional[float] = None) -> bool:
+        """Create a guest account and store its token and root folder."""
         j = self.request("POST", "/accounts", auth=False, end=end)
         d = j.get("data") or {}
         if not isinstance(d, dict) or not isinstance(d.get("token"), str) or not d["token"]:

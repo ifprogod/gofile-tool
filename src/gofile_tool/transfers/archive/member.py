@@ -76,6 +76,7 @@ def archive_extract_member(
     headers = {"Cookie": f"accountToken={client.token}", "Accept-Encoding": "identity"}
 
     def fetch_index(state: FetchState) -> Any:
+        """Fetch and decode the remote archive index."""
         with client.session() as s:
             with s.get(
                 idx_url, headers=headers, timeout=client.remaining(end), allow_redirects=True
@@ -145,6 +146,7 @@ def archive_extract_member(
                     frame_sizes = [int(item["compressed_size"]) for item in frame_entries]
 
                     def fetch_frames(state: FetchState) -> tuple[int, str]:
+                        """Fetch, verify, and write the zstd frames covering the member."""
                         # Each attempt restarts from the first covering frame so a replay
                         # never appends to a partially written member.
                         out_fh.seek(0)
@@ -213,6 +215,7 @@ def archive_extract_member(
                     }
 
                     def fetch_member(state: FetchState) -> tuple[int, str]:
+                        """Fetch one byte range of the archive and write the member bytes."""
                         out_fh.seek(0)
                         out_fh.truncate()
                         digest = hashlib.sha256()

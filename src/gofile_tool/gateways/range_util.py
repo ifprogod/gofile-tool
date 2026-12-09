@@ -63,6 +63,7 @@ def fetch_remote_slice(client: Any, link: str, offset: int, length: int) -> byte
     }
 
     def fetch(state: FetchState) -> bytes:
+        """Fetch one byte window, slicing it from a full-body response when needed."""
         out = bytearray()
         with client.session() as s:
             with s.get(

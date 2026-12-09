@@ -79,6 +79,7 @@ class TokenPool:
 
     @property
     def tokens(self) -> Sequence[str]:
+        """Return the validated tokens in pool order."""
         return self._tokens
 
     def __len__(self) -> int:
@@ -88,6 +89,7 @@ class TokenPool:
         return iter(self._tokens)
 
     def current(self) -> str:
+        """Return the token the pool currently uses."""
         with self._lock:
             return self._tokens[self._index]
 

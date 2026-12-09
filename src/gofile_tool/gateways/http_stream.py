@@ -40,7 +40,10 @@ def create_http_gateway(
     )
 
     class StreamHandler(GuardedHandler):
+        """Serve the catalog listing and byte ranges over HTTP."""
+
         def log_message(self, format: str, *args: object) -> None:
+            """Discard the default request log."""
             return None
 
         def _authorized(self) -> bool:
@@ -118,10 +121,12 @@ def create_http_gateway(
 
         @guard
         def do_HEAD(self) -> None:
+            """Answer with headers only."""
             self._handle_request(send_body=False)
 
         @guard
         def do_GET(self) -> None:
+            """Answer with the listing or the requested byte range."""
             self._handle_request(send_body=True)
 
     return ThreadingHTTPServer((host, port), StreamHandler)

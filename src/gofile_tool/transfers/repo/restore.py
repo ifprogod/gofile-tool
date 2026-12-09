@@ -80,6 +80,7 @@ def repo_restore(
         lock = threading.Lock()
 
         def fetch_chunk(c_sha: str) -> None:
+            """Download one chunk object, verify it, and keep the first failure."""
             if errors:
                 return
             obj_meta = obj_files.get(f"{c_sha}{CHUNK_SUFFIX}")

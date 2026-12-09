@@ -58,10 +58,14 @@ COMMANDS = [
 
 
 class Parser(argparse.ArgumentParser):
+    """Argument parser that writes styled help and fails with `GofileError`."""
+
     def print_help(self, file: Optional[HelpStream] = None) -> None:
+        """Write styled help to `file`, or to standard output when it is omitted."""
         from gofile_tool.cli.output import write_help
 
         write_help(self.format_help(), file or sys.stdout, no_color="--no-color" in sys.argv)
 
     def error(self, message: str) -> NoReturn:
+        """Reject invalid arguments with `INVALID_INPUT` instead of exiting."""
         raise GofileError("INVALID_INPUT", message)

@@ -43,9 +43,11 @@ class _SliceStream:
 
     @property
     def len(self) -> int:
+        """Return the number of unread bytes of the slice."""
         return self._length - self._pos
 
     def read(self, size: int = -1) -> bytes:
+        """Return the next slice bytes after checking the deadline and the source."""
         self._client.remaining(self._end)
         unchanged(self._fh, self._snapshot)
         rem = self._length - self._pos

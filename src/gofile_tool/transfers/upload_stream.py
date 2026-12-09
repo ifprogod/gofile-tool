@@ -12,10 +12,14 @@ class _UploadStreamClient(Protocol):
     limiter: BandwidthLimiter
     cancel_event: Optional[_CancelSignal]
 
-    def remaining(self, end: float) -> float: ...
+    def remaining(self, end: float) -> float:
+        """Return the seconds left before the deadline `end`."""
+        ...
 
 
 class GuardedEncoder(MultipartEncoder):
+    """Multipart encoder that enforces the deadline, pacing, and source identity."""
+
     def __init__(
         self,
         fields: Mapping[str, Any],
@@ -28,6 +32,7 @@ class GuardedEncoder(MultipartEncoder):
         self.stream, self.snapshot, self.client, self.end = stream, snapshot, client, end
 
     def read(self, size: Optional[int] = -1) -> bytes:
+        """Return the next bounded chunk after checking the deadline and the source."""
         self.client.remaining(self.end)
         unchanged(self.stream, self.snapshot)
         chunk_cap = 1 << 20

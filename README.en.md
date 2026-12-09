@@ -86,7 +86,7 @@ Known limits: MCP is local stdio-only and never exposes delete or publish tools;
 ## 4. Installation
 
 ```bash
-# Recommended lightweight install (QuickJS ~80ms + AES-256-GCM Crypto + MCP):
+# Recommended install (QuickJS ~80ms + AES-256-GCM Crypto + MCP):
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 
@@ -378,7 +378,8 @@ version (e.g. `0.2.0` → `0.2.1`), old releases are yanked, never reused.
 
 Full documentation set (guides, contracts, release notes) lives in `docs/` —
 see the [documentation index](docs/README.md); the Vietnamese README remains the
-default document for deeper topics.
+default document for deeper topics. The [runtime limits reference](docs/reference/limits.md)
+lists every numeric cap and range bound with the module that defines it.
 
 Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are
 preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
@@ -637,7 +638,7 @@ gft skill install -o ~/.claude/skills --json
 
 ## 27. Next-generation `0.3.0` engines: FastCDC Repo, Gateways, `GFTENC02`, `AsyncGofile` & TUI
 
-Version `0.3.0` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five lightweight core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
+Version `0.3.0` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
 
 Version `0.3.1` (2026-12-07) is the post-audit hardening release: it resolves 38 audit findings (35 code fixes, 1 documentation fix, 2 probe false positives locked down by regression tests) and 10 follow-up defect groups; snapshot metadata of encrypted repositories is now encrypted, so `snapshots`/`check` need `--key-env`; and `gft git-lfs` is covered by integration tests against the real `git lfs` binary. See the [CHANGELOG](CHANGELOG.md).
 
@@ -645,7 +646,7 @@ Version `0.3.2` (2026-12-07) is the follow-up hardening release: it resolves the
 Version `0.3.3` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
 Version `0.3.4` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`); `41` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
-Not yet published, after `0.3.4`: every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`287` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, `upload-tree` checkpoints at most every `0.2 s`, and FastCDC chunking is about `1.7x` faster. See the top section of the [CHANGELOG](CHANGELOG.md).
+Not yet published, after `0.3.4`: every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`288` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, `upload-tree` checkpoints at most every `0.2 s`, and FastCDC chunking is about `1.7x` faster. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # FastCDC content-defined deduplicated snapshots:

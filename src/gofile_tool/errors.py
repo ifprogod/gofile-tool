@@ -5,6 +5,8 @@ from typing import Optional, TypedDict
 
 
 class GofileErrorData(TypedDict):
+    """Serialized form of a `GofileError` in JSON envelopes."""
+
     code: str
     message: str
     retryable: bool
@@ -13,6 +15,8 @@ class GofileErrorData(TypedDict):
 
 
 class GofileError(Exception):
+    """Structured failure with a stable code, retry flag, and CLI exit code."""
+
     def __init__(
         self,
         code: str,
@@ -27,6 +31,7 @@ class GofileError(Exception):
         self.http_status, self.api_status = http_status, api_status
 
     def as_dict(self) -> GofileErrorData:
+        """Return the JSON-serializable form of the error with a translated message."""
         from gofile_tool.i18n import translate
 
         return dict(
@@ -39,6 +44,7 @@ class GofileError(Exception):
 
     @property
     def exit_code(self) -> int:
+        """Return the stable CLI exit code for this error code."""
         if self.code == "CANCELLED":
             return 130
         if self.code in ("INVALID_INPUT", "UNSAFE_PATH", "COLLISION"):

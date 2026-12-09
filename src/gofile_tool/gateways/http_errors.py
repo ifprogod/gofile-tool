@@ -59,6 +59,7 @@ def guard(method: Callable[[Any], None]) -> Callable[[Any], None]:
 
     @functools.wraps(method)
     def wrapper(self: Any) -> None:
+        """Run one guarded handler and turn its failure into an HTTP error response."""
         try:
             method(self)
         except GofileError as exc:
@@ -73,6 +74,7 @@ class GuardedHandler(BaseHTTPRequestHandler):
     """`BaseHTTPRequestHandler` that tracks whether a response has started."""
 
     def send_response(self, code: int, message: Optional[str] = None) -> None:
+        """Record that a response has started, then send its status line."""
         self._responded = True
         super().send_response(code, message)
 

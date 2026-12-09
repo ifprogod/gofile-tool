@@ -17,6 +17,8 @@ from .options import (
 
 
 class ContentMixin:
+    """List content metadata, walk folder trees, and manage ownership and visibility."""
+
     def info(
         self: _ContentClient,
         code: str,
@@ -83,6 +85,7 @@ class ContentMixin:
         guard = NameGuard(self)
 
         def rec(cid: str, parts: list[str], depth: int = 0) -> None:
+            """Record every file below folder `cid` under `parts`, recursing into its subfolders."""
             if depth > MAX_DEPTH:
                 raise GofileError("SCHEMA_ERROR", "Folder nesting exceeds safety limit")
             if cid in folders:

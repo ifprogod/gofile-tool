@@ -55,6 +55,7 @@ def watch(
 
 
 def entrypoint() -> NoReturn:
+    """Supervise one `gft` invocation under its deadline and exit with its status."""
     argv = sys.argv[1:]
     args = None
     envelope = empty_envelope()

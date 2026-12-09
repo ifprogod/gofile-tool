@@ -16,11 +16,15 @@ from gofile_tool.jobs.journal import SQLiteJournal, open_journal
 class _ReconcileClient(Protocol):
     deadline: float
 
-    def require_owner(self) -> None: ...
+    def require_owner(self) -> None:
+        """Raise `AUTH_REQUIRED` unless the client holds an owner token."""
+        ...
 
     def info(
         self, code: str, *, page: int = 1, page_size: int = 1000, _end: float
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
 
 
 MAX_RECONCILE_PAGES = 1_000_000

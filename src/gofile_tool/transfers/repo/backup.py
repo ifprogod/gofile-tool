@@ -164,6 +164,7 @@ def repo_backup(
     lock = threading.Lock()
 
     def push_chunk(kv: tuple[str, bytes]) -> None:
+        """Upload one chunk object and keep the first failure."""
         if errors:
             return
         c_sha, payload = kv

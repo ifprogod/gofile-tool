@@ -45,7 +45,7 @@ See the [changelog](../../CHANGELOG.md) for the full list of audit fixes.
 ---
 ## `0.2.3` → `0.3.0`
 
-Version `0.3.0` is **100% backward-compatible** with `0.2.3` CLI scripts, JSON envelopes (`schema_version: "1"`), `GFTENC01` encrypted files, `.gftpack.json` manifests, SQLite/JSON upload journals, and `gft-mcp` default 4-tool / 8-tool startup configurations, while keeping the original four lightweight core dependencies (`requests`, `PySocks`, `requests-toolbelt`, `rich`). The hardening update additionally uses `defusedxml` for WebDAV XML parsing so DTD/entity attacks are rejected before data reaches storage plugins.
+Version `0.3.0` is **100% backward-compatible** with `0.2.3` CLI scripts, JSON envelopes (`schema_version: "1"`), `GFTENC01` encrypted files, `.gftpack.json` manifests, SQLite/JSON upload journals, and `gft-mcp` default 4-tool / 8-tool startup configurations, while keeping the original four core dependencies (`requests`, `PySocks`, `requests-toolbelt`, `rich`). The hardening update additionally uses `defusedxml` for WebDAV XML parsing so DTD/entity attacks are rejected before data reaches storage plugins.
 
 ### New capabilities in `0.3.0`
 

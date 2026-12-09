@@ -17,6 +17,8 @@ from gofile_tool.storage.base import (
 
 
 class LocalStorage:
+    """Storage plugin that keeps objects as files under one local root."""
+
     name = "local"
 
     def __init__(self, root: str | os.PathLike[str]) -> None:
@@ -38,6 +40,7 @@ class LocalStorage:
         return candidate
 
     def upload(self, source: Path, key: str) -> dict[str, Any]:
+        """Copy `source` to `key` through a temporary file and return its metadata."""
         src = regular_source(source)
         destination = self._path(key, for_write=True)
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +63,7 @@ class LocalStorage:
         }
 
     def download(self, key: str, destination: Path) -> dict[str, Any]:
+        """Copy the object `key` to `destination` through a temporary file."""
         source = self._path(key)
         if not source.is_file():
             raise GofileError("NOT_FOUND", f"Storage object not found: {key}")
@@ -83,6 +87,7 @@ class LocalStorage:
         }
 
     def list(self, prefix: str = "") -> list[str]:
+        """Return every regular-file key below `prefix`, recursively, as full keys."""
         normalized = clean_key(prefix) if prefix else ""
         base = self._path(normalized) if normalized else self.root
         if not base.exists():
@@ -100,12 +105,14 @@ class LocalStorage:
         return sorted(found)
 
     def delete(self, key: str) -> None:
+        """Delete the object `key`; a directory key is rejected."""
         target = self._path(key)
         if target.is_dir():
             raise GofileError("INVALID_INPUT", f"Storage key is a directory: {key}")
         target.unlink(missing_ok=True)
 
     def exists(self, key: str) -> bool:
+        """Report whether `key` names an existing regular file."""
         try:
             return self._path(key).is_file()
         except GofileError:

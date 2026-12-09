@@ -56,6 +56,8 @@ def _s3_error(exc: Exception, what: str) -> GofileError:
 
 
 class S3Storage:
+    """Storage plugin for one S3 bucket and optional key prefix."""
+
     name = "s3"
 
     def __init__(
@@ -94,6 +96,7 @@ class S3Storage:
             raise GofileError("NETWORK_ERROR", f"S3 {action} failed") from exc
 
     def upload(self, source: Path, key: str) -> dict[str, Any]:
+        """Upload `source` as object `key` and return its metadata."""
         src = regular_source(source)
         object_key = self._key(key)
         uploader = getattr(self.client, "upload_file", None)
@@ -116,6 +119,7 @@ class S3Storage:
         }
 
     def download(self, key: str, destination: Path) -> dict[str, Any]:
+        """Download object `key` to `destination` through a temporary file."""
         object_key = self._key(key)
         try:
             response = self.client.get_object(Bucket=self.bucket, Key=object_key)
@@ -185,10 +189,12 @@ class S3Storage:
         return sorted(found)
 
     def delete(self, key: str) -> None:
+        """Delete object `key`."""
         object_key = self._key(key)
         self._call("delete", lambda: self.client.delete_object(Bucket=self.bucket, Key=object_key))
 
     def exists(self, key: str) -> bool:
+        """Report whether object `key` exists; a missing object is not an error."""
         object_key = self._key(key)
         try:
             self.client.head_object(Bucket=self.bucket, Key=object_key)

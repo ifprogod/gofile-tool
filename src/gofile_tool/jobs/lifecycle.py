@@ -18,6 +18,7 @@ def _scan_lifecycle_nodes(client: Any, root_folder_id: str, end: float) -> list[
     guard = NameGuard(client)
 
     def walk(fid: str, rel_parts: list[str]) -> None:
+        """Record one folder and its files, then recurse into its subfolders."""
         if fid in visited:
             return
         visited.add(fid)

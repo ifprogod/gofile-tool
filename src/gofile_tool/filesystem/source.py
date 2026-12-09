@@ -13,6 +13,7 @@ from gofile_tool.filesystem.store import ANCHORED
 
 
 def identity(stream: BinaryIO) -> dict[str, int]:
+    """Return the device, inode, size, and timestamps that identify an open source."""
     info = os.fstat(stream.fileno())
     return dict(
         device=info.st_dev,
@@ -103,6 +104,7 @@ def hashes(stream: BinaryIO, end: float, remaining: Callable[[float], object]) -
 
 
 def unchanged(stream: BinaryIO, expected: Mapping[str, int]) -> None:
+    """Raise `INTEGRITY_ERROR` unless the source still matches its earlier identity."""
     if identity(stream) != expected:
         raise GofileError(
             "INTEGRITY_ERROR", "Upload source changed; remote completion may be unknown"

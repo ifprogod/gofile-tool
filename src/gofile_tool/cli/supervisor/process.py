@@ -26,6 +26,7 @@ def windows_taskkill_path() -> str:
 
 
 def terminate_tree(proc: subprocess.Popen[str]) -> None:
+    """Kill the worker process tree and reap it."""
     if os.name == "posix":
         # Access POSIX-only attributes with getattr because Windows type stubs omit them.
         with suppress(ProcessLookupError):
@@ -48,6 +49,7 @@ def terminate_tree(proc: subprocess.Popen[str]) -> None:
 
 
 def stderr_tail(stderr: Union[bytes, str, None], limit: int = 500) -> str:
+    """Return at most the last `limit` characters of captured worker stderr."""
     if not stderr:
         return ""
     if isinstance(stderr, bytes):
@@ -67,6 +69,7 @@ def termination_guard() -> Iterator[None]:
         return
 
     def interrupt(signum: int, frame: object) -> NoReturn:
+        """Raise `KeyboardInterrupt` so a SIGTERM unwinds like Ctrl-C."""
         raise KeyboardInterrupt
 
     previous = signal.signal(signal.SIGTERM, interrupt)

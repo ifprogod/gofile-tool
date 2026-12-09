@@ -10,16 +10,21 @@ class _PosixLocking(Protocol):
     LOCK_EX: int
     LOCK_NB: int
 
-    def flock(self, fd: int, operation: int) -> None: ...
+    def flock(self, fd: int, operation: int) -> None:
+        """Apply an advisory lock operation to `fd`."""
+        ...
 
 
 class _WindowsLocking(Protocol):
     LK_NBLCK: int
 
-    def locking(self, fd: int, mode: int, nbytes: int) -> None: ...
+    def locking(self, fd: int, mode: int, nbytes: int) -> None:
+        """Apply a byte-range lock operation to `fd`."""
+        ...
 
 
 def lock_file(fd: int, platform: Optional[str] = None) -> None:
+    """Take a non-blocking exclusive lock on `fd` or raise `BUSY`."""
     platform = platform or os.name
     if platform == "posix":
         import fcntl

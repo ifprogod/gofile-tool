@@ -8,7 +8,9 @@ from gofile_tool.filesystem.paths import trusted_download_url
 
 
 class _RefreshClient(Protocol):
-    def info(self, code: str, *, password: Optional[str], _end: float) -> Mapping[str, Any]: ...
+    def info(self, code: str, *, password: Optional[str], _end: float) -> Mapping[str, Any]:
+        """Return the current metadata of one content id."""
+        ...
 
 
 def refresh_link(
@@ -17,6 +19,7 @@ def refresh_link(
     end: float,
     password: Optional[str] = None,
 ) -> str:
+    """Return a fresh download URL for the same file identity, or raise."""
     file_id, size, md5 = original.get("id"), original.get("size"), original.get("md5")
     if (
         not isinstance(file_id, str)

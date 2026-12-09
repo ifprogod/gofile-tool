@@ -46,6 +46,8 @@ ROLES = {
 
 @dataclass(frozen=True)
 class Principal:
+    """One control-plane subject with a role and a stored token digest."""
+
     subject: str
     role: str
     token_sha256: str
@@ -136,6 +138,7 @@ class ControlPlane:
             raise GofileError("FILESYSTEM_ERROR", f"Cannot write principal store: {exc}") from None
 
     def add_principal(self, subject: str, role: str) -> dict[str, str]:
+        """Create a principal and return its subject, role, and one-time token."""
         if not subject or role not in ROLES:
             raise GofileError("INVALID_INPUT", f"Unknown role or empty subject: {role!r}")
         token = secrets.token_urlsafe(32)
@@ -162,6 +165,7 @@ class ControlPlane:
         return {"subject": subject, "role": role, "token": token}
 
     def authenticate(self, token: str) -> Principal:
+        """Return the principal whose stored digest matches `token`."""
         if not isinstance(token, str):
             raise GofileError("AUTH_REQUIRED", "Invalid control-plane token")
         digest = hashlib.sha256(token.encode()).hexdigest()
@@ -173,6 +177,7 @@ class ControlPlane:
         raise GofileError("AUTH_REQUIRED", "Invalid control-plane token")
 
     def authorize(self, principal: Principal, permission: str) -> None:
+        """Raise `AUTH_REQUIRED` unless the principal's role grants `permission`."""
         if permission not in ROLES[principal.role]:
             raise GofileError(
                 "AUTH_REQUIRED",
@@ -180,6 +185,7 @@ class ControlPlane:
             )
 
     def run(self, token: str, permission: str, action: str, **details: Any) -> dict[str, Any]:
+        """Authenticate, authorize, record the action, and return its result."""
         principal = self.authenticate(token)
         self.authorize(principal, permission)
         self.audit.append(principal.subject, action, permission=permission, **details)

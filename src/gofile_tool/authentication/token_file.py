@@ -7,6 +7,7 @@ from gofile_tool.errors import GofileError
 
 
 def read_token_file(path: str) -> str:
+    """Read one token from a private regular file and reject unsafe files or contents."""
     if os.path.islink(path):
         raise GofileError("UNSAFE_PATH", "Token file must not be a symlink")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)

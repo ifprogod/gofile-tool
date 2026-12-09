@@ -13,6 +13,7 @@ from .model import _invalid, default_path, load, profile_arguments
 
 
 def profile_parser() -> argparse.ArgumentParser:
+    """Build the `gft profile` parser for local JSON profiles."""
     parser = FrontendParser(
         prog="gft profile",
         description="Local JSON profiles; CLI flags override options. No inline credentials or saved execution consent.",
@@ -31,6 +32,7 @@ def profile_parser() -> argparse.ArgumentParser:
 
 
 def profile_main(argv: Sequence[str]) -> int:
+    """Run one profile action, print its envelope, and return the exit code."""
     args = profile_parser().parse_args(argv)
     envelope = empty_envelope()
     envelope["command"] = "profile"
@@ -79,6 +81,7 @@ def profile_main(argv: Sequence[str]) -> int:
 
 
 def dispatch(argv: Sequence[str]) -> Optional[int]:
+    """Run a frontend command and return its exit code, or `None` when `gft` handles it."""
     if argv and argv[0] in ("commands", "examples"):
         from gofile_tool.cli.catalog import catalog_main
 

@@ -18,10 +18,12 @@ class _S3HandlerBase(GuardedHandler):
     ctx: _S3Context
 
     def setup(self) -> None:
+        """Bind the gateway context and initialize the base handler."""
         self.ctx = cast(_S3Context, getattr(self.server, "s3_context"))
         super().setup()
 
     def log_message(self, format: str, *args: object) -> None:
+        """Discard the default request log."""
         return None
 
     def _fail_response(self, status: int, message: str) -> None:

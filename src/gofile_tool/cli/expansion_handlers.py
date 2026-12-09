@@ -19,6 +19,7 @@ def _job_path(args: Namespace) -> Path:
 
 
 def run_backup_job_command(client: Any, args: Namespace) -> dict[str, Any]:
+    """Run the backup job described by the target job spec."""
     from gofile_tool.jobs.backup_spec import load_job_spec, run_backup_job
 
     job = load_job_spec(_job_path(args))
@@ -26,6 +27,7 @@ def run_backup_job_command(client: Any, args: Namespace) -> dict[str, Any]:
 
 
 def run_backup_drill_command(client: Any, args: Namespace) -> dict[str, Any]:
+    """Restore the backup job into a work directory to prove it can be recovered."""
     from gofile_tool.jobs.backup_spec import load_job_spec, run_restore_drill
 
     job = load_job_spec(_job_path(args))
@@ -35,6 +37,7 @@ def run_backup_drill_command(client: Any, args: Namespace) -> dict[str, Any]:
 
 
 def run_schedule_command(client: Any, args: Namespace) -> dict[str, Any]:
+    """Run a scheduled backup job once or until its cycle limit is reached."""
     from gofile_tool.jobs.backup_spec import load_job_spec, run_backup_job
     from gofile_tool.jobs.scheduler import Scheduler
 
@@ -56,6 +59,7 @@ def run_schedule_command(client: Any, args: Namespace) -> dict[str, Any]:
 
 
 def run_plugin_list_command(args: Namespace) -> dict[str, Any]:
+    """Return the plugin API version and every registered plugin, built-ins included."""
     from gofile_tool.plugins.sdk import PLUGIN_API_VERSION, default_registry
     from gofile_tool.storage import LocalStorage
     from gofile_tool.storage.s3 import S3Storage
@@ -93,6 +97,7 @@ def run_plugin_list_command(args: Namespace) -> dict[str, Any]:
 
 
 def run_controlplane_user_add_command(args: Namespace) -> dict[str, Any]:
+    """Create a control-plane principal and return its one-time token."""
     from gofile_tool.controlplane import ROLES, ControlPlane
 
     if not args.target:
@@ -105,6 +110,7 @@ def run_controlplane_user_add_command(args: Namespace) -> dict[str, Any]:
 
 
 def run_audit_verify_command(args: Namespace) -> dict[str, Any]:
+    """Verify an audit hash chain and fail the command when it is broken."""
     from gofile_tool.controlplane import AuditLog
 
     if not args.target:
@@ -158,6 +164,7 @@ def _envelope_recipients(args: Namespace) -> tuple[list[str], list[str]]:
 
 
 def run_envelope_encrypt_command(args: Namespace) -> dict[str, Any]:
+    """Encrypt one file into a `GFTENC03` envelope."""
     from gofile_tool.transfers.envelope import encrypt_file
 
     if not args.target:
@@ -173,6 +180,7 @@ def run_envelope_encrypt_command(args: Namespace) -> dict[str, Any]:
 
 
 def run_envelope_decrypt_command(args: Namespace) -> dict[str, Any]:
+    """Decrypt one `GFTENC03` envelope with a passphrase or a private key."""
     from gofile_tool.transfers.envelope import decrypt_file
 
     if not args.target:
@@ -202,6 +210,7 @@ def run_envelope_decrypt_command(args: Namespace) -> dict[str, Any]:
 
 
 def run_webui_command(args: Namespace) -> dict[str, Any]:
+    """Serve the local web console, or bind and release it once with `--once`."""
     from gofile_tool.observability import Metrics
     from gofile_tool.webui import WebUIServer, WebUIState
 

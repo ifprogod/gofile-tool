@@ -23,7 +23,9 @@ class _Client(Protocol):
     token: Optional[str]
     cancel_event: Optional[_CancelSignal]
 
-    def download(self, code: str, outdir: str, **kwargs: Any) -> list[dict[str, Any]]: ...
+    def download(self, code: str, outdir: str, **kwargs: Any) -> list[dict[str, Any]]:
+        """Download a file or folder into `outdir` and return one record per file."""
+        ...
 
 
 class _Cancellation:
@@ -31,6 +33,7 @@ class _Cancellation:
         self.marker, self.previous = marker, previous
 
     def is_set(self) -> bool:
+        """Report whether the job was cancelled or an outer signal is set."""
         return os.path.lexists(self.marker) or (
             self.previous is not None and self.previous.is_set()
         )
@@ -82,6 +85,7 @@ class _JobClientView:
         self.cancel_event: Optional[_CancelSignal] = base.cancel_event
 
     def download(self, code: str, outdir: str, **kwargs: Any) -> list[dict[str, Any]]:
+        """Run the base client's download with this job's cancellation view."""
         return self._base.download(code, outdir, **kwargs)
 
 

@@ -92,7 +92,9 @@ class _Selection(TypedDict):
 
 
 class _ExtendedClient(Protocol):
-    def walk(self, code: str, *, password: Optional[str]) -> list[dict[str, Any]]: ...
+    def walk(self, code: str, *, password: Optional[str]) -> list[dict[str, Any]]:
+        """Return every file below `code` as flat records with relative paths."""
+        ...
 
     def download(
         self,
@@ -110,7 +112,9 @@ class _ExtendedClient(Protocol):
         max_files: int,
         refresh_links: bool = False,
         **kwargs: Any,
-    ) -> list[dict[str, Any]]: ...
+    ) -> list[dict[str, Any]]:
+        """Download a file or folder into `outdir` and return one record per file."""
+        ...
 
     def manage(
         self,
@@ -126,7 +130,9 @@ class _ExtendedClient(Protocol):
         password: Optional[str] = None,
         created_after: Optional[int] = None,
         created_before: Optional[int] = None,
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Run one management operation by name, validating its required arguments."""
+        ...
 
 
 def _load_schema() -> dict[str, Any]:
@@ -137,6 +143,7 @@ def _load_schema() -> dict[str, Any]:
 
 
 def selection_options(args: Namespace) -> _Selection:
+    """Return the file-selection options carried by parsed arguments."""
     return dict(
         include=args.include,
         exclude=args.exclude,

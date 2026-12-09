@@ -34,6 +34,7 @@ class ExtractionBudget:
         self.files = 0
 
     def reserve(self, size: int, *, count_file: bool = True) -> None:
+        """Charge `size` bytes and one file against the budget, or raise on overflow."""
         if size < 0:
             raise GofileError("INVALID_INPUT", "Negative extracted size")
         if count_file:
@@ -52,6 +53,7 @@ class ExtractionBudget:
 
 
 def clean_member_path(name: str) -> tuple[str, ...]:
+    """Return the safe path components of an archive member, or raise `UNSAFE_PATH`."""
     if not name or "\x00" in name or name.startswith(("/", "\\")):
         raise GofileError("UNSAFE_PATH", f"Unsafe archive member path: {name!r}")
     normalized = name.replace("\\", "/")

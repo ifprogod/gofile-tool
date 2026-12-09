@@ -7,7 +7,7 @@
 gft doctor --local --json
 # Export a create-only, 0600 private JSON diagnostic bundle on POSIX.
 gft doctor --local --out downloads --diagnostic-file diagnostic.json --json
-# Lightweight live check using the ~80ms embedded QuickJS website-token sandbox:
+# Live check using the ~80ms embedded QuickJS website-token sandbox:
 gft doctor --auth-mode quickjs --json
 ```
 

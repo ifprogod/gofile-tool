@@ -61,11 +61,15 @@ def configure_from_argv(argv: Optional[Sequence[str]]) -> None:
 
 
 @overload
-def translate(text: str) -> str: ...
+def translate(text: str) -> str:
+    """Translate one string; codes, identifiers and unknown text pass through."""
+    ...
 
 
 @overload
-def translate(text: object) -> object: ...
+def translate(text: object) -> object:
+    """Return a non-string value unchanged."""
+    ...
 
 
 def translate(text: object) -> object:

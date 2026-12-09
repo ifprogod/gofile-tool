@@ -29,18 +29,26 @@ class _UploadClient(_UploadStreamClient, Protocol):
     token: Optional[str]
     upload_region: str
 
-    def session(self) -> Any: ...
+    def session(self) -> Any:
+        """Return the session used for upload requests."""
+        ...
 
-    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None: ...
+    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None:
+        """Wait before the next attempt, honoring `Retry-After` and the deadline."""
+        ...
 
-    def new_account(self, *, end: Optional[float] = None) -> bool: ...
+    def new_account(self, *, end: Optional[float] = None) -> bool:
+        """Create a guest account and store its token."""
+        ...
 
     def set_public(
         self,
         content_id: Optional[str] = None,
         code: Optional[str] = None,
         parent_id: Optional[str] = None,
-    ) -> bool: ...
+    ) -> bool:
+        """Publish owned content or make it private again."""
+        ...
 
 
 def _validated_upload_response(
@@ -91,6 +99,8 @@ def _verified_upload_metadata(
 
 
 class UploadMixin:
+    """Upload one file with hashing, verification, and region selection."""
+
     def upload(
         self: _UploadClient,
         path: Union[str, os.PathLike[str]],

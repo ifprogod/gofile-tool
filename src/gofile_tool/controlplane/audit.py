@@ -150,6 +150,7 @@ class AuditLog:
         return hashlib.sha256((previous + canonical).encode("utf-8")).hexdigest()
 
     def append(self, actor: str, action: str, **details: Any) -> dict[str, Any]:
+        """Append one hash-chained audit record and return it."""
         # The chain head is re-read under the process lock so concurrent writers in other
         # processes extend one chain instead of forking it, and every record is fsynced.
         with self._lock, _writer_lock(self.lock_path):
@@ -184,6 +185,7 @@ class AuditLog:
             return record
 
     def verify(self) -> dict[str, Any]:
+        """Verify the hash chain and report the record count or the first broken index."""
         previous = "0" * 64
         count = 0
         with self._lock:
@@ -204,6 +206,7 @@ class AuditLog:
         return {"ok": True, "records": count, "head": previous}
 
     def tail(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Return the last `limit` records of the log."""
         if limit <= 0:
             raise GofileError("INVALID_INPUT", "Audit tail limit must be positive")
         return self._read_records(tolerate_partial_tail=True)[-limit:]

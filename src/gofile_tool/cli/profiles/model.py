@@ -38,10 +38,12 @@ def _invalid() -> GofileError:
 
 
 def default_path() -> Path:
+    """Return the default profile configuration path."""
     return Path.home() / ".config/gofile-tool/profiles.json"
 
 
 def load(path: Path) -> dict[str, Any]:
+    """Load and validate a bounded, private profile configuration file."""
     if path.is_symlink():
         raise _invalid()
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
@@ -88,6 +90,7 @@ def _parser_for(command: str) -> argparse.ArgumentParser:
 
 
 def profile_arguments(profile: Any) -> tuple[str, Optional[str], list[tuple[str, list[str]]]]:
+    """Validate one profile and return its command, target, and option tokens."""
     if (
         not isinstance(profile, dict)
         or not {"command", "options"} <= set(profile)

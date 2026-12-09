@@ -87,6 +87,7 @@ def install_skill(dest_parent: Path, *, force: bool = False) -> dict[str, Any]:
 
 
 def skill_parser() -> argparse.ArgumentParser:
+    """Build the `gft skill` parser for the bundled Agent Skill."""
     parser = FrontendParser(
         prog="gft skill",
         description="Inspect, validate, or install the official bundled gofile-tool Agent Skill.",
@@ -110,6 +111,7 @@ def skill_parser() -> argparse.ArgumentParser:
 
 
 def skill_main(argv: Sequence[str]) -> int:
+    """Run one skill action, print its envelope, and return the exit code."""
     args = skill_parser().parse_args(argv)
     envelope = empty_envelope()
     envelope["command"] = "skill"

@@ -26,6 +26,7 @@ def register_resources(ctx: _ServerContext) -> None:
         authorize_resource(ctx.scope_policy)
 
         def operation(cancel: threading.Event) -> str:
+            """Return one bounded preview or a short file listing for the requested content."""
             with ctx.client(cancel) as c:
                 norm = normalize_code(code)
                 items = c.walk(norm, password=ctx.password)

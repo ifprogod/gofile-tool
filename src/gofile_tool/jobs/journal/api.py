@@ -14,6 +14,7 @@ from .sqlite import SQLiteJournal, _read_sqlite_snapshot
 def open_journal(
     directory: Union[str, os.PathLike[str]], backend: str = "json"
 ) -> Union[Journal, SQLiteJournal]:
+    """Open the journal in `directory` with its existing backend, or the requested one."""
     root = Path(directory)
     if (root / "state.sqlite3").is_file() or backend == "sqlite":
         return SQLiteJournal(directory)

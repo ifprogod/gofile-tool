@@ -45,7 +45,10 @@ def create_webdav_gateway(
     spool_root = Path(tempfile.mkdtemp(prefix="gft-webdav-"))
 
     class WebDAVHandler(GuardedHandler):
+        """Serve owned Gofile content over WebDAV."""
+
         def log_message(self, format: str, *args: object) -> None:
+            """Discard the default request log."""
             return None
 
         def _check_auth(self) -> bool:
@@ -76,6 +79,7 @@ def create_webdav_gateway(
 
         @guard
         def do_OPTIONS(self) -> None:
+            """Advertise DAV support and the allowed methods."""
             self.send_response(200)
             self.send_header("DAV", "1")
             self.send_header("Allow", "OPTIONS, PROPFIND, GET, HEAD, PUT, MKCOL, DELETE")
@@ -84,6 +88,7 @@ def create_webdav_gateway(
 
         @guard
         def do_PROPFIND(self) -> None:
+            """Return the properties of one resource and, by `Depth`, its children."""
             if not self._require_auth():
                 return
             end = time.monotonic() + float(getattr(client, "deadline", 300))
@@ -167,14 +172,17 @@ def create_webdav_gateway(
 
         @guard
         def do_HEAD(self) -> None:
+            """Answer a GET with headers only."""
             self._serve_get(send_body=False)
 
         @guard
         def do_GET(self) -> None:
+            """Answer with the file body or the requested byte range."""
             self._serve_get(send_body=True)
 
         @guard
         def do_PUT(self) -> None:
+            """Store the request body as a file, replacing an existing file."""
             if not self._require_auth():
                 return
             parts = self._parts()
@@ -219,6 +227,7 @@ def create_webdav_gateway(
 
         @guard
         def do_MKCOL(self) -> None:
+            """Create one collection below an existing parent."""
             if not self._require_auth():
                 return
             parts = self._parts()
@@ -243,6 +252,7 @@ def create_webdav_gateway(
 
         @guard
         def do_DELETE(self) -> None:
+            """Delete the addressed file or collection."""
             if not self._require_auth():
                 return
             parts = self._parts()
@@ -262,6 +272,7 @@ def create_webdav_gateway(
 
     class _WebDAVServer(ThreadingHTTPServer):
         def server_close(self) -> None:
+            """Close the listener and remove the request spool directory."""
             super().server_close()
             shutil.rmtree(spool_root, ignore_errors=True)
 

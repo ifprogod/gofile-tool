@@ -55,6 +55,8 @@ DEFAULT_APPROVAL_SCOPES = frozenset({"gofile:delete", "gofile:admin"})
 
 
 class ScopePolicy:
+    """Granted MCP scopes and single-use approval tokens for high-risk tools."""
+
     def __init__(
         self,
         granted: Iterable[str],
@@ -79,12 +81,14 @@ class ScopePolicy:
         self._lock = threading.Lock()
 
     def scope_for(self, tool: str) -> str:
+        """Return the scope registered for `tool`."""
         scope = SCOPE_FOR_TOOL.get(tool)
         if scope is None:
             raise GofileError("INVALID_INPUT", f"No MCP scope registered for tool {tool!r}")
         return scope
 
     def authorize(self, tool: str, *, approval_token: Optional[str] = None) -> None:
+        """Raise unless the tool's scope is granted and any required approval token is valid."""
         scope = self.scope_for(tool)
         if scope not in self.granted:
             raise GofileError("AUTH_REQUIRED", f"MCP scope {scope!r} is required for tool {tool!r}")
@@ -130,6 +134,7 @@ class ScopePolicy:
         }
 
     def revoke_expired(self) -> int:
+        """Drop expired approval tokens and return how many were removed."""
         now = time.time()
         with self._lock:
             expired = [
@@ -140,6 +145,7 @@ class ScopePolicy:
         return len(expired)
 
     def describe(self) -> dict[str, Any]:
+        """Return the granted, available, and approval-gated scopes and pending approvals."""
         return {
             "granted": sorted(self.granted),
             "available": SCOPES,
@@ -160,6 +166,7 @@ def policy_from_legacy(
     allow_delete: bool = False,
     allow_admin: bool = False,
 ) -> ScopePolicy:
+    """Build a scope policy from the legacy `--allow-*` launcher flags."""
     granted: set[str] = set()
     if allow_network:
         granted.add("gofile:read")

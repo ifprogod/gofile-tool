@@ -18,6 +18,7 @@ def _fetch_remote_bytes(client: Any, file_meta: Mapping[str, Any], end: float) -
     headers = {"Cookie": f"accountToken={client.token}", "Accept-Encoding": "identity"}
 
     def fetch(state: FetchState) -> bytes:
+        """Fetch the whole remote object and return its bytes."""
         buf = bytearray()
         with client.session() as s:
             with s.get(
@@ -95,6 +96,7 @@ def pack_inspect(
     shard_cache: dict[str, dict[str, dict[str, Any]]] = {}
 
     def shard_present(entry: Mapping[str, Any]) -> bool:
+        """Report whether a manifest entry exists in its shard folder or the main folder."""
         nm = component(entry["name"])
         scode = entry.get("shard_code")
         if isinstance(scode, str) and scode:

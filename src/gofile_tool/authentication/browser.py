@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
 
 def run(data: dict[str, Any]) -> dict[str, Any]:
+    """Generate one website token in headless Chromium and return it with the script digest."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
@@ -40,6 +41,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
             script_hash: list[Optional[str]] = [None]
 
             def route(r: "Route") -> None:
+                """Serve only the Gofile page and its token script; abort every other request."""
                 if r.request.url == "https://gofile.io/":
                     r.fulfill(
                         status=200,
@@ -69,6 +71,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Read one request from stdin, print the result as JSON, and return the exit code."""
     try:
         wt = run(json.load(sys.stdin))
         print(json.dumps(wt))

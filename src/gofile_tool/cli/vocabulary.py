@@ -30,10 +30,14 @@ FRONTEND_NAMES = (
 
 
 def frontend_command(name: str) -> str:
+    """Return the canonical frontend name for `name`."""
     return FRONTEND_ALIASES.get(name, name)
 
 
 class FrontendParser(argparse.ArgumentParser):
+    """Frontend parser that never echoes invalid arguments."""
+
     def error(self, message: str) -> NoReturn:
+        """Reject invalid arguments with one fixed message that omits the input."""
         # argparse messages can contain an unknown option or its secret-bearing value.
         raise GofileError("INVALID_INPUT", "Invalid command arguments; use --help")

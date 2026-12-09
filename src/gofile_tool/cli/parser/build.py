@@ -49,6 +49,7 @@ def configure_deadline(args: argparse.Namespace) -> None:
 
 
 def build_parser() -> Parser:
+    """Build the complete `gft` argument parser from the command specifications."""
     parser = Parser(
         prog="gft",
         usage="gft COMMAND [TARGET] [OPTIONS]",

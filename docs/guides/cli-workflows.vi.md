@@ -1,6 +1,6 @@
 # CLI workflows: hiệu năng cao, đồng bộ, streaming, cấu hình và vận hành (`0.3.4`)
 
-Hướng dẫn toàn diện cho phiên bản **`0.3.4`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md).
+Hướng dẫn sử dụng CLI cho phiên bản **`0.3.4`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md).
 
 ## 1. Khám phá toàn bộ hệ thống lệnh offline
 

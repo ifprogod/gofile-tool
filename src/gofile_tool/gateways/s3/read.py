@@ -16,6 +16,7 @@ class _S3ReadMixin(_S3HandlerBase):
 
     @guard
     def do_HEAD(self) -> None:
+        """Return the size, ETag, and range support of one object."""
         if not self._authorized():
             self.send_response(403)
             self.end_headers()
@@ -40,6 +41,7 @@ class _S3ReadMixin(_S3HandlerBase):
 
     @guard
     def do_GET(self) -> None:
+        """List the bucket or return one object, honoring `Range`."""
         if not self._authorized():
             self._s3_error(403, "AccessDenied", "Invalid S3 credentials")
             return

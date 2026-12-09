@@ -25,6 +25,8 @@ def _missing(exc: OSError) -> bool:
 
 
 class SFTPStorage:
+    """Storage plugin backed by one SFTP account and verified host key."""
+
     name = "sftp"
 
     def __init__(
@@ -122,6 +124,7 @@ class SFTPStorage:
         return entries
 
     def upload(self, source: Path, key: str) -> dict[str, Any]:
+        """Upload `source` to `key` and return its metadata."""
         src = regular_source(source)
         normalized = clean_key(key)
         self._call("upload", lambda: self._client().put(str(src), normalized))
@@ -133,6 +136,7 @@ class SFTPStorage:
         }
 
     def download(self, key: str, destination: Path) -> dict[str, Any]:
+        """Download `key` to `destination` through a temporary sibling."""
         normalized = clean_key(key)
         target = Path(destination)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -190,10 +194,12 @@ class SFTPStorage:
         return sorted(found)
 
     def delete(self, key: str) -> None:
+        """Delete the remote object `key`."""
         normalized = clean_key(key)
         self._call("delete", lambda: self._client().remove(normalized))
 
     def exists(self, key: str) -> bool:
+        """Report whether `key` exists; only a missing object returns `False`."""
         normalized = clean_key(key)
         try:
             self._client().stat(normalized)

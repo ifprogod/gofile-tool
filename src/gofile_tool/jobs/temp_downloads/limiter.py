@@ -17,6 +17,7 @@ class _RunSignal:
         self.event = threading.Event()
 
     def is_set(self) -> bool:
+        """Report whether the run was signalled to stop or its deadline passed."""
         return self.event.is_set() or time.monotonic() >= self.end
 
 
@@ -38,6 +39,7 @@ class _PayloadLimiter(BandwidthLimiter):
         self.account_lock = threading.Lock()
 
     def consume(self, amount: int, end: float, cancel: Optional[_CancelSignal] = None) -> None:
+        """Charge `amount` against the budget and free-space margin, then pace it."""
         with self.account_lock:
             self.observed += amount
             if self.maximum is not None and self.admitted + amount > self.maximum:
@@ -50,5 +52,6 @@ class _PayloadLimiter(BandwidthLimiter):
         super().consume(amount, min(end, self.signal.end), cancel)
 
     def exhausted(self) -> bool:
+        """Report whether the payload budget has been fully admitted."""
         with self.account_lock:
             return self.maximum is not None and self.admitted >= self.maximum

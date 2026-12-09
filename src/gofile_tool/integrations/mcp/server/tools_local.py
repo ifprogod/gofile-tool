@@ -26,6 +26,7 @@ def register_local_tools(ctx: _ServerContext) -> None:
         """Preview local upload metadata only; no payload reads, network or upload."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Plan the upload of `source` and return the file count, paths, and sizes."""
             plan = plan_upload(
                 allowed_path(ctx.root, source),
                 recursive=True,
@@ -48,6 +49,7 @@ def register_local_tools(ctx: _ServerContext) -> None:
         """Read a bounded journal summary (accepts `directory` or `job_dir` alias)."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Return the journal summary for the requested job directory."""
             chosen = directory if directory is not None else job_dir
             if chosen is None or (
                 directory is not None and job_dir is not None and directory != job_dir

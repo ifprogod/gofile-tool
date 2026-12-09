@@ -167,6 +167,7 @@ def _persist_token(args: Namespace, token: str, state: _TokenExport) -> None:
 def run(
     argv: Optional[Sequence[str]] = None, *, token_override: Optional[str] = None
 ) -> tuple[dict[str, Any], int, Optional[Namespace]]:
+    """Parse `argv`, run one command, and return its envelope, exit code, and arguments."""
     client: Optional[Gofile] = None
     args: Optional[Namespace] = None
     token_export = _TokenExport()
@@ -263,6 +264,7 @@ def run(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Expand profiles, run the command, print its envelope, and return the exit code."""
     import json
     import sys
 

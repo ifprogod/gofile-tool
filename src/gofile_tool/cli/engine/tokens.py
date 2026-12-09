@@ -11,6 +11,7 @@ from gofile_tool.filesystem.paths import normalize_code
 
 
 def save_token(path: Union[str, os.PathLike[str]], token: Optional[str]) -> None:
+    """Write `token` to a new private file at `path`; never overwrite an existing file."""
     if not token:
         return
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

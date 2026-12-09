@@ -13,6 +13,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_docs_contract.py",
         "test_docs_guard.py",
         "test_examples.py",
+        "test_limits_reference.py",
         "test_pypi_badge_links.py",
         "test_type_docs_scope.py",
     ),

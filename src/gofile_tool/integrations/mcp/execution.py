@@ -99,11 +99,13 @@ class OperationRunner:
         self._max_result_bytes = max_result_bytes
 
     async def run(self, operation: Callable[[threading.Event], object]) -> CallToolResult:
+        """Run one blocking tool operation under admission control and return its result."""
         if not self._sem.acquire(blocking=False):
             return build_result(code="BUSY", max_bytes=self._max_result_bytes)
         cancel = threading.Event()
 
         def work() -> CallToolResult:
+            """Run the operation in a worker thread and return its bounded result."""
             try:
                 return build_result(operation(cancel), max_bytes=self._max_result_bytes)
             except GofileError as error:
@@ -130,6 +132,7 @@ class OperationRunner:
         cancel = threading.Event()
 
         def work() -> tuple[Optional[ResourceError], object]:
+            """Run the resource read in a worker thread and return its failure or value."""
             try:
                 return None, operation(cancel)
             except GofileError as error:

@@ -10,6 +10,7 @@ from gofile_tool.filesystem.store import clean_idle_locks
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Sweep idle lock files and print the result as JSON; return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", nargs="?", help="Optional directory to sweep for legacy locks")
     args = parser.parse_args(argv)

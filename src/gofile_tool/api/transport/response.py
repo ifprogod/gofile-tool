@@ -65,14 +65,19 @@ def network_failure_message(exc: requests.RequestException) -> str:
 
 
 class _TokenProvider(Protocol):
-    def get(self, token: str, timeout: float = 45) -> str: ...
+    def get(self, token: str, timeout: float = 45) -> str:
+        """Return the website token for the account `token`."""
+        ...
 
 
 class _CancelSignal(Protocol):
-    def is_set(self) -> bool: ...
+    def is_set(self) -> bool:
+        """Report whether cancellation has been requested."""
+        ...
 
 
 def decode_response(r: Any) -> dict[str, Any]:
+    """Decode one API response into a payload, or raise the mapped `GofileError`."""
     try:
         j = r.json()
     except (ValueError, requests.exceptions.JSONDecodeError):

@@ -30,6 +30,7 @@ def encrypt_stream(
     recipient_pubkeys: Iterable[str] = (),
     kdf: str = "argon2id",
 ) -> dict[str, Any]:
+    """Encrypt `source` into `destination` as a `GFTENC03` stream and return its summary."""
     header, data_key = build_header(
         passphrases=passphrases, recipient_pubkeys=recipient_pubkeys, kdf=kdf
     )
@@ -76,6 +77,7 @@ def _read_exact(stream: BinaryIO, size: int, label: str) -> bytes:
 
 
 def read_header(source: BinaryIO) -> tuple[dict[str, Any], bytes, bytes]:
+    """Read and validate the envelope header, nonce prefix, and associated data."""
     magic = _read_exact(source, len(MAGIC_V3), "magic")
     if magic != MAGIC_V3:
         raise GofileError("INVALID_INPUT", "Not a GFTENC03 envelope")
@@ -141,6 +143,7 @@ def decrypt_stream(
     passphrase: Optional[str] = None,
     private_key: Optional[str] = None,
 ) -> dict[str, Any]:
+    """Decrypt a `GFTENC03` stream from `source` into `destination`."""
     header, nonce_prefix, aad = read_header(source)
     data_key = _unwrap_data_key(header, passphrase=passphrase, private_key=private_key)
     raw_frame_bytes = header.get("frame_bytes", FRAME_BYTES)

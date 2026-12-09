@@ -7,6 +7,7 @@ from gofile_tool.errors import GofileError
 
 
 def completion(shell: str) -> str:
+    """Return the completion script for `shell`, built from the shared command vocabulary."""
     commands = " ".join(COMMANDS + EXTENDED_COMMANDS + list(ALIASES) + list(FRONTEND_NAMES))
     options = " ".join(flag for action in build_parser()._actions for flag in action.option_strings)
     options += " -p --profile --config"

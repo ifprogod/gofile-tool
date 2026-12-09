@@ -95,7 +95,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 ## 3. Yêu cầu môi trường
 
 - Python **3.9 trở lên** (MCP cần **3.10+** và extra `[mcp]`).
-- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` siêu nhẹ ~80 ms không cần cài đặt trình duyệt Chromium 300 MB và hỗ trợ mã hóa `GFTENC01`.
+- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` ~80 ms bằng QuickJS, không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
 - Quyền đọc nguồn upload, quyền ghi thư mục output/job — thư mục tải trên POSIX phải thuộc sở hữu của bạn và **không group/world-writable**; file khóa runtime được cô lập sạch sẽ trong `/tmp/gft-locks-{uid}`.
 - Mạng tới dịch vụ cho thao tác remote; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` là thao tác **offline**.
@@ -732,7 +732,7 @@ Không gửi token, password, URL riêng tư hay journal chưa xem xét.
 ## 20. Tài liệu và giấy phép
 
 - [English README](README.en.md) · [Chỉ mục tài liệu](docs/README.md)
-- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation_contract.md)
+- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation_contract.md) · [Giới hạn runtime](docs/reference/limits.md)
 - [Migration](docs/guides/migration.md) · [MCP guide](docs/guides/mcp.vi.md)
 - [Architecture](docs/development/architecture.md) · [Testing](docs/development/testing.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
@@ -1098,7 +1098,7 @@ gft skill install -o ~/.claude/skills --json
 
 ## 28. Kiến trúc thế hệ mới `0.3.0`: FastCDC Repo, Gateways, `GFTENC02`, `AsyncGofile` & TUI
 
-Phiên bản `0.3.0` nâng cấp toàn diện hệ sinh thái truyền tải và tích hợp với **5 core dependencies gọn nhẹ**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
+Phiên bản `0.3.0` mở rộng hệ sinh thái truyền tải và tích hợp với **5 core dependencies**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
 
 Phiên bản `0.3.1` (2026-12-07) là bản vá sau kiểm toán: xử lý 38 vấn đề (35 sửa bằng mã, 1 bằng tài liệu, 2 dương tính giả của probe được khoá bằng test hồi quy) và 10 nhóm lỗi phát hiện khi chạy lại; metadata snapshot của repo mã hoá nay được mã hoá nên `snapshots`/`check` cần `--key-env`; và `gft git-lfs` có kiểm thử tích hợp với `git lfs` thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
@@ -1106,7 +1106,7 @@ Phiên bản `0.3.2` (2026-12-07) là bản vá tiếp theo sau kiểm toán: x�
 Phiên bản `0.3.3` (2026-12-07) là bản vá tăng cường cho chạy nhiều tiến trình: control plane hoàn tác principal khi không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi bị mất newline và đầu đọc bỏ qua mảnh đang được ghi; `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động và bật chống DNS rebinding cho mọi bind loopback; kèm kiểm thử đa tiến trình thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 Phiên bản `0.3.4` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
-Các thay đổi chưa phát hành sau `0.3.4`: mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`287` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`, và FastCDC cắt khối nhanh hơn khoảng `1.7x`. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
+Các thay đổi chưa phát hành sau `0.3.4`: mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`, và FastCDC cắt khối nhanh hơn khoảng `1.7x`. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # 1. Kho sao lưu chống trùng mức khối FastCDC (Gear rolling hash):

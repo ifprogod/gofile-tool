@@ -7,8 +7,8 @@ Paths in entries older than `0.3.4` name files as they were at that release; `do
 
 ## Unreleased
 
-Runtime structure, throughput, and test-suite maintenance: no flag, default, exit code, or
-file format changed, and every public import path and name is unchanged. Two internal CLI
+Runtime structure, throughput, test-suite maintenance, and documentation: no flag, default, exit
+code, or file format changed, and every public import path and name is unchanged. Two internal CLI
 handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
 `cli/roadmap_handlers` -> `cli/expansion_handlers`).
 
@@ -17,7 +17,7 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
 - **Every runtime module of `400` lines or more is now a package.** `27` modules became
   packages (`18` of `400` lines or more and `9` smaller ones whose size or mixed responsibilities
   made them hard to review). The façade (`__init__.py`) re-exports every public name the module
-  exposed, so import paths and attribute access are unchanged; the largest part is `300` lines.
+  exposed, so import paths and attribute access are unchanged; the largest part is `301` lines.
   The S3
   gateway handler, the HTTP transport, and the control-plane audit log were split by
   responsibility. `docs/development/layout-map.md` section 5 maps every module to its parts.
@@ -40,10 +40,10 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
   `0.3.4` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
   that sit beside the runtime code they exercise. `tests/unit/` has `216` modules, `tests/contract/`
   `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
-  holds the `i18n` tests beside the package. The suite is `2,535` tests.
+  holds the `i18n` tests beside the package. The suite is `2,538` tests.
   `docs/development/layout-map.md` section 4 maps every split.
 - **No test module is `400` lines or longer.** Nine modules that were still too long were split
-  again by feature (`287` test modules in `32` groups), and the test doubles that two of the new
+  again by feature (`288` test modules in `32` groups), and the test doubles that two of the new
   modules share moved to `tests/support/`. The golden lists of the layout contract moved to
   `tests/contract/layout/golden.py`.
 - **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
@@ -62,6 +62,17 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
   `upload_tree`, `manage`, and every `AsyncGofile` method now carry a one-line docstring.
   `AsyncGofile` reads `gofile_tool.api.transport.API` at call time, like the synchronous
   transport, so overriding the package attribute redirects both.
+- **Every public definition of the internal modules now has a docstring.** `344` functions,
+  classes, properties, and protocol members in `112` modules were undocumented; each now carries a
+  one-line docstring. Protocol and `@overload` stubs keep their `...` bodies.
+- **The runtime limits are documented in one place.** `docs/reference/limits.md` lists every
+  numeric cap, range bound, and buffer size with the module that defines it, including
+  `MAX_TOTAL_SHARDS = 255`, the Reed–Solomon stripe ceiling that was missing from the
+  documentation. `tests/contract/docs/test_limits_reference.py` compares every documented value
+  with the source and fails when a `MAX_*`, `MIN_*`, or `DEFAULT_MAX_*` constant is undocumented.
+- **Promotional adjectives were removed from the user documentation.** "siêu nhẹ", "toàn diện",
+  "gọn nhẹ", and "lightweight" were dropped; the sentences keep the measured facts (`~80 ms`,
+  `64 MiB`). The wording of `--upload-region fastest` is unchanged.
 
 ### Fixed
 

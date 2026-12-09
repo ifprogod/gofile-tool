@@ -23,15 +23,25 @@ class StoragePlugin(Protocol):
 
     name: str
 
-    def upload(self, source: Path, key: str) -> dict[str, Any]: ...
+    def upload(self, source: Path, key: str) -> dict[str, Any]:
+        """Store the file at `source` under `key` and return its metadata."""
+        ...
 
-    def download(self, key: str, destination: Path) -> dict[str, Any]: ...
+    def download(self, key: str, destination: Path) -> dict[str, Any]:
+        """Fetch the object `key` into `destination` and return its metadata."""
+        ...
 
-    def list(self, prefix: str = "") -> list[str]: ...
+    def list(self, prefix: str = "") -> list[str]:
+        """Return every object key below `prefix`, recursively, as full keys."""
+        ...
 
-    def delete(self, key: str) -> None: ...
+    def delete(self, key: str) -> None:
+        """Delete the object `key`."""
+        ...
 
-    def exists(self, key: str) -> bool: ...
+    def exists(self, key: str) -> bool:
+        """Report whether the object `key` exists."""
+        ...
 
 
 def clean_key(key: str) -> str:
@@ -50,6 +60,7 @@ def clean_key(key: str) -> str:
 
 
 def sha256_file(path: Path) -> str:
+    """Return the SHA-256 hex digest of the file at `path`."""
     digest = hashlib.sha256()
     with open(path, "rb") as stream:
         for chunk in iter(lambda: stream.read(1 << 20), b""):

@@ -123,7 +123,9 @@ class _ContentClient(Protocol):
     token: Optional[str]
     deadline: float
 
-    def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]: ...
+    def request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+        """Send one API request and return its decoded JSON payload."""
+        ...
 
     def info(
         self,
@@ -133,6 +135,10 @@ class _ContentClient(Protocol):
         password: Optional[str] = None,
         *,
         _end: Optional[float] = None,
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
 
-    def require_owner(self) -> None: ...
+    def require_owner(self) -> None:
+        """Raise `AUTH_REQUIRED` unless the client holds an owner token."""
+        ...

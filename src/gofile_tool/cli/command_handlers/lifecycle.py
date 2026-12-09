@@ -8,6 +8,7 @@ from gofile_tool.errors import GofileError
 
 
 def run_lifecycle_command(client: Any, args: Namespace) -> dict[str, Any]:
+    """Run the `audit`, `keepalive`, or `heal` lifecycle action."""
     from gofile_tool.jobs.lifecycle import lifecycle_audit, lifecycle_heal, lifecycle_keepalive
 
     action = getattr(args, "lifecycle_action", "audit")
@@ -46,12 +47,14 @@ def run_lifecycle_command(client: Any, args: Namespace) -> dict[str, Any]:
 
 
 def run_watch_command(client: Any, args: Namespace, selection: dict[str, Any]) -> dict[str, Any]:
+    """Watch a local directory and mirror new or changed files into a remote folder."""
     from gofile_tool.jobs.watcher import watch_directory
 
     if not args.folder_id:
         raise GofileError("INVALID_INPUT", "watch requires --folder-id FOLDER_ID")
 
     def report(exc: Exception) -> None:
+        """Print one watch error to standard error."""
         print(f"gft watch: {exc}", file=sys.stderr)
 
     return watch_directory(
@@ -68,6 +71,7 @@ def run_watch_command(client: Any, args: Namespace, selection: dict[str, Any]) -
 
 
 def run_git_lfs_command(client: Any, args: Namespace) -> dict[str, Any]:
+    """Print the Git LFS configuration snippet or run one LFS transfer session."""
     from gofile_tool.integrations.git_lfs import git_lfs_config_snippet, run_git_lfs_agent
 
     folder_id = args.folder_id or args.target

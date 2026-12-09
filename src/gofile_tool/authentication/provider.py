@@ -29,6 +29,7 @@ class BrowserTokenProvider:
         self.cache: Optional[tuple[tuple[str, int], float, str]] = None
 
     def get(self, token: str, timeout: float = 45) -> str:
+        """Return a cached or freshly generated website token from the browser worker."""
         now = time.time()
         key = (token, int(now // 14400))
         if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
@@ -96,11 +97,12 @@ class BrowserTokenProvider:
         return wt
 
     def invalidate(self) -> None:
+        """Drop the cached website token."""
         self.cache = None
 
 
 class AutoTokenProvider:
-    """Try lightweight QuickJS first (~80 ms, no browser deps), then fall back to Chromium."""
+    """Try QuickJS first (~80 ms, no browser deps), then fall back to Chromium."""
 
     def __init__(self, proxy: Optional[str] = None, sandbox: bool = True) -> None:
         from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
@@ -111,6 +113,7 @@ class AutoTokenProvider:
         self.backend: Optional[str] = None
 
     def get(self, token: str, timeout: float = 45) -> str:
+        """Return a website token from QuickJS, falling back to the browser provider."""
         try:
             wt = self.quickjs.get(token, timeout=min(timeout, 15))
             self.script_sha256 = self.quickjs.script_sha256
@@ -123,11 +126,13 @@ class AutoTokenProvider:
             return wt
 
     def invalidate(self) -> None:
+        """Drop the cached website tokens of both providers."""
         self.quickjs.invalidate()
         self.browser.invalidate()
 
 
 def build_token_provider(auth_mode: str, proxy: Optional[str] = None, sandbox: bool = True) -> Any:
+    """Return the provider for `auth_mode`: `quickjs`, `auto`, or the browser."""
     if auth_mode == "quickjs":
         from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
 

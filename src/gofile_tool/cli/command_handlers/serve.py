@@ -8,6 +8,7 @@ from .security import _env_secret
 
 
 def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
+    """Serve owned content over HTTP, WebDAV, or S3 and return the bound endpoint."""
     from gofile_tool.gateways import (
         create_http_gateway,
         create_s3_gateway,
@@ -73,6 +74,7 @@ def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> 
 
 
 def run_tui_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
+    """Render the terminal UI snapshot, or run it interactively on a TTY."""
     from gofile_tool.cli.tui import (
         collect_tui_snapshot,
         render_tui_snapshot,

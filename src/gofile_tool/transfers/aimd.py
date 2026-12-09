@@ -43,11 +43,13 @@ class AIMDController:
 
     @property
     def window(self) -> int:
+        """Return the current concurrency window."""
         with self._cond:
             return self._window
 
     @property
     def throttles(self) -> int:
+        """Return how many times the window was reduced by congestion."""
         with self._cond:
             return self._throttles
 

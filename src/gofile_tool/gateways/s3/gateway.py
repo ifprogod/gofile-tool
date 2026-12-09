@@ -30,6 +30,7 @@ class _S3Server(ThreadingHTTPServer):
     s3_context: _S3Context
 
     def server_close(self) -> None:
+        """Close the listener and remove the gateway spool directory."""
         super().server_close()
         shutil.rmtree(self.s3_context.spool_root, ignore_errors=True)
 

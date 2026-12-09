@@ -11,6 +11,7 @@ from gofile_tool.errors import GofileError
 
 
 def normalize_code(value: object) -> str:
+    """Return the content code from a code or Gofile URL; reject anything else."""
     if not isinstance(value, str) or not value.strip():
         raise GofileError("INVALID_INPUT", "A content code or Gofile URL is required")
     value = value.strip()
@@ -38,6 +39,7 @@ def normalize_code(value: object) -> str:
 
 
 def component(name: object) -> str:
+    """Return one safe path component, or raise `UNSAFE_PATH`."""
     if (
         not isinstance(name, str)
         or not name
@@ -96,6 +98,7 @@ class NameGuard:
             self.local.append(message)
 
     def allows(self, name: object) -> bool:
+        """Accept a safe name; otherwise skip it, or raise in strict mode."""
         if is_safe_component(name):
             return True
         if self.strict:
@@ -109,6 +112,7 @@ class NameGuard:
 
 
 def safe_destination(root: Union[str, os.PathLike[str]], f: Mapping[str, Any]) -> Path:
+    """Return the local path for remote record `f` under `root`, rejecting escapes."""
     raw = f.get("_parts", [])
     if not isinstance(raw, (list, tuple)):
         raise GofileError("UNSAFE_PATH", "Invalid folder components")
@@ -133,6 +137,7 @@ def safe_destination(root: Union[str, os.PathLike[str]], f: Mapping[str, Any]) -
 
 
 def trusted_download_url(url: object) -> str:
+    """Return `url` only when it is an HTTPS Gofile download host without credentials."""
     if not isinstance(url, str):
         raise GofileError("SCHEMA_ERROR", "Missing download URL")
     try:

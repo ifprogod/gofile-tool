@@ -104,6 +104,7 @@ def _backup_groups(candidates: list[dict[str, Any]]) -> list[list[dict[str, Any]
             legacy_indexes.append(item)
 
     def order(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Sort legacy objects by creation time, then by id."""
         return sorted(items, key=lambda i: (_created(i), str(i.get("id"))))
 
     legacy_archives, legacy_indexes = order(legacy_archives), order(legacy_indexes)

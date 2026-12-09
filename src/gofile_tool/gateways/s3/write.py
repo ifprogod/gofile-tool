@@ -19,6 +19,7 @@ class _S3WriteMixin(_S3HandlerBase):
 
     @guard
     def do_PUT(self) -> None:
+        """Store one object or upload one part of a multipart upload."""
         if not self._authorized():
             self._s3_error(403, "AccessDenied", "Invalid S3 credentials")
             return
@@ -99,6 +100,7 @@ class _S3WriteMixin(_S3HandlerBase):
 
     @guard
     def do_DELETE(self) -> None:
+        """Abort a multipart upload or delete one object."""
         if not self._authorized():
             self._s3_error(403, "AccessDenied", "Invalid S3 credentials")
             return

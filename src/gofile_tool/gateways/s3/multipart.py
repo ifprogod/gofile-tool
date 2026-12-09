@@ -19,6 +19,7 @@ class _S3MultipartMixin(_S3HandlerBase):
 
     @guard
     def do_POST(self) -> None:
+        """Start a multipart upload or complete one from its part list."""
         if not self._authorized():
             self._s3_error(403, "AccessDenied", "Invalid S3 credentials")
             return

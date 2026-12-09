@@ -11,6 +11,7 @@ from gofile_tool.jobs.reconcile import reconcile_upload_job
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Reconcile one upload journal, print the summary as JSON, and return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--job-dir", required=True, help="Upload job directory (`json` or `sqlite`)"

@@ -37,6 +37,8 @@ def _validate_mode(mode: object) -> None:
 
 
 class SafeStore:
+    """Guarded destination store: directory pinning, locking, and atomic publication."""
+
     def __init__(self, root: Union[str, os.PathLike[str]], metadata: Mapping[str, Any]) -> None:
         self.path = safe_destination(root, metadata)
         self.parent = self.path.parent
@@ -91,6 +93,7 @@ class SafeStore:
             raise
 
     def close(self) -> None:
+        """Release the lock and directory descriptors once, keeping the first failure."""
         # A failed close may already have released the descriptor. Clear our
         # ownership before attempting it, never retry it, and still attempt to
         # release the other descriptor. Preserve the first close failure.
@@ -152,12 +155,17 @@ class SafeStore:
         return fd
 
     @overload
-    def open(self, suffix: str = "", mode: Literal["rb", "wb", "ab"] = "rb") -> BinaryIO: ...
+    def open(self, suffix: str = "", mode: Literal["rb", "wb", "ab"] = "rb") -> BinaryIO:
+        """Open a binary stream on the store file or one of its suffixes."""
+        ...
 
     @overload
-    def open(self, suffix: str = "", mode: str = "rb") -> IO[Any]: ...
+    def open(self, suffix: str = "", mode: str = "rb") -> IO[Any]:
+        """Open a stream in any other validated text or binary mode."""
+        ...
 
     def open(self, suffix: str = "", mode: str = "rb") -> IO[Any]:
+        """Open the store file or one of its suffixes in a validated mode."""
         _validate_mode(mode)
         name = self.name + suffix
         flags = os.O_RDWR if "+" in mode else os.O_RDONLY if "r" in mode else os.O_WRONLY
@@ -184,6 +192,7 @@ class SafeStore:
         return self._open_fd(self.name + suffix, os.O_RDWR | os.O_CREAT)
 
     def size(self, suffix: str = "") -> Optional[int]:
+        """Return the size of the store file or suffix, or `None` when it does not exist."""
         try:
             with self.open(suffix) as f:
                 return os.fstat(f.fileno()).st_size
@@ -191,10 +200,12 @@ class SafeStore:
             return None
 
     def remove(self, suffix: str) -> None:
+        """Remove the file for `suffix` if it exists."""
         with contextlib.suppress(FileNotFoundError):
             os.unlink(self._target(self.name + suffix), **self._kwargs())
 
     def read_manifest(self) -> Any:
+        """Return the parsed `.part.json` manifest, or `None` when it is missing or invalid."""
         try:
             with self.open(".part.json") as f:
                 return json.load(f)
@@ -202,6 +213,7 @@ class SafeStore:
             return None
 
     def write_manifest(self, data: object) -> None:
+        """Write the `.part.json` manifest atomically and durably."""
         name = self.name + ".manifest-" + uuid.uuid4().hex
         fd = self._open_fd(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
         try:
@@ -221,6 +233,7 @@ class SafeStore:
                 os.unlink(self._target(name), **self._kwargs())
 
     def commit(self) -> None:
+        """Publish the finished `.part` file as the final destination and drop the partials."""
         # Hard-link publication is atomic and refuses an already existing destination.
         try:
             if self.dir_fd is not None:

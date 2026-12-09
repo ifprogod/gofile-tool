@@ -6,6 +6,7 @@ from decimal import Decimal, localcontext
 
 
 def quantity(value: str, units: dict[str, int], label: str) -> Decimal:
+    """Parse a decimal number with one of `units` as its suffix and return the product."""
     match = re.fullmatch(
         r"\s*((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?)\s*([A-Za-z/]*)\s*", value
     )
@@ -28,6 +29,7 @@ def _bytes(value: str) -> Decimal:
 
 
 def byte_size(value: str) -> int:
+    """Parse a byte size such as `10MiB` and require a whole number of bytes."""
     amount = _bytes(value)
     if amount != amount.to_integral_value():
         raise argparse.ArgumentTypeError("Byte size must resolve to whole bytes")
@@ -35,10 +37,12 @@ def byte_size(value: str) -> int:
 
 
 def byte_rate(value: str) -> float:
+    """Parse a byte rate such as `10MiB/s` and return bytes per second."""
     return float(_bytes(value.removesuffix("/s")))
 
 
 def duration(value: str) -> float:
+    """Parse a duration such as `30m` and return seconds."""
     return float(
         quantity(value, {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}, "duration (s, m, h, d)")
     )

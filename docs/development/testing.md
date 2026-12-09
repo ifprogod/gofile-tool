@@ -16,7 +16,7 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-The default offline suite (`2,535` tests) requires **zero** network access and **zero** live Gofile accounts.
+The default offline suite (`2,538` tests) requires **zero** network access and **zero** live Gofile accounts.
 
 ## 2. Test Suites & Failure-Injection Harnesses
 

@@ -20,11 +20,17 @@ class _DownloadClient(Protocol):
     limiter: BandwidthLimiter
     cancel_event: Optional[_CancelSignal]
 
-    def session(self) -> Any: ...
+    def session(self) -> Any:
+        """Return the session used for download requests."""
+        ...
 
-    def remaining(self, end: float) -> float: ...
+    def remaining(self, end: float) -> float:
+        """Return the seconds left before the deadline `end`."""
+        ...
 
-    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None: ...
+    def pause(self, attempt: int, end: float, retry_after: Optional[str] = None) -> None:
+        """Wait before the next attempt, honoring `Retry-After` and the deadline."""
+        ...
 
 
 def _metadata(f: dict[str, Any], verify: bool, warnings: list[str]) -> tuple[int, Any]:

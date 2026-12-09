@@ -15,9 +15,13 @@ MAX_DOWNLOAD_WORKERS = 1024
 
 
 class _DownloadPlanner(_DownloadClient, Protocol):
-    def info(self, code: str, *, password: Optional[str], _end: float) -> dict[str, Any]: ...
+    def info(self, code: str, *, password: Optional[str], _end: float) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
 
-    def walk(self, code: str, *, password: Optional[str], _end: float) -> list[dict[str, Any]]: ...
+    def walk(self, code: str, *, password: Optional[str], _end: float) -> list[dict[str, Any]]:
+        """Return every file below `code` as flat records with relative paths."""
+        ...
 
     def _get_one(
         self,
@@ -32,6 +36,8 @@ class _DownloadPlanner(_DownloadClient, Protocol):
 
 
 class DownloadMixin:
+    """Plan and run verified concurrent downloads into a local directory."""
+
     def download(
         self: _DownloadPlanner,
         code: str,

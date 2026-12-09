@@ -33,6 +33,7 @@ def register_output_tools(ctx: _ServerContext) -> None:
         """Download authorized content under the granted output root; never overwrite collisions."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Download into the granted output directory and return a bounded result summary."""
             destination = allowed_path(destination_root, directory)
             if not destination.is_dir():
                 raise GofileError("INVALID_INPUT", "Output subdirectory must already exist")
@@ -90,6 +91,7 @@ def register_upload_tools(ctx: _ServerContext) -> None:
         """Upload one regular file inside `read_root` into the operator's scoped `upload_folder_id`."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Upload one regular file to the scoped folder and return its verified metadata."""
             src = allowed_path(ctx.root, source)
             if not src.is_file():
                 raise GofileError("INVALID_INPUT", "Source must be an existing regular file")

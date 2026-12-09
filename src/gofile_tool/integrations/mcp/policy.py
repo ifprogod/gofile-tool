@@ -35,6 +35,7 @@ def allowed_path(root: Path, relative: str) -> Path:
 
 
 def configured_root(value: Union[str, os.PathLike[str]]) -> Path:
+    """Return the dedicated existing root directory for `value`, or reject it."""
     root = Path(os.path.normpath(Path(value).absolute()))
     root = allowed_path(root, ".")
     if not root.is_dir() or root == root.parent:

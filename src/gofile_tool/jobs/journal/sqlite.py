@@ -94,6 +94,7 @@ class SQLiteJournal:
         conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('inflight', ?)", (encoded,))
 
     def read(self) -> Optional[dict[str, Any]]:
+        """Return the journal state, or `None` before the first write."""
         conn = self._db()
         with self._driver_errors("read"):
             meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
@@ -130,6 +131,7 @@ class SQLiteJournal:
         }
 
     def write(self, data: Mapping[str, Any]) -> None:
+        """Replace the stored journal state with `data` in one transaction."""
         conn = self._db()
         try:
             directories = data["directories"]
@@ -166,11 +168,13 @@ class SQLiteJournal:
             )
 
     def mark_inflight(self, inflight: object) -> None:
+        """Record the current inflight marker."""
         conn = self._db()
         with self._driver_errors("update"), conn:
             self._encode_inflight(conn, inflight)
 
     def mark_directory(self, path: str, folder_id: str, inflight: object = None) -> None:
+        """Record one directory mapping and the current inflight marker."""
         conn = self._db()
         with self._driver_errors("update"), conn:
             conn.execute(
@@ -180,6 +184,7 @@ class SQLiteJournal:
             self._encode_inflight(conn, inflight)
 
     def mark_file_done(self, path: str, file_id: str, inflight: object = None) -> None:
+        """Mark one file done with its remote id and record the inflight marker."""
         conn = self._db()
         with self._driver_errors("update"), conn:
             conn.execute(

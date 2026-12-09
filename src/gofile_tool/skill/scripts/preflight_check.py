@@ -11,6 +11,7 @@ from gofile_tool.diagnostics import local_report
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Run the local preflight report and optional live check, print JSON, return the code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=".", help="Target output directory to validate")
     parser.add_argument("--token-file", help="Optional 0600 token file for live QuickJS/API check")

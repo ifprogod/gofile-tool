@@ -9,10 +9,14 @@ from gofile_tool.errors import GofileError
 
 
 class _CancelSignal(Protocol):
-    def is_set(self) -> bool: ...
+    def is_set(self) -> bool:
+        """Report whether cancellation has been requested."""
+        ...
 
 
 class BandwidthLimiter:
+    """Shared byte scheduler that paces transfers and reports progress."""
+
     def __init__(
         self,
         rate: float = 0,
@@ -36,6 +40,7 @@ class BandwidthLimiter:
         self.next_slot = 0.0
 
     def consume(self, amount: int, end: float, cancel: Optional[_CancelSignal] = None) -> None:
+        """Pace `amount` bytes within the deadline, then count and report them."""
         if amount <= 0:
             return
         if self.rate:

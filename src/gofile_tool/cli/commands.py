@@ -30,11 +30,17 @@ class _DispatchClient(_ExtendedClient, Protocol):
     provider: Any
     deadline: float
 
-    def session(self) -> Any: ...
+    def session(self) -> Any:
+        """Return the session used for API and transfer requests."""
+        ...
 
-    def remaining(self, end: float) -> float: ...
+    def remaining(self, end: float) -> float:
+        """Return the seconds left before the deadline `end`."""
+        ...
 
-    def new_account(self) -> bool: ...
+    def new_account(self) -> bool:
+        """Create a guest account and store its token."""
+        ...
 
     def info(
         self,
@@ -47,11 +53,15 @@ class _DispatchClient(_ExtendedClient, Protocol):
         sort_direction: Optional[int] = None,
         content_filter: Optional[str] = None,
         max_depth: Optional[int] = None,
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
 
     def upload(
         self, source: str, folder_id: Optional[str] = None, public: bool = False
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Upload one local file and return its remote record."""
+        ...
 
     def upload_tree(
         self,
@@ -61,11 +71,13 @@ class _DispatchClient(_ExtendedClient, Protocol):
         *,
         resume: bool = False,
         **kwargs: Any,
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Upload a directory tree through a durable journal."""
+        ...
 
-    def download(
-        self, code: str, outdir: Union[str, Path], **kwargs: Any
-    ) -> list[dict[str, Any]]: ...
+    def download(self, code: str, outdir: Union[str, Path], **kwargs: Any) -> list[dict[str, Any]]:
+        """Download a file or folder into `outdir` and return one record per file."""
+        ...
 
     def set_public(
         self,
@@ -74,9 +86,13 @@ class _DispatchClient(_ExtendedClient, Protocol):
         parent_id: Optional[str] = None,
         *,
         public: bool = True,
-    ) -> bool: ...
+    ) -> bool:
+        """Publish owned content (`public=True`) or make it private again (`public=False`)."""
+        ...
 
-    def delete(self, *ids: str) -> dict[str, Any]: ...
+    def delete(self, *ids: str) -> dict[str, Any]:
+        """Delete the given content ids (owner token required)."""
+        ...
 
 
 def _execute_download(
@@ -210,6 +226,7 @@ def execute(
     password: Optional[str],
     envelope: dict[str, Any],
 ) -> object:
+    """Dispatch the parsed command on `client` and return its result data."""
     data: dict[str, Any]
     command = args.cmd
     if command == "guest":

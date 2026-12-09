@@ -23,6 +23,7 @@ def register_pack_tools(ctx: _ServerContext) -> None:
         """Inspect a remote `.gftpack` manifest, Merkle digest, and Reed-Solomon healability."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Inspect the remote pack manifest and return its report."""
             with ctx.client(cancel) as c:
                 return pack_inspect(c, normalize_code(content), password=ctx.password)
 
@@ -43,6 +44,7 @@ def register_repo_tools(ctx: _ServerContext) -> None:
         """
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
+            """List repository snapshots, reading the passphrase from the named variable."""
             passphrase = None
             if key_env is not None:
                 passphrase = os.environ.get(key_env, "").strip()

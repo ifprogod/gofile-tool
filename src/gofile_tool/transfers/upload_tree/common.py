@@ -11,13 +11,21 @@ class _UploadTreeClient(Protocol):
     token: Optional[str]
     deadline: float
 
-    def require_owner(self) -> None: ...
+    def require_owner(self) -> None:
+        """Raise `AUTH_REQUIRED` unless the client holds an owner token."""
+        ...
 
-    def remaining(self, end: float) -> object: ...
+    def remaining(self, end: float) -> object:
+        """Return the time left before the deadline `end`."""
+        ...
 
-    def info(self, code: str, *, _end: float) -> dict[str, Any]: ...
+    def info(self, code: str, *, _end: float) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
 
-    def request(self, method: str, path: str, *, end: float, json: object) -> dict[str, Any]: ...
+    def request(self, method: str, path: str, *, end: float, json: object) -> dict[str, Any]:
+        """Send one API request and return its decoded JSON payload."""
+        ...
 
     def upload(
         self,
@@ -26,7 +34,9 @@ class _UploadTreeClient(Protocol):
         folder_id: str,
         _end: float,
         expected: Mapping[str, int],
-    ) -> dict[str, Any]: ...
+    ) -> dict[str, Any]:
+        """Upload one file into `folder_id` and verify it against `expected`."""
+        ...
 
 
 @dataclass

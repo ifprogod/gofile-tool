@@ -31,6 +31,7 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Parse launcher options, start the MCP server, and return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--read-root", required=True, help="dedicated existing local read directory"

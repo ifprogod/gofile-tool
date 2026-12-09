@@ -80,6 +80,7 @@ class QuickJSTokenProvider:
         return wt
 
     def get(self, token: str, timeout: float = 45) -> str:
+        """Return a cached or freshly generated website token from the sandboxed QuickJS script."""
         now = time.time()
         key = (token, int(now // 14400))
         if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
@@ -113,4 +114,5 @@ class QuickJSTokenProvider:
         return wt
 
     def invalidate(self) -> None:
+        """Drop the cached website token."""
         self.cache = None

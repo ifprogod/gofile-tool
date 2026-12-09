@@ -24,6 +24,7 @@ def _parse_request(payload: object) -> tuple[list[str], Optional[str]]:
 
 
 def main() -> int:
+    """Run the supervised request from stdin, print its envelope, and return the exit code."""
     argv, token_override = _parse_request(json.load(sys.stdin))
     if token_override is None:
         envelope, code, _ = run(argv)

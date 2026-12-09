@@ -137,6 +137,7 @@ def pack_upload(
     done_bytes = 0
 
     def upload_part(spec: tuple[int, int, int]) -> None:
+        """Upload one pack part to its shard target and record its digest."""
         nonlocal done_bytes
         if errors:
             return

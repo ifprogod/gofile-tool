@@ -16,6 +16,8 @@ _SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
 @dataclass(frozen=True)
 class PluginManifest:
+    """Metadata and factory of one registered plugin."""
+
     name: str
     version: str
     api_version: str
@@ -23,6 +25,7 @@ class PluginManifest:
     factory: Callable[..., Any]
 
     def validate(self) -> None:
+        """Raise `INVALID_INPUT` unless the name, kind, and versions are valid."""
         if not self.name or not self.kind:
             raise GofileError("INVALID_INPUT", "Plugin manifest requires name and kind")
         if not _SEMVER.match(self.version) or not _SEMVER.match(self.api_version):
@@ -30,6 +33,7 @@ class PluginManifest:
 
 
 def parse_semver(value: str) -> tuple[int, int, int]:
+    """Return the `(major, minor, patch)` integers of a semantic version."""
     match = _SEMVER.match(value)
     if not match:
         raise GofileError("INVALID_INPUT", f"Invalid semantic version: {value!r}")
@@ -51,6 +55,7 @@ class PluginRegistry:
         self._lock = threading.RLock()
 
     def register(self, manifest: PluginManifest, *, replace: bool = False) -> None:
+        """Validate and register a manifest; duplicates need `replace=True`."""
         manifest.validate()
         if not is_compatible(manifest.api_version):
             raise GofileError(
@@ -69,6 +74,7 @@ class PluginRegistry:
             self._plugins[key] = manifest
 
     def create(self, kind: str, name: str, **kwargs: Any) -> Any:
+        """Instantiate the registered plugin for `kind` and `name`."""
         with self._lock:
             manifest = self._plugins.get((kind, name))
         if manifest is None:
@@ -76,6 +82,7 @@ class PluginRegistry:
         return manifest.factory(**kwargs)
 
     def manifests(self, kind: Optional[str] = None) -> list[PluginManifest]:
+        """Return the registered manifests, optionally filtered by `kind`, sorted."""
         with self._lock:
             values = list(self._plugins.values())
         if kind is not None:
@@ -106,4 +113,5 @@ _DEFAULT_REGISTRY = PluginRegistry()
 
 
 def default_registry() -> PluginRegistry:
+    """Return the process-wide plugin registry."""
     return _DEFAULT_REGISTRY

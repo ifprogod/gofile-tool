@@ -61,12 +61,14 @@ def encrypt_file(
     recipient_pubkeys: Iterable[str] = (),
     kdf: str = "argon2id",
 ) -> dict[str, Any]:
+    """Encrypt `source` into a `GFTENC03` envelope at `destination`."""
     src = Path(source)
     dst = Path(destination)
     if dst.exists():
         raise GofileError("COLLISION", f"Output file already exists: {dst}")
 
     def transform(reader: BinaryIO, writer: BinaryIO) -> dict[str, Any]:
+        """Encrypt the open reader into the open writer."""
         return encrypt_stream(
             reader,
             writer,
@@ -85,18 +87,21 @@ def decrypt_file(
     passphrase: Optional[str] = None,
     private_key: Optional[str] = None,
 ) -> dict[str, Any]:
+    """Decrypt the `GFTENC03` envelope at `source` into `destination`."""
     src = Path(source)
     dst = Path(destination)
     if dst.exists():
         raise GofileError("COLLISION", f"Output file already exists: {dst}")
 
     def transform(reader: BinaryIO, writer: BinaryIO) -> dict[str, Any]:
+        """Decrypt the open reader into the open writer."""
         return decrypt_stream(reader, writer, passphrase=passphrase, private_key=private_key)
 
     return _run_file_transform(src, dst, transform)
 
 
 def inspect_envelope(source: str | os.PathLike[str]) -> dict[str, Any]:
+    """Return the envelope version, cipher, KDF, and recipient summary without decrypting."""
     with open(source, "rb") as reader:
         header, _nonce_prefix, _aad = read_header(reader)
     return {

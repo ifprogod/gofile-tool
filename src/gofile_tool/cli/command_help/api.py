@@ -43,9 +43,8 @@ def allowed_option_dests(canonical: str) -> set[str]:
 
 
 def command_help_text(command: str) -> str:
-    from gofile_tool.cli.parser import ALIASES, COMMANDS, build_parser
-
     """Return focused help for one command while keeping the shared parser contract."""
+    from gofile_tool.cli.parser import ALIASES, COMMANDS, build_parser
     from gofile_tool.cli.vocabulary import frontend_command
 
     command = frontend_command(command)

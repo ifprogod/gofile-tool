@@ -48,6 +48,7 @@ def _extract_tar_object(
             dir_fds[Path()] = root_fd
 
     def ensure_dir(rel_dir: Path) -> int:
+        """Return a pinned descriptor for `rel_dir`, creating it when needed."""
         cached = dir_fds.get(rel_dir)
         if cached is not None:
             return cached
@@ -75,6 +76,7 @@ def _extract_tar_object(
         return fd
 
     def stat_target(parent_fd: int, name: str) -> Optional[os.stat_result]:
+        """Return the status of `name` under `parent_fd`, or `None` when it is absent."""
         try:
             return os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
         except FileNotFoundError:
@@ -83,6 +85,7 @@ def _extract_tar_object(
             raise GofileError("INVALID_INPUT", f"Cannot inspect extraction target: {exc}") from None
 
     def publish_file(parent_fd: int, name: str, tmp_name: str, rel: Path) -> None:
+        """Publish the temporary file as `name`, refusing symlinks and collisions."""
         existing = stat_target(parent_fd, name)
         if existing is not None and stat.S_ISLNK(existing.st_mode):
             raise GofileError("INVALID_INPUT", f"Symlink target blocked: {rel}")

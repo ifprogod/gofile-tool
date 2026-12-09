@@ -62,6 +62,7 @@ def transfer_one(
     _end: Optional[float] = None,
     _refresh: Optional[Callable[[dict[str, Any], float], str]] = None,
 ) -> dict[str, Any]:
+    """Download one file into `outdir` with verification, resume, and segmentation."""
     end = _end if _end is not None else time.monotonic() + self.deadline
     warnings: list[str] = []
     store = None
@@ -80,6 +81,7 @@ def transfer_one(
         active_store = store
 
         def valid(path: str) -> bool:
+            """Report whether the file at `path` has the expected size and checksum."""
             self.remaining(end)
             if active_store.size(path) != size:
                 return False
@@ -131,6 +133,7 @@ def transfer_one(
                 )
 
         def whole_file() -> None:
+            """Download the file in one stream, resuming and refreshing links as needed."""
             nonlocal url
             attempt = 0
             refreshed = False

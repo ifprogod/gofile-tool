@@ -43,6 +43,7 @@ class Journal:
         self.store.__exit__(*args)
 
     def read(self) -> Optional[dict[str, Any]]:
+        """Return the decoded journal snapshot, or `None` when none was written."""
         try:
             with self.store.open(".part.json") as stream:
                 raw = stream.read(MAX_JOURNAL + 1)
@@ -51,6 +52,7 @@ class Journal:
         return _decode_journal(raw)
 
     def write(self, data: object) -> None:
+        """Write `data` as the journal snapshot, rejecting oversized or invalid state."""
         try:
             encoded = json.dumps(data).encode()
         except (TypeError, ValueError, RecursionError):
