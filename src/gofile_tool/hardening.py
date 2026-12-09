@@ -11,6 +11,7 @@ from typing import BinaryIO, Iterable
 
 from gofile_tool.errors import GofileError
 
+# Default budget of one extraction; the tar extractor reuses it as its total byte ceiling.
 DEFAULT_MAX_EXTRACTED_BYTES = 64 * 1024**3
 DEFAULT_MAX_EXTRACTED_FILES = 1_000_000
 SAFE_FILE_MODE = 0o600

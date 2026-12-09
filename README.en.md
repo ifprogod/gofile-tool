@@ -6,9 +6,9 @@
 
 **[Tiếng Việt (default)](README.md)** · **English** · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
 
-**Version: `0.3.4` · Beta · Python ≥3.9 · Apache-2.0**
+**Version: `0.3.5` · Beta · Python ≥3.9 · Apache-2.0**
 
-This documentation covers version `0.3.4`. Check your installation with `gft --version`;
+This documentation covers version `0.3.5`. Check your installation with `gft --version`;
 see the [release history](https://pypi.org/project/gofile-tool/#history) on PyPI.
 
 `gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio` or `streamable-http`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
@@ -61,7 +61,7 @@ private/password/Premium/frozen gates or account limits — access is
 
 ## 2. Features and limits
 
-| Area | Capability (`0.3.4`) |
+| Area | Capability (`0.3.5`) |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` ~80 ms sandbox (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
@@ -181,7 +181,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 10. Bandwidth, retries, timeouts, cancellation
 
-| Flag | Default | Scope (`0.3.4`) |
+| Flag | Default | Scope (`0.3.5`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |
@@ -646,7 +646,7 @@ Version `0.3.2` (2026-12-07) is the follow-up hardening release: it resolves the
 Version `0.3.3` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
 Version `0.3.4` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`); `41` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
-Not yet published, after `0.3.4`: every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`288` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, `upload-tree` checkpoints at most every `0.2 s`, and FastCDC chunking is about `1.7x` faster. See the top section of the [CHANGELOG](CHANGELOG.md).
+Version `0.3.5` (2026-12-09): every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`288` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, `upload-tree` checkpoints at most every `0.2 s`, FastCDC chunking is about `1.7x` faster, every public definition of the internal modules has a docstring, and `docs/reference/limits.md` lists every runtime limit. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # FastCDC content-defined deduplicated snapshots:

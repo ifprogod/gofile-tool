@@ -1,4 +1,4 @@
-# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.3.4`)
+# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.3.5`)
 
 ## Offline doctor and diagnostic bundle
 
@@ -36,7 +36,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
   --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-### Journal backends and ceilings (`0.3.4`)
+### Journal backends and ceilings (`0.3.5`)
 
 | Property | `json` backend (`state.part.json`) | `sqlite` backend (`state.sqlite3`) |
 |---|---|---|
@@ -71,7 +71,7 @@ gft queue cancel JOB_ID --queue-dir ./queue
 gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-### Operational guarantees and limits (`0.3.4`)
+### Operational guarantees and limits (`0.3.5`)
 
 - **Capacity**: Up to **`1,000,000` jobs per queue**, **`512 MiB`** max journal size,
   **`1..1024` file workers per job**, and **`1..128` parallel jobs** in `gft queue drain --jobs`.

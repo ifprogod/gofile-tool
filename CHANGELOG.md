@@ -3,9 +3,9 @@
 User-visible changes are grouped by release. Dates are publication dates; unreleased
 changes may still change before publication.
 
-Paths in entries older than `0.3.4` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
+Paths in entries older than `0.3.5` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
-## Unreleased
+## 0.3.5 — 2026-12-09
 
 Runtime structure, throughput, test-suite maintenance, and documentation: no flag, default, exit
 code, or file format changed, and every public import path and name is unchanged. Two internal CLI
@@ -73,6 +73,10 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
 - **Promotional adjectives were removed from the user documentation.** "siêu nhẹ", "toàn diện",
   "gọn nhẹ", and "lightweight" were dropped; the sentences keep the measured facts (`~80 ms`,
   `64 MiB`). The wording of `--upload-region fastest` is unchanged.
+- **The two extraction budgets share one constant.** `transfers/archive/tar_safety.py` defined
+  its own `64 GiB` literal; `DEFAULT_MAX_TOTAL_BYTES` is now
+  `hardening.DEFAULT_MAX_EXTRACTED_BYTES`, so `ExtractionBudget` and
+  `SafeTarExtractor.extract_all` use one default.
 
 ### Fixed
 

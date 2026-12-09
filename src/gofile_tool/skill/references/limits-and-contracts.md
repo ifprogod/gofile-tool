@@ -1,4 +1,4 @@
-# gofile-tool v0.3.4 — Limits, Exit Codes & API Contracts
+# gofile-tool v0.3.5 — Limits, Exit Codes & API Contracts
 
 ## 1. Operational Ceilings (`0.3.x` vs `0.2.3`)
 

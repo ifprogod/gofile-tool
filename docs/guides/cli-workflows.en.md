@@ -1,8 +1,8 @@
-# CLI workflows, high-throughput transfers, sync, and presentation (`0.3.4`)
+# CLI workflows, high-throughput transfers, sync, and presentation (`0.3.5`)
 
 [Tiếng Việt, full operational recipes](cli-workflows.vi.md) ·
 [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md).
-This guide covers version **`0.3.4`**.
+This guide covers version **`0.3.5`**.
 
 ## 1. Discover commands offline before executing
 
@@ -64,7 +64,7 @@ gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-m
 
 ## 5. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)
 
-| Control | Contract (`0.3.4`) |
+| Control | Contract (`0.3.5`) |
 |---|---|
 | `--theme cyan/violet/ocean/mono` | Fixed accent palette; `mono` disables color |
 | `--width 40..1000` | Rich output width, default terminal auto-detection |

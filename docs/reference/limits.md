@@ -1,4 +1,4 @@
-# Runtime limits reference (`0.3.4`)
+# Runtime limits reference (`0.3.5`)
 
 Every numeric cap, range bound, and buffer size that `gofile-tool` enforces at runtime, with the
 module that defines it. The values are compiled-in defaults from `src/gofile_tool`; they are not
@@ -69,6 +69,9 @@ listing that large are still collected.
 | `DEFAULT_MAX_MEMBERS` | 100,000 | `transfers/archive/tar_safety.py` | Default member ceiling of `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_TOTAL_BYTES` | 64 GiB | `transfers/archive/tar_safety.py` | Default total byte ceiling of `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_MEMBER_BYTES` | 16 GiB | `transfers/archive/tar_safety.py` | Default per-member byte ceiling of `SafeTarExtractor.extract_all`. |
+
+`DEFAULT_MAX_TOTAL_BYTES` is the same constant as `DEFAULT_MAX_EXTRACTED_BYTES` of
+`hardening.py`: both extractors share one default budget.
 
 ## 7. Git LFS
 

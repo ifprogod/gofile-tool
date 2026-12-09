@@ -1,10 +1,10 @@
-# Đối chiếu Gofile API, thực chứng Live E2E và tương thích (`0.3.4`)
+# Đối chiếu Gofile API, thực chứng Live E2E và tương thích (`0.3.5`)
 
 Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và kết quả kiểm chứng E2E trực tiếp trên hệ thống Gofile.io thực tế cho phiên bản **`0.3.0`** (ngày **`2026-12-02`**).
 
-## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.3.4`
+## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.3.5`
 
-| Hạng mục | Hành vi dịch vụ Gofile.io & Triển khai trong `gofile-tool 0.3.4` |
+| Hạng mục | Hành vi dịch vụ Gofile.io & Triển khai trong `gofile-tool 0.3.5` |
 |---|---|
 | **Bearer Token & Token Pool** | Bearer token đại diện quyền tài khoản. `0.3.0` bổ sung `TokenPool` (`--token-pool FILE`) tự động xoay vòng sang token dự phòng khi nhận HTTP `429` (`error-rateLimit`) và cộng gộp thống kê qua `gft quota --token-pool`. |
 | **Website Token (`X-Website-Token`)** | Trang web Gofile tính `X-Website-Token` qua `https://gofile.io/dist/js/wt.obf.js` (`generateWT`). `0.3.0` bổ sung `QuickJSTokenProvider` (`--auth-mode quickjs` / `auto`) thực thi `wt.obf.js` trong sandbox nhúng `64 MiB` RAM (~80 ms trên máy cục bộ, ~450 ms tính cả mạng thực tế), bên cạnh `BrowserTokenProvider` (Playwright Chromium) và `api`. |

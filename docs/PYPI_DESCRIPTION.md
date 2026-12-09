@@ -1,11 +1,12 @@
 # gofile-tool
 
-**Phiên bản tài liệu: `0.3.4` · Beta · Python ≥3.9 · Apache-2.0**
+**Phiên bản tài liệu: `0.3.5` · Beta · Python ≥3.9 · Apache-2.0**
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io — phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**. Không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
 
-## Thay đổi chưa phát hành (sau `0.3.4`)
+## Điểm mới trong `0.3.5` (2026-12-09)
 
+- **Tài liệu**: mọi định nghĩa công khai trong module nội bộ có docstring; `docs/reference/limits.md` liệt kê mọi trần số, kèm test hợp đồng đối chiếu với mã nguồn.
 - **Tái cấu trúc**: mọi module runtime từ `400` dòng trở lên đã thành package (phần lớn nhất `301` dòng); không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm). Không đổi cờ, mặc định, mã thoát hay định dạng file.
 - **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.02 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
 

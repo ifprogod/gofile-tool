@@ -1,8 +1,8 @@
-# Verification scope and evidence classes (`0.3.4`)
+# Verification scope and evidence classes (`0.3.5`)
 
-This document defines what each validation gate in `gofile-tool 0.3.4` proves and how to reproduce it cleanly.
+This document defines what each validation gate in `gofile-tool 0.3.5` proves and how to reproduce it cleanly.
 
-## 1. Executed Evidence Classes in `0.3.4`
+## 1. Executed Evidence Classes in `0.3.5`
 
 | Class | Scope & Verification Method |
 |---|---|

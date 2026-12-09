@@ -3,5 +3,5 @@
 from gofile_tool import __version__
 
 
-def test_version_is_034() -> None:
-    assert __version__ == "0.3.4"
+def test_version_is_035() -> None:
+    assert __version__ == "0.3.5"

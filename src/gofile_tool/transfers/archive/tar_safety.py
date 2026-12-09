@@ -5,6 +5,7 @@ from pathlib import Path, PurePosixPath
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component
+from gofile_tool.hardening import DEFAULT_MAX_EXTRACTED_BYTES
 
 
 def _safe_tar_member_rel(name: str) -> Path:
@@ -31,7 +32,8 @@ def _safe_extracted_mode(mode: int, *, directory: bool = False) -> int:
 DEFAULT_MAX_MEMBERS = 100_000
 
 
-DEFAULT_MAX_TOTAL_BYTES = 64 * 1024**3
+# The tar extractor shares the default total extraction budget of `hardening`.
+DEFAULT_MAX_TOTAL_BYTES = DEFAULT_MAX_EXTRACTED_BYTES
 
 
 DEFAULT_MAX_MEMBER_BYTES = 16 * 1024**3

@@ -1,4 +1,12 @@
-# Migration guide (`0.1.0` → `0.3.4`)
+# Migration guide (`0.1.0` → `0.3.5`)
+
+## `0.3.4` → `0.3.5`
+
+Version `0.3.5` changes no CLI, SDK, MCP, or file-format behaviour: every `0.3.4` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
 
 ## `0.3.3` → `0.3.4`
 

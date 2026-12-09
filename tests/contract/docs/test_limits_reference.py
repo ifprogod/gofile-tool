@@ -22,6 +22,7 @@ _REQUIRED = (
 )
 
 Number = Union[int, float]
+Cache = Dict[Path, Dict[str, Number]]
 
 
 def _parse_value(raw: str) -> Number:
@@ -48,22 +49,45 @@ def _documented_rows() -> List[Tuple[str, str, Number]]:
     return rows
 
 
-def _evaluate(node: ast.AST, scope: Dict[str, Number]) -> Optional[Number]:
+def _first_party_module(module: str) -> Optional[Path]:
+    prefix = "gofile_tool."
+    if not module.startswith(prefix):
+        return None
+    parts = module[len(prefix) :].split(".")
+    package = RUNTIME.joinpath(*parts, "__init__.py")
+    if package.is_file():
+        return package
+    module_path = RUNTIME.joinpath(*parts[:-1], parts[-1] + ".py")
+    return module_path if module_path.is_file() else None
+
+
+def _evaluate(
+    node: ast.AST,
+    scope: Dict[str, Number],
+    imported: Dict[str, Path],
+    cache: Cache,
+    pending: Tuple[Path, ...],
+) -> Optional[Number]:
     if isinstance(node, ast.Constant):
         value = node.value
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return None
         return value
     if isinstance(node, ast.Name):
-        return scope.get(node.id)
+        if node.id in scope:
+            return scope[node.id]
+        source = imported.get(node.id)
+        if source is None:
+            return None
+        return _module_constants(source, cache, pending).get(node.id)
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
-        operand = _evaluate(node.operand, scope)
+        operand = _evaluate(node.operand, scope, imported, cache, pending)
         if operand is None:
             return None
         return operand if isinstance(node.op, ast.UAdd) else -operand
     if isinstance(node, ast.BinOp):
-        left = _evaluate(node.left, scope)
-        right = _evaluate(node.right, scope)
+        left = _evaluate(node.left, scope, imported, cache, pending)
+        right = _evaluate(node.right, scope, imported, cache, pending)
         if left is None or right is None:
             return None
         if isinstance(node.op, ast.Add):
@@ -83,8 +107,24 @@ def _evaluate(node: ast.AST, scope: Dict[str, Number]) -> Optional[Number]:
     return None
 
 
-def _module_constants(path: Path) -> Dict[str, Number]:
+def _module_constants(
+    path: Path, cache: Optional[Cache] = None, pending: Tuple[Path, ...] = ()
+) -> Dict[str, Number]:
+    """Return the numeric module-level constants of `path`, following first-party imports."""
+    if cache is None:
+        cache = {}
+    if path in cache:
+        return cache[path]
+    if path in pending:
+        return {}
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    imported: Dict[str, Path] = {}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            source = _first_party_module(node.module)
+            if source is not None:
+                for alias in node.names:
+                    imported[alias.asname or alias.name] = source
     constants: Dict[str, Number] = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
@@ -99,23 +139,23 @@ def _module_constants(path: Path) -> Dict[str, Number]:
             value = node.value
         else:
             continue
-        number = _evaluate(value, constants)
+        number = _evaluate(value, constants, imported, cache, (*pending, path))
         if number is None:
             continue
         for name in targets:
             constants[name] = number
+    if not pending:
+        cache[path] = constants
     return constants
 
 
 def test_documented_limits_match_the_runtime_constants() -> None:
     rows = _documented_rows()
     assert rows, "the limits reference must document at least one constant"
-    cache: Dict[str, Dict[str, Number]] = {}
+    cache: Cache = {}
     mismatches: List[str] = []
     for module, name, documented in rows:
-        if module not in cache:
-            cache[module] = _module_constants(RUNTIME / module)
-        actual = cache[module].get(name)
+        actual = _module_constants(RUNTIME / module, cache).get(name)
         if actual != documented:
             mismatches.append(f"{module}:{name} documented {documented!r}, source {actual!r}")
     assert mismatches == []
@@ -131,9 +171,10 @@ def test_documented_limits_are_unique_and_cover_the_shard_ceiling() -> None:
 def test_every_cap_constant_is_documented() -> None:
     documented = {(module, name) for module, name, _ in _documented_rows()}
     missing: List[str] = []
+    cache: Cache = {}
     for path in sorted(RUNTIME.rglob("*.py")):
         module = path.relative_to(RUNTIME).as_posix()
-        for name in _module_constants(path):
+        for name in _module_constants(path, cache):
             if _CAP_NAME.match(name) and (module, name) not in documented:
                 missing.append(f"{module}:{name}")
     assert missing == []

@@ -7,7 +7,7 @@ description: >-
   Range downloads, zero-staging Reed-Solomon pack-upload/unpack, seekable Zstd
   archive extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security, HTTP
   206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle/watch
-  daemons, dual-pane Rich TUI, and MCP v2 server using gofile-tool (gft) v0.3.4.
+  daemons, dual-pane Rich TUI, and MCP v2 server using gofile-tool (gft) v0.3.5.
 license: Apache-2.0
 compatibility: >-
   Python >=3.9 (MCP requires >=3.10). Zero extra core deps beyond requests,
@@ -16,11 +16,11 @@ compatibility: >-
   `gofile-tool[keyring]`, `gofile-tool[browser]`, and `gofile-tool[mcp]`.
 metadata:
   package: gofile-tool
-  package_version: 0.3.4
+  package_version: 0.3.5
   entrypoints: gft, gofile-tool, gf, gft-mcp, gft-check-downloads
 ---
 
-# gofile-tool (v0.3.4) Official Agent Skill
+# gofile-tool (v0.3.5) Official Agent Skill
 
 Operate Gofile.io safely and at maximum hardware throughput via `gft` (`gofile-tool`), the `gofile_tool` Python SDK v3 (`Gofile` & `AsyncGofile`), local HTTP/WebDAV/S3 gateways, or `gft-mcp` v2.
 
@@ -47,7 +47,7 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
 - Prefer `--auth-mode quickjs` or `--auth-mode auto` in containers and CI/CD.
 - Pass `--json` in automation (except `stream-download` to `stdout` and `git-lfs --lfs-mode transfer`).
 
-## 3. Core `0.3.4` CLI Workflows
+## 3. Core `0.3.5` CLI Workflows
 
 ### FastCDC Content-Defined Deduplicated Backup Repository (`repo`)
 ```bash

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from gofile_tool.errors import GofileError
 
-__version__ = "0.3.4"
+__version__ = "0.3.5"
 __all__ = ["AsyncGofile", "Gofile", "GofileError", "TokenPool", "__version__"]
 
 if TYPE_CHECKING:

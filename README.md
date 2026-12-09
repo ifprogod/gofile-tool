@@ -6,9 +6,9 @@
 
 **Tiếng Việt (mặc định)** · [English](README.en.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
 
-**Phiên bản: `0.3.4` · Beta · Python ≥3.9 · Apache-2.0**
+**Phiên bản: `0.3.5` · Beta · Python ≥3.9 · Apache-2.0**
 
-Tài liệu này dành cho phiên bản `0.3.4`. Dùng `gft --version` để kiểm tra bản đang cài;
+Tài liệu này dành cho phiên bản `0.3.5`. Dùng `gft --version` để kiểm tra bản đang cài;
 xem [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) trên PyPI.
 
 `gofile-tool` là bộ công cụ hiệu năng cao để tải xuống, upload, sao lưu chống trùng FastCDC (`gft repo`), đồng bộ hai chiều, truyền luồng UNIX pipe, đóng gói mã hóa `GFTENC02`, mở cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), Git LFS, chống trùng và quản lý nội dung Gofile **bạn sở hữu hoặc được phép truy cập**, với kết quả JSON ổn định để tích hợp chương trình và AI agent. Lệnh viết tắt được ưu tiên là **`gft`**; **`gofile-tool`** và **`gf`** là các tên đầy đủ cùng một implementation. Kèm theo **Python SDK v3** (`Gofile` & `AsyncGofile`), **MCP v2 server** (`gft-mcp`, hỗ trợ `stdio` & `streamable-http`) và **Agent Skill chính thức** (`gft skill` / `skills/gofile-tool/SKILL.md`).
@@ -69,7 +69,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 2. Tính năng và giới hạn
 
-### Tính năng chính (`0.3.4`)
+### Tính năng chính (`0.3.5`)
 
 | Nhóm | Khả năng |
 |---|---|
@@ -127,7 +127,7 @@ python -m playwright install-deps chromium
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'gofile_tool-0.3.4-py3-none-any.whl[quickjs,crypto]'
+python -m pip install 'gofile_tool-0.3.5-py3-none-any.whl[quickjs,crypto]'
 gft --help
 ```
 
@@ -414,7 +414,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 ## 10. Băng thông, retry, timeout và hủy
 
-| Tham số | Mặc định | Phạm vi (`0.3.4`) |
+| Tham số | Mặc định | Phạm vi (`0.3.5`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Byte/giây chung mỗi client (ví dụ `20MiB/s`); 0 = không giới hạn |
 | `--timeout` / `-t` | 30 | Timeout mỗi HTTP call |
@@ -519,7 +519,7 @@ ngôn ngữ tên cột không thay đổi theo lựa chọn ngôn ngữ thông b
 
 ## 13. Python SDK
 
-Gói có marker PEP 561 để type checker nhận diện annotation. SDK v2 (`0.3.4`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone:
+Gói có marker PEP 561 để type checker nhận diện annotation. SDK v2 (`0.3.5`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone:
 
 ```python
 import io
@@ -579,7 +579,7 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-tree --allow-ac
   --auth-mode quickjs --download-workers 8 --download-segments 4
 ```
 
-| Tool | Điều kiện kích hoạt | Phạm vi (`0.3.4`) |
+| Tool | Điều kiện kích hoạt | Phạm vi (`0.3.5`) |
 |---|---|---|
 | `gofile_plan_upload` | Luôn bật | Kế hoạch metadata local tới `10.000.000` file, không mạng |
 | `gofile_job_status` | Luôn bật | Tóm tắt journal JSON/SQLite hoặc queue (nhận `directory` hoặc `job_dir`) |
@@ -1045,7 +1045,7 @@ và thử một lượt nhỏ trước. Không coi lịch tải là dịch vụ 
 
 ## 27. Streaming, Archive mã hóa, Sync, Dedup, Clone và Agent Skill
 
-Các phiên bản `0.2.3`–`0.3.4` bổ sung hệ sinh thái truyền tải không đĩa tạm, đóng gói an toàn, đồng bộ thông minh và kỹ năng AI Agent tích hợp trực tiếp trong dự án:
+Các phiên bản `0.2.3`–`0.3.5` bổ sung hệ sinh thái truyền tải không đĩa tạm, đóng gói an toàn, đồng bộ thông minh và kỹ năng AI Agent tích hợp trực tiếp trong dự án:
 
 ### 27.1. UNIX Pipe Streaming (`stream-upload` / `stream-download`)
 
@@ -1106,7 +1106,7 @@ Phiên bản `0.3.2` (2026-12-07) là bản vá tiếp theo sau kiểm toán: x�
 Phiên bản `0.3.3` (2026-12-07) là bản vá tăng cường cho chạy nhiều tiến trình: control plane hoàn tác principal khi không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi bị mất newline và đầu đọc bỏ qua mảnh đang được ghi; `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động và bật chống DNS rebinding cho mọi bind loopback; kèm kiểm thử đa tiến trình thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 Phiên bản `0.3.4` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
-Các thay đổi chưa phát hành sau `0.3.4`: mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`, và FastCDC cắt khối nhanh hơn khoảng `1.7x`. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
+Phiên bản `0.3.5` (2026-12-09): mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`, FastCDC cắt khối nhanh hơn khoảng `1.7x`, mọi định nghĩa công khai trong module nội bộ có docstring và có trang tham chiếu `docs/reference/limits.md`. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # 1. Kho sao lưu chống trùng mức khối FastCDC (Gear rolling hash):

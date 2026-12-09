@@ -1,4 +1,4 @@
-# Python SDK v2 (`0.3.4`): hợp đồng, vòng đời và toàn bộ phương thức
+# Python SDK v2 (`0.3.5`): hợp đồng, vòng đời và toàn bộ phương thức
 
 Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__`. Core hỗ trợ **Python 3.9+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào.
 
@@ -34,7 +34,7 @@ except GofileError as error:
     localized = error.as_dict()["message"]
 ```
 
-## 2. Bảng phương thức đầy đủ của `Gofile` (SDK v2 — `0.3.4`)
+## 2. Bảng phương thức đầy đủ của `Gofile` (SDK v2 — `0.3.5`)
 
 | Nhóm | Phương thức kiểu hóa | Mô tả |
 |---|---|---|

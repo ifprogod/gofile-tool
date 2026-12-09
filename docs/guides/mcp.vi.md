@@ -1,4 +1,4 @@
-# MCP server (`gft-mcp` `0.3.4`): cài đặt, 8 công cụ phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.3.5`): cài đặt, 8 công cụ phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và Kiến trúc
 
@@ -60,7 +60,7 @@ Cấp `GOFILE_TOKEN` qua secret manager của môi trường host (không bao gi
 }
 ```
 
-## 4. Danh mục 8 công cụ MCP và điều kiện đăng ký (`0.3.4`)
+## 4. Danh mục 8 công cụ MCP và điều kiện đăng ký (`0.3.5`)
 
 | Công cụ | Cờ khởi động bắt buộc | Hợp đồng và bảo vệ |
 |---|---|---|
