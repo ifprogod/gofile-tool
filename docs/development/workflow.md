@@ -1,4 +1,4 @@
-# Developer workflow (`0.3.5`)
+# Developer workflow (`0.2.3`)
 
 Work inside an isolated virtual environment from the `gofile-tool` checkout root.
 

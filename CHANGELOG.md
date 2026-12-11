@@ -3,9 +3,11 @@
 User-visible changes are grouped by release. Dates are publication dates; unreleased
 changes may still change before publication.
 
-Paths in entries older than `0.3.5` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
+Paths in entries older than `0.2.3` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
-## 0.3.5 — 2026-12-09
+The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first `0.2.3` (2026-12-02) and preceded the current `0.2.3`.
+
+## 0.2.3 — 2026-12-09
 
 Runtime structure, throughput, test-suite maintenance, and documentation: no flag, default, exit
 code, or file format changed, and every public import path and name is unchanged. Two internal CLI
@@ -37,7 +39,7 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
   (`5.2` to `8.9 MiB/s` on the simulator) and cuts the same chunks, which
   `tests/unit/transfers/test_fastcdc.py` checks against a reference implementation.
 - **Every test module now covers one package or one feature.** The `13` cross-package suites of
-  `0.3.4` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
+  `0.2.3 beta thử nghiệm 5` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
   that sit beside the runtime code they exercise. `tests/unit/` has `216` modules, `tests/contract/`
   `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
   holds the `i18n` tests beside the package. The suite is `2,538` tests.
@@ -95,9 +97,9 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
 - `docs/development/testing.md` showed an install command without the `zstd`, `http2`, and `keyring`
   extras that the suite exercises, and numbered two sections out of order.
 
-## 0.3.4 — 2026-12-07
+## 0.2.3 beta thử nghiệm 5 — 2026-12-07
 
-Repository layout release. Every `0.3.3` CLI script, JSON envelope (`schema_version: "1"`),
+Repository layout release. Every `0.2.3 beta thử nghiệm 4` CLI script, JSON envelope (`schema_version: "1"`),
 `GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal, and `gft-mcp` startup
 configuration keeps working; no runtime module, flag, default, exit code, or file format changed.
 
@@ -116,7 +118,7 @@ configuration keeps working; no runtime module, flag, default, exit code, or fil
   `docs/guides/operations-and-queue.en.md`.
 - **The layout is a test.** `tests/contract/layout/` pins the exact membership of every group,
   the package chain, descriptive file names, the mirror of `tests/unit/` against the runtime
-  package, the anchored `tools/` paths, and the absence of any pre-`0.3.4` path.
+  package, the anchored `tools/` paths, and the absence of any pre-`0.2.3 beta thử nghiệm 5` path.
 
 ### Added
 
@@ -124,10 +126,10 @@ configuration keeps working; no runtime module, flag, default, exit code, or fil
   Test modules are internal, so there is no shim at an old path: a stale reference fails at
   import instead of silently testing something else.
 
-## 0.3.3 — 2026-12-07
+## 0.2.3 beta thử nghiệm 4 — 2026-12-07
 
 Cross-process hardening release for the control plane and the MCP HTTP launcher. Every
-`0.3.2` CLI script, JSON envelope (`schema_version: "1"`), `GFTENC01`/`GFTENC02` file,
+`0.2.3 beta thử nghiệm 3` CLI script, JSON envelope (`schema_version: "1"`), `GFTENC01`/`GFTENC02` file,
 `.gftpack.json` manifest, upload journal, and `gft-mcp` startup configuration keeps working.
 
 ### Security
@@ -170,10 +172,10 @@ Cross-process hardening release for the control plane and the MCP HTTP launcher.
   once and never lose a distinct subject), plus launcher preflight and rebinding tests. The
   end-to-end HTTP test now asserts the `421`/`403` answers.
 
-## 0.3.2 — 2026-12-07
+## 0.2.3 beta thử nghiệm 3 — 2026-12-07
 
 Follow-up hardening release for the fail-safe items left by the second review round and the remaining audit
-recommendations. Every `0.3.1` CLI script, JSON envelope (`schema_version: "1"`),
+recommendations. Every `0.2.3 beta thử nghiệm 2` CLI script, JSON envelope (`schema_version: "1"`),
 `GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal, and `gft-mcp` startup
 configuration keeps working. Two behaviour changes are listed under **Changed**.
 
@@ -229,9 +231,9 @@ configuration keeps working. Two behaviour changes are listed under **Changed**.
 - The release workflow installs `git-lfs` (pinned by SHA-256) so the real `git lfs`
   integration tests run on CI instead of skipping.
 - `skills/gofile-tool/` is byte-identical to the bundled `src/gofile_tool/skill/`.
-## 0.3.1 — 2026-12-07
+## 0.2.3 beta thử nghiệm 2 — 2026-12-07
 
-Security hardening and audit-fix release. Every `0.3.0` CLI script, JSON envelope
+Security hardening and audit-fix release. Every `0.2.3 beta thử nghiệm 1` CLI script, JSON envelope
 (`schema_version: "1"`), `GFTENC01`/`GFTENC02` file, `.gftpack.json` manifest, upload journal,
 and `gft-mcp` startup configuration keeps working. Two behaviour changes are listed under
 **Changed**: encrypted repositories now need their key for `snapshots`/`check`, and options a
@@ -359,7 +361,7 @@ Packaging and documentation:
 - `client.repo_snapshots(..., passphrase=...)` and `client.repo_check(..., passphrase=...)`
   keyword arguments for encrypted repositories.
 
-## 0.3.0 — 2026-12-02
+## 0.2.3 beta thử nghiệm 1 — 2026-12-02
 
 ### Added
 

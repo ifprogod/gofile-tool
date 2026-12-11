@@ -1,4 +1,4 @@
-"""100% statement + branch coverage tests for v0.3.0 Wave 1 primitives:
+"""100% statement + branch coverage tests for `0.2.3 beta thử nghiệm 1` Wave 1 primitives:
 `erasure`, `aimd`, `hash_cache`, `signing`, `keyring_store`, and `crypto` (GFTENC02).
 """
 

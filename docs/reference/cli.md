@@ -1,4 +1,4 @@
-# CLI reference (`0.3.5`)
+# CLI reference (`0.2.3`)
 
 ![Actual Rich-rendered sample output](../assets/cli-preview.svg)
 
@@ -83,4 +83,4 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 - `--timeout N` (`-t`): per-HTTP-request timeout (default `30s`).
 - `--deadline N`: hard process-tree supervisor budget (`7200s` for transfer commands; `300s` otherwise). On deadline expiry, the supervisor attempts to terminate the worker process tree; inspect remote state before re-running mutations.
 - `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests with exponential backoff/jitter and `Retry-After` handling; guest-account creation and content mutations are never automatically replayed.
-- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.3.5`.
+- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.3`.

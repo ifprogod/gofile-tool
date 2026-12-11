@@ -1,8 +1,8 @@
-# MCP server (`gft-mcp` `0.3.5`): cài đặt, 8 công cụ phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.3`): cài đặt, 8 công cụ phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và Kiến trúc
 
-`gft-mcp` triển khai giao thức MCP chuẩn qua `stdio` trên nền **MCP Python SDK `2.3.x`** (`>=2.3,<2.4`), yêu cầu **Python 3.10+**. Trong phiên bản **`0.3.0`**, `gft-mcp` hỗ trợ xác thực `--auth-mode quickjs` (~80 ms, không cần cài trình duyệt Chromium), đọc cả journal JSON lẫn **SQLite WAL** (`state.sqlite3`), mở rộng giới hạn lập kế hoạch lên `10.000.000` file, tải song song `1..1024` workers × `1..128` HTTP `Range` segments, và cung cấp tối đa **8 công cụ** được kiểm soát hoàn toàn bởi startup policy của operator.
+`gft-mcp` triển khai giao thức MCP chuẩn qua `stdio` trên nền **MCP Python SDK `2.3.x`** (`>=2.3,<2.4`), yêu cầu **Python 3.10+**. Trong phiên bản **`0.2.3 beta thử nghiệm 1`**, `gft-mcp` hỗ trợ xác thực `--auth-mode quickjs` (~80 ms, không cần cài trình duyệt Chromium), đọc cả journal JSON lẫn **SQLite WAL** (`state.sqlite3`), mở rộng giới hạn lập kế hoạch lên `10.000.000` file, tải song song `1..1024` workers × `1..128` HTTP `Range` segments, và cung cấp tối đa **8 công cụ** được kiểm soát hoàn toàn bởi startup policy của operator.
 
 Lệnh khởi chạy độc lập: **`gft-mcp`** (không dùng `gft mcp`).
 
@@ -60,7 +60,7 @@ Cấp `GOFILE_TOKEN` qua secret manager của môi trường host (không bao gi
 }
 ```
 
-## 4. Danh mục 8 công cụ MCP và điều kiện đăng ký (`0.3.5`)
+## 4. Danh mục 8 công cụ MCP và điều kiện đăng ký (`0.2.3`)
 
 | Công cụ | Cờ khởi động bắt buộc | Hợp đồng và bảo vệ |
 |---|---|---|

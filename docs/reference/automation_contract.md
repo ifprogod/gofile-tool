@@ -1,4 +1,4 @@
-# Automation contract v1 (`0.3.5`)
+# Automation contract v1 (`0.2.3`)
 
 Always request `--json` in scripts and agents (except `stream-download` to `stdout`, which intentionally streams raw binary file payload bytes to `stdout`), and inspect **both** the process exit code and `ok`.
 
@@ -17,7 +17,7 @@ from importlib.resources import files
 schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encoding="utf-8"))
 ```
 
-- `schema_version` is `"1"` across `0.2.x` (`0.3.5`).
+- `schema_version` is `"1"` across `0.2.x` (`0.2.3`).
 - `info` preserves Gofile's `{status, data, metadata}` payload under `data.data`; `download` places per-file records under `data.files`; `batch` places per-target summaries under `data.jobs`.
 - `warnings` is a `list[str]` and may be non-empty (e.g., withheld worker stderr notice, `--dry-run` token-export skip, size-only verification notice, experimental `restore`/`empty-recycle` endpoint warnings).
 - `error.message` and `warnings` localize according to `--lang {en,vi}` / `GFT_LANG`, whereas `error.code`, `http_status`, `api_status`, exit codes, and `data` keys **never** change across languages. Always branch on `error.code`.

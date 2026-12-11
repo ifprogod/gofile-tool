@@ -1,4 +1,4 @@
-# Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.3.5`)
+# Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.2.3`)
 
 Khi gặp lỗi, luôn bắt đầu từ `error.code`, `exit code`, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa `GFT_KEY`, URL trực tiếp hay nhật ký chưa lọc vào issue/chat.
 
@@ -14,7 +14,7 @@ gft doctor --network-only --json --timeout 10
 
 ## 2. `WEBSITE_TOKEN_UNAVAILABLE` (Thiếu trình duyệt hoặc sandbox container)
 
-Trong `0.3.0`, bạn **không còn bắt buộc** phải cài trình duyệt Chromium 300 MB hay cấu hình seccomp phức tạp trong Docker nữa:
+Trong `0.2.3 beta thử nghiệm 1`, bạn **không còn bắt buộc** phải cài trình duyệt Chromium 300 MB hay cấu hình seccomp phức tạp trong Docker nữa:
 - **Cách khắc phục nhanh nhất (khuyến nghị)**: cài `python -m pip install 'gofile-tool[quickjs]'` và truyền `--auth-mode quickjs` (hoặc `--auth-mode auto`). QuickJS chạy trong bộ nhớ quy trình với giới hạn `64 MiB` RAM, mất ~80 ms và hoạt động ngay trên container rootless/read-only.
 - Nếu bắt buộc dùng `--auth-mode browser`: cài `gofile-tool[browser]`, chạy `python -m playwright install chromium` (và `install-deps chromium` trên Linux), đồng thời xem `docker/README.md` về hồ sơ seccomp.
 

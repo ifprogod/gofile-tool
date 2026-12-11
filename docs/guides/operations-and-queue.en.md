@@ -1,4 +1,4 @@
-# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.3.5`)
+# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.3`)
 
 ## Offline doctor and diagnostic bundle
 
@@ -36,7 +36,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
   --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-### Journal backends and ceilings (`0.3.5`)
+### Journal backends and ceilings (`0.2.3`)
 
 | Property | `json` backend (`state.part.json`) | `sqlite` backend (`state.sqlite3`) |
 |---|---|---|
@@ -55,7 +55,7 @@ persisting `--apply`.
 
 ## Persistent download queue (`gft queue` / `gft q`)
 
-In `0.3.0`, the persistent download queue is available both as a first-class CLI command
+In `0.2.3 beta thử nghiệm 1`, the persistent download queue is available both as a first-class CLI command
 (`gft queue` / `gft q`) and via `python -m gofile_tool.jobs.download_queue`.
 
 ```bash
@@ -71,7 +71,7 @@ gft queue cancel JOB_ID --queue-dir ./queue
 gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-### Operational guarantees and limits (`0.3.5`)
+### Operational guarantees and limits (`0.2.3`)
 
 - **Capacity**: Up to **`1,000,000` jobs per queue**, **`512 MiB`** max journal size,
   **`1..1024` file workers per job**, and **`1..128` parallel jobs** in `gft queue drain --jobs`.

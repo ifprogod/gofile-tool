@@ -1,4 +1,4 @@
-# Workspace layout and artifact hygiene (`0.3.5`)
+# Workspace layout and artifact hygiene (`0.2.3`)
 
 The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI entrypoints are `gft` / `gofile-tool` / `gf` / `gft-check-downloads`, the MCP server is `gft-mcp`, and the bundled official Agent Skill lives in both `skills/gofile-tool/` (repo root discovery) and `src/gofile_tool/skill/` (wheel/sdist resource for `gft skill`).
 
@@ -39,9 +39,9 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
 `tests/contract/layout/` is the executable form of this section: it pins the exact membership of
 every group, the package chain, descriptive file names, the mirror of `tests/unit/` against
-`src/gofile_tool/`, the anchored tooling paths, and the absence of any pre-`0.3.4` path.
+`src/gofile_tool/`, the anchored tooling paths, and the absence of any pre-`0.2.3 beta thử nghiệm 5` path.
 
-| Before `0.3.4` | Since `0.3.4` |
+| Before `0.2.3 beta thử nghiệm 5` | Since `0.2.3 beta thử nghiệm 5` |
 |---|---|
 | `tests/test_*.py` (`4` files) | `tests/contract/{docs,security,tooling}/` |
 | `tests/unit/test_*.py` (`125` files, flat) | `tests/unit/<package>/` (`216`), `tests/contract/` (`27`) |
@@ -51,7 +51,7 @@ every group, the package chain, descriptive file names, the mirror of `tests/uni
 
 The complete old → new table for every changed path is in [layout-map.md](layout-map.md). Test
 modules are internal, so there is no shim at an old path: a stale reference fails at import.
-The `13` cross-package suites of `0.3.4` (`tests/regression/`) and the multi-theme unit suites were
+The `13` cross-package suites of `0.2.3 beta thử nghiệm 5` (`tests/regression/`) and the multi-theme unit suites were
 split by package afterwards; section 4 of the map lists every split.
 
 ## 3. Artifact Hygiene & Clean Snapshot Rules

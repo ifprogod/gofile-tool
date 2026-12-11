@@ -1,24 +1,24 @@
-# Migration guide (`0.1.0` → `0.3.5`)
+# Migration guide (`0.1.0` → `0.2.3`)
 
-## `0.3.4` → `0.3.5`
+## `0.2.3 beta thử nghiệm 5` → `0.2.3`
 
-Version `0.3.5` changes no CLI, SDK, MCP, or file-format behaviour: every `0.3.4` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
-
-See the [changelog](../../CHANGELOG.md) for the full list.
-
----
-
-## `0.3.3` → `0.3.4`
-
-Version `0.3.4` changes no CLI, SDK, MCP, or file-format behaviour: every `0.3.3` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Only the repository layout changed: test modules moved into `tests/unit/<package>/`, `tests/contract/`, and `tests/regression/`, and the operations guide moved under `docs/guides/`. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
+Version `0.2.3` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 5` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
 
 See the [changelog](../../CHANGELOG.md) for the full list.
 
 ---
 
-## `0.3.2` → `0.3.3`
+## `0.2.3 beta thử nghiệm 4` → `0.2.3 beta thử nghiệm 5`
 
-Version `0.3.3` is a cross-process hardening release: `0.3.2` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Three behaviour changes matter when upgrading:
+Version `0.2.3 beta thử nghiệm 5` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 4` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Only the repository layout changed: test modules moved into `tests/unit/<package>/`, `tests/contract/`, and `tests/regression/`, and the operations guide moved under `docs/guides/`. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
+
+## `0.2.3 beta thử nghiệm 3` → `0.2.3 beta thử nghiệm 4`
+
+Version `0.2.3 beta thử nghiệm 4` is a cross-process hardening release: `0.2.3 beta thử nghiệm 3` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Three behaviour changes matter when upgrading:
 
 1. **`gft-mcp --host` must be an IP literal or a hostname.** `host:port` forms and other malformed values are rejected at startup (exit code 2), and an unresolvable host or a port already in use is reported as `Invalid MCP policy` (exit code 2) instead of a bare exit status.
 2. **A loopback `streamable-http` bind now validates `Host` and `Origin`.** A local client must reach it as `127.0.0.1`, `localhost`, or the bound loopback address; another name is answered with `421`, and a foreign `Origin` with `403`. A non-loopback bind is unchanged and still warned about.
@@ -28,9 +28,9 @@ See the [changelog](../../CHANGELOG.md) for the full list.
 
 ---
 
-## `0.3.1` → `0.3.2`
+## `0.2.3 beta thử nghiệm 2` → `0.2.3 beta thử nghiệm 3`
 
-Version `0.3.2` is a follow-up hardening release: `0.3.1` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
+Version `0.2.3 beta thử nghiệm 3` is a follow-up hardening release: `0.2.3 beta thử nghiệm 2` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
 
 1. **`gft-mcp --host`, `--port`, and `--path` require `--transport streamable-http`.** Passing them with the default `stdio` transport is rejected (exit code 2) instead of silently ignored; without them the HTTP transport binds `127.0.0.1:8000/mcp` explicitly rather than relying on SDK defaults.
 2. **A file that vanishes during `sync` is skipped, not fatal.** `gft sync` lists the paths in `vanished`; with `--mirror` the remote object of a vanished file is kept until the next run.
@@ -41,9 +41,9 @@ See the [changelog](../../CHANGELOG.md) for the full list.
 
 ---
 
-## `0.3.0` → `0.3.1`
+## `0.2.3 beta thử nghiệm 1` → `0.2.3 beta thử nghiệm 2`
 
-Version `0.3.1` is a security and reliability release: `0.3.0` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
+Version `0.2.3 beta thử nghiệm 2` is a security and reliability release: `0.2.3 beta thử nghiệm 1` CLI scripts, JSON envelopes (`schema_version: "1"`), encrypted files, pack manifests, upload journals, and `gft-mcp` startup configurations keep working. Two behaviour changes matter when upgrading:
 
 1. **Encrypted repositories need `--key-env` for `snapshots` and `check`.** Snapshot metadata is now stored encrypted, so `gft repo --repo-action snapshots` and `gft repo --repo-action check` (with or without `--prune`) return `AUTH_REQUIRED` (exit code 3) until the passphrase is supplied. Pass the same `--key-env` variable used for `backup` and `restore`. Plaintext repositories, and legacy plaintext snapshot documents read with the key, are unaffected. The MCP tool `gofile_repo_snapshots` has no key parameter and therefore only works with plaintext repositories.
 2. **Options a command does not use are rejected.** The parser fails closed with `INVALID_INPUT` (exit code 2) and the message `Option(s) not used by 'gft <cmd>': <flags>. Run 'gft help <cmd>' for its options.` instead of silently accepting stray flags; remove them from scripts. `gft help <cmd>` lists the accepted options.
@@ -51,11 +51,11 @@ Version `0.3.1` is a security and reliability release: `0.3.0` CLI scripts, JSON
 See the [changelog](../../CHANGELOG.md) for the full list of audit fixes.
 
 ---
-## `0.2.3` → `0.3.0`
+## `0.2.3` → `0.2.3 beta thử nghiệm 1`
 
-Version `0.3.0` is **100% backward-compatible** with `0.2.3` CLI scripts, JSON envelopes (`schema_version: "1"`), `GFTENC01` encrypted files, `.gftpack.json` manifests, SQLite/JSON upload journals, and `gft-mcp` default 4-tool / 8-tool startup configurations, while keeping the original four core dependencies (`requests`, `PySocks`, `requests-toolbelt`, `rich`). The hardening update additionally uses `defusedxml` for WebDAV XML parsing so DTD/entity attacks are rejected before data reaches storage plugins.
+Version `0.2.3 beta thử nghiệm 1` is **100% backward-compatible** with `0.2.3` CLI scripts, JSON envelopes (`schema_version: "1"`), `GFTENC01` encrypted files, `.gftpack.json` manifests, SQLite/JSON upload journals, and `gft-mcp` default 4-tool / 8-tool startup configurations, while keeping the original four core dependencies (`requests`, `PySocks`, `requests-toolbelt`, `rich`). The hardening update additionally uses `defusedxml` for WebDAV XML parsing so DTD/entity attacks are rejected before data reaches storage plugins.
 
-### New capabilities in `0.3.0`
+### New capabilities in `0.2.3 beta thử nghiệm 1`
 
 1. **FastCDC Deduplicated Backup Repository (`gft repo`)**: `init`, `backup`, `snapshots`, `restore`, and `check --prune --yes` with Gear rolling-hash deduplication, optional encryption, and Ed25519 manifest signatures.
 2. **Reed-Solomon Erasure Coding & Zero-Staging Direct Unpack**: `pack-upload --parity-shards N`, `pack-inspect`, and `pack-download --direct-unpack` (`0 bytes` temp staging disk via parallel `os.pwrite`).

@@ -1,6 +1,6 @@
-# CLI workflows: hiệu năng cao, đồng bộ, streaming, cấu hình và vận hành (`0.3.5`)
+# CLI workflows: hiệu năng cao, đồng bộ, streaming, cấu hình và vận hành (`0.2.3`)
 
-Hướng dẫn sử dụng CLI cho phiên bản **`0.3.5`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md).
+Hướng dẫn sử dụng CLI cho phiên bản **`0.2.3`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md).
 
 ## 1. Khám phá toàn bộ hệ thống lệnh offline
 
@@ -15,7 +15,7 @@ gft help skill
 
 `commands` và `examples` chạy hoàn toàn offline, không khởi tạo client mạng hay tài khoản:
 
-| Nhóm | Các lệnh trong `0.3.5` |
+| Nhóm | Các lệnh trong `0.2.3` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `stream-upload` (`su`), `stream-download` (`sd`), `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `verify`, `quota` |

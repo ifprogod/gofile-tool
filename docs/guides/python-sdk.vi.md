@@ -1,10 +1,10 @@
-# Python SDK v2 (`0.3.5`): hợp đồng, vòng đời và toàn bộ phương thức
+# Python SDK v2 (`0.2.3`): hợp đồng, vòng đời và toàn bộ phương thức
 
 Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__`. Core hỗ trợ **Python 3.9+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào.
 
 ## 1. Khởi tạo, Context Manager và Vòng đời tài nguyên
 
-Từ phiên bản **`0.3.0`**, `Gofile` là context manager đầy đủ (`with Gofile(...) as client:` / `client.close()`), quản lý hồ kết nối HTTP Keep-Alive `HTTPAdapter(pool_connections=64, pool_maxsize=1024)` dùng chung cho mọi luồng con của client, tự động xoay vòng `TokenPool` khi gặp HTTP `429`, và hỗ trợ callback theo dõi tiến độ theo thời gian thực (`progress_callback`):
+Từ phiên bản **`0.2.3 beta thử nghiệm 1`**, `Gofile` là context manager đầy đủ (`with Gofile(...) as client:` / `client.close()`), quản lý hồ kết nối HTTP Keep-Alive `HTTPAdapter(pool_connections=64, pool_maxsize=1024)` dùng chung cho mọi luồng con của client, tự động xoay vòng `TokenPool` khi gặp HTTP `429`, và hỗ trợ callback theo dõi tiến độ theo thời gian thực (`progress_callback`):
 
 ```python
 import os
@@ -34,7 +34,7 @@ except GofileError as error:
     localized = error.as_dict()["message"]
 ```
 
-## 2. Bảng phương thức đầy đủ của `Gofile` (SDK v2 — `0.3.5`)
+## 2. Bảng phương thức đầy đủ của `Gofile` (SDK v2 — `0.2.3`)
 
 | Nhóm | Phương thức kiểu hóa | Mô tả |
 |---|---|---|

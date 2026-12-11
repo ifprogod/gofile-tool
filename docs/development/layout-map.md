@@ -1,6 +1,6 @@
-# Path map of the 0.3.4 layout restructure
+# Path map of the 0.2.3 beta thử nghiệm 5 layout restructure
 
-Every path that moved in `0.3.4` (2026-12-07) and where it lives now. The repository
+Every path that moved in `0.2.3 beta thử nghiệm 5` (2026-12-07) and where it lives now. The repository
 layout is internal: there is no shim at an old path, so a stale reference fails loudly
 instead of silently testing something else. `tests/contract/layout/` enforces the result.
 
@@ -154,12 +154,12 @@ instead of silently testing something else. `tests/contract/layout/` enforces th
 | `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.en.md` |
 
 
-## 4. Test suites split by package after `0.3.4`
+## 4. Test suites split by package after `0.2.3 beta thử nghiệm 5`
 
-The multi-theme suites of `0.3.4` were split so that every module covers one runtime
+The multi-theme suites of `0.2.3 beta thử nghiệm 5` were split so that every module covers one runtime
 package or one feature; `tests/regression/` is gone. Right-hand paths are current.
 
-| `0.3.4` path | Current paths |
+| `0.2.3 beta thử nghiệm 5` path | Current paths |
 |---|---|
 | `tests/regression/test_architecture_upgrades.py` | `tests/contract/release/test_package_version.py`, `tests/unit/authentication/test_token_providers.py`, `tests/unit/transfers/test_upload_regions_probe.py`, `tests/unit/filesystem/store/test_store_locks_cleanup.py`, `tests/unit/transfers/upload/test_upload_plan_empty_dirs.py`, `tests/unit/jobs/test_journal_parallel_and_reconcile.py`, `tests/unit/transfers/download/test_segmented_range_download.py`, `tests/unit/transfers/test_crypto_streaming_roundtrip.py`, `tests/unit/transfers/test_pack_roundtrip.py`, `tests/unit/transfers/test_sync_modes.py`, `tests/unit/cli/test_quota_batch_verify_drain.py`, `tests/unit/integrations/mcp/test_mcp_enhancements.py`, `tests/unit/api/test_transport_connection_pool.py`, `tests/unit/transfers/test_archive_roundtrip.py`, `tests/unit/transfers/test_stream_roundtrip.py`, `tests/unit/authentication/test_token_provider_branches.py`, `tests/unit/client/test_progress_callback.py`, `tests/unit/client/test_dedup_and_clone_methods.py`, `tests/unit/cli/test_dedup_clone_cli_guards.py`, `tests/unit/skill/test_skill_install_and_scripts.py`, `tests/unit/i18n/test_i18n.py` |
 | `tests/regression/test_async_tui_audit_diagnostics.py` | `tests/unit/api/test_async_http2_retry.py`, `tests/unit/test_async_client.py`, `tests/unit/cli/test_tui_panes.py`, `tests/unit/controlplane/test_audit_log_shapes.py`, `tests/unit/test_diagnostics.py`, `tests/unit/integrations/mcp/test_mcp_server_policy_values.py` |
@@ -188,7 +188,7 @@ package or one feature; `tests/regression/` is gone. Right-hand paths are curren
 | `tests/unit/transfers/test_transfer_engines_boundary_coverage.py` | `tests/unit/transfers/download/test_segmented_download_worker_branches.py`, `tests/unit/transfers/test_upload_plan_filters.py`, `tests/unit/transfers/test_upload_regions_fallback.py`, `tests/unit/transfers/test_crypto_boundary_branches.py`, `tests/unit/transfers/test_archive_boundary_branches.py`, `tests/unit/transfers/test_pack_boundary_branches.py`, `tests/unit/transfers/test_stream_io_boundary_branches.py`, `tests/unit/transfers/test_sync_boundary_branches.py`, `tests/unit/transfers/test_upload_tree_boundary_branches.py`, `tests/unit/cli/test_extended_cli_boundary_branches.py` |
 | `tests/unit/transfers/test_transfer_retry_sync_pack.py` | `tests/unit/transfers/test_retry_policy.py`, `tests/unit/transfers/test_stream_io_retry.py`, `tests/unit/transfers/test_archive_retry.py`, `tests/unit/transfers/test_sync_remote_copies.py`, `tests/unit/transfers/test_pack_fallback_healing.py` |
 
-Entries in `CHANGELOG.md` older than `0.3.4` keep the paths of their release.
+Entries in `CHANGELOG.md` older than `0.2.3 beta thử nghiệm 5` keep the paths of their release.
 
 ### Modules split again by feature
 
@@ -212,7 +212,7 @@ helpers in `pack_manifest.py`), and the golden lists of the layout contract move
 | `tests/contract/layout/test_tests_layout.py` | `test_tests_layout.py` (the golden lists moved to `golden.py`) |
 
 
-## 5. Runtime modules split into packages after `0.3.4`
+## 5. Runtime modules split into packages after `0.2.3 beta thử nghiệm 5`
 
 Every runtime module of `400` lines or more became a package, together with nine smaller modules
 whose size or mixed responsibilities made them hard to review (`api/contents.py`,
@@ -222,7 +222,7 @@ performance pass had pushed to `422` lines). The façade (`__init__.py`) re-expo
 paths and attribute access are unchanged; imported stdlib, typing, and third-party names are
 not re-exported, and tests patch the imported module itself. Line counts are current.
 
-| `0.3.4` path (lines) | Current package parts (lines) |
+| `0.2.3 beta thử nghiệm 5` path (lines) | Current package parts (lines) |
 |---|---|
 | `src/gofile_tool/api/contents.py` (304) | `src/gofile_tool/api/contents/`: `__init__.py` (16), `content.py` (192), `options.py` (144) |
 | `src/gofile_tool/api/transport.py` (449) | `src/gofile_tool/api/transport/`: `__init__.py` (27), `client.py` (291), `config.py` (95), `response.py` (135) |

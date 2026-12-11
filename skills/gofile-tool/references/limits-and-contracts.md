@@ -1,8 +1,8 @@
-# gofile-tool v0.3.5 — Limits, Exit Codes & API Contracts
+# gofile-tool v0.2.3 — Limits, Exit Codes & API Contracts
 
-## 1. Operational Ceilings (`0.3.x` vs `0.2.3`)
+## 1. Operational Ceilings (`0.2.3 beta thử nghiệm` vs `0.2.3`)
 
-| Boundary | `0.2.3` | `0.3.x` | Flag / Module |
+| Boundary | `0.2.3` | `0.2.3 beta thử nghiệm` | Flag / Module |
 |---|---:|---:|---|
 | SDK execution models | Sync `requests` HTTP/1.1 | **`Gofile` + `AsyncGofile` (`httpx[http2]`)** | `async_client.py` |
 | Congestion control & credentials | Fixed rate + token file | **AIMD (`--adaptive-rate`) + OS `--token-keyring`** | `transfers/aimd.py`, `keyring_store.py` |

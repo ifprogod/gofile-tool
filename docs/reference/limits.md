@@ -1,4 +1,4 @@
-# Runtime limits reference (`0.3.5`)
+# Runtime limits reference (`0.2.3`)
 
 Every numeric cap, range bound, and buffer size that `gofile-tool` enforces at runtime, with the
 module that defines it. The values are compiled-in defaults from `src/gofile_tool`; they are not
