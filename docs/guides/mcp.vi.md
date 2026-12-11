@@ -1,10 +1,16 @@
-# MCP server (`gft-mcp` `0.2.3`): cài đặt, 8 công cụ phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.3`): cài đặt, 10 công cụ + 1 resource phân quyền và vận hành an toàn
 
-## 1. Trạng thái và Kiến trúc
+## 1. Trạng thái và kiến trúc
 
-`gft-mcp` triển khai giao thức MCP chuẩn qua `stdio` trên nền **MCP Python SDK `2.3.x`** (`>=2.3,<2.4`), yêu cầu **Python 3.10+**. Trong phiên bản **`0.2.3 beta thử nghiệm 1`**, `gft-mcp` hỗ trợ xác thực `--auth-mode quickjs` (~80 ms, không cần cài trình duyệt Chromium), đọc cả journal JSON lẫn **SQLite WAL** (`state.sqlite3`), mở rộng giới hạn lập kế hoạch lên `10.000.000` file, tải song song `1..1024` workers × `1..128` HTTP `Range` segments, và cung cấp tối đa **8 công cụ** được kiểm soát hoàn toàn bởi startup policy của operator.
+`gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.3.x`** (`mcp>=2.3,<2.4`), yêu cầu **Python 3.10+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ hai transport: `stdio` (mặc định) và `streamable-http`.
 
-Lệnh khởi chạy độc lập: **`gft-mcp`** (không dùng `gft mcp`).
+Tối đa **10 công cụ** và **1 resource** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
+
+- Hai công cụ cục bộ luôn bật: `gofile_plan_upload`, `gofile_job_status` (không mạng, không credential).
+- Tám công cụ từ xa và resource `gofile_content_preview` chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
+- Server đọc được cả journal JSON (`state.part.json`) lẫn **SQLite WAL** (`state.sqlite3`), lập kế hoạch tới `10.000.000` entries ở độ sâu `1024`, và tải song song `1..1024` workers × `1..128` HTTP `Range` segments.
+
+Mỗi lần gọi công cụ tạo **một client `Gofile` mới** với `timeout=--request-timeout`, `deadline=--operation-deadline`, `retries=--retries`, `limit_rate=--download-rate`, `auth_mode=--auth-mode` và `cancel_event` riêng, rồi đóng client khi thao tác kết thúc. Thao tác blocking chạy trong worker thread dưới bộ điều khiển đồng thời (`--max-concurrent`); hủy cuộc gọi sẽ đặt `cancel_event` nhưng worker giữ slot cho tới khi thoát thật.
 
 ## 2. Cài đặt
 
@@ -16,9 +22,9 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
-Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạy `python -m playwright install chromium`.
+Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạy `python -m playwright install chromium`. Nếu thiếu extra `[mcp]` hoặc Python `<3.10`, launcher in `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` và thoát với mã `2`.
 
-## 3. Cấu hình MCP Host (`mcpServers`)
+## 3. Cấu hình MCP host (`mcpServers`)
 
 ### Chế độ mặc định Local-Only (0 mạng, 0 token)
 
@@ -33,9 +39,9 @@ Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạ
 }
 ```
 
-### Chế độ đầy đủ 8 công cụ được kiểm soát phạm vi (QuickJS + Scoped Upload)
+### Chế độ đầy đủ 10 công cụ + resource, có kiểm soát phạm vi (QuickJS + Scoped Upload)
 
-Cấp `GOFILE_TOKEN` qua secret manager của môi trường host (không bao giờ truyền token vào `args`):
+Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager của môi trường host — không bao giờ truyền token trong `args`:
 
 ```json
 {
@@ -48,8 +54,18 @@ Cấp `GOFILE_TOKEN` qua secret manager của môi trường host (không bao gi
         "--allow-network",
         "--allow-tree",
         "--allow-account",
+        "--allow-pack",
+        "--allow-repo",
+        "--allow-resources",
         "--allow-upload",
         "--upload-folder-id", "OWNED_FOLDER_UUID",
+        "--scope", "gofile:read",
+        "--scope", "gofile:account:read",
+        "--scope", "gofile:tree:read",
+        "--scope", "gofile:write",
+        "--scope", "gofile:plan",
+        "--scope", "gofile:repo",
+        "--scope", "gofile:resources",
         "--auth-mode", "quickjs",
         "--download-workers", "8",
         "--download-segments", "4",
@@ -60,38 +76,148 @@ Cấp `GOFILE_TOKEN` qua secret manager của môi trường host (không bao gi
 }
 ```
 
-## 4. Danh mục 8 công cụ MCP và điều kiện đăng ký (`0.2.3`)
+### Transport `streamable-http` trên loopback
 
-| Công cụ | Cờ khởi động bắt buộc | Hợp đồng và bảo vệ |
+```json
+{
+  "mcpServers": {
+    "gofile-http": {
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+```bash
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp
+```
+
+## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.3`)
+
+| Công cụ | Cờ khởi động bắt buộc | Tham số (mặc định) | Kết quả `data` |
+|---|---|---|---|
+| `gofile_plan_upload` | *(luôn bật)* | `source="."`, `max_files=min(100, --max-plan-files)` | `total`, `files: [{path, size}]` — chỉ metadata, không đọc nội dung file, không gọi mạng |
+| `gofile_job_status` | *(luôn bật)* | `directory` hoặc alias `job_dir` (phải truyền đúng một trong hai, hoặc cả hai với cùng giá trị) | `version`, `total`, `completed`, `pending`, `uncertain_mutation` |
+| `gofile_info` | `--allow-network` | `content` (bắt buộc), `page=1` (`1..1.000.000`), `page_size=100` (`1..1000`) | `id`, `type`, `name`, `size`, `md5` (những trường có mặt), `children: [...]`, `pagination: {page, page_size, has_next_page, total_count}` |
+| `gofile_tree` | `+ --allow-tree` | `content`, `include`, `exclude`, `max_files` | `count`, `files: [{id, path, size, md5}]` — không có link tải |
+| `gofile_quota` | `+ --allow-account` | *(không có)* | `account_id`, `tier`, `root_folder`, `storage_bytes`, `file_count`, `folder_count`, `ip_traffic_today_bytes`, `ip_traffic_30d_bytes`, `free_tier_reference_cap_bytes`, `free_tier_reference_used_pct`, `active_days` |
+| `gofile_dedup` | `+ --allow-account` | `folder_id`, `recursive=true`, `same_name=false` | Báo cáo kiểm toán trùng `(size, md5)` với `applied: false` — chỉ đọc |
+| `gofile_pack_inspect` | `+ --allow-pack` | `content` | `pack_version`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `part_count`, `parity_shards`, `parity_present`, `intact_shards`, `missing_parts`, `missing_parity`, `healable`, `signed`, `signature_verified` |
+| `gofile_repo_snapshots` | `+ --allow-repo` | `folder_id`, `key_env` | `ok`, `folder_id`, `encrypted`, `count`, `snapshots: [{snapshot_id, created_at, tag, file_count, total_bytes, signed}]` |
+| `gofile_download` | `+ --download-root` (và `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; khi nội dung không có file: thêm `empty: true` |
+| `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | `source` | `ok`, `file_id`, `folder_id`, `size`, `sha256`, `md5`, `verified_remote` |
+
+**Resource `gofile_content_preview`** (URI template `gofile://content/{code}`, MIME `application/json`) được đăng ký khi có `--allow-resources`. Nó trả về chuỗi JSON:
+
+- Nội dung chỉ có đúng một file và `size <= 64 KiB`: `{"code", "name", "size", "preview_utf8"}` (đọc qua HTTP `Range`, giải mã UTF-8 với `errors="replace"`).
+- Ngược lại: `{"code", "file_count", "files": [tối đa 100 mục {name, size, md5}]}`.
+
+**Không bao giờ có công cụ `delete`, `public`, `rename`, `move` hay gửi HTTP tùy ý qua MCP.** Tên file và metadata từ Gofile luôn được coi là dữ liệu không tin cậy, không phải chỉ dẫn điều khiển mô hình; hướng dẫn khởi động của server ghi rõ điều này.
+
+### 4.1. Ràng buộc đường dẫn, mã nội dung và kích thước
+
+- Mọi tham số đường dẫn (`source`, `directory`, `job_dir`, `include`, `exclude`) là chuỗi dài `1..1024` ký tự, **tương đối** so với root của operator. `allowed_path()` chỉ chấp nhận các thành phần portable, từ chối symlink ở chính đường dẫn hoặc bất kỳ thư mục cha nào, và từ chối đường dẫn thoát ra ngoài root bằng `UNSAFE_PATH`.
+- `--read-root` và `--download-root` phải là thư mục **đã tồn tại**, không phải symlink, không phải gốc hệ thống file; thư mục con dùng cho `gofile_download` cũng phải tồn tại sẵn.
+- `content` / `folder_id` là chuỗi `1..256` ký tự: mã nội dung `[A-Za-z0-9-]{1,128}` hoặc URL `https://gofile.io/d/<code>` (chỉ HTTPS, chỉ host `gofile.io` / `www.gofile.io`, không có thông tin đăng nhập hay cổng lạ).
+- `key_env` là chuỗi `1..64` ký tự khớp `^[A-Za-z_][A-Za-z0-9_]*$`.
+- `max_files` là số nguyên nghiêm ngặt trong `1..--max-plan-files`; `page` / `page_size` là số nguyên nghiêm ngặt (chuỗi `"3"` hay số thực bị từ chối).
+- Mọi model tham số đều bật `extra="forbid"` (thừa khóa là lỗi) và `hide_input_in_errors=True` (thông báo lỗi không lộ giá trị đầu vào).
+- `gofile_upload` chỉ nhận **một file thường** nằm trong `--read-root`, không vượt `--max-file-bytes`, và luôn upload với `public=False` vào đúng `--upload-folder-id`.
+- `gofile_download` truyền `max_size=--max-file-bytes` cho bộ lọc chọn file, nên file vượt trần bị **loại khỏi danh sách tải** chứ không bị cắt; nếu mọi file ứng viên đều vượt trần, kết quả là `INVALID_INPUT`. File đã tồn tại ở đích không bao giờ bị ghi đè (`COLLISION`). Khi bị hủy, `discard_on_cancel=True` xóa `.part`, `.part.json` và `.part.gftseg` còn sót.
+
+### 4.2. Kho mã hoá và `gofile_repo_snapshots`
+
+Với kho mã hoá, truyền `key_env` là tên một biến môi trường của tiến trình server chứa passphrase (ví dụ `"key_env": "GFT_REPO_KEY"`). Khóa không bao giờ đi qua giao thức MCP. Nếu biến chưa đặt hoặc rỗng, công cụ trả `INVALID_INPUT`; nếu kho mã hoá mà không có passphrase, `repo_snapshots` fail-closed bằng `AUTH_REQUIRED` vì metadata snapshot cũng được mã hoá.
+
+## 5. Kết quả, lỗi và giới hạn
+
+Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON (`ensure_ascii=True`) và `structured_content` tương ứng:
+
+```json
+{"ok": true, "data": {"total": 2, "files": [{"path": "a.txt", "size": 12}]}}
+```
+
+```json
+{"ok": false, "error": {"code": "AUTH_REQUIRED", "message": "Network tools require explicit --allow-network and GOFILE_TOKEN. A guest token may have less access than an owner token."}}
+```
+
+- **Mã lỗi được giữ nguyên, thông điệp thì không.** `GofileError` chỉ lộ `code`; `message` là văn bản khắc phục cố định theo bảng `SAFE_ERROR_MESSAGES` (`ACCESS_DENIED`, `PREMIUM_REQUIRED`, `AUTH_REQUIRED`, `WEBSITE_TOKEN_UNAVAILABLE`, `INVALID_INPUT`), mọi mã khác dùng `The operation failed; inspect the error code.` Ngoại lệ không phải `GofileError` luôn quy về `INTERNAL_ERROR`. Chi tiết ngoại lệ không bao giờ được serialize qua ranh giới giao thức.
+- **`BUSY`**: khi đã có `--max-concurrent` thao tác đang chạy, cuộc gọi mới nhận `BUSY` ngay (semaphore không chặn). Với resource, lỗi là `BUSY: another operation is already running`.
+- **`RESULT_TOO_LARGE`**: nếu JSON kết quả vượt `--max-result-bytes`, server trả phong bì lỗi `RESULT_TOO_LARGE` (và `is_error=true`) thay vì cắt dữ liệu.
+- **Hủy**: `asyncio.CancelledError` đặt `cancel_event` cho worker đang chạy; worker giữ slot tới khi thoát, nên không có thao tác mồ côi.
+- **Lỗi ở tầng resource** được trả về dưới dạng `ResourceError` có dạng `CODE: message`.
+
+## 6. Phạm vi (scopes) và phê duyệt
+
+Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **khi không truyền `--scope`, không có kiểm tra phạm vi** — quyền chỉ do các cờ `--allow-*` quyết định.
+
+| Phạm vi | Ý nghĩa | Công cụ được phủ |
 |---|---|---|
-| `gofile_plan_upload` | *(Luôn bật)* | Lập kế hoạch upload offline trong `--read-root` (tới `10.000.000` entries, độ sâu `1024`), không đọc nội dung file, không gọi mạng |
-| `gofile_job_status` | *(Luôn bật)* | Đọc tóm tắt an toàn của journal JSON (`state.part.json`), SQLite WAL (`state.sqlite3`) hoặc `download_queue` (chấp nhận cả tham số `directory` và alias `job_dir`) |
-| `gofile_info` | `--allow-network` + `GOFILE_TOKEN` | Đọc một trang metadata (`page` `1..1.000.000`, `page_size` `1..1000`), tự động lọc bỏ `token`, `password`, `link` nhạy cảm |
-| `gofile_tree` | `+ --allow-tree` | Duyệt đệ quy danh sách file (`id`, `path`, `size`, `md5`) có bộ lọc `include`/`exclude` và giới hạn `max_files` |
-| `gofile_quota` | `+ --allow-account` | Báo cáo chỉ đọc dung lượng lưu trữ hiện tại và lưu lượng `ipTraffic` trượt 30 ngày |
-| `gofile_dedup` | `+ --allow-account` | Kiểm toán chỉ đọc (`apply=False`) các nhóm file trùng `(size, md5)` và dung lượng có thể thu hồi |
-| `gofile_download` | `+ --download-root` | Tải file được phép vào thư mục con có sẵn dưới `--download-root`, không bao giờ ghi đè (`COLLISION`), hỗ trợ `1..1024` workers & `1..128` segments |
-| `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | Upload đúng một file thường trong `--read-root` (`<= --max-file-bytes`) vào thư mục cố định `UUID` của operator với `public=False` |
+| `gofile:plan` | Lập kế hoạch cục bộ, không mutation mạng | `gofile_plan_upload`, `gofile_job_status` |
+| `gofile:read` | Đọc metadata công khai và tải nội dung | `gofile_info`, `gofile_pack_inspect`, `gofile_download` |
+| `gofile:tree:read` | Duyệt cây thư mục | `gofile_tree` |
+| `gofile:account:read` | Đọc metadata tài khoản và quota | `gofile_quota`, `gofile_dedup` |
+| `gofile:write` | Upload, tạo thư mục, sao chép | `gofile_upload` |
+| `gofile:repo` | Đọc metadata kho sao lưu | `gofile_repo_snapshots` |
+| `gofile:resources` | Đọc MCP resource và template | `gofile_content_preview` (qua `gofile_resources`) |
+| `gofile:delete` | Xóa file/thư mục (phá hủy) | *(chưa có công cụ nào đăng ký)* |
+| `gofile:admin` | Quản lý chính sách MCP và cấp phê duyệt | *(chưa có công cụ nào đăng ký)* |
 
-**Không bao giờ có công cụ `delete`, `public`, `rename`, `move` hay gửi HTTP tùy ý qua MCP.** Tên file và metadata từ Gofile luôn được coi là dữ liệu không tin cậy, không phải chỉ dẫn điều khiển mô hình.
+- **Kiểm tra lúc khởi động**: nếu có `--scope`, mọi công cụ đã bật phải được phủ bởi một phạm vi đã cấp; nếu thiếu, launcher in `Invalid MCP policy: MCP scope policy does not cover every enabled tool: …` và thoát với mã `2`. Phạm vi lạ bị từ chối bằng `INVALID_INPUT`.
+- **Kiểm tra mỗi cuộc gọi**: `run_tool` gọi `scope_policy.authorize(tool)`; thiếu phạm vi trả `AUTH_REQUIRED`. Resource kiểm tra `gofile:resources` qua `authorize_resource` và trả `ResourceError`.
+- **Token phê duyệt** (`gofile:delete`, `gofile:admin` mặc định cần phê duyệt) là token dùng một lần, sống `300` giây, do `ScopePolicy.issue_approval(tool, ttl_seconds=…)` cấp khi chính sách có `gofile:admin`. Vì không công cụ nào đang đăng ký thuộc hai phạm vi này và `run_tool` không nhận token phê duyệt, cơ chế này chỉ dùng được khi nhúng `ScopePolicy` trực tiếp trong ứng dụng; bảng `SCOPE_FOR_TOOL` còn giữ các tên tương thích ngược (`gofile_stat`, `gofile_ls`, `gofile_list`, `gofile_whoami`, `gofile_plan`, `gofile_mkdir`, `gofile_copy`, `gofile_delete`, `gofile_repo`, `gofile_resources`) không được server này đăng ký.
 
-### Kho mã hoá và `gofile_repo_snapshots`
+## 7. Các tham số giới hạn dành cho Operator trên `gft-mcp`
 
-Công cụ `gofile_repo_snapshots` (cờ `--allow-repo`, phạm vi `gofile:repo`) liệt kê snapshot của kho FastCDC. Với kho mã hoá, truyền `key_env` là tên một biến môi trường của tiến trình server chứa passphrase (ví dụ `"key_env": "GFT_REPO_KEY"`); khoá không bao giờ đi qua giao thức MCP và tên biến phải đúng cú pháp biến môi trường. Thiếu khoá thì kho mã hoá fail-closed bằng `AUTH_REQUIRED`.
+| Cờ | Mặc định | Khoảng hợp lệ | Ý nghĩa |
+|---|---|---|---|
+| `--read-root` | *(bắt buộc)* | thư mục tồn tại | Root đọc cục bộ cho `gofile_plan_upload`, `gofile_job_status`, `gofile_upload` |
+| `--download-root` | không đặt | thư mục tồn tại | Cấp quyền ghi cho `gofile_download`; yêu cầu `--allow-network` |
+| `--allow-network` | tắt | cờ | Đăng ký `gofile_info`; bắt buộc cho mọi công cụ từ xa khác |
+| `--allow-account` | tắt | cờ | Đăng ký `gofile_quota`, `gofile_dedup` |
+| `--allow-tree` | tắt | cờ | Đăng ký `gofile_tree` |
+| `--allow-pack` | tắt | cờ | Đăng ký `gofile_pack_inspect` |
+| `--allow-repo` | tắt | cờ | Đăng ký `gofile_repo_snapshots` |
+| `--allow-resources` | tắt | cờ | Đăng ký resource `gofile_content_preview` |
+| `--allow-upload` | tắt | cờ | Đăng ký `gofile_upload`; cần `--upload-folder-id` |
+| `--upload-folder-id` | không đặt | UUID thư mục sở hữu | Thư mục đích cố định của `gofile_upload` |
+| `--scope` | không đặt | lặp lại được | Cấp phạm vi OAuth-style (bảng ở mục 6) |
+| `--auth-mode` | `auto` | `browser`, `quickjs`, `auto`, `api` | Provider `X-Website-Token` |
+| `--max-plan-files` | `1000` | `1..10000000` | Trần tham số `max_files` mỗi lần gọi công cụ |
+| `--max-file-bytes` | `64MiB` | `0..` (`0` = không giới hạn) | Trần kích thước mỗi file (upload và lọc download) |
+| `--download-workers` | `2` | `1..1024` | Số worker tải song song mỗi cuộc gọi |
+| `--download-segments` | `1` | `1..128` | Số segment HTTP `Range` mỗi file |
+| `--download-rate` | `2MiB/s` | `0..` (`0` = không giới hạn) | Giới hạn băng thông |
+| `--request-timeout` | `10s` | `> 0` | Timeout mỗi HTTP request |
+| `--operation-deadline` | `60s` | `> 0` | Deadline cho toàn bộ một cuộc gọi công cụ |
+| `--retries` | `0` | `0..100` | Số lần thử lại HTTP |
+| `--max-concurrent` | `1` | `>= 1` | Số cuộc gọi đồng thời trước khi trả `BUSY` |
+| `--max-result-bytes` | `128KiB` | `>= 1024` | Trần JSON kết quả; vượt trần trả `RESULT_TOO_LARGE` |
+| `--transport` | `stdio` | `stdio`, `streamable-http` | Transport MCP |
+| `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | xem mục 8 | Chính sách bind của `streamable-http` |
 
-## 5. Các tham số giới hạn dành cho Operator trên `gft-mcp`
+Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …` ra `stderr` và thoát với mã `2` **trước khi** server khởi động. Các lỗi cấu hình khác cũng dùng cùng định dạng: thiếu `GOFILE_TOKEN` khi bật công cụ mạng (`AUTH_REQUIRED`), `--download-root` khi chưa có `--allow-network`, công cụ mở rộng khi chưa có `--allow-network`, và `--allow-upload` khi thiếu `--upload-folder-id`.
 
-- `--max-plan-files` (`1..10000000`, mặc định `1000`): trần tham số `max_files` mỗi lần gọi công cụ.
-- `--max-file-bytes` (mặc định `64MiB`; truyền `0` để bỏ giới hạn kích thước mỗi file).
-- `--download-workers` (`1..1024`, mặc định `2`) và `--download-segments` (`1..128`, mặc định `1`).
-- `--download-rate` (mặc định `2MiB/s`; truyền `0` để không giới hạn băng thông).
-- `--request-timeout` (mặc định `10s`), `--operation-deadline` (mặc định `60s`), `--retries` (`0..100`, mặc định `0`).
-- `--max-concurrent` (mặc định `1`; cuộc gọi vượt ngưỡng nhận lỗi `BUSY` rõ ràng) và `--max-result-bytes` (mặc định `128KiB`).
-- `--host` (mặc định `127.0.0.1`), `--port` (`1..65535`, mặc định `8000`), `--path` (mặc định `/mcp`): chính sách bind của `--transport streamable-http`, được truyền tường minh thay vì dựa vào mặc định của SDK. Ba cờ này bị từ chối với `stdio`; bind ra ngoài loopback sẽ in cảnh báo.
-- `--host` (mặc định `127.0.0.1`), `--port` (`1..65535`, mặc định `8000`), `--path` (mặc định `/mcp`): chính sách bind của `--transport streamable-http`, được truyền tường minh thay vì dựa vào mặc định của SDK. Ba cờ này bị từ chối với `stdio`; `--host` phải là địa chỉ IP hoặc hostname (dạng `host:port` bị từ chối, rc 2); tên không phân giải được hoặc cổng đang bị chiếm được báo `Invalid MCP policy` (rc 2) trước khi khởi động; bind ra ngoài loopback sẽ in cảnh báo. Mọi bind loopback bật chống DNS rebinding: `Host` lạ trả `421`, `Origin` lạ trả `403`.
+## 8. Transport `streamable-http`
 
-## 6. Kiểm thử MCP
+- `--host`, `--port`, `--path` chỉ có ý nghĩa với `streamable-http`; truyền chúng cùng `stdio` sẽ bị từ chối thay vì bị bỏ qua.
+- `--host` phải là địa chỉ IP hoặc hostname thuần (dạng `host:port`, đường dẫn, hoặc tên sai cú pháp bị từ chối); `--port` trong `1..65535`; `--path` phải bắt đầu bằng `/`, dài tối đa `256` ký tự, không chứa khoảng trắng, `?` hay `#`.
+- **Preflight bind**: launcher thử phân giải và bind thật trước khi khởi động; tên không phân giải được hoặc cổng đang bị chiếm được báo `Invalid MCP policy` (mã `2`).
+- Bind ngoài loopback sẽ in cảnh báo: mọi client chạm tới endpoint đều gọi được các công cụ đã cấp.
+- **Chống DNS rebinding** được bật cho **mọi** bind loopback (kể cả các địa chỉ khác trong `127.0.0.0/8` mà SDK không tự bảo vệ): `Host` lạ trả `421`, `Origin` lạ trả `403`. Danh sách cho phép là `127.0.0.1:*`, `localhost:*`, `[::1]:*` cùng `http://127.0.0.1:*`, `http://localhost:*`, `http://[::1]:*`, cộng thêm chính `--host` khi nó là loopback khác. Bind không phải loopback để nguyên mặc định của SDK (không allowlist) vì reverse proxy hoặc tunnel hợp lệ sẽ ghi lại `Host`.
+- Endpoint HTTP **không có xác thực riêng**: chỉ dùng sau reverse proxy có TLS và kiểm soát truy cập, hoặc trên loopback.
+
+## 9. Bí mật và bảo mật
+
+- `GOFILE_TOKEN` cấp cho mọi công cụ từ xa; `GOFILE_PASSWORD` là mật khẩu thư mục dùng chung cho `info`, `walk`, `download`, `pack_inspect` và resource preview. Cả hai chỉ đọc từ môi trường của tiến trình server.
+- Passphrase kho mã hoá chỉ đi qua **tên biến môi trường** (`key_env`), không bao giờ đi qua giao thức.
+- Kết quả `gofile_info` chỉ giữ `id`, `type`, `name`, `size`, `md5`; `gofile_tree` chỉ giữ `id`, `path`, `size`, `md5`. Link tải, token, mật khẩu và trường `auth` không bao giờ xuất hiện trong kết quả MCP.
+- Root của operator phải là thư mục riêng, ổn định; các kiểm tra symlink là phòng thủ nhiều lớp, không phải sandbox chống lại tiến trình cục bộ độc hại.
+
+## 10. Kiểm thử MCP
 
 ```bash
 python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```
+
+Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [Python SDK](python-sdk.vi.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md).

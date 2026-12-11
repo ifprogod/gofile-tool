@@ -4,14 +4,15 @@ description: >-
   Verified Gofile.io file, archive, FastCDC backup repository, and UNIX-pipe
   transfers, QuickJS ~80ms website-token auth, AsyncGofile HTTP/2 multiplexing,
   AIMD congestion pacing, OS keyring credentials, 128-segment resumable HTTP
-  Range downloads, zero-staging Reed-Solomon pack-upload/unpack, seekable Zstd
-  archive extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security, HTTP
-  206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle/watch
-  daemons, dual-pane Rich TUI, and MCP v2 server using gofile-tool (gft) v0.2.3.
+  Range downloads, zero-staging Reed-Solomon pack-upload/unpack, indexed .tar
+  single-member extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security,
+  HTTP 206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle and
+  watch commands, dual-pane Rich TUI, and MCP v2 server using gofile-tool (gft)
+  v0.2.3.
 license: Apache-2.0
 compatibility: >-
-  Python >=3.9 (MCP requires >=3.10). Zero extra core deps beyond requests,
-  PySocks, requests-toolbelt, and rich. Optional `gofile-tool[quickjs]`,
+  Python >=3.9 (MCP requires >=3.10). Core dependencies are requests, PySocks,
+  requests-toolbelt, rich, and defusedxml. Optional `gofile-tool[quickjs]`,
   `gofile-tool[crypto]`, `gofile-tool[http2]`, `gofile-tool[zstd]`,
   `gofile-tool[keyring]`, `gofile-tool[browser]`, and `gofile-tool[mcp]`.
 metadata:
@@ -24,18 +25,24 @@ metadata:
 
 Operate Gofile.io safely and at maximum hardware throughput via `gft` (`gofile-tool`), the `gofile_tool` Python SDK v3 (`Gofile` & `AsyncGofile`), local HTTP/WebDAV/S3 gateways, or `gft-mcp` v2.
 
-See [references/limits-and-contracts.md](references/limits-and-contracts.md) for exact operational ceilings and exit codes.
+See [references/limits-and-contracts.md](references/limits-and-contracts.md) for exact operational ceilings, exit codes, and the contracts an agent must not break.
 
 ## 1. Environment & Fast Preflight
 
 1. Install with all optional acceleration extras (no 300 MB Chromium needed):
    ```bash
-   python3 -m pip install 'gofile-tool[all,mcp]'
+   python3 -m pip install 'gofile-tool[all]'
    ```
 2. Run offline and QuickJS preflight diagnostics:
    ```bash
    gft doctor --local --json
    gft doctor --auth-mode quickjs --json
+   ```
+3. Discover commands offline before executing anything:
+   ```bash
+   gft commands --group transfer
+   gft examples sync
+   gft help stream-upload
    ```
 
 ## 2. Hard Security & Credential Rules
@@ -46,6 +53,7 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
 - Guest uploads (`upload`, `archive-upload`, `stream-upload`) require `--export-token ./guest.token` (`--force` to overwrite).
 - Prefer `--auth-mode quickjs` or `--auth-mode auto` in containers and CI/CD.
 - Pass `--json` in automation (except `stream-download` to `stdout` and `git-lfs --lfs-mode transfer`).
+- `--token-stdin` cannot be combined with `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, `guest`, `--token-file`, or `GOFILE_TOKEN`; it needs piped or redirected stdin.
 
 ## 3. Core `0.2.3` CLI Workflows
 
@@ -58,7 +66,7 @@ GFT_KEY="secret" gft repo --repo-action restore --folder-id FOLDER_UUID --snapsh
 GFT_KEY="secret" gft repo --repo-action check --folder-id FOLDER_UUID --prune --yes --key-env GFT_KEY --token-file ./acc1.token --json
 ```
 
-Encrypted repositories require `--key-env` for every action, including `snapshots` and `check`; snapshot metadata is encrypted together with the chunks.
+Encrypted repositories require `--key-env` for every action, including `snapshots` and `check`; snapshot metadata is encrypted together with the chunks. `backup` rejects a passphrase for a plaintext repository (`INVALID_INPUT`).
 
 ### Reed-Solomon Erasure-Coded Pack & Zero-Staging Direct Unpack (`pack-upload` / `pack-download` / `pack-inspect`)
 ```bash
@@ -67,13 +75,19 @@ gft pack-inspect CONTENT_ID --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored --direct-unpack -w 16 --auth-mode quickjs --token-file ./acc1.token --json
 ```
 
-### Seekable Zstandard Archives & `GFTENC02` Public-Key / Argon2id Crypto
+### Indexed Archives & `GFTENC02` / `GFTENC03` Public-Key / Argon2id Crypto
 ```bash
 gft keygen --key-type x25519 -o ./recipient.key.json --json
 gft keygen --key-type ed25519 -o ./signer.key.json --json
-gft archive-upload ./project --folder-id FOLDER_UUID --archive-compression zstd --public --auth-mode quickjs --token-file ./acc1.token --json
+gft archive-upload ./project --folder-id FOLDER_UUID --archive-compression none --public --auth-mode quickjs --token-file ./acc1.token --json
 gft archive-extract CONTENT_ID --member src/main.py -o ./single --auth-mode quickjs --json
+GFT_KEY="secret" gft encrypt ./report.pdf -o ./report.pdf.gftenc --key-env GFT_KEY --json
+GFT_KEY="secret" gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --key-env GFT_KEY --recipient 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --json
 ```
+
+`gft keygen` writes `{algorithm, public_key, private_key}` (hex); pass the 64-hex `public_key` to `--recipient-pubkey` (`GFTENC02`) or `--recipient` (`GFTENC03`, repeatable), and keep `private_key` in an environment variable for `--identity-key-env`. `gft encrypt` needs at least one of `--key-env` / `--recipient-pubkey`.
+
+`archive-extract` needs the `.gftidx.json` index, which the CLI `archive-upload` publishes only with `--archive-compression none` and without `--key-env` / `--recipient-pubkey`. The SDK `archive_upload(..., compression="zst", with_index=True)` publishes a seekable multi-frame `.tar.zst` plus index (`gofile-tool[zstd]`). `encrypt` / `decrypt` / `archive-*` never overwrite an existing output (`COLLISION`).
 
 ### Local Protocol Gateways (`serve`: HTTP 206 Range / WebDAV / S3), Git LFS, Watch & Lifecycle
 ```bash
@@ -109,3 +123,21 @@ with Gofile(token_pool=["tok1", "tok2"], auth_mode="quickjs", adaptive_rate=True
     sync_client.repo_init("FOLDER_UUID")
     sync_client.repo_backup("./src", "FOLDER_UUID", tag="nightly")
 ```
+
+## 6. MCP Server (`gft-mcp`)
+
+The operator fixes every capability at startup; tool arguments can never widen it. There are no delete or publish tools.
+
+| Flag | Adds |
+|---|---|
+| `--read-root DIR` (required) | `gofile_plan_upload`, `gofile_job_status` (offline) |
+| `--allow-network` + `GOFILE_TOKEN` | `gofile_info` |
+| `+ --allow-tree` | `gofile_tree` |
+| `+ --allow-account` | `gofile_quota`, `gofile_dedup` (read-only) |
+| `+ --allow-pack` | `gofile_pack_inspect` |
+| `+ --allow-repo` | `gofile_repo_snapshots` (`key_env` for an encrypted repository) |
+| `+ --download-root DIR` | `gofile_download` |
+| `+ --allow-upload --upload-folder-id UUID` | `gofile_upload` (`public=False`) |
+| `+ --allow-resources` | `gofile://content/{code}` preview (`<= 64 KiB`) |
+
+`--transport streamable-http` requires explicit `--host`, `--port`, and `--path`; a loopback bind validates `Host` and `Origin`. `--scope`, `--max-result-bytes`, `--max-concurrent`, `--max-file-bytes`, and `--operation-deadline` bound every call. A policy error prints `Invalid MCP policy: …` and exits `2`.

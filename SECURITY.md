@@ -1,30 +1,49 @@
 # Security model (`0.2.3`)
 
-Report security issues privately to the project maintainer through an agreed channel with a harmless fixture and redacted reproduction — never post live tokens, passphrases, or private content URLs in public issues.
+Report security issues privately to the project maintainer through an agreed channel with a harmless fixture and a redacted reproduction — never post live tokens, passphrases, private keys, or private content URLs in public issues.
 
-## 1. Core Security Protections Implemented & Tested
+## 1. Core security protections implemented and tested
 
-- **POSIX Descriptor Anchoring & `O_NOFOLLOW`**: Upload sources and download destinations use anchored directory file descriptors and `O_NOFOLLOW` so concurrent parent-prefix replacement cannot redirect reads or writes outside the target root. Leaf symlinks, hardlinks, FIFOs, and device nodes are rejected before truncation.
-- **Safe Archive Extraction (`SafeTarExtractor`)**: `archive-download` (`src/gofile_tool/transfers/archive.py`) inspects every tar member before extraction, rejecting absolute paths, `..` traversal components, symlinks, hardlinks, FIFOs, character/block devices, and stripping `setuid`/`setgid`/`sticky` mode bits.
-- **Authenticated Streaming Encryption (`GFTENC01`)**: `encrypt`, `decrypt`, `archive-upload --key-env`, and `archive-download --key-env` (`src/gofile_tool/crypto.py`) use **AES-256-GCM** with **PBKDF2-HMAC-SHA256 (`600,000` iterations)**, random 16-byte salt, random 8-byte nonce prefix + 32-bit big-endian chunk counter (`4 MiB` chunks), and a final empty EOF authentication tag to detect both byte tampering and stream truncation immediately.
-- **Isolated `QuickJS` & Chromium Sandboxes**:
-  - `QuickJSTokenProvider` (`--auth-mode quickjs` / `auto`) evaluates Gofile's `wt.obf.js` (`8 MiB` download cap, HTTPS `gofile.io` host pin) inside an embedded QuickJS context with a hard **`64 MiB` memory limit**, strict execution timeout, and **zero filesystem, subprocess, or network bindings**.
-  - `BrowserTokenProvider` (`--auth-mode browser`) keeps Chromium's OS sandbox enabled by default with route allowlisting and no persistent profile.
-- **Credential Hygiene & Multi-Token Pool Protection**:
-  - No raw `--token`, password, or encryption key flags exist on CLI `argv`.
-  - `--token-file` and `--token-pool` reject symlinks and group/world-accessible files on POSIX (`0600` required).
-  - `--export-token` writes `0600` create-only files before performing guest uploads so management credentials survive mid-transfer interruptions.
-  - Redirects forward account cookies only to validated HTTPS `*.gofile.io` hosts; unknown `api_status` strings and direct-link `auth` fields are redacted from output envelopes.
-- **Zero-Litter Runtime Locks**: On POSIX, advisory lockfiles are isolated inside `/tmp/gft-locks-{uid}` (`0700`) keyed by `SHA-256(dev:ino:path)` so destination directories never accumulate `.gft-lock-*` sidecars.
-- **Crash-Safe Journals (`json` & `sqlite`)**: Uncertain `inflight` mutations are never blindly replayed; `gft job-reconcile` verifies remote `(name, size, md5)` metadata and saves a timestamped backup before updating journal state. Destructive remote operations (`delete`, `delete-link`, `empty-recycle`, `sync --mirror`, `dedup --apply`, and `set --attribute expiry`) require explicit `--yes`.
+- **POSIX descriptor anchoring and `O_NOFOLLOW`**: upload sources and download destinations use anchored directory file descriptors and `O_NOFOLLOW` (`filesystem/store/store.py`) so a concurrent parent-prefix replacement cannot redirect reads or writes outside the target root. Leaf symlinks, hardlinks, FIFOs, and device nodes are rejected before truncation. The destination directory must be owned by the current user and not group/world writable (`UNSAFE_PATH`).
+- **Safe archive extraction (`SafeTarExtractor`)**: `archive-download` (`src/gofile_tool/transfers/archive/`: `tar_safety.py`, `extract.py`, `tar_object.py`) inspects every tar member before extraction and rejects absolute paths, `..` traversal components, symlinks, hardlinks, FIFOs, character/block devices, duplicate members, and unsupported member types. Extracted files get owner-only modes (`0700`/`0600`) without `setuid`/`setgid`/`sticky` bits. Default ceilings are `100,000` members, `16 GiB` per member, and `64 GiB` in total (`LIMIT_EXCEEDED`).
+- **Authenticated streaming encryption (`GFTENC01` / `GFTENC02` / `GFTENC03`)**: `encrypt`, `decrypt`, `archive-upload --key-env`, `archive-download --key-env`, `repo --key-env`, `envelope-encrypt`, and `envelope-decrypt` (`src/gofile_tool/transfers/crypto/` and `src/gofile_tool/transfers/envelope/`) use **AES-256-GCM** with:
+  - a random `16`-byte salt and a random `12`-byte base nonce;
+  - **PBKDF2-HMAC-SHA256 with `200,000` iterations** (`GFTENC01`), or Argon2id (`2` iterations, `2` lanes, `65,536 KiB`) or X25519 recipient encapsulation (`GFTENC02`);
+  - `1 MiB` plaintext frames, each with a counter-derived nonce and associated data that binds the magic, frame index, and final-frame flag;
+  - a final empty frame whose tag detects truncation as well as byte tampering, so a wrong key, a modified byte, or a cut stream fails as `INTEGRITY_ERROR` at the first bad frame without emitting corrupt plaintext.
+  - Encrypted output is written atomically and never overwrites an existing destination (`COLLISION`).
+- **Ed25519 manifest signatures**: `sign` / `verify-sig` (`transfers/signing.py`) sign the canonical JSON form of a manifest. Verification requires an explicitly trusted public key (`--verify-pubkey`), rejects a missing envelope, extra envelope fields, and a mismatched embedded key.
+- **Isolated `QuickJS` and Chromium sandboxes**:
+  - `QuickJSTokenProvider` (`--auth-mode quickjs` / `auto`) downloads `https://gofile.io/js/wt.obf.js` without following redirects (HTTPS `gofile.io` host pin, `8 MiB` cap) and evaluates it inside an embedded QuickJS context with a hard **`64 MiB` memory limit**, a `0.5–5 s` execution limit, and **no filesystem, subprocess, or network bindings**.
+  - `BrowserTokenProvider` (`--auth-mode browser`) keeps Chromium's OS sandbox enabled by default, serves only `https://gofile.io/` and the token script through a route handler that aborts every other request, blocks service workers, and uses no persistent profile. `--browser-no-sandbox` always emits a warning.
+- **Credential hygiene and multi-token pool protection**:
+  - No raw `--token`, password, or encryption-key flag exists on CLI `argv`. Secrets are passed by variable name (`--password-env`, `--key-env`, `--sign-key-env`, …), by `0600` file, by keyring reference, or through `stdin`.
+  - `--token-file` and `--token-pool` reject symlinks, non-regular files, and group/world-accessible files on POSIX. A pool is capped at `1 MiB` and `10,000` tokens.
+  - `--export-token` is create-only (`O_EXCL`, mode `0600`) unless `--force`; with `--force` the replacement is staged in the destination directory and never truncates the old file before the new token is persisted.
+  - The API transport does not follow redirects. The main download path follows at most `6` redirects manually and re-validates every hop with `trusted_download_url` (HTTPS, `*.gofile.io`, no credentials, port `443`) before sending the account cookie. Auxiliary Range/manifest fetches (archive member, pack, repository objects) let `requests` follow redirects; the pinned `requests` release drops an explicit `Cookie` header on redirect.
+  - Unknown `api_status` strings are masked to `null`, response bodies are never echoed in error messages, and management results are stripped of `token`, `_token`, `password`, `authorization`, `auth`, `cookie`, and `secret` fields.
+  - Supervisor worker `stderr` is never forwarded verbatim; only the fixed warning “Worker stderr omitted to prevent sensitive data exposure” is emitted.
+- **Zero-litter runtime locks**: on POSIX, advisory lock files live in `{tempdir}/gft-locks-{uid}` (`0700`), named `{st_dev}-{st_ino}-{sha256(leaf)[:24]}.lock` (`0600`), so destination directories never accumulate `.gft-lock-*` sidecars. `gft clean-locks` removes only unheld locks.
+- **Crash-safe journals (`json` and `sqlite`)**: an uncertain `inflight` mutation is never blindly replayed. `gft job-reconcile` verifies remote `(name, size, md5)` metadata, refuses ambiguous matches, and writes a timestamped backup before changing journal state. A resumed job is bound to source, destination, plan, account digest, and per-file hashes.
+- **Explicit confirmation for destructive operations**: `delete`, `delete-link`, `empty-recycle`, `set --attribute expiry`, `sync --mirror`, `dedup --apply`, `lifecycle --lifecycle-action keepalive`, and `repo --prune` require `--yes`.
+- **Fail-closed option policy**: a flag a command does not use is rejected with `INVALID_INPUT` instead of being ignored, so a typo in a safety flag cannot silently change behaviour.
 
-## 2. MCP & Bundled Agent Skill Boundaries
+## 2. MCP and bundled Agent Skill boundaries
 
-- **`gft-mcp` Startup Policy**: Filesystem roots (`--read-root`, `--download-root`), network access (`--allow-network`), tree/account inspection (`--allow-tree`, `--allow-account`), and scoped single-folder uploads (`--allow-upload --upload-folder-id UUID`, forced `public=False`) are fixed by the operator at process startup — never controllable by model tool arguments. Delete and publish operations are never exposed over MCP.
-- **Bundled Agent Skill (`skills/gofile-tool/` & `gft skill`)**: Validated offline by `gft skill check` (AST-parsing helper scripts and verifying frontmatter/version parity); `gft skill install` refuses symlink parents/targets and existing directories unless `--force` is supplied.
+- **`gft-mcp` startup policy**: every capability is fixed by the operator at process startup and is never controllable by model tool arguments.
+  - Local tools: `gofile_plan_upload`, `gofile_job_status` (always, under `--read-root`).
+  - Network tools require `--allow-network` and `GOFILE_TOKEN`: `gofile_info`; `--allow-tree` → `gofile_tree`; `--allow-account` → `gofile_quota`, `gofile_dedup`; `--allow-pack` → `gofile_pack_inspect`; `--allow-repo` → `gofile_repo_snapshots`; `--download-root` → `gofile_download`; `--allow-upload --upload-folder-id UUID` → `gofile_upload` (forced `public=False`).
+  - `--allow-resources` registers the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
+  - There are no delete or publish tools.
+  - `--scope` restricts the server to named scopes; every enabled tool must be covered, otherwise startup fails. Delete and admin scopes require single-use approval tokens when a `ScopePolicy` is embedded.
+  - Operational caps are operator-controlled: `--max-plan-files`, `--max-file-bytes`, `--download-workers`, `--download-segments`, `--download-rate`, `--request-timeout`, `--operation-deadline`, `--retries`, `--max-concurrent`, `--max-result-bytes`.
+  - `--transport streamable-http` requires explicit `--host`/`--port`/`--path`; a loopback bind validates `Host` (`421`) and `Origin` (`403`) to block DNS rebinding. Any policy error prints `Invalid MCP policy: …` and exits `2` before the server starts.
+- **Bundled Agent Skill (`skills/gofile-tool/` and `gft skill`)**: `gft skill check` validates the `SKILL.md` frontmatter and `package_version`, and AST-parses the three helper scripts offline. `gft skill install` refuses a symlink parent or target and refuses an existing directory unless `--force` is given. The repository copy and the packaged copy are kept byte-identical by a layout contract.
 
-## 3. Remaining Operational Boundaries
+## 3. Remaining operational boundaries
 
 - Windows portable guards check regular-file status and locks, which are weaker than POSIX `openat`/`O_NOFOLLOW` against concurrent reparse-point races.
-- Server-provided MD5 verifies transfer integrity against Gofile metadata, not adversarial collision resistance or malware safety; use `GFTENC01` (`--key-env`) or `gft verify FILE --sha256 HEX` when cryptographic authenticity is required.
-- Container deployments using `--auth-mode quickjs` work with default Docker seccomp, `--read-only`, and unprivileged UID `10001:10001`; `--auth-mode browser` may require `docker/seccomp-chromium.json` (`docker/README.md`). Never use `--privileged` or silent `--browser-no-sandbox` in production.
+- Server-provided MD5 verifies transfer integrity against Gofile metadata; it is not collision resistance or malware safety. Use `GFTENC01`/`GFTENC02` (`--key-env`) or `gft verify FILE --sha256 HEX` when cryptographic authenticity is required.
+- `CONTENT_FROZEN` and `PREMIUM_REQUIRED` are enforced by the service. The tool reports them and never attempts to bypass access, password, Premium, or quota restrictions.
+- Container deployments using `--auth-mode quickjs` work with the default Docker seccomp profile, `--read-only`, and unprivileged UID `10001:10001`; `--auth-mode browser` may require `docker/seccomp-chromium.json` (`docker/README.md`). Never use `--privileged` or a silent `--browser-no-sandbox` in production.
+- The upstream `restore` and `empty-recycle` endpoints are experimental; they always emit a warning and may be unavailable.

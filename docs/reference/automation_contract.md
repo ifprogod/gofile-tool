@@ -17,10 +17,30 @@ from importlib.resources import files
 schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encoding="utf-8"))
 ```
 
-- `schema_version` is `"1"` across `0.2.x` (`0.2.3`).
+| Field | Type | Contract |
+|---|---|---|
+| `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.3`). |
+| `ok` | boolean | `true` implies `error` is `null`; `false` implies `error` is an object. |
+| `command` | string or `null` | Canonical command name (`download`, `upload`, `check-downloads`, …). `null` when the argument parser rejected the invocation before a command was known. |
+| `data` | any | Command payload; `null` on early failures. |
+| `error` | object or `null` | `code`, `message`, `retryable` are required; `http_status` is an integer or `null`; `api_status` is an allowlisted string or `null`. No other keys. |
+| `warnings` | `list[str]` | May be non-empty (e.g., withheld worker stderr notice, `--dry-run` token-export skip, size-only verification notice, experimental `restore`/`empty-recycle` endpoint warnings, skipped unsafe remote names). |
+
 - `info` preserves Gofile's `{status, data, metadata}` payload under `data.data`; `download` places per-file records under `data.files`; `batch` places per-target summaries under `data.jobs`.
-- `warnings` is a `list[str]` and may be non-empty (e.g., withheld worker stderr notice, `--dry-run` token-export skip, size-only verification notice, experimental `restore`/`empty-recycle` endpoint warnings).
 - `error.message` and `warnings` localize according to `--lang {en,vi}` / `GFT_LANG`, whereas `error.code`, `http_status`, `api_status`, exit codes, and `data` keys **never** change across languages. Always branch on `error.code`.
+- Presentation flags (`--theme`, `--width 40..1000`, `--rows 1..100000`, `--compact`, `--no-color`) affect Rich TTY rendering only and never truncate or alter JSON.
+- A usage error detected by the argument parser (unknown option, missing value, missing command) is still reported as a v1 envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`.
+- The hard CLI deadline (`--deadline`, default `7200 s` for transfer commands and `300 s` otherwise) is enforced by the supervisor. On expiry the envelope carries `DEADLINE` (exit `4`) and may add the warning that worker stderr was withheld; inspect remote state before re-running a mutation.
+
+### 1.1. Separate Protocol Contracts
+
+| Surface | Document | Notes |
+|---|---|---|
+| `gft` CLI | v1 envelope (`schema_version: "1"`) | This page. |
+| `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Own parser; **always** prints JSON, does not accept `--json`, `--format`, or presentation flags. |
+| `gft check` / `gft ck` (`gft-check-downloads`) | v1 envelope with `command: "check-downloads"` | Own parser; `gft check --help` lists its flags. |
+| `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` is `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}`; see [MCP guide](../guides/mcp.vi.md). |
+| Control-plane audit log | JSON Lines, hash-chained | `gft audit-verify AUDIT_JSONL` fails with `INTEGRITY_ERROR` when the chain is broken. |
 
 ## 2. Deterministic Exit Codes
 
@@ -28,15 +48,70 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 |---:|---|---|
 | `0` | *(none)* | Operation succeeded (`ok: true`) |
 | `2` | `INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION` | Bad arguments, symlink/traversal/permission violation, or existing target collision |
-| `3` | `AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `WEBSITE_TOKEN_UNAVAILABLE` | Missing/rejected credentials, missing content, tier gate, or missing signing runtime |
-| `4` | `NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY` | Connectivity failure, HTTP 429 exhaustion, deadline reached, or active lock |
-| `5` | `PARTIAL_FAILURE`, `INTEGRITY_ERROR`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE` | Per-file failure, SHA-256/MD5/GCM mismatch, or check budget/space cap |
-| `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR` | Malformed upstream payload, local I/O failure, or worker crash |
+| `3` | `AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN` | Missing/rejected credentials, missing content, tier gate, required folder password, expired or frozen content |
+| `4` | `NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY` | Connectivity failure, HTTP 429 exhaustion, deadline reached, or active lock / admission limit |
+| `5` | `PARTIAL_FAILURE`, `INTEGRITY_ERROR` | Per-file or per-job failure, SHA-256/MD5/GCM/Merkle mismatch, or broken audit chain |
+| `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, and any unrecognized code | Malformed upstream payload, local I/O failure, worker crash, missing signing runtime, or a hard ceiling |
 | `130` | `CANCELLED` | Interrupted via `SIGINT` / `SIGTERM` |
+
+`GofileError.exit_code` implements exactly this table; a code that is not listed maps to `6`. One deliberate exception exists outside the shared mapping: the `gft queue` parser reports an `OSError` as `FILESYSTEM_ERROR` with exit `1`.
 
 `retryable: true` is diagnostic metadata for idempotent reads — it is **never** a license to blindly replay uploads, folder creations, or deletions without checking remote state or running `gft job-reconcile`.
 
-## 3. Provider Status Allowlist
+## 3. Complete Error-Code Catalog
+
+Every `GofileError` code raised by the runtime, its exit code, and the usual `retryable` flag. The flag is set per raise site; the table lists the value used by the transport and the job subsystems.
+
+| Code | Exit | `retryable` | Raised when |
+|---|---:|---|---|
+| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors and MCP startup policy). |
+| `UNSAFE_PATH` | 2 | false | A symlink, traversal component, device node, wrong owner/permission, or — with `--strict` — an unsafe remote name is encountered. |
+| `COLLISION` | 2 | false | The destination file, token export, skill directory, scheduled job, or control-plane principal already exists. |
+| `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
+| `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
+| `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`). |
+| `PASSWORD_REQUIRED` | 3 | false | The folder needs a password; supply it through `--password-env`. |
+| `PREMIUM_REQUIRED` | 3 | false | Unambiguous account-tier gate (`error-notPremium` without `401`/`403`). |
+| `CONTENT_EXPIRED` | 3 | false | The content metadata reports an expired item. |
+| `CONTENT_FROZEN` | 3 | false | The storage server reports the file as frozen. |
+| `NETWORK_ERROR` | 4 | true | Connection, DNS, proxy, TLS, or read timeout failure, or HTTP `5xx`. |
+| `RATE_LIMIT` | 4 | true | HTTP `429` or `error-rateLimit` (also S3 and webhook throttling). |
+| `DEADLINE` | 4 | true | The per-request budget, retry wait, or hard CLI deadline was reached. |
+| `BUSY` | 4 | false | Another process holds the lock, or an MCP call exceeds `--max-concurrent`. |
+| `PARTIAL_FAILURE` | 5 | false | Some files or queued jobs failed; inspect `data`. |
+| `INTEGRITY_ERROR` | 5 | false | Size, MD5, SHA-256, GCM tag, Merkle digest, or audit hash-chain mismatch, or a truncated stream. |
+| `SCHEMA_ERROR` | 6 | false | Malformed upstream payload, missing field, unreadable manifest, or a listing ceiling (`1,000,000` pages, depth `1024`) was reached. |
+| `API_ERROR` | 6 | false | An unclassified Gofile or webhook response. |
+| `FILESYSTEM_ERROR` | 6 | false | Local I/O failure: guarded store, keyring, journal, hash cache, skill install, or web console start. |
+| `WORKER_ERROR` | 6 | false | The supervisor could not start the worker, or the worker exited without a valid result. |
+| `INTERNAL_ERROR` | 6 | false | Unexpected internal failure, or a bundled Agent Skill mismatch. |
+| `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | No `X-Website-Token` provider is available (QuickJS or Chromium missing, sandbox failure, or timeout). |
+| `LIMIT_EXCEEDED` | 6 | false | A hardening budget, archive member/byte ceiling, or `GFTENC03` header/frame ceiling was exceeded. |
+| `BUDGET_EXCEEDED` | 6 | false | The disposable-download payload budget was exceeded. |
+| `INSUFFICIENT_SPACE` | 6 | false | The temporary-storage safety margin was not met. |
+| `RESULT_TOO_LARGE` | 6 | false | An MCP tool result exceeds `--max-result-bytes`. |
+| `APPROVAL_REQUIRED` | 6 | false | An MCP tool in an approval-gated scope was called without a single-use approval token. |
+| `CANCELLED` | 130 | false | `SIGINT` / `SIGTERM`, or a `cancel_event` set by the caller. |
+
+`gft doctor --local` reports advisory check identifiers in `data.checks[].code` — `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` — with `status` `ok` or `warning`. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
+
+### 3.1. How Gofile Responses Map to Codes
+
+`decode_response` accepts a response only when the HTTP status is `2xx` **and** the JSON `status` is `ok`. Every other response is classified without echoing the body:
+
+| Condition | Code | `retryable` |
+|---|---|---:|
+| `error-owner`, `error-notOwner`, `error-limits` | `ACCESS_DENIED` | false |
+| HTTP `429` or `error-rateLimit` | `RATE_LIMIT` | true |
+| HTTP `>= 500` | `NETWORK_ERROR` | true |
+| `error-notPremium` with HTTP `401`/`403` | `ACCESS_DENIED` | false |
+| `error-notPremium` otherwise | `PREMIUM_REQUIRED` | false |
+| HTTP `401`/`403`, `error-token`, `error-wrongToken`, `error-accountId` | `ACCESS_DENIED` | false |
+| HTTP `404` or `error-notFound` | `NOT_FOUND` | false |
+| Non-JSON body | `SCHEMA_ERROR` | false |
+| Anything else (including `2xx` with an unrecognized status) | `API_ERROR` | false |
+
+## 4. Provider Status Allowlist
 
 To prevent reflecting untrusted or secret-bearing proxy/server strings in error envelopes, `decode_response` preserves `api_status` **only** for this verified allowlist:
 
@@ -44,7 +119,23 @@ To prevent reflecting untrusted or secret-bearing proxy/server strings in error 
 
 Any unrecognized status string sets `api_status` to `null`. HTTP `401`/`403` with `error-notPremium` maps to `ACCESS_DENIED` because Gofile may return it for nonexistent or unauthorized IDs; `PREMIUM_REQUIRED` is reserved for unambiguous tier gates.
 
-## 4. Python SDK v2, Durable Journals, Queue & MCP Boundaries
+## 5. Environment Variables
+
+The runtime reads only these variables. Names passed to `--key-env`, `--password-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, and `--webhook-secret-env` are chosen by the operator; the examples in the documentation use `GFT_KEY` and `GFT_SIGN_KEY` by convention only.
+
+| Variable | Read by | Effect |
+|---|---|---|
+| `GOFILE_TOKEN` | CLI, SDK (`resolve_token`), queue, `gft-mcp` | Account token used when no `--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, or explicit SDK `token` is supplied. |
+| `GOFILE_PROXY` | SDK transport | Exclusive proxy URL when `--proxy` / `proxy=` is absent; must name a scheme (`http`, `https`, `socks5`, `socks5h`), host, and port. |
+| `GFT_LANG` | CLI, SDK (`i18n`) | Message language (`en` or `vi`) when `--lang` is absent. Codes, exit codes, and data keys are never localized. |
+| `NO_COLOR` | CLI output | Disables ANSI color in Rich output; JSON is unaffected. |
+| `GOFILE_PASSWORD` | `gft-mcp` | Plaintext folder password used by every remote MCP tool; hashed per Gofile's protocol before use. |
+| `GFT_WEB_TOKEN` | `gft webui` | Access token of the local web console (`>= 32` characters and `>= 12` distinct characters). A random per-process token is generated when it is unset. |
+| `GFT_TEST_GIT_LFS` | Test suite only | Path to a `git-lfs` binary for the optional real-agent integration tests. |
+
+Token resolution order in the SDK is explicit `token`, then `token_pool.current()`, then `GOFILE_TOKEN`, then the OS keyring entry named by `keyring_account`.
+
+## 6. Python SDK, Durable Journals, Queue & MCP Boundaries
 
 ```python
 from gofile_tool import Gofile, GofileError, TokenPool
@@ -59,7 +150,9 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as clie
         print(error.code, error.retryable, error.as_dict()["message"])
 ```
 
-- **SDK exceptions**: `str(error)` is always English; `error.as_dict()["message"]` honors `i18n.set_language(...)`.
+- **SDK exceptions**: `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` exposes `code`, `retryable`, `http_status`, `api_status`, `exit_code`, and `as_dict()`. `str(error)` is always English; `as_dict()["message"]` honors `i18n.set_language(...)`.
+- **Durable state scrubbing**: `error_summary(exc, limit=200)` stores only the exception type, the `GofileError` code, and text with every URL reduced to scheme and host, so capability links and presigned query strings never reach a journal, queue record, or scheduler entry.
 - **Upload journals (`json` & `sqlite`)**: `upload --recursive` supports up to `10,000,000` files via `state.part.json` (`<=512 MiB`) or `state.sqlite3` (O(1) SQLite WAL). Interrupted `inflight` mutations are reconciled via `gft job-reconcile --job-dir DIR --apply`.
-- **Separate schemas**: `gft` CLI (`schema_version: "1"`), `gft queue` (`queue_schema_version: 1`), and `gft-mcp` (MCP JSON-RPC `CallToolResult`) are distinct protocol contracts.
+- **Queue document**: `gft queue` prints `{"queue_schema_version": 1, "ok": true, "data": …}` or `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` on every action and never emits the v1 envelope.
+- **MCP results**: `gft-mcp` tool results carry `structured_content` `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}` with `is_error` set; messages are fixed remediation texts, never exception details.
 - **Frontend & presentation**: `commands`, `examples`, `profile`, and `skill` emit the v1 CLI envelope (`--theme`, `--width 40..1000`, `--rows 1..100000`, and `--compact` affect Rich TTY rendering only, never JSON output).

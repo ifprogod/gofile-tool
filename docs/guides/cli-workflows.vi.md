@@ -1,6 +1,8 @@
-# CLI workflows: hiệu năng cao, đồng bộ, streaming, cấu hình và vận hành (`0.2.3`)
+# CLI workflows: hiệu năng cao, đồng bộ, streaming, mã hóa, sao lưu và vận hành (`0.2.3`)
 
-Hướng dẫn sử dụng CLI cho phiên bản **`0.2.3`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md).
+Hướng dẫn sử dụng CLI cho phiên bản **`0.2.3`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md) · [Automation contract](../reference/automation_contract.md).
+
+Mọi ví dụ dùng `--json` khi cần kết quả máy đọc được; bỏ `--json` để xem bảng Rich trên terminal. Không có ví dụ nào truyền token thô trên dòng lệnh.
 
 ## 1. Khám phá toàn bộ hệ thống lệnh offline
 
@@ -13,18 +15,20 @@ gft help archive-upload
 gft help skill
 ```
 
-`commands` và `examples` chạy hoàn toàn offline, không khởi tạo client mạng hay tài khoản:
+`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `61` lệnh; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
 
 | Nhóm | Các lệnh trong `0.2.3` |
 |---|---|
-| `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `stream-upload` (`su`), `stream-download` (`sd`), `batch`, `queue` (`q`), `check` (`ck`) |
-| `inspect` | `info` (`i`, `ls`), `tree`, `links`, `verify`, `quota` |
+| `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
+| `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
 | `account` | `guest`, `login`, `account`, `servers` |
-| `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
-| `links` | `direct-link`, `update-link`, `delete-link` |
-| `crypto` | `encrypt` (`enc`), `decrypt` (`dec`) |
+| `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
+| `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
+| `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
 | `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (chỉ trả thông báo tương thích, không quản lý Tor) |
+
+Parser còn nhận chín lệnh mở rộng không có trong bảng trên: `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`), `webui` (`ui`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
 
 ## 2. Xác thực nhanh QuickJS (~80 ms) & Multi-Account Token Pool
 
@@ -32,18 +36,22 @@ gft help skill
 # Tạo nhiều guest token hoặc đăng nhập nhiều tài khoản vào pool (0600):
 gft guest --export-token ./acc1.token --json
 gft guest --export-token ./acc2.token --json
+gft login --token-file ./owner.token --export-token ./owner.copy.token --json
 # Kiểm tra hạn ngạch gộp (dung lượng + ipTraffic trượt 30 ngày):
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
 
-- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, ~80 ms) — nhanh hơn 20–40 lần so với khởi chạy Chromium và không cần thư viện GUI trên server/container.
-- `--token-pool FILE`: tự động xoay sang token tiếp theo an toàn đa luồng ngay khi một token chạm giới hạn HTTP `429 RATE_LIMIT`.
+- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, `8 MiB` trần script, ~80 ms) — không cần Chromium cùng các thư viện X11/GTK trên server/container.
+- `--token-pool FILE`: tự động xoay sang token tiếp theo an toàn đa luồng ngay khi một token chạm giới hạn HTTP `429 RATE_LIMIT`. File pool phải là file thường `0600`, tối đa `1 MiB` và `10.000` token.
+- `--token-file FILE` (một token, `0600`), `--token-keyring service:account` (OS keyring, cần extra `[keyring]`), `--token-stdin` (một dòng ASCII, không dùng được với các lệnh đọc `stdin`/`stdout`), hoặc biến môi trường `GOFILE_TOKEN`. Thứ tự ưu tiên: token tường minh → pool → `GOFILE_TOKEN` → keyring.
+- `--export-token FILE` là **create-only** (`0600` trên POSIX); dùng `--force` để ghi đè. Guest `upload`, `archive-upload` và `stream-upload` bắt buộc có `--export-token` để giữ credential quản lý. Với `upload --dry-run`, cờ này bị bỏ qua kèm cảnh báo vì việc lập kế hoạch không tạo credential.
+- `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng.
 
 ## 3. Truyền tải tốc độ tối đa, UNIX Pipes, Archive mã hóa & Zero-Disk Pack
 
 ```bash
 # 1. Tải song song nhiều file + chia mảnh HTTP Range (os.pwrite) trên từng file lớn:
-gft download CONTENT_ID -o ./downloads -w 32 --segments 16 --auth-mode quickjs --token-pool ./pool.tokens --json
+gft download CONTENT_ID -o ./downloads -w 32 --segments 16 --resume-segments --auth-mode quickjs --token-pool ./pool.tokens --json
 
 # 2. Stream trực tiếp từ ống dẫn UNIX (0 byte đĩa tạm) kèm đối chiếu SHA-256 + MD5:
 tar -czf - ./logs | gft stream-upload --name logs.tar.gz --folder-id FOLDER_ID --upload-region fastest --token-file ./acc1.token --auth-mode quickjs --json
@@ -53,22 +61,37 @@ gft stream-download CONTENT_ID --token-file ./acc1.token --auth-mode quickjs > .
 GFT_KEY='passphrase' gft archive-upload ./src --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./acc1.token --auth-mode quickjs --json
 GFT_KEY='passphrase' gft archive-download CONTENT_ID -o ./restored --key-env GFT_KEY --token-file ./acc1.token --auth-mode quickjs --json
 
-# 4. Cắt/ghép file cực lớn không tạo file tạm (_SliceStream, tới 1.000.000 mảnh):
-gft pack-upload ./vm-disk.raw --chunk-size 64MiB -w 16 --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
-gft pack-download CONTENT_ID -o ./restored_vm -w 16 --segments 8 --token-file ./acc1.token --auth-mode quickjs --json
+# 4. Cắt/ghép file cực lớn không tạo file tạm (_SliceStream; số mảnh = ceil(kích thước / --chunk-size)):
+gft pack-upload ./vm-disk.raw --chunk-size 64MiB -w 16 --parity-shards 4 --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
+gft pack-download CONTENT_ID -o ./restored_vm -w 16 --segments 8 --direct-unpack --token-file ./acc1.token --auth-mode quickjs --json
+gft pack-inspect CONTENT_ID --verify-pubkey 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --token-file ./acc1.token --auth-mode quickjs --json
+
+# 5. Trích xuất đúng một file từ archive .tar + .gftidx.json qua HTTP Range (không tải toàn bộ):
+gft archive-upload ./src --folder-id FOLDER_ID --archive-compression none --token-file ./acc1.token --auth-mode quickjs --json
+gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
-## 4. Đồng bộ 4 chế độ (`sync`), Chống trùng (`dedup`) & Cloud Clone (`clone`)
+- `--segments 1..128` chỉ có tác dụng với file `>= 2 MiB` (mỗi segment `>= 1 MiB`; file nhỏ hơn được tải bằng một luồng duy nhất); `--resume-segments` lưu bitmap `.part.gftseg` để tiếp tục sau gián đoạn.
+- `--limit-rate 20MiB/s` (bí danh `--rate`) giới hạn băng thông tổng; `--adaptive-rate` bật pacing AIMD.
+- `--strict` biến tên từ xa không an toàn thành lỗi `UNSAFE_PATH` thay vì bỏ qua kèm cảnh báo.
+- `--no-verify` chỉ kiểm tra kích thước; mặc định kiểm tra hash. `--verify` ghi đè lựa chọn của profile.
+- `archive-upload --archive-compression none` (không mã hóa) công bố thêm chỉ mục `.gftidx.json` để `archive-extract` đọc một thành viên qua HTTP `Range`; `zstd` cần extra `[zstd]`.
+- `pack-upload --parity-shards 0..64` thêm mảnh parity Reed-Solomon GF(2^8); `pack-inspect` báo số mảnh còn nguyên, mảnh thiếu và khả năng tự phục hồi mà không tải dữ liệu.
+
+## 4. Đồng bộ 4 chế độ (`sync`), `watch`, chống trùng (`dedup`), Cloud Clone (`clone`) & `lifecycle`
 
 ```bash
 # Đẩy file mới/thay đổi lên Gofile (mặc định push):
 gft sync ./dataset --folder-id FOLDER_ID -w 16 --auth-mode quickjs --token-file ./acc1.token --json
-# Kéo thay đổi từ Gofile về thư mục cục bộ:
-gft sync ./dataset --folder-id FOLDER_ID --pull -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+# Kéo thay đổi từ Gofile về thư mục cục bộ (TARGET là mã nội dung, -o là thư mục đích):
+gft sync CONTENT_ID -o ./dataset --pull -w 16 --auth-mode quickjs --token-file ./acc1.token --json
 # Đồng bộ gương (xóa file dư phía xa không còn ở local — bắt buộc --yes):
 gft sync ./dataset --folder-id FOLDER_ID --mirror --yes -w 16 --auth-mode quickjs --token-file ./acc1.token --json
 # Hợp nhất hai chiều không phá hủy:
 gft sync ./dataset --folder-id FOLDER_ID --bidirectional -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+
+# Theo dõi thư mục và đẩy gia tăng (mặc định 1 chu kỳ; 0 = chạy liên tục):
+gft watch ./dataset --folder-id FOLDER_ID --watch-interval 5 --max-cycles 0 --hash-cache ./dataset.hash.sqlite3 --token-file ./acc1.token --auth-mode quickjs --json
 
 # Kiểm toán và xóa các bản sao trùng (size, md5) trong thư mục sở hữu:
 gft dedup FOLDER_ID --recursive --auth-mode quickjs --token-file ./acc1.token --json
@@ -76,32 +99,129 @@ gft dedup FOLDER_ID --recursive --apply --yes --auth-mode quickjs --token-file .
 
 # Sao chép phía máy chủ từ mã chia sẻ công khai vào thư mục sở hữu (0 byte băng thông local):
 gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./acc1.token --json
+
+# Vòng đời nội dung: kiểm toán hết hạn, gia hạn, chữa lành từ bản sao cục bộ:
+gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 14 --token-file ./acc1.token --auth-mode quickjs --json
+gft lifecycle FOLDER_ID --lifecycle-action keepalive --extend-days 30 --yes --token-file ./acc1.token --auth-mode quickjs --json
+gft lifecycle ./dataset --lifecycle-action heal --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
 ```
+
+- `sync --pull` không dùng `--folder-id`; `--mirror` chỉ áp dụng cho push và cần `--yes` (trừ khi `--dry-run`). `--bidirectional` cần `--folder-id` và không kết hợp được với `--pull` hay `--mirror`.
+- `--hash-cache FILE` là cache SQLite `(device, inode, size, mtime_ns)` dùng chung cho `sync`, `watch` và `lifecycle`.
+- Push tái upload file thay đổi rồi xóa bản sao cũ phía xa, nên mỗi đường dẫn cục bộ chỉ còn một đối tượng từ xa; pull gặp nhiều đối tượng cùng đường dẫn sẽ tải bản mới nhất và cảnh báo về các bản cũ.
+- `lifecycle heal` so sánh bản sao cục bộ với thư mục sở hữu và tải lại những file bị thiếu hoặc đã hết hạn; `keepalive` thay đổi thời điểm hết hạn nên cần `--yes`.
 
 ## 5. Upload quy mô 10 triệu file (SQLite WAL), Hàng đợi `gft queue` & `gft check`
 
 ```bash
 # Upload đệ quy quy mô lớn với SQLite WAL O(1) và đối soát tự động sau sự cố:
 gft upload ./lake --recursive --folder-id FOLDER_ID --job-dir ./lake.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./acc1.token --json
+gft job-status --job-dir ./lake.job --json
 gft job-reconcile --job-dir ./lake.job --apply --auth-mode quickjs --token-file ./acc1.token --json
 
 # Hàng đợi tải xuống bền vững chạy song song nhiều job:
 gft queue add CONTENT_ID --queue-dir ./queue --out ./downloads --workers 16
+gft queue list --queue-dir ./queue
 gft queue drain --queue-dir ./queue --jobs 8 --token-file ./acc1.token --auth-mode quickjs
 
 # Kiểm chứng tải tạm hàng loạt (tới 256 link × 1024 worker, tích <= 4096):
 gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-mode quickjs
 ```
 
-## 6. Giao diện terminal, Profiles (`16 MiB`) và Agent Skill (`gft skill`)
+- `--journal-backend json` (mặc định, `state.part.json` `<= 512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)). `--resume` tiếp tục job sau khi xác minh các file đã hoàn tất; `job-reconcile` giải quyết bản ghi `inflight` chưa rõ kết quả và sao lưu journal có dấu thời gian trước khi `--apply`.
+- `gft queue` luôn in một tài liệu JSON `{"queue_schema_version": 1, "ok", "data" | "error"}` và **không** nhận `--json`. Các tùy chọn thực thi (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) chỉ hợp lệ với `run` hoặc `drain`; `run` chạy đúng một job, `drain --jobs 1..128` chạy song song. Job thất bại trả `PARTIAL_FAILURE`.
+- `gft check` chỉ tải thật khi có `-x/--execute`; `-n/--dry-run` xem trước offline. `-b/--budget` (bí danh `--max-bytes`) đặt trần dung lượng, `-U/--unlimited` bỏ trần, `--continue-on-error` / `--fail-fast` điều khiển khi một link lỗi, `--offset N` bỏ qua N mục tiêu đầu.
+
+## 6. Kho sao lưu FastCDC (`repo`), Git LFS & Gateway cục bộ (`serve`)
+
+```bash
+# Khởi tạo kho (có --key-env = kho mã hóa), sao lưu, liệt kê, kiểm tra, khôi phục:
+gft repo FOLDER_ID --repo-action init --token-file ./acc1.token --auth-mode quickjs --json
+gft repo ./dataset --repo-action backup --folder-id FOLDER_ID --tag nightly -w 16 --token-file ./acc1.token --auth-mode quickjs --json
+gft repo FOLDER_ID --repo-action snapshots --token-file ./acc1.token --auth-mode quickjs --json
+gft repo FOLDER_ID --repo-action check --token-file ./acc1.token --auth-mode quickjs --json
+gft repo FOLDER_ID --repo-action restore --snapshot-id latest -o ./restored -w 16 --token-file ./acc1.token --auth-mode quickjs --json
+
+# In đoạn cấu hình Git LFS cho custom transfer agent:
+gft git-lfs --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
+
+# Gateway cục bộ HTTP 206 Range / WebDAV / S3:
+gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
+gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests -1 --token-file ./acc1.token --auth-mode quickjs --json
+```
+
+- `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`. Kết quả `backup` gồm `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `deduped_chunks`, `dedup_saved_bytes`.
+- `init` với `--key-env` tạo kho mã hóa; kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore`, `check` (thiếu thì `AUTH_REQUIRED`), còn kho không mã hóa lại từ chối passphrase (`INVALID_INPUT`). `--sign-key-env` ký snapshot, `--verify-pubkey` xác minh khi khôi phục, `--prune --yes` xóa khối mồ côi.
+- `serve --serve-requests N`: `0` phục vụ liên tục, `-1` chỉ thử bind rồi thoát, `N > 0` phục vụ đúng N request. `--port 0` chọn cổng tạm. `--gateway-auth-env` chứa secret Bearer/Basic, hoặc `ACCESS_KEY:SECRET_KEY` cho S3.
+
+## 7. Mã hóa, khóa bất đối xứng, chữ ký số và envelope nhiều người nhận
+
+```bash
+# Mã hóa cục bộ (GFTENC01 = PBKDF2; GFTENC02 = Argon2id hoặc người nhận X25519):
+GFT_KEY='passphrase' gft encrypt ./report.pdf -o ./report.pdf.gftenc --key-env GFT_KEY --json
+GFT_KEY='passphrase' gft encrypt ./report.pdf -o ./report.pdf.gftenc --key-env GFT_KEY --kdf argon2id --encrypt-filenames --json
+GFT_KEY='passphrase' gft decrypt ./report.pdf.gftenc -o ./report.pdf --key-env GFT_KEY --json
+
+# Sinh khóa, ký manifest, xác minh:
+gft keygen --key-type ed25519 -o ./signing.json --json
+gft keygen --key-type x25519 -o ./recipient.json --json
+GFT_SIGN_KEY='<private hex>' gft sign ./manifest.json --sign-key-env GFT_SIGN_KEY -o ./manifest.signed.json --force --json
+gft verify-sig ./manifest.signed.json --verify-pubkey 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --json
+
+# Envelope GFTENC03 cho nhiều passphrase và nhiều người nhận X25519:
+GFT_KEY='passphrase' gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --key-env GFT_KEY --recipient 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --json
+GFT_KEY='passphrase' gft envelope-decrypt ./report.pdf.gftenc03 -o ./report.pdf --key-env GFT_KEY --json
+```
+
+- `encrypt` / `decrypt` yêu cầu `-o FILE` tường minh và từ chối đích đã tồn tại (`COLLISION`). `--encrypt-filenames` mã hóa tất định **tên file đầu ra** thành `gftn_…` và cần `--key-env`.
+- `keygen -o FILE` lưu một đối tượng JSON (`algorithm`, `public_key`, `private_key`), không phải hex thô. Khóa riêng chỉ nên đi qua biến môi trường (`--sign-key-env`, `--identity-key-env`).
+- Mọi giá trị `--verify-pubkey`, `--recipient` và `--recipient-pubkey` đều dài đúng 64 ký tự hex (32 byte), đúng dạng `public_key` mà `gft keygen` in ra; giá trị ngắn hơn là `INVALID_INPUT`. Chuỗi lặp trong ví dụ chỉ là placeholder.
+- `envelope-encrypt` nhận `--key-env`, `--passphrase-env` (lặp lại) và `--recipient HEX` (lặp lại); khi bỏ `-o`, đầu ra mặc định là `<input>.gftenc03`. `envelope-decrypt` chỉ cần một passphrase hoặc một khóa riêng; đầu ra mặc định `<input>.plain`.
+
+## 8. Backup job, storage plugin, control plane, envelope và web console
+
+```bash
+# Job sao lưu khai báo (JSON, hoặc TOML trên Python 3.11+ / có tomli):
+gft backup-run ./nightly.json --token-file ./acc1.token --auth-mode quickjs --json
+gft backup-drill ./nightly.json -o ./drill --token-file ./acc1.token --auth-mode quickjs --json
+gft schedule ./nightly.json --once --token-file ./acc1.token --auth-mode quickjs --json
+
+# Plugin lưu trữ, control plane RBAC và kiểm toán chuỗi hash:
+gft plugin-list --json
+gft controlplane-user-add alice --role operator --audit-log ./audit.jsonl --json
+gft audit-verify ./audit.jsonl --json
+
+# Web console cục bộ chỉ đọc (token từ GFT_WEB_TOKEN hoặc sinh mỗi tiến trình):
+gft webui --once --json
+```
+
+- Job spec gồm `name`, `source`, `folder_id` (bắt buộc), `compression` (`gz`, `zst`, `xz`, `none`), `schedule` (`30s`, `5m`, `2h`, `1d` hoặc số giây), `include`, `exclude`, `min_size`, `max_size`, `max_files`, `retention`, `verify`, `storage` (`gofile`, `local`, `s3`, `sftp`, `webdav` hoặc plugin đã đăng ký) và `storage_options`. Trường lạ bị từ chối bằng `SCHEMA_ERROR`; credential không bao giờ nằm trong spec.
+- `backup-drill` khôi phục bản sao mới nhất vào thư mục cô lập và so sánh từng file bằng SHA-256; nó không bao giờ ghi đè thư mục nguồn. `schedule` chạy theo `schedule` của spec: `--once` chạy đúng một lần, `--max-cycles N` giới hạn số chu kỳ (`0` = liên tục).
+- `controlplane-user-add` in token một lần và chỉ lưu digest SHA-256; `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash đứt. `webui` chỉ bind loopback trừ khi có `--allow-remote` cùng `GFT_WEB_TOKEN` mạnh; wildcard luôn bị từ chối.
+
+## 9. Giao diện terminal, Profiles (`16 MiB`) và Agent Skill (`gft skill`)
 
 ```bash
 gft commands --format rich --theme violet --width 120 --rows 30 --compact
 gft profile init
 gft profile validate
+gft profile resolve fast --json
+gft -p fast download CONTENT_ID -o ./downloads
 gft skill check --json
 gft skill install -o ~/.claude/skills --json
+gft doctor --local --json
 ```
 
-- `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng bảng Rich; `--json` luôn giữ trọn vẹn 100% kết quả).
-- File cấu hình `profiles.json` hỗ trợ tối đa `16 MiB`, không bao giờ lưu secret thô hay quyền thực thi ngầm (`execute`, `yes`, `force`).
+- `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng bảng Rich; `--json` luôn giữ trọn vẹn kết quả), `--theme cyan|violet|ocean|mono`, `--compact`, `--no-color` / `NO_COLOR`, `--lang en|vi` / `GFT_LANG`.
+- File cấu hình `~/.config/gofile-tool/profiles.json` (đổi bằng `--config`) có dạng `{"version": 1, "profiles": {name: {command, target?, options}}}`; tối đa `16 MiB`, phải là file thường không phải symlink. Tên profile khớp `[A-Za-z0-9_-]{1,64}`; khóa `options` phải là cờ thật của lệnh đó.
+- Profile **không bao giờ** lưu credential hay quyền thực thi: các khóa `token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` bị từ chối. `gft profile init` tạo file `0600` với hai profile mẫu `weekly` và `fast`.
+- Dùng profile bằng `-p NAME` / `--profile NAME` cho **mọi** lệnh; cờ gõ trực tiếp ghi đè cờ của profile, và lệnh gõ trực tiếp phải trùng với `command` của profile. `gft profile resolve NAME` in các tham số sau khi mở rộng cùng `execution_consent_saved: false`.
+- `gft skill` gồm `show`, `path`, `check`, `install -o DIR [--force]` (mặc định `./.agents/skills`) cho Agent Skill chính thức đi kèm gói.
+- `gft doctor --local` là preflight offline (không credential, không mạng): phiên bản, Python, nền tảng, chế trình bảo vệ filesystem, extras đã cài và ba kiểm tra `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`. `--network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; `--network-strict` thoát `4` nếu có endpoint không tới được.
+
+## 10. Tham chiếu nhanh
+
+- **Biến môi trường**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Mọi bí mật khác đi qua **tên biến**: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` và `GFT_SIGN_KEY` trong tài liệu chỉ là tên ví dụ do người gọi chọn.
+- **Mã thoát**: `0` thành công; `2` `INVALID_INPUT` / `UNSAFE_PATH` / `COLLISION`; `3` `AUTH_REQUIRED` / `ACCESS_DENIED` / `NOT_FOUND` / `PREMIUM_REQUIRED` / `PASSWORD_REQUIRED` / `CONTENT_EXPIRED` / `CONTENT_FROZEN`; `4` `NETWORK_ERROR` / `RATE_LIMIT` / `DEADLINE` / `BUSY`; `5` `PARTIAL_FAILURE` / `INTEGRITY_ERROR`; `130` `CANCELLED`; `6` cho mọi mã còn lại.
+- **Thử lại**: chỉ GET, upload bị từ chối bằng `429`/`5xx` hoặc chưa gửi byte nào, và tạo guest với `--retry-guest`. Mutation có kết quả không rõ không bao giờ được tự động gửi lại.
+- Chi tiết đầy đủ: [Automation contract](../reference/automation_contract.md) · [Giới hạn runtime](../reference/limits.md) · [Xử lý sự cố](troubleshooting.vi.md).

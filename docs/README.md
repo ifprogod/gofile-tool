@@ -2,15 +2,15 @@
 
 [README tiếng Việt](../README.md) · [English README](../README.en.md) · [Official Agent Skill](../skills/gofile-tool/SKILL.md)
 
-Bộ tài liệu cho **`gofile-tool 0.2.3`**: cài đặt (bao gồm QuickJS ~80 ms không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v2, MCP stdio server (`gft-mcp`), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), và các tiêu chuẩn bảo mật/kiểm chứng.
+Bộ tài liệu cho **`gofile-tool 0.2.3`**: cài đặt (bao gồm QuickJS ~80 ms không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http`), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), và các tiêu chuẩn bảo mật/kiểm chứng.
 
 ## Bắt đầu theo nhu cầu
 
 - **Người dùng mới**: [Hướng dẫn cài đặt, extras và nâng cấp](guides/installation.vi.md), sau đó xem [README chính](../README.md) và [tham chiếu CLI](reference/cli.md).
 - **CLI nâng cao, truyền tải tốc độ cao & đồng bộ**: [Workflow tiếng Việt](guides/cli-workflows.vi.md) · [English CLI workflows](guides/cli-workflows.en.md) (`--auth-mode quickjs`, `--segments 1..128`, `--upload-workers 1..256`, `stream-upload`/`stream-download`, `archive-upload`/`archive-download`, `pack-upload`/`pack-download`, `sync`, `dedup`, `clone`, `token-pool`, profiles, themes, scheduler).
 - **Job bền vững, SQLite WAL & Hàng đợi tải xuống (`gft queue`)**: [Vận hành offline, đối soát journal và hàng đợi download](guides/operations-and-queue.en.md).
-- **Tích hợp Python SDK v2**: [Hướng dẫn Python SDK v2](guides/python-sdk.vi.md) và [Automation Contract](reference/automation_contract.md).
-- **AI Agent, MCP Host & Agent Skill**: [Hướng dẫn MCP (`gft-mcp`, 8 tools)](guides/mcp.vi.md) và [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](../skills/gofile-tool/SKILL.md).
+- **Tích hợp Python SDK v3**: [Hướng dẫn Python SDK](guides/python-sdk.vi.md) và [Automation Contract](reference/automation_contract.md).
+- **AI Agent, MCP Host & Agent Skill**: [Hướng dẫn MCP (`gft-mcp`, tối đa 10 công cụ + 1 resource)](guides/mcp.vi.md) và [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](../skills/gofile-tool/SKILL.md).
 - **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [Chính sách bảo mật](../SECURITY.md).
 
 ## Tham chiếu kỹ thuật đầy đủ

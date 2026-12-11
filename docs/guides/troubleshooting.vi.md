@@ -1,37 +1,83 @@
 # Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.2.3`)
 
-Khi gặp lỗi, luôn bắt đầu từ `error.code`, `exit code`, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa `GFT_KEY`, URL trực tiếp hay nhật ký chưa lọc vào issue/chat.
+Khi gặp lỗi, luôn bắt đầu từ `error.code`, exit code, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa hay passphrase, URL trực tiếp, hoặc nhật ký chưa lọc vào issue/chat. Bảng mã lỗi đầy đủ nằm trong [Automation contract](../reference/automation_contract.md).
 
-## 1. Chẩn đoán Offline và QuickJS trước tiên
+## 1. Chẩn đoán offline và QuickJS trước tiên
 
 ```bash
 gft --version
 gft doctor --local --json
-gft doctor --local --diagnostic-file diagnostic-new.json --json
+gft doctor --local --out ./diagnostics --diagnostic-file diagnostic-new.json --json
 gft doctor --auth-mode quickjs --json
-gft doctor --network-only --json --timeout 10
+gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
-## 2. `WEBSITE_TOKEN_UNAVAILABLE` (Thiếu trình duyệt hoặc sandbox container)
+- `doctor --local` không tạo client mạng, không đọc token, không tạo guest, không mở trình duyệt, không gọi endpoint và không phát telemetry. Nó từ chối mọi lệnh không phải `doctor`, mọi target, `--network-only`, `--export-token`, `--token-file`, `--token-stdin`, `--password-env`.
+- Báo cáo chỉ gồm sự thật cục bộ trong allowlist: phiên bản, Python, nền tảng, `filesystem_guard`, bốn extra `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured` và ba kiểm tra `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
+- `--diagnostic-file` là create-only; file đã tồn tại là `COLLISION`. Tên tương đối được đặt trong `--out`.
+- `doctor --network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; thêm `--network-strict` để thoát `4` (`NETWORK_ERROR`) khi có endpoint không tới được.
 
-Trong `0.2.3 beta thử nghiệm 1`, bạn **không còn bắt buộc** phải cài trình duyệt Chromium 300 MB hay cấu hình seccomp phức tạp trong Docker nữa:
-- **Cách khắc phục nhanh nhất (khuyến nghị)**: cài `python -m pip install 'gofile-tool[quickjs]'` và truyền `--auth-mode quickjs` (hoặc `--auth-mode auto`). QuickJS chạy trong bộ nhớ quy trình với giới hạn `64 MiB` RAM, mất ~80 ms và hoạt động ngay trên container rootless/read-only.
-- Nếu bắt buộc dùng `--auth-mode browser`: cài `gofile-tool[browser]`, chạy `python -m playwright install chromium` (và `install-deps chromium` trên Linux), đồng thời xem `docker/README.md` về hồ sơ seccomp.
+## 2. Bảng tra nhanh mã lỗi
 
-## 3. `AUTH_REQUIRED`, `ACCESS_DENIED`, `PREMIUM_REQUIRED`
+| Mã (`exit`) | Nghĩa | Việc cần làm |
+|---|---|---|
+| `INVALID_INPUT` (`2`) | Tham số, đường dẫn, cấu hình hoặc trạng thái không hợp lệ | Đọc `error.message`; kiểm tra cú pháp bằng `gft help COMMAND` và [catalog cờ](../reference/cli-options.md) |
+| `UNSAFE_PATH` (`2`) | Tên hoặc đường dẫn không an toàn (symlink, `..`, tên điều khiển, thoát khỏi root, thư mục đích không thuộc sở hữu người dùng hoặc ghi được cho group/world) | Không dùng `--strict` nếu muốn bỏ qua kèm cảnh báo; chọn thư mục đích khác; kiểm tra quyền sở hữu thư mục |
+| `COLLISION` (`2`) | Đích đã tồn tại (file tải, file mã hóa, `--export-token`, job, bundle chẩn đoán) | Đổi đích, xóa file cũ, hoặc dùng cờ ghi đè tương ứng (`--force`, `--overwrite`, `--resume`) |
+| `AUTH_REQUIRED` (`3`) | Thiếu credential, thiếu quyền owner, sai tài khoản cho job, thiếu passphrase kho mã hóa, thiếu phạm vi MCP | Xem mục 4 |
+| `ACCESS_DENIED` (`3`) | Dịch vụ từ chối truy cập (HTTP `401`/`403`, `error-owner`, `error-notOwner`, `error-limits`, `error-token`, `error-wrongToken`, `error-accountId`, hoặc `error-notPremium` kèm `401`/`403`) | Kiểm tra token, quyền sở hữu và mã nội dung; phản hồi này **không** xác nhận mã nội dung có tồn tại hay không |
+| `NOT_FOUND` (`3`) | Không có nội dung, thư mục, job, journal, plugin hay khóa (HTTP `404`, `error-notFound`) | Kiểm tra lại mã nội dung, `--job-dir`, `--queue-dir` |
+| `PREMIUM_REQUIRED` (`3`) | Dịch vụ báo hạn chế theo hạng tài khoản (`error-notPremium` không kèm `401`/`403`) | Dùng tài khoản có quyền; đây là giới hạn của dịch vụ |
+| `PASSWORD_REQUIRED` (`3`) | Nội dung yêu cầu mật khẩu | Truyền `--password-env VAR_NAME` (biến chứa mật khẩu thuần; client tự băm SHA-256) |
+| `CONTENT_EXPIRED` (`3`) | Nội dung đã hết hạn | Dùng `gft lifecycle … --lifecycle-action keepalive --yes` để gia hạn trước khi hết hạn, hoặc khôi phục từ bản sao |
+| `CONTENT_FROZEN` (`3`) | File nằm trong kho lạnh (`isFrozen`) | Chờ dịch vụ mở băng; GFT không vượt yêu cầu truy cập của dịch vụ |
+| `NETWORK_ERROR` (`4`) | Lỗi mạng, TLS, proxy, timeout hoặc HTTP `5xx` | Xem mục 5 |
+| `RATE_LIMIT` (`4`) | HTTP `429` hoặc `error-rateLimit` | Xem mục 5 |
+| `DEADLINE` (`4`) | Hết ngân sách thời gian của supervisor | Xem mục 5 |
+| `BUSY` (`4`) | Khóa đích đang được tiến trình khác giữ, hoặc vượt `--max-concurrent` của MCP | Đợi tiến trình kia xong, chạy `gft clean-locks`, hoặc tăng `--max-concurrent` |
+| `PARTIAL_FAILURE` (`5`) | Một phần thao tác thất bại (một số file, một số job, một mục quản lý, trạng thái từ xa mơ hồ) | Kiểm tra `data`/journal trước khi chạy lại; không xóa journal |
+| `INTEGRITY_ERROR` (`5`) | Hash, kích thước, chữ ký, tag GCM hoặc chuỗi hash kiểm toán không khớp | Xem mục 7 |
+| `SCHEMA_ERROR` (`6`) | Phản hồi hoặc dữ liệu không đúng hình dạng (JSON không hợp lệ, journal hỏng, manifest không phải object, plugin sai kiểu, URL tải không phải subdomain HTTPS của Gofile) | Kiểm tra nguồn dữ liệu; với journal dùng `gft job-status` |
+| `API_ERROR` (`6`) | Lỗi dịch vụ không thuộc các nhóm trên (ví dụ webhook trả mã lỗi) | Đọc `http_status`; thử lại sau |
+| `FILESYSTEM_ERROR` (`6`, hoặc `1` với `gft queue`) | Thao tác filesystem thất bại | Kiểm tra quyền, dung lượng đĩa, đích là thư mục hay file |
+| `WORKER_ERROR` (`6`) | Supervisor không khởi động được worker hoặc worker không trả JSON hợp lệ | Chạy lại với `--json`; kiểm tra Python/venv của `gft` |
+| `INTERNAL_ERROR` (`6`) | Lỗi ngoài dự kiến | Báo lỗi kèm `error.code`, phiên bản và `gft doctor --local --json` |
+| `WEBSITE_TOKEN_UNAVAILABLE` (`6`) | Không sinh được `X-Website-Token` | Xem mục 3 |
+| `LIMIT_EXCEEDED` (`6`) | Vượt trần an toàn (số file/byte giải nén, số thành viên tar, kích thước header envelope) | Giảm phạm vi hoặc dùng công cụ phù hợp; xem [Giới hạn runtime](../reference/limits.md) |
+| `BUDGET_EXCEEDED` (`6`) | `gft check` vượt `--budget` / `--max-bytes` | Tăng ngân sách, chia nhỏ danh sách, hoặc dùng `--offset` / `--take` |
+| `INSUFFICIENT_SPACE` (`6`) | `gft check` chạm biên an toàn dung lượng trống (`--min-free-bytes`, mặc định `64 MiB`) | Giải phóng đĩa hoặc đổi thư mục tạm |
+| `RESULT_TOO_LARGE` (`6`) | Kết quả MCP vượt `--max-result-bytes` | Thu hẹp truy vấn (`max_files`, `page_size`) hoặc tăng trần |
+| `APPROVAL_REQUIRED` (`6`) | Công cụ MCP thuộc phạm vi cần token phê duyệt dùng một lần | Chỉ phát sinh khi nhúng `ScopePolicy`; xem [hướng dẫn MCP](mcp.vi.md) |
+| `CANCELLED` (`130`) | Người dùng hủy (`SIGINT`) hoặc `cancel_event` được đặt | Kiểm tra trạng thái từ xa trước khi chạy lại mutation |
 
-- CLI không nhận token thô trên `argv`: dùng `--token-file FILE` (`chmod 600` trên POSIX), `--token-pool FILE` (`0600`), `GOFILE_TOKEN` hoặc `--token-stdin`.
-- Lưu ý: không kết hợp `--token-stdin` với các lệnh đọc dữ liệu nhị phân/danh sách từ `stdin` (`stream-upload`, `batch -`) — hãy dùng `--token-file` hoặc `GOFILE_TOKEN`.
-- HTTP `401`/`403` kèm `error-notPremium` được phân loại là `ACCESS_DENIED` vì Gofile có thể trả mã này cho cả mã nội dung không tồn tại hoặc không đủ quyền.
-- Kho mã hoá (`gft repo`): `snapshots` và `check` trả `AUTH_REQUIRED` nếu thiếu `--key-env` — metadata snapshot cũng được mã hoá, nên hãy truyền cùng biến khoá đã dùng cho `backup`/`restore`.
+## 3. `WEBSITE_TOKEN_UNAVAILABLE` (thiếu trình duyệt hoặc sandbox container)
 
-## 4. `RATE_LIMIT` (HTTP `429`), `NETWORK_ERROR`, `DEADLINE`
+- **Cách khắc phục nhanh nhất (khuyến nghị)**: cài `python -m pip install 'gofile-tool[quickjs]'` và truyền `--auth-mode quickjs` (hoặc `--auth-mode auto`). QuickJS chạy trong bộ nhớ tiến trình với giới hạn `64 MiB` RAM, mất ~80 ms và hoạt động trên container rootless/read-only mà không cần Chromium hay thư viện X11/GTK.
+- Nếu bắt buộc dùng `--auth-mode browser`: cài `gofile-tool[browser]`, chạy `python -m playwright install chromium` (và `install-deps chromium` trên Linux), đồng thời xem `docker/README.md` về hồ sơ seccomp. `Browser token provider timed out` nghĩa là Chromium không trả token trong thời gian cho phép.
+- `--auth-mode api` bỏ qua hoàn toàn việc sinh `websiteToken`; quyền của tài khoản/hạng dịch vụ vẫn áp dụng.
+- `--browser-no-sandbox` chỉ dùng trong container đã cô lập và không có đặc quyền; nó luôn thêm cảnh báo vào `warnings`.
 
-- Khi gặp HTTP `429`: giảm số lượng `--workers` / `--segments`, tôn trọng `Retry-After`, hoặc cấu hình `--token-pool ./pool.tokens` chứa các tài khoản hợp lệ của bạn để client tự động xoay vòng an toàn luồng.
+## 4. `AUTH_REQUIRED`, `ACCESS_DENIED`, `PREMIUM_REQUIRED`, `NOT_FOUND`, `PASSWORD_REQUIRED`
+
+- CLI không nhận token thô trên `argv`. Dùng `--token-file FILE` (`chmod 600` trên POSIX), `--token-pool FILE` (`0600`), `--token-keyring service:account`, `GOFILE_TOKEN` hoặc `--token-stdin`.
+- `--token-stdin` cần `stdin` được pipe/redirect, chứa đúng một dòng ASCII in được dài tối đa `8192` byte. Nó **không** dùng được với `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, với `guest`, và không được kết hợp với `--token-file` hay `GOFILE_TOKEN`.
+- `gft login --export-token FILE` không có nguồn token nào sẽ hỏi token ẩn trên terminal; nếu `stdin` không phải terminal thì trả `AUTH_REQUIRED`.
+- HTTP `401`/`403` kèm `error-notPremium` được phân loại là `ACCESS_DENIED` vì Gofile có thể trả mã này cho cả mã nội dung không tồn tại hoặc không đủ quyền. `error-notPremium` không kèm `401`/`403` mới là `PREMIUM_REQUIRED`.
+- Guest `upload`, `archive-upload`, `stream-upload` cần `--export-token FILE`; nếu không có, lệnh trả `INVALID_INPUT` trước khi tạo tài khoản.
+- Kho mã hóa (`gft repo`): `backup`, `snapshots`, `restore` và `check` trả `AUTH_REQUIRED` nếu thiếu `--key-env` — metadata snapshot cũng được mã hóa. Kho không mã hóa lại từ chối passphrase bằng `INVALID_INPUT`.
+- Hàng đợi tải xuống: `run`/`drain` cần token tài khoản tường minh, và job gắn với dấu vân tay SHA-256 của token đã chạy nó; đổi tài khoản sẽ bị từ chối.
+- MCP: công cụ mạng cần `--allow-network` cùng `GOFILE_TOKEN`; khi dùng `--scope`, mọi công cụ đã bật phải được phủ bởi phạm vi đã cấp, nếu không launcher in `Invalid MCP policy: …` và thoát `2`.
+
+## 5. `RATE_LIMIT` (HTTP `429`), `NETWORK_ERROR`, `DEADLINE`, `BUSY`
+
+- Khi gặp HTTP `429`: giảm `--workers` / `--segments`, tôn trọng `Retry-After`, hoặc cấu hình `--token-pool ./pool.tokens` chứa các tài khoản hợp lệ để client tự xoay vòng an toàn luồng. `--adaptive-rate` bật pacing AIMD.
 - Khi upload chậm do khoảng cách địa lý: dùng `--upload-region fastest` để client đo độ trễ song song và chọn cụm máy chủ gần nhất.
-- Khi chạm `DEADLINE` trong thao tác ghi: kiểm tra trạng thái từ xa hoặc chạy `gft job-reconcile` trước khi chạy lại.
+- `NETWORK_ERROR` chỉ được đánh dấu `retryable` và tự thử lại trong ngân sách `--retries` khi request là GET, hoặc upload bị từ chối bằng `429`/`5xx` hay chưa gửi byte nào. Lỗi sau khi đã gửi byte (read timeout, reset, body cắt) **không** được tự động gửi lại.
+- Khi chạm `DEADLINE`: supervisor giết cây tiến trình worker (SIGKILL theo process group trên POSIX, `taskkill /T /F` trên Windows) và trả exit `4` với thông điệp “process-tree termination may be incomplete”. Việc chấm dứt có thể chưa hoàn tất, nên **kiểm tra trạng thái từ xa** hoặc chạy `gft job-reconcile` trước khi chạy lại mutation, và kiểm tra file `--export-token`.
+- `BUSY` từ khóa đích nghĩa là một tiến trình khác đang ghi cùng đích. Chạy `gft clean-locks [DIRECTORY] --json` để dọn khóa không còn ai giữ; khóa còn hiệu lực được đếm trong `busy` và giữ nguyên.
+- `SIGINT` trả `CANCELLED` (exit `130`). Với `gft queue`, job đang chạy được đánh dấu `interrupted` và cần `--resume`.
 
-## 5. Phục hồi Job Upload (`inflight`), Khóa `BUSY` và Dọn khóa (`clean-locks`)
+## 6. Phục hồi job upload (`inflight`), hàng đợi và dọn khóa
 
 ```bash
 # Xem trạng thái journal (tự nhận diện cả state.part.json và state.sqlite3):
@@ -43,18 +89,40 @@ gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-fil
 # Tiếp tục upload sau khi đã đối soát:
 gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --auth-mode quickjs --token-file ./owner.token --json
 
+# Hàng đợi tải xuống: xem, hủy hợp tác, tiếp tục:
+gft queue list --queue-dir ./queue
+gft queue status JOB_ID --queue-dir ./queue
+gft queue cancel JOB_ID --queue-dir ./queue
+gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --resume
+
 # Dọn sạch các file khóa không còn tiến trình giữ (idle locks):
 gft clean-locks ./downloads --json
 ```
 
-Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu — việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
+- `--resume` bị từ chối bằng `INVALID_INPUT` khi nguồn, nội dung, tài khoản hoặc thư mục đích đã thay đổi so với lúc tạo job; bằng `PARTIAL_FAILURE` khi còn bản ghi `inflight` chưa đối soát; bằng `COLLISION` khi job đã tồn tại mà không có `--resume`.
+- `job-reconcile` phân loại từng bản ghi: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Nhiều kết quả khớp là `PARTIAL_FAILURE` (“Ambiguous remote state”), tuyệt đối không tự động chọn.
+- Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu — việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
+- Trong hàng đợi, thư mục `.enqueue-<id>` còn sót sau sự cố được bỏ qua an toàn; thư mục job hoàn chỉnh nhưng hỏng sẽ báo lỗi rõ ràng thay vì biến mất.
 
-## 6. Lỗi Giải mã (`INTEGRITY_ERROR`) hoặc Giải nén Archive (`UNSAFE_PATH`)
+## 7. Lỗi giải mã (`INTEGRITY_ERROR`), giải nén archive (`UNSAFE_PATH`, `LIMIT_EXCEEDED`) và `COLLISION`
 
-- Với `decrypt` / `archive-download --key-env`: sai mật khẩu hoặc dữ liệu bị sửa đổi trên đường truyền sẽ báo `INTEGRITY_ERROR` ngay ở frame `1 MiB` đầu tiên bị sai tag GCM mà không xuất dữ liệu hỏng.
-- Với `archive-download`: `SafeTarExtractor` chủ động từ chối bằng `UNSAFE_PATH` nếu file `.tar.gz` chứa `..`, đường dẫn tuyệt đối, symlink, hardlink hoặc device node.
+- Với `decrypt` / `archive-download --key-env` / `envelope-decrypt`: sai mật khẩu, sai khóa riêng, dữ liệu bị sửa đổi hoặc luồng bị cắt sẽ báo `INTEGRITY_ERROR` ngay ở frame `1 MiB` đầu tiên sai tag GCM mà không xuất dữ liệu hỏng. `decrypt_filename` sai khóa hoặc sai `context` cũng là `INTEGRITY_ERROR`.
+- `encrypt`, `decrypt` và hai lệnh envelope ghi nguyên tử và từ chối đích đã tồn tại bằng `COLLISION`; đừng xóa đích cũ nếu chưa chắc nó không cần thiết.
+- Với `archive-download`: `SafeTarExtractor` chủ động từ chối bằng `UNSAFE_PATH` nếu file `.tar.gz` chứa `..`, đường dẫn tuyệt đối, symlink, hardlink hoặc device node; thành viên trùng tên hoặc kiểu lạ là `INVALID_INPUT`. Giới hạn mặc định: tối đa `100.000` thành viên, `16 GiB` mỗi file, `64 GiB` tổng dung lượng giải nén — vượt trần là `LIMIT_EXCEEDED`.
+- `INTEGRITY_ERROR` khi upload nghĩa là metadata từ xa không khớp nguồn và file từ xa **có thể đã tồn tại**; khi download nghĩa là kích thước hoặc hash không khớp. Luôn kiểm tra trạng thái từ xa trước khi chạy lại.
+- `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash của audit JSONL bị đứt (kèm vị trí `broken_at` và số bản ghi đã kiểm). `verify-sig` trả `INTEGRITY_ERROR` khi manifest thiếu `gft_signature`, có trường lạ trong envelope, khóa công khai không khớp người ký tin cậy, hoặc chữ ký Ed25519 sai.
 
-## 7. Sự cố MCP (`gft-mcp`) và Agent Skill (`gft skill`)
+## 8. Sự cố MCP (`gft-mcp`) và Agent Skill (`gft skill`)
 
-- Dùng đúng binary `gft-mcp` trong virtualenv có Python `>=3.10` và extra `[mcp]`.
+- Dùng đúng binary `gft-mcp` trong virtualenv có Python `>=3.10` và extra `[mcp]`. Nếu thiếu, launcher in `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` và thoát `2`.
+- Mọi lỗi chính sách lúc khởi động đều in `Invalid MCP policy: …` (stderr) và thoát `2` **trước khi** server chạy: cờ ngoài khoảng, `--host/--port/--path` dùng với `stdio`, host không phân giải được, cổng bị chiếm, thiếu `GOFILE_TOKEN`, thiếu phạm vi, `--download-root` khi chưa có `--allow-network`.
+- Kết quả công cụ chỉ chứa `code` và thông điệp khắc phục cố định; `BUSY` nghĩa là đã đủ `--max-concurrent`; `RESULT_TOO_LARGE` nghĩa là JSON vượt `--max-result-bytes`. Xem [hướng dẫn MCP](mcp.vi.md).
 - Để kiểm tra tính toàn vẹn của gói Agent Skill tích hợp sẵn, chạy `gft skill check --json`; nếu cập nhật lên phiên bản mới, chạy `gft skill install -o ~/.claude/skills --force --json`.
+
+## 9. Những việc không nên làm
+
+- Không truyền token, mật khẩu hay khóa riêng qua `argv`, biến lịch sử shell, hoặc URL.
+- Không dùng `--retry-guest` trừ khi chấp nhận việc tạo thêm tài khoản guest.
+- Không chạy lại mutation sau `DEADLINE` hoặc `CANCELLED` mà chưa kiểm tra trạng thái từ xa.
+- Không tắt kiểm tra hash (`--no-verify`) hoặc sandbox (`--browser-no-sandbox`) chỉ để “cho chạy được”.
+- Không dán `stderr` thô của worker vào báo cáo: supervisor chỉ giữ lại cảnh báo “Worker stderr omitted to prevent sensitive data exposure”.

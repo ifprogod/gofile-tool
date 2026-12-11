@@ -1,24 +1,42 @@
 # Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.3`)
 
-## Offline doctor and diagnostic bundle
+[CLI reference](../reference/cli.md) · [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md) · [Tiếng Việt: xử lý sự cố](troubleshooting.vi.md).
+
+## 1. Offline doctor and diagnostic bundle
 
 ```bash
 # Offline preflight check: zero network calls, zero token reads, zero browser launches.
 gft doctor --local --json
 # Export a create-only, 0600 private JSON diagnostic bundle on POSIX.
-gft doctor --local --out downloads --diagnostic-file diagnostic.json --json
+gft doctor --local --out ./diagnostics --diagnostic-file diagnostic.json --json
 # Live check using the ~80ms embedded QuickJS website-token sandbox:
 gft doctor --auth-mode quickjs --json
+# Probe the fixed HTTPS endpoints without creating an account (exit 4 when --network-strict fails):
+gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
 `doctor --local` never creates a network client, reads token files, mints guest accounts,
-launches browsers, contacts remote endpoints, or emits telemetry. Explicit credential,
-network, target, and token-export flags are rejected in `--local` mode, and environment
-credentials are ignored. Diagnostics are built from a strict allowlist of local facts
-rather than redacting arbitrary logs: proxy strings, tokens, environment variables,
-hostnames, raw user paths, and exception bodies are never exported.
+launches browsers, contacts remote endpoints, or emits telemetry. The report is built from a
+strict allowlist of local facts rather than redacted logs: `diagnostic_version`, a random
+`diagnostic_id`, `version`, `python`, `platform`, `filesystem_guard`
+(`posix-dirfd-nofollow` or `portable-private-directory`), the presence of the `playwright`,
+`quickjs`, `cryptography`, and `mcp` extras, `proxy_configured`, three advisory checks, and the
+`advisory`, `network_access: false`, `credential_access: false`, `telemetry: false` flags.
+Proxy strings, tokens, environment variables, hostnames, raw user paths, and exception bodies
+are never exported.
 
-## Ten-million-file upload journals (`json` & `sqlite`) and `job-reconcile`
+- The three checks are `OUTPUT_DIRECTORY` (is `--out` an existing writable directory; no write
+  probe), `PROXY_CONFIGURATION` (does `--proxy` parse as `http`, `https`, `socks5`, or `socks5h`
+  with a valid host and port; no connection), and `BROWSER_SANDBOX` (warns when
+  `--browser-no-sandbox` was passed). They are labels, not error codes.
+- `--local` rejects a non-`doctor` command, a target, `--network-only`, `--export-token`,
+  `--token-file`, `--token-stdin`, and `--password-env` with `INVALID_INPUT`; environment
+  credentials are ignored. `--diagnostic-file` requires `--local`.
+- A relative `--diagnostic-file` name is created inside `--out`; the file is create-only, so an
+  existing bundle is a `COLLISION`. The `OUTPUT_DIRECTORY` check then describes the directory
+  the bundle is written to.
+
+## 2. Ten-million-file upload journals (`json` & `sqlite`) and `job-reconcile`
 
 ```bash
 # High-scale recursive upload using O(1) SQLite WAL journaling and 32 parallel workers:
@@ -36,7 +54,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
   --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-### Journal backends and ceilings (`0.2.3`)
+### 2.1. Journal backends and ceilings (`0.2.3`)
 
 | Property | `json` backend (`state.part.json`) | `sqlite` backend (`state.sqlite3`) |
 |---|---|---|
@@ -45,24 +63,49 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 | Parallel `--upload-workers` | `1..256` (thread-safe lock) | **`1..256` (recommended for `>10,000` files)** |
 | Local pre-hashing | Multi-core SHA-256 + MD5 pool | Multi-core SHA-256 + MD5 pool |
 | Crash `inflight` guard | Halts replay until reconciled | Halts replay until reconciled |
+| `gft job-status` result | Decoded v1 snapshot (`directories`, `files`, `inflight`) | `{version, backend: "sqlite", binding, directories, files, inflight}` read through a read-only URI |
 
-When a worker is interrupted mid-POST (`inflight`), `gofile-tool` refuses blind replay
-to prevent duplicate remote files. `gft job-reconcile` (or `--resume --reconcile`)
-queries the destination folder across up to `1,000,000` pages, matches `(name, size, md5)`,
-promotes verified remote matches to `done`, resets confirmed-absent entries to `pending`,
-flags ambiguous multiple matches as `conflict`, and writes a timestamped backup before
-persisting `--apply`.
+### 2.2. Job binding and resume rules
 
-## Persistent download queue (`gft queue` / `gft q`)
+- Every journal stores a `binding`: the SHA-256 of the source path, destination, plan, account
+  token digest, and per-file hashes. `--resume` with a changed source, content, account, or
+  destination fails with `INVALID_INPUT`; an invalid directory or file ledger fails the same way.
+- Without `--resume`, an existing journal is a `COLLISION`; choose a new `--job-dir`.
+- A non-null `inflight` record blocks `--resume` with `PARTIAL_FAILURE`
+  (“Uncertain mutation requires manual reconciliation (or `--reconcile`); no replay”), so an
+  interrupted mutation is never blindly replayed.
 
-In `0.2.3 beta thử nghiệm 1`, the persistent download queue is available both as a first-class CLI command
-(`gft queue` / `gft q`) and via `python -m gofile_tool.jobs.download_queue`.
+### 2.3. What `job-reconcile` does
+
+`gft job-reconcile` (alias `reconcile`) needs an owner token and lists each parent folder in
+pages of `1000` (up to `1,000,000` pages; it stops on `hasNextPage: false`, no new ids, or a
+short page). For every `inflight` entry it records one action:
+
+| `kind` | Remote evidence | `resolution` | Effect of `--apply` |
+|---|---|---|---|
+| `upload` | exactly one file with the same `name`, `size`, and `md5` | `confirmed_done` | file state becomes `done` with the remote id |
+| `upload` | no match | `absent_reset_pending` | file state returns to `pending` and the id is dropped |
+| `upload` | more than one match | — | `PARTIAL_FAILURE` (“Ambiguous remote state”) |
+| `mkdir` | exactly one folder with the same name | `confirmed_folder` | directory id is recorded |
+| `mkdir` | no match | `absent_folder` | directory entry is cleared |
+
+A parent directory without a recorded remote id is `PARTIAL_FAILURE`; a malformed record is
+`INVALID_INPUT`; a journal whose `directories`/`files` maps are not objects is `SCHEMA_ERROR`;
+an unsupported `kind` is `INVALID_INPUT`. With no `inflight` record the result is
+`{"reconciled": true, "applied": false, "actions": [], "reason": "No inflight mutations present"}`.
+`--apply` writes a timestamped backup (`state.part.json.bak.<ts>` or `state.sqlite3.bak.<ts>`)
+before clearing `inflight`, and reports its path as `backup`. Without `--apply` it only reports.
+
+## 3. Persistent download queue (`gft queue` / `gft q`)
+
+The persistent download queue is a first-class CLI command (`gft queue` / `gft q`) and can also
+be started as `python -m gofile_tool.jobs.download_queue`.
 
 ```bash
 gft queue add CODE --queue-dir ./queue --out ./downloads --workers 16
 gft queue list --queue-dir ./queue
 gft queue status JOB_ID --queue-dir ./queue
-# Execute a single queued job with QuickJS auth and multi-segment Range downloads:
+# Execute a single queued job with QuickJS auth:
 gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs
 # Drain up to 8 queued jobs in parallel across worker threads:
 gft queue drain --queue-dir ./queue --jobs 8 --token-file ./owner.token --auth-mode quickjs
@@ -71,35 +114,98 @@ gft queue cancel JOB_ID --queue-dir ./queue
 gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-### Operational guarantees and limits (`0.2.3`)
+### 3.1. Protocol and exit codes
+
+- Output is always one JSON document: `{"queue_schema_version": 1, "ok": true, "data": …}` or
+  `{"queue_schema_version": 1, "ok": false, "error": {"code", "message"}}` (keys sorted). The
+  command does not accept `--json`, `--format`, or presentation flags.
+- Exit codes follow the shared map (`2` invalid input, `3` auth/not found, `5` partial failure,
+  …). A filesystem `OSError` becomes `FILESYSTEM_ERROR` with exit `1`. A bad action is
+  `INVALID_INPUT` with exit `2`.
+- `drain` returns `{total, completed, failed, jobs}` and raises `PARTIAL_FAILURE` when any job
+  did not finish; `run` raises `PARTIAL_FAILURE` unless the job ends in `done`.
+- Execution options (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) are rejected for
+  `add`, `list`, `status`, and `cancel`. `run` executes exactly one job, so `--jobs` must stay
+  at `1`; `drain --jobs` accepts `1..128`.
+
+### 3.2. Operational guarantees and limits (`0.2.3`)
 
 - **Capacity**: Up to **`1,000,000` jobs per queue**, **`512 MiB`** max journal size,
   **`1..1024` file workers per job**, and **`1..128` parallel jobs** in `gft queue drain --jobs`.
-- **Auth modes**: Accepts `--auth-mode {browser,quickjs,auto,api}` and `--proxy URL` on
-  `run` and `drain`.
-- **Account binding**: Each job binds to the SHA-256 fingerprint of the first runtime
-  account token used to execute it. Changing accounts on `--resume` is refused; raw tokens,
-  passwords, and direct links are never written to disk.
-- **Locking and zero-litter cleanup**: Per-job locks prevent overlapping runs (`BUSY`).
-  On POSIX, lockfiles live in `/tmp/gft-locks-{uid}` (`0700`) so target directories stay
-  completely clean; `gft clean-locks` sweeps any idle lockfiles safely.
-- **Staged enqueue & cooperative cancel**: `add` stages `.enqueue-<id>` privately before
-  atomic publication under the index lock. `cancel` writes and fsyncs a cancellation
-  marker observed cooperatively by active transfer workers.
+- **Job state**: `version: 1`, `kind: "download-queue"`, a 32-character lowercase hex `id`,
+  `code`, absolute `out`, `workers`, `verify`, `selection`, `status`, `attempts`, and
+  `account_binding`. Statuses are `queued`, `running`, `done`, `failed`, `interrupted`,
+  `cancelled`.
+- **Account binding**: `run`/`drain` require an explicit account token (`AUTH_REQUIRED`
+  otherwise). Each job binds to the SHA-256 fingerprint of the first token that executes it, and
+  a different account is refused with `AUTH_REQUIRED` (“Download job belongs to a different
+  account”). Raw tokens, passwords, and direct links are never written to disk.
+- **Resume and cancel**: a job that is not `queued` needs `--resume`, which first removes any
+  stale `cancel` marker. `cancel` on an unfinished job creates and fsyncs that marker and
+  returns `cancel_requested`; the running workers observe it cooperatively and the job ends as
+  `cancelled`. `cancel` on a finished job is a no-op that returns `done`.
+- **Locking**: journals are protected by `SafeStore` process locks; an overlapping run of the
+  same destination fails with `BUSY` instead of writing twice.
+- **Staged enqueue**: `add` writes a complete journal into a private `.enqueue-<id>` directory
+  (`0700`) and renames it into place under the queue index lock, so a crash never leaves a
+  partially visible job. A duplicate id is a `COLLISION`.
 
-## Interrupted enqueue and local journal recovery
+## 4. Interrupted enqueue and local journal recovery
 
-If enqueue is interrupted before rename, `.enqueue-<id>` staging folders are ignored by
-`list` and capacity counters while broken final job folders surface loud errors rather
-than silently disappearing. Inspect `gft queue list --queue-dir ./queue` before re-adding
-after an I/O error.
+If enqueue is interrupted before the rename, `.enqueue-<id>` staging folders are ignored by
+`list` and by the capacity counter, while broken final job folders surface loud errors rather
+than silently disappearing. Inspect `gft queue list --queue-dir ./queue` before re-adding after
+an I/O error.
 
-On transfer failure or `SIGINT`, jobs record `interrupted` or `failed` best-effort and
-require explicit `--resume` (`gft queue drain --resume` or `gft queue run JOB_ID --resume`)
-with the bound account token. `--resume` never bypasses a live OS lock.
+On transfer failure or `SIGINT`, jobs record `interrupted` or `failed` best-effort and require
+explicit `--resume` (`gft queue drain --resume` or `gft queue run JOB_ID --resume`) with the
+bound account token. `--resume` never bypasses a live OS lock.
 
-## Release and deployment verification
+Never delete `state.part.json` / `state.sqlite3` by hand to force a fresh upload: that would
+duplicate every file already pushed. If duplicates appear remotely, audit with
+`gft dedup FOLDER_ID --recursive --json` and prune with
+`gft dedup FOLDER_ID --recursive --apply --yes --json`.
 
-Validate your target OS, filesystem permissions, optional extras (`quickjs`, `crypto`,
-`browser`, `mcp`), and container seccomp profile before unattended production runs. See
-[releasing](../development/releasing.md) and [verification](../development/verification.md).
+## 5. Runtime locks and `gft clean-locks`
+
+```bash
+gft clean-locks --json
+gft clean-locks ./downloads --json
+```
+
+On POSIX systems with `O_NOFOLLOW` and `dir_fd` support, destination locks are zero-litter
+advisory files in `{tempdir}/gft-locks-{uid}` (`0700`), named
+`{st_dev:x}-{st_ino:x}-{sha256(leaf)[:24]}.lock` (`0600`), so download directories stay clean.
+`gft clean-locks [DIRECTORY]` removes unheld runtime lock files and any legacy `.gft-lock-*`
+files under the optional target, and returns `{removed, busy, paths}`; a lock that is still held
+is counted as `busy` and left alone.
+
+## 6. Disposable verification downloads (`gft check` / `gft ck`)
+
+```bash
+# Offline preview of the plan (no network):
+gft check links.txt -n --json
+# Real verification downloads under a shared byte budget:
+gft check links.txt -x --budget 20GiB -j 8 -w 16 --token-file ./owner.token --auth-mode quickjs
+# Use a saved profile (see cli-workflows):
+gft check -p weekly -x
+```
+
+`gft check` reads up to `1,000,000` codes/URLs from a UTF-8 list (or a profile), downloads the
+authorized content, verifies it, and then removes only this run's temporary payloads. Nothing is
+downloaded without `-x/--execute`, and execution also requires an explicit byte budget or
+`--unlimited`; `-n/--dry-run` overrides an earlier execute flag. `-b/--budget` (alias
+`--max-bytes`) is the shared admitted payload ceiling and `-U/--unlimited` explicitly accepts no
+ceiling. `-j/--jobs` is `1..256` simultaneous links, `-w/--workers` is `1..1024` parallel files
+per link, and `jobs * workers` must stay `<= 4096`. `--continue-on-error` and `--fail-fast`
+choose the behaviour after a target fails, `--forward` keeps input order, `--offset N` skips the
+first N unique targets, and `--take N` processes at most N unique targets after the offset. The
+command emits the v1 JSON envelope with `command: "check-downloads"`; the standalone
+`gft-check-downloads` entry point is the same program. There is no retention guarantee for the
+temporary payloads beyond the run.
+
+## 7. Release and deployment verification
+
+Validate your target OS, filesystem permissions, optional extras (`quickjs`, `crypto`, `browser`,
+`mcp`, `http2`, `zstd`, `keyring`), and container seccomp profile before unattended production
+runs. See [releasing](../development/releasing.md) and [verification](../development/verification.md).

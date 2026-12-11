@@ -4,7 +4,11 @@ Every path that moved in `0.2.3 beta thử nghiệm 5` (2026-12-07) and where it
 layout is internal: there is no shim at an old path, so a stale reference fails loudly
 instead of silently testing something else. `tests/contract/layout/` enforces the result.
 
-## 1. Test modules (`git mv`, 129 moves, 41 renames)
+## 1. Test modules (`git mv`, 128 old modules: 107 single moves and 21 splits)
+
+Of the 107 single moves, 88 kept their file name and 19 were renamed; the 21 split modules
+became 172 modules, so this section lists 279 current paths. Sections 1–3 together list
+131 rows: 130 test modules and one document.
 
 | Old path | New path |
 |---|---|
@@ -146,6 +150,8 @@ instead of silently testing something else. `tests/contract/layout/` enforces th
 
 `tests/platform/` was removed: its only module covered `filesystem/locks.py` and
 `cli/supervisor.py`, so both halves now sit with the module they exercise.
+Its package marker `tests/platform/__init__.py` moved to `tests/contract/__init__.py`, the
+only moved path that this map does not list.
 
 ## 3. Documentation
 
@@ -243,7 +249,7 @@ not re-exported, and tests patch the imported module itself. Line counts are cur
 | `src/gofile_tool/jobs/download_queue.py` (435) | `src/gofile_tool/jobs/download_queue/`: `__init__.py` (34), `__main__.py` (5), `cli.py` (111), `execute.py` (49), `model.py` (116), `queue.py` (210) |
 | `src/gofile_tool/jobs/journal.py` (306) | `src/gofile_tool/jobs/journal/`: `__init__.py` (15), `api.py` (41), `json.py` (62), `sqlite.py` (231) |
 | `src/gofile_tool/jobs/temp_downloads.py` (490) | `src/gofile_tool/jobs/temp_downloads/`: `__init__.py` (30), `__main__.py` (5), `common.py` (9), `limiter.py` (57), `parser.py` (199), `runner.py` (244) |
-| `src/gofile_tool/transfers/archive.py` (1019) | `src/gofile_tool/transfers/archive/`: `__init__.py` (59), `build.py` (195), `common.py` (18), `download.py` (97), `extract.py` (67), `member.py` (273), `tar_object.py` (264), `tar_safety.py` (47), `upload.py` (148) |
+| `src/gofile_tool/transfers/archive.py` (1019) | `src/gofile_tool/transfers/archive/`: `__init__.py` (59), `build.py` (195), `common.py` (18), `download.py` (97), `extract.py` (67), `member.py` (273), `tar_object.py` (264), `tar_safety.py` (49), `upload.py` (148) |
 | `src/gofile_tool/transfers/crypto.py` (510) | `src/gofile_tool/transfers/crypto/`: `__init__.py` (47), `common.py` (27), `files.py` (98), `keys.py` (137), `ranges.py` (92), `stream.py` (219) |
 | `src/gofile_tool/transfers/download_worker.py` (576) | `src/gofile_tool/transfers/download_worker/`: `__init__.py` (27), `common.py` (6), `http.py` (159), `segmented.py` (225), `transfer.py` (235) |
 | `src/gofile_tool/transfers/envelope.py` (414) | `src/gofile_tool/transfers/envelope/`: `__init__.py` (43), `common.py` (8), `files.py` (115), `keys.py` (139), `stream.py` (185) |

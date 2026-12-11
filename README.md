@@ -78,15 +78,16 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Upload file & cây | Buffer đọc luồng `1 MiB` (giảm `16x` syscall), `--upload-region fastest`, upload đệ quy quy mô `10.000.000` file với `--upload-workers 1..256` và băm SHA-256/MD5 đa nhân |
 | Journal & Đối soát | Hỗ trợ cả JSON (`<=512 MiB`) và **SQLite WAL O(1)** (`--journal-backend sqlite`), cộng lệnh đối soát tự động sau sự cố `gft job-reconcile --apply` (`--resume --reconcile`) |
 | Streaming & Archive | `stream-upload` (`su`) / `stream-download` (`sd`) qua `stdin`/`stdout` (0 byte đĩa tạm); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
-| Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, tới `1.000.000` mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |
+| Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
 | Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
 | Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `clean-locks` |
-| i18n, SDK v2, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v2 (`with Gofile(...)`, `progress_callback`); `gft-mcp` (8 tools); `gft skill` |
+| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http`); `gft skill` |
+| Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
 ### Giới hạn được công bố
 
-- MCP hoạt động qua stdio cục bộ; chỉ cung cấp các công cụ đọc, tải có giới hạn và `gofile_upload` vào thư mục cố định do operator chỉ định — **không** có công cụ xóa hoặc công khai qua MCP.
+- MCP chạy qua `stdio` cục bộ hoặc `streamable-http` (mặc định loopback, có chống DNS rebinding); chỉ cung cấp các công cụ đọc, tải có giới hạn và `gofile_upload` vào thư mục cố định do operator chỉ định — **không** có công cụ xóa hoặc công khai qua MCP.
 - Không có daemon chạy ngầm tự động: `sync`, `queue drain` và `check` chạy tường minh theo lệnh hoặc bộ lập lịch hệ thống (cron / systemd / Task Scheduler).
 - Hai endpoint `/contents/restore` và `/contents/recycle` hiện trả lỗi HTTP 404/400 trên dịch vụ Gofile thực tế và được gắn cảnh báo thực nghiệm.
 - Không tự động replay mù quáng các thao tác ghi (`inflight`) khi chưa đối soát qua `job-reconcile`.
@@ -519,7 +520,7 @@ ngôn ngữ tên cột không thay đổi theo lựa chọn ngôn ngữ thông b
 
 ## 13. Python SDK
 
-Gói có marker PEP 561 để type checker nhận diện annotation. SDK v2 (`0.2.3`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone:
+Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.3`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
 
 ```python
 import io
@@ -568,7 +569,7 @@ with Gofile(auth_mode="quickjs", deadline=3600, cancel_event=cancel) as client:
 ## 14. MCP stdio server
 
 **MCP server thật** qua MCP Python SDK 2.3.x — entrypoint **`gft-mcp`**
-(Python ≥ 3.10, extra `[mcp]`). Trong `0.2.3 beta thử nghiệm 1`, `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt) và tối đa **8 công cụ** phân quyền tường minh:
+(Python ≥ 3.10, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định) hoặc `streamable-http`, và tối đa **10 công cụ** phân quyền tường minh cùng 1 resource xem trước:
 
 ```bash
 python -m pip install 'gofile-tool[mcp,quickjs]'
@@ -577,6 +578,8 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --auth-mode quickjs
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-tree --allow-account \
   --download-root /ABS/gofile-mcp/downloads --allow-upload --upload-folder-id FOLDER_ID \
   --auth-mode quickjs --download-workers 8 --download-segments 4
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-repo --allow-resources \
+  --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp --auth-mode quickjs
 ```
 
 | Tool | Điều kiện kích hoạt | Phạm vi (`0.2.3`) |
@@ -587,8 +590,13 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-tree --allow-ac
 | `gofile_tree` | `+ --allow-tree` | Duyệt đệ quy danh sách file có lọc `include`/`exclude` |
 | `gofile_quota` | `+ --allow-account` | Dung lượng + lưu lượng `ipTraffic` trượt 30 ngày (chỉ đọc) |
 | `gofile_dedup` | `+ --allow-account` | Kiểm toán file trùng `(size, md5)` chỉ đọc (`apply=False`) |
+| `gofile_pack_inspect` | `+ --allow-pack` | Đọc manifest `.gftpack.json`, digest Merkle và khả năng phục hồi Reed-Solomon (chỉ đọc) |
+| `gofile_repo_snapshots` | `+ --allow-repo` | Liệt kê snapshot của kho FastCDC; kho mã hóa cần `key_env` |
 | `gofile_download` | `+ --download-root` | Tải không ghi đè, hỗ trợ `1..1024` workers & `1..128` segments |
 | `gofile_upload` | `+ --allow-upload --upload-folder-id` | Upload một file từ `read_root` vào đúng thư mục cố định (`public=False`) |
+| resource `gofile://content/{code}` | `+ --allow-resources` | Xem trước metadata hoặc tối đa `64 KiB` nội dung UTF-8 (chỉ đọc) |
+
+Mọi cờ được cố định lúc khởi động bởi operator, không bao giờ do model điều khiển. `--scope` giới hạn server theo phạm vi đã cấp; kết quả bị chặn bởi `--max-result-bytes` (`RESULT_TOO_LARGE`) và `--max-concurrent` (`BUSY`). Bind loopback qua HTTP kiểm tra `Host` (`421`) và `Origin` (`403`).
 
 Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có gạch nối), không có lệnh `gft mcp`.
 
@@ -602,9 +610,10 @@ Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có g�
   chống collision chủ động. Để kiểm tra nội dung đáng tin cậy, đối chiếu SHA-256
   từ nguồn độc lập bằng `gft verify FILE --sha256 HASH`. SHA-256 cũng được dùng
   cho local hash/roundtrip.
-- Advisory lock không ngăn process cùng quyền cố tình phá; file `.gft-lock-*`
-  còn lại sau job là **cố ý** (tránh race unlink/flock) — không xóa khi có thể
-  có process khác đang dùng.
+- Advisory lock không ngăn process cùng quyền cố tình phá. Trên POSIX, khóa
+  runtime nằm trong `{tempdir}/gft-locks-{uid}` (`0700`) nên thư mục đích không
+  còn file `.gft-lock-*`; `gft clean-locks [DIRECTORY]` chỉ xóa khóa không còn
+  tiến trình nào giữ và báo số khóa còn bận trong `busy`.
 - Chromium sandbox giữ mặc định; `--browser-no-sandbox` là opt-in nguy hiểm,
   chỉ dùng trong container cách ly đã đánh giá.
 - Không gắn `ok=true` cho mutation chỉ vì đã gửi request xong mất kết nối.
@@ -616,24 +625,27 @@ Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có g�
 ```text
 gofile-tool/
 ├── README.md · README.en.md     # tài liệu chính (VI mặc định, EN song song)
-├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp], entrypoints
+├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
 ├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
-├── src/gofile_tool/
-│   ├── api/                     # transport (HTTPAdapter pool), contents, management, quota, dedup/clone
-│   ├── authentication/          # QuickJS (~80ms), Browser Chromium, TokenPool (429 rotation), token_file
-│   ├── crypto.py                # mã hóa luồng GFTENC01 (AES-256-GCM + PBKDF2-SHA256)
-│   ├── filesystem/              # path policy, guarded source/store, zero-litter /tmp/gft-locks-{uid}
-│   ├── transfers/               # plan, upload/download, sync, pack, archive (SafeTarExtractor), stream_io
-│   ├── jobs/                    # JSON + SQLite WAL upload journal, reconcile, download queue, check
-│   ├── cli/                     # parser, engine, supervisor, extended_commands, skill_cli, profiles
+├── src/gofile_tool/             # 241 module runtime, 43 package
+│   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
+│   ├── authentication/          # QuickJS (~80ms), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
+│   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
+│   ├── filesystem/              # path policy, guarded source/store, zero-litter {tempdir}/gft-locks-{uid}
+│   ├── jobs/                    # journal/ (JSON + SQLite WAL), reconcile, download_queue/, temp_downloads/, backup_spec/, scheduler, watcher, lifecycle, webhooks
+│   ├── gateways/ · storage/     # gft serve (HTTP 206 / WebDAV / S3) · backend lưu trữ cho backup job
+│   ├── cli/                     # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles, skill_cli
 │   ├── skill/                   # bản đóng gói Agent Skill trong wheel/sdist cho `gft skill`
-│   ├── integrations/mcp/        # MCP stdio server 8 công cụ phân quyền
-│   ├── i18n.py                  # catalog thông báo VI/EN
-│   ├── client.py · core.py      # public SDK v2 facade · compatibility exports
+│   ├── integrations/            # git_lfs.py · mcp/ (launcher, policy, scopes, server/ — 10 công cụ + resource)
+│   ├── client/ · core.py        # public SDK v3 facade · compatibility exports
+│   ├── i18n/                    # catalog thông báo VI/EN
+│   ├── controlplane/ · plugins/ · observability/ · webui/
+│   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # unit · integration · security · platform · property · stress · e2e
-├── tools/                       # dev.py, quality/package/docs checks, benchmark, live smoke
+├── tests/                       # 288 module: unit (228) · contract (28) · security (20) · integration (12) + fixtures/support
+├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
+├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
 └── examples/                    # cli_download.py · python_client.py · sdk_v2_workflows.py
 ```
@@ -648,16 +660,18 @@ Contributor có thể chạy toàn bộ quality gate bằng `python tools/dev.py
 xem [developer workflow](docs/development/workflow.md) để setup và chạy từng tác vụ.
 
 ```bash
-python -m pip install -e '.[dev,mcp]'
+python -m pip install -e '.[dev,all]'
 python -m pytest -q                                          # suite offline
-python -m pytest --cov=gofile_tool --cov-branch --cov-report=term-missing
-python -m ruff check src tests tools examples
-python -m ruff format --check src tests tools examples
+python -m pytest --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term-missing
+python -m ruff check src tests tools examples typings
+python -m ruff format --check src tests tools examples typings
+python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline không cần token/mạng. Quality gate yêu cầu coverage 100%
-  statement + branch cho runtime code (`fail_under=100`); kết quả và số test
-  thực tế phụ thuộc checkout, môi trường và lệnh chạy.
+- Suite offline (`2,538` test được thu thập trong `288` module) không cần
+  token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
+  code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
+  trường và lệnh chạy.
 - Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
   throttling, refresh identity, i18n, error mapping — đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
@@ -1104,7 +1118,7 @@ Phiên bản `0.2.3 beta thử nghiệm 2` (2026-12-07) là bản vá sau kiểm
 
 Phiên bản `0.2.3 beta thử nghiệm 3` (2026-12-07) là bản vá tiếp theo sau kiểm toán: xử lý các mục fail-safe còn lại sau vòng rà soát thứ hai (hash cache, `BandwidthLimiter`, vòng đời client MCP, control plane, `jobs/journal.py`, `jobs/watcher.py`), thêm tham số `key_env` cho công cụ MCP `gofile_repo_snapshots`, buộc rõ `--host`/`--port`/`--path` cho `gft-mcp --transport streamable-http`, cài `git-lfs` trong workflow CI, và đồng bộ `skills/gofile-tool/` với skill đóng gói. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 Phiên bản `0.2.3 beta thử nghiệm 4` (2026-12-07) là bản vá tăng cường cho chạy nhiều tiến trình: control plane hoàn tác principal khi không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi bị mất newline và đầu đọc bỏ qua mảnh đang được ghi; `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động và bật chống DNS rebinding cho mọi bind loopback; kèm kiểm thử đa tiến trình thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
-Phiên bản `0.2.3 beta thử nghiệm 5` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
+Phiên bản `0.2.3 beta thử nghiệm 5` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
 Phiên bản `0.2.3` (2026-12-09): mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`, FastCDC cắt khối nhanh hơn khoảng `1.7x`, mọi định nghĩa công khai trong module nội bộ có docstring và có trang tham chiếu `docs/reference/limits.md`. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
 

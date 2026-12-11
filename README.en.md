@@ -68,12 +68,13 @@ private/password/Premium/frozen gates or account limits — access is
 | File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, `10,000,000`-file recursive uploads with `--upload-workers 1..256` & multi-core hashing |
 | Journals & Reconcile | Both atomic JSON (`<=512 MiB`) and **O(1) SQLite WAL** (`--journal-backend sqlite`), plus `gft job-reconcile --apply` (`--resume --reconcile`) |
 | Streaming & Archives | `stream-upload` (`su`) / `stream-download` (`sd`) over `stdin`/`stdout` (zero temp disk); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
-| Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, up to `1,000,000` parts) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
+| Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
-| i18n, SDK v2, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v2 (`with Gofile(...)`, `progress_callback`); 8-tool `gft-mcp`; `gft skill` |
+| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http`); `gft skill` |
+| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
-Known limits: MCP is local stdio-only and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron/Task Scheduler); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#17-testing) for platform validation.
+Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron/Task Scheduler); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#17-testing) for platform validation.
 
 ## 3. Requirements
 
@@ -251,7 +252,7 @@ The frontend commands `check`, `profile`, `commands` and `examples` do not accep
 
 ## 13. Python SDK
 
-The package ships a PEP 561 marker and Python SDK v2 (`with Gofile(...) as client:`, `TokenPool`, `progress_callback`, streaming, archives, sync, dedup, and cloud clone):
+The package ships a PEP 561 marker and Python SDK v3 (`with Gofile(...) as client:`, `TokenPool`, `progress_callback`, streaming, archives, sync, dedup, and cloud clone). Older documents and `examples/sdk_v2_workflows.py` call the same API “SDK v2”:
 
 ```python
 import io
@@ -278,15 +279,18 @@ with Gofile(
 
 ## 14. MCP stdio server
 
-Real MCP via MCP Python SDK 2.3.x — `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed) and up to **8 operator-gated tools**:
+Real MCP via MCP Python SDK 2.3.x — `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
 - Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
 - With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
 - With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).
 - With `+ --allow-account`: `gofile_quota` and read-only `gofile_dedup` (`apply=False`).
+- With `+ --allow-pack`: `gofile_pack_inspect` (remote `.gftpack.json` manifest, Merkle digest, Reed-Solomon healability).
+- With `+ --allow-repo`: `gofile_repo_snapshots` (FastCDC snapshot listing; `key_env` for an encrypted repository).
 - With `+ --download-root`: `gofile_download` (`1..1024` workers, `1..128` segments).
 - With `+ --allow-upload --upload-folder-id UUID`: `gofile_upload` (`public=False`).
+- With `+ --allow-resources`: the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
 
-Roots and permissions are operator startup policy; no delete/publish tools. See the [MCP guide](docs/guides/mcp.vi.md).
+Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). See the [MCP guide](docs/guides/mcp.vi.md).
 
 ## 15. Security
 
@@ -296,7 +300,7 @@ Roots and permissions are operator startup policy; no delete/publish tools. See 
 - MD5 is for provider compatibility, not authenticity or collision resistance.
   For trustworthy verification, compare an independently obtained SHA-256 with
   `gft verify FILE --sha256 HASH`. SHA-256 also backs local integrity.
-- `.gft-lock-*` files persist **on purpose** (unlink/flock race safety).
+- Advisory locks do not stop a same-privilege process from misbehaving. On POSIX, runtime locks live in `{tempdir}/gft-locks-{uid}` (`0700`), so destination directories hold no `.gft-lock-*` files; `gft clean-locks [DIRECTORY]` removes only unheld locks and reports the still-busy count.
 - Chromium sandbox stays enabled by default; `--browser-no-sandbox` is a
   dangerous opt-in for isolated containers only.
 - Docker's default seccomp may block the required browser user namespaces; see
@@ -306,11 +310,15 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 16. Project layout
 
-`src/gofile_tool/` — `api/`, `authentication/`, `filesystem/`, `transfers/`,
-`jobs/`, `cli/`, `integrations/mcp/`, `i18n.py`, `client.py`, `errors.py`,
-`schema.json`. `tests/` — unit, integration, security, platform. `tools/` —
-quality/package checks and opt-in smoke tests. `docs/` — reference, guides, development,
-release. `examples/` — CLI subprocess and SDK samples.
+`src/gofile_tool/` — `241` runtime modules in `43` packages: `api/`, `authentication/`,
+`filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
+`sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
+`integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
+`observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
+`tests/` — `288` modules: unit (`228`), contract (`28`), security (`20`), integration (`12`),
+plus `fixtures/` and `support/`. `tools/` — `dev.py`, `quality/` checks, benchmarks and
+provenance, and opt-in `smoke/` tests. `typings/` — stubs for `requests-toolbelt`.
+`docs/` — reference, guides, development, release. `examples/` — CLI subprocess and SDK samples.
 
 ## 17. Testing
 
@@ -318,13 +326,14 @@ Run `python tools/dev.py check` for the full contributor quality gate. See the
 [developer workflow](docs/development/workflow.md) for setup and individual tasks.
 
 ```bash
-python -m pip install -e '.[dev,mcp]'
+python -m pip install -e '.[dev,all]'
 python -m pytest -q                     # offline suite
-python -m pytest --cov=gofile_tool --cov-branch --cov-report=term-missing
-python -m ruff check src tests tools examples
+python -m pytest --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term-missing
+python -m ruff check src tests tools examples typings
+python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite requires no token or network. The quality gate requires 100%
+The offline suite (`2,538` collected tests in `288` modules) requires no token or network. The quality gate requires 100%
 statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
@@ -644,7 +653,7 @@ Version `0.2.3 beta thử nghiệm 2` (2026-12-07) is the post-audit hardening r
 
 Version `0.2.3 beta thử nghiệm 3` (2026-12-07) is the follow-up hardening release: it resolves the fail-safe items left by the second review round (hash cache, `BandwidthLimiter`, MCP client lifecycle, control plane, `jobs/journal.py`, `jobs/watcher.py`), adds the `key_env` argument to the `gofile_repo_snapshots` MCP tool, makes `gft-mcp --transport streamable-http` bind an explicit `--host`/`--port`/`--path`, installs `git-lfs` in the CI workflow, and syncs `skills/gofile-tool/` with the bundled skill. See the [CHANGELOG](CHANGELOG.md).
 Version `0.2.3 beta thử nghiệm 4` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
-Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`); `41` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
+Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules at that time are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`, removed in `0.2.3`); `41` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
 Version `0.2.3` (2026-12-09): every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`288` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, `upload-tree` checkpoints at most every `0.2 s`, FastCDC chunking is about `1.7x` faster, every public definition of the internal modules has a docstring, and `docs/reference/limits.md` lists every runtime limit. See the top section of the [CHANGELOG](CHANGELOG.md).
 

@@ -8,11 +8,11 @@ CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng gia
 
 - **Tài liệu**: mọi định nghĩa công khai trong module nội bộ có docstring; `docs/reference/limits.md` liệt kê mọi trần số, kèm test hợp đồng đối chiếu với mã nguồn.
 - **Tái cấu trúc**: mọi module runtime từ `400` dòng trở lên đã thành package (phần lớn nhất `301` dòng); không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm). Không đổi cờ, mặc định, mã thoát hay định dạng file.
-- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.02 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
+- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.15 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
 
 ## Điểm mới nổi bật trong `0.2.3 beta thử nghiệm 5`
 
-- **Bản `0.2.3 beta thử nghiệm 5` (2026-12-07)**: tái cấu trúc kho mã, không đổi hành vi CLI/SDK/MCP; `164` module kiểm thử được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`.
+- **Bản `0.2.3 beta thử nghiệm 5` (2026-12-07)**: tái cấu trúc kho mã, không đổi hành vi CLI/SDK/MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`.
 
 - **Bản vá `0.2.3 beta thử nghiệm 4` (2026-12-07)**: control plane an toàn khi chạy nhiều tiến trình (principal bị hoàn tác nếu không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi mất newline, đầu đọc bỏ qua mảnh đang được ghi) và `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động, bật chống DNS rebinding cho mọi bind loopback (`Host` lạ → `421`, `Origin` lạ → `403`); có kiểm thử đa tiến trình thật.
 
@@ -33,11 +33,11 @@ CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng gia
 - **Streaming UNIX Pipe, Archive mã hóa, Pack Zero-Disk, Sync 4 chế độ, Dedup & Cloud Clone**:
   - `gft stream-upload` (`su`) / `gft stream-download` (`sd`): truyền trực tiếp từ `stdin` lên Gofile và từ Gofile ra `stdout` không tốn một byte đĩa tạm, vẫn kiểm chứng MD5/SHA-256.
   - `gft archive-upload` (`au`) / `gft archive-download` (`ad`): gom cả thư mục thành `.tar.gz` tất định (tùy chọn mã hóa `GFTENC01` AES-256-GCM qua `--key-env`) và giải nén an toàn qua `SafeTarExtractor` (chặn tuyệt đối path traversal, symlink, hardlink, FIFO, device node và bit `setuid`).
-  - `gft pack-upload` (`pu`) / `gft pack-download` (`pd`): cắt/ghép file cực lớn không tạo file tạm (`_SliceStream`, tối đa `1.000.000` mảnh) kèm manifest `.gftpack.json` xác thực SHA-256 toàn cục.
+  - `gft pack-upload` (`pu`) / `gft pack-download` (`pd`): cắt/ghép file cực lớn không tạo file tạm (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) kèm manifest `.gftpack.json` xác thực SHA-256 toàn cục.
   - `gft sync`: đồng bộ gia tăng theo `(size, md5)` hỗ trợ đẩy lên (mặc định), kéo về (`--pull`), gương xóa file dư (`--mirror --yes`) và hợp nhất hai chiều không phá hủy (`--bidirectional`).
   - `gft dedup` (`dd`) & `gft clone` (`cl`): quét/xóa file trùng `(size, md5)` tiết kiệm dung lượng và sao chép đám mây phía server từ share URL/code sang thư mục sở hữu không tốn băng thông máy trạm.
   - `gft encrypt` (`enc`) / `gft decrypt` (`dec`): mã hóa/giải mã luồng định dạng `GFTENC01` (AES-256-GCM + PBKDF2-HMAC-SHA256 200.000 vòng, frame `1 MiB`).
-- **Python SDK v2, MCP Server 8 công cụ & Agent Skill tích hợp (`gft skill`)**: hỗ trợ `with Gofile(...) as client:`, `TokenPool`, `progress_callback`, `gft-mcp` với 8 công cụ phân quyền chặt chẽ và `gft skill install -o ~/.claude/skills`.
+- **Python SDK v3, MCP Server 10 công cụ & Agent Skill tích hợp (`gft skill`)**: hỗ trợ `with Gofile(...) as client:`, `AsyncGofile` HTTP/2, `TokenPool`, `progress_callback`, `gft-mcp` với tối đa 10 công cụ phân quyền chặt chẽ (kèm 1 resource xem trước) và `gft skill install -o ~/.claude/skills`.
 
 ## Cài đặt
 
@@ -105,9 +105,9 @@ gft skill install -o ./agent-skills --json
 
 Rich hỗ trợ `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng trên màn hình; `--json` luôn xuất đầy đủ 100% dữ liệu) và `--compact`. Hỗ trợ đơn vị dung lượng (`64MiB`, `10GiB`), tốc độ (`20MiB/s`) và thời lượng (`30s`, `2h`). Cấu hình profile JSON tối đa `16 MiB` lưu tùy chọn tái sử dụng mà không lưu credential thô hay quyền thực thi ngầm.
 
-## Python SDK v2 và MCP Stdio Server (`gft-mcp`)
+## Python SDK v3 và MCP Server (`gft-mcp`)
 
-Python SDK v2 hỗ trợ context manager đóng kết nối tất định, `TokenPool`, `progress_callback` theo dõi tiến độ byte thực tế và đầy đủ phương thức kiểu hóa:
+Python SDK v3 hỗ trợ context manager đóng kết nối tất định, `AsyncGofile` HTTP/2 (`gofile-tool[http2]`), `TokenPool`, `progress_callback` theo dõi tiến độ byte thực tế và đầy đủ phương thức kiểu hóa:
 
 ```python
 import io
@@ -124,7 +124,7 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=30, deadline=600) as clie
     dedup_info = client.dedup(quota["root_folder"], recursive=True, apply=False)
 ```
 
-MCP server cài qua `python -m pip install 'gofile-tool[mcp,quickjs]'`, khởi chạy bằng `gft-mcp --read-root /ABS/read` (mặc định chỉ mở 2 công cụ offline `gofile_plan_upload`, `gofile_job_status`) và mở rộng tối đa 8 công cụ khi operator cấp cờ tường minh (`--allow-network` cho `gofile_info`, `--allow-tree` cho `gofile_tree`, `--allow-account` cho `gofile_quota` & `gofile_dedup`, `--download-root` cho `gofile_download`, `--allow-upload --upload-folder-id UUID` cho `gofile_upload`). Không có công cụ xóa hay công khai dữ liệu qua MCP.
+MCP server cài qua `python -m pip install 'gofile-tool[mcp,quickjs]'`, khởi chạy bằng `gft-mcp --read-root /ABS/read` (mặc định chỉ mở 2 công cụ offline `gofile_plan_upload`, `gofile_job_status`) và mở rộng tối đa 10 công cụ khi operator cấp cờ tường minh (`--allow-network` cho `gofile_info`, `--allow-tree` cho `gofile_tree`, `--allow-account` cho `gofile_quota` & `gofile_dedup`, `--allow-pack` cho `gofile_pack_inspect`, `--allow-repo` cho `gofile_repo_snapshots`, `--download-root` cho `gofile_download`, `--allow-upload --upload-folder-id UUID` cho `gofile_upload`) cùng resource `gofile://content/{code}` qua `--allow-resources`. Transport là `stdio` (mặc định) hoặc `streamable-http`; `--scope` giới hạn theo phạm vi. Không có công cụ xóa hay công khai dữ liệu qua MCP.
 
 ## Tài liệu và Liên kết phát hành
 
