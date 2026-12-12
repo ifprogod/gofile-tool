@@ -123,8 +123,8 @@ listing that large are still collected.
 | `DEFAULT_MAX_PLAN_FILES` | 10,000,000 | `transfers/upload_plan.py` | Default file ceiling of `plan_upload` (`--max-files`). |
 | `DEFAULT_MAX_PLAN_ENTRIES` | 10,000,000 | `transfers/upload_plan.py` | Default entry ceiling of `plan_upload`. |
 | `DEFAULT_MAX_PLAN_DEPTH` | 1,024 | `transfers/upload_plan.py` | Default depth ceiling of `plan_upload`. |
-| `MAX_UPLOAD_WORKERS` | 256 | `transfers/upload_tree/job.py` | `--upload-workers` range of `upload-tree`. |
-| `MAX_DURABLE_FILES` | 10,000,000 | `transfers/upload_tree/prepare.py` | Files accepted by one durable `upload-tree` job. |
+| `MAX_UPLOAD_WORKERS` | 256 | `transfers/upload_tree/job.py` | `--upload-workers` range of `upload --recursive`. |
+| `MAX_DURABLE_FILES` | 10,000,000 | `transfers/upload_tree/prepare.py` | Files accepted by one durable `upload --recursive` job. |
 | `JSON_CHECKPOINT_INTERVAL` | 0.2 s | `transfers/upload_tree/ledger.py` | Shortest interval between two JSON journal checkpoints. |
 
 ## 11. Pack, repository, erasure coding, and encryption

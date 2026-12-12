@@ -137,7 +137,7 @@ class PackOps:
         *,
         password: Optional[str] = None,
     ) -> dict[str, Any]:
-        """Extract a single file from a remote seekable `.tar.zst` + `.gftidx` archive via HTTP Range."""
+        """Extract a single file from a remote `.gftidx`-indexed `.tar` (or seekable `.tar.zst`) via HTTP Range."""
         return archive_extract_member(self, code, member, outdir, password=password)
 
     def stream_upload(

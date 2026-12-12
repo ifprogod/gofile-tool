@@ -93,6 +93,8 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 | `APPROVAL_REQUIRED` | 6 | false | An MCP tool in an approval-gated scope was called without a single-use approval token. |
 | `CANCELLED` | 130 | false | `SIGINT` / `SIGTERM`, or a `cancel_event` set by the caller. |
 
+`INTEGRITY_ERROR` is the one exception to the `retryable` column: the download worker raises it with `retryable: true` when it reset an invalid local partial (HTTP `416`), when size or checksum verification failed, or when a full-body fallback was incomplete (`transfers/download_worker/`), because that transfer can be replayed from the start.
+
 `gft doctor --local` reports advisory check identifiers in `data.checks[].code` — `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` — with `status` `ok` or `warning`. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
 
 ### 3.1. How Gofile Responses Map to Codes

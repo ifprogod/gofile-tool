@@ -48,7 +48,7 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
 ## 2. Hard Security & Credential Rules
 
 - **Never pass tokens, passwords, or encryption/signing keys on argv.**
-- Supply tokens via `--token-file ./account.token` (`0600`), `--token-pool ./pool.tokens`, `--token-keyring default`, `GOFILE_TOKEN`, or `--token-stdin`.
+- Supply tokens via `--token-file ./account.token` (`0600`), `--token-pool ./pool.tokens`, `--token-keyring gofile-tool:default`, `GOFILE_TOKEN`, or `--token-stdin`.
 - Supply secrets via `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, and `--webhook-secret-env`.
 - Guest uploads (`upload`, `archive-upload`, `stream-upload`) require `--export-token ./guest.token` (`--force` to overwrite).
 - Prefer `--auth-mode quickjs` or `--auth-mode auto` in containers and CI/CD.

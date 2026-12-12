@@ -31,32 +31,35 @@ handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
   digest, and the source identity (device, inode, size, mtime, ctime) is still compared with the
   pre-upload snapshot, so a file rewritten during the transfer is still reported as
   `INTEGRITY_ERROR`; only a rewrite that leaves both checks untouched now goes unnoticed.
-- **The `upload-tree` JSON journal checkpoints at most every `0.2 s`.** It rewrote and fsynced its
-  whole document after every event; it now batches writes and always writes once more when the job
-  ends. An interrupted job resumes from a checkpoint at most `0.2 s` behind. The SQLite journal is
-  unchanged.
+- **The recursive-upload JSON journal (`transfers/upload_tree/`) checkpoints at most every
+  `0.2 s`.** It rewrote and fsynced its whole document after every event; it now batches writes
+  and always writes once more when the job ends. An interrupted job resumes from a checkpoint at
+  most `0.2 s` behind. The SQLite journal is unchanged.
 - **FastCDC scans 64 bytes at a time.** Repository backup chunking is about `1.7x` faster
   (`5.2` to `8.9 MiB/s` on the simulator) and cuts the same chunks, which
   `tests/unit/transfers/test_fastcdc.py` checks against a reference implementation.
 - **Every test module now covers one package or one feature.** The `13` cross-package suites of
   `0.2.3 beta thử nghiệm 5` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
-  that sit beside the runtime code they exercise. `tests/unit/` has `216` modules, `tests/contract/`
-  `27`; `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
+  that sit beside the runtime code they exercise. `tests/unit/` has `228` modules, `tests/contract/`
+  `28`; `tests/security/` (`20`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
   holds the `i18n` tests beside the package. The suite is `2,538` tests.
   `docs/development/layout-map.md` section 4 maps every split.
-- **No test module is `400` lines or longer.** Nine modules that were still too long were split
-  again by feature (`288` test modules in `32` groups), and the test doubles that two of the new
-  modules share moved to `tests/support/`. The golden lists of the layout contract moved to
-  `tests/contract/layout/golden.py`.
+- **No test module is `400` lines or longer.** Ten modules that were still too long were reduced:
+  eight were split by feature and two moved their largest block into a helper module (`288` test
+  modules in `32` groups). The test doubles shared by the new modules moved to `tests/support/`.
+  The golden lists of the layout contract moved to `tests/contract/layout/golden.py`.
 - **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
   that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
   CI job, where the `mcp` extra cannot be installed.
   `tests/contract/tooling/test_optional_dependency_guards.py` enforces this for every optional extra.
-- **Package façades no longer re-export imported modules.** The `26` façades also re-exported
-  `318` stdlib, typing, and third-party names that the former single modules happened to import,
-  so that `monkeypatch.setattr("gofile_tool.transfers.pack.os.replace", ...)` kept working.
-  They now re-export the package's own API and first-party names only, and tests patch the
-  imported module itself.
+- **Package façades no longer re-export imported modules.** The `26` façades re-exported `324`
+  stdlib, typing, and third-party names that the former single modules happened to import, so that
+  `monkeypatch.setattr("gofile_tool.transfers.pack.os.replace", ...)` kept working. `309` of those
+  alias imports were removed (`303` from `23` façades, `3` from `client/__init__.py`, and `3` from
+  `controlplane/__init__.py`), and tests patch the imported module itself. The façades now
+  re-export the package's own API and first-party names; `client/__init__.py` still imports `os`,
+  `Any`, `Optional`, and `Union`, which its own signatures use, and `controlplane/__init__.py`
+  still imports the `11` stdlib and typing names that its own code uses.
 - **Two internal handler modules lost their release labels.** `cli/v030_handlers` is now
   `cli/command_handlers` and `cli/roadmap_handlers` is now `cli/expansion_handlers`; the local
   variables and test names that carried the same labels were renamed with them.
@@ -111,9 +114,9 @@ configuration keeps working; no runtime module, flag, default, exit code, or fil
   cross-package suites, and `tests/security/` (`18`) and `tests/integration/` (`12`) stay flat.
   `tests/platform/` is gone: its Windows adapter module now sits with the `filesystem` and
   `cli/supervisor` modules it exercises.
-- **Opaque test file names were replaced.** `41` files were renamed from version stamps and wave
-  labels (`test_v050_audit_*.py`, `test_v030_wave*.py`, `test_v023_*.py`, `test_wave*.py`, …) to
-  the module and feature they cover.
+- **Opaque test file names were replaced.** `42` files were renamed to the module and feature they
+  cover: `36` from version stamps and wave labels (`test_v050_audit_*.py`, `test_v030_wave*.py`,
+  `test_v023_*.py`, `test_wave*.py`, …) and `6` from generic names such as `test_regressions.py`.
 - **The operations guide moved** from `docs/OPERATIONS_AND_QUEUE.md` to
   `docs/guides/operations-and-queue.en.md`.
 - **The layout is a test.** `tests/contract/layout/` pins the exact membership of every group,
@@ -296,10 +299,11 @@ Transfers, sync, pack, and archive:
   errors.
 - Pack store failures separate transport errors from integrity errors, and `archive-extract`
   retries its byte ranges.
-- `pack-upload` raises `chunk_size` automatically when a file would otherwise need more than 128
-  parts; `pack-inspect` counts intact data **and** parity shards (`healable`, `parity_present`,
-  `intact_shards`, `missing_parity`); the `pack-download` fallback path heals missing or corrupt
-  data parts from parity; malformed `.gftpack.json` manifests are rejected with `SCHEMA_ERROR`.
+- `pack-upload` raises `chunk_size` automatically when a parity pack would otherwise need more
+  than 128 data parts; `pack-inspect` counts intact data **and** parity shards (`healable`,
+  `parity_present`, `intact_shards`, `missing_parity`); the `pack-download` fallback path heals
+  missing or corrupt data parts from parity; malformed `.gftpack.json` manifests are rejected
+  with `SCHEMA_ERROR`.
 - `archive-download` on a file that is not a tar reports `INTEGRITY_ERROR` with a clear message
   instead of leaking `tarfile.ReadError`, and `archive-extract` reports `INVALID_INPUT` when a
   folder holds more than one `.gftidx.json` index.
@@ -366,7 +370,7 @@ Packaging and documentation:
 ### Added
 
 - **FastCDC Deduplicated Backup Repository (`gft repo` / `rp`)**: content-defined Gear
-  rolling-hash chunking (`min 1 MiB / avg 4 MiB / max 16 MiB`) with content-addressed
+  rolling-hash chunking (`min 64 KiB / avg 256 KiB / max 1 MiB`) with content-addressed
   chunk storage, encrypted/signed snapshots (`init`, `backup`, `snapshots`, `restore`,
   `check --prune --yes`), and zero-reupload cross-snapshot deduplication.
 - **Zero-Staging Direct Unpack & GF(2^8) Reed-Solomon Erasure Coding (`pack-upload` /
@@ -382,10 +386,13 @@ Packaging and documentation:
   encryption (`--recipient-pubkey` / `--identity-key-env`), `O(1)` random-access AEAD
   frame decryption (`decrypt_range`), deterministic `AES-GCM-SIV` filename encryption
   (`--encrypt-filenames`), and `gft keygen` (`kg`), `gft sign`, and `gft verify-sig`.
-- **Zstandard (`.tar.zst`) & Seekable `.gftidx` Single-Member Extraction**:
-  `--archive-compression zst|xz|none` and `gft archive-extract` (`ae`) extracting a
+- **Zstandard (`.tar.zst`) & `.gftidx` Single-Member Extraction**:
+  `--archive-compression gzip|zstd|none` and `gft archive-extract` (`ae`) extracting a
   single file from a remote indexed archive via HTTP `206` byte-range read without
-  downloading the entire bundle.
+  downloading the entire bundle. The CLI publishes the `.gftidx.json` index for
+  `--archive-compression none` without encryption; a seekable multi-frame `.tar.zst`
+  with an index is built by the SDK (`archive_upload(..., compression="zst",
+  with_index=True)`).
 - **Local Protocol Gateways (`gft serve` / `sv`)**: built-in `HTTP 206 Range` media
   streamer (with transparent `gftpack` & `GFTENC` random-access byte translation),
   `WebDAV` server (`PROPFIND`/`GET`/`HEAD`/`PUT`/`DELETE`/`MKCOL` for OS Finder/Explorer

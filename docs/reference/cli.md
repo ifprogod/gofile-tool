@@ -33,10 +33,10 @@ The parser additionally accepts nine **expansion commands** that are not part of
 
 ## 3. Authentication, Token Pool, Encryption & Routing
 
-- **No raw `--token` on argv.** Supply credentials via `--token-file FILE` (`0600`), `--token-pool FILE` (`0600` multi-token file rotating automatically on HTTP `429 RATE_LIMIT` and aggregating `quota`), `--token-keyring SPEC` (`service:account` or `account` in the OS keyring), `GOFILE_TOKEN`, or `--token-stdin` (one ASCII line; rejected when combined with the stdin/stdout commands `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, and `batch -`).
+- **No raw `--token` on argv.** Supply credentials via `--token-file FILE` (`0600`), `--token-pool FILE` (`0600` multi-token file rotating automatically on HTTP `429 RATE_LIMIT` and aggregating `quota`), `--token-keyring SPEC` (`service:account` in the OS keyring; both parts are required), `GOFILE_TOKEN`, or `--token-stdin` (one ASCII line; rejected when combined with the stdin/stdout commands `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, and `batch -`).
 - `--auth-mode {browser,quickjs,auto,api}` (default `auto`):
   - `quickjs`: ~80 ms embedded QuickJS sandbox (`gofile-tool[quickjs]`, `64 MiB` RAM cap, `8 MiB` script ceiling, zero browser needed).
-  - `auto`: prefers `quickjs` when installed, falling back to `browser` then `api`.
+  - `auto`: prefers `quickjs` when installed, falling back to `browser`; it never falls back to `api`, which must be selected explicitly.
   - `browser`: ephemeral sandboxed Playwright Chromium (`gofile-tool[browser]`); chosen explicitly or as the `auto` fallback when QuickJS is absent. `--browser-no-sandbox` is a dangerous opt-in for already isolated containers.
   - `api`: skips `websiteToken` generation; account/tier permissions still apply.
 - `--export-token FILE`: create-only (`0600` on POSIX, `--force` to overwrite). Mandatory for guest `upload`, `archive-upload`, and `stream-upload`.
@@ -77,7 +77,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./photos.job --journ
 gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-- `plan_upload` / `select_files` / `upload_tree` support up to **`10,000,000` files** and depth **`1024`**; `plan_upload --include` prunes directories containing zero matching files.
+- `plan_upload` and `upload_tree` scan up to **`10,000,000` files** and depth **`1024`**, and `select_files` filters up to `10,000,000` metadata entries; when a selection filter (`--include`, `--exclude`, `--min-size`, `--max-size`) empties a directory, `plan_upload` prunes it and keeps directories that were empty in the source.
 - `--journal-backend {json,sqlite}`: `json` (`state.part.json`, `<=512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions).
 - `job-reconcile` (`reconcile`): resolves uncertain `inflight` records against remote folder metadata (`<=1,000,000` pages) and writes a timestamped backup before `--apply`.
 
@@ -93,12 +93,12 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `mkdir` / `rename` / `set` | Create folder, rename, or update `name`, `public`, `password`, `expiry` (`--yes`), `tags`, `description`, `modTime` (`--value`, or `--value-file` for a JSON value) |
 | `copy` / `move` / `import` / `search` | Owner content operations (`search` supports `--query`, `--created-after`, `--created-before`); `move` (`PUT /contents/move`) requires Premium on gofile.io — guests get `error-notPremium` → `ACCESS_DENIED` |
 | `public` / `delete` (`rm`) | Publish owned content (`--private` makes it private again) or delete comma-separated IDs (`--yes`) |
-| `direct-link` / `update-link` / `delete-link` | Create/update/delete (`--yes`) Premium direct links (`auth` redacted in output) |
+| `direct-link` / `update-link` / `delete-link` | Create/update/delete Premium direct links (`delete-link` requires `--yes`; `auth` redacted in output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Local streaming `GFTENC01`/`GFTENC02` encryption/decryption (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Sweep idle runtime/legacy lockfiles |
 | `repo` (`rp`) | FastCDC content-defined deduplicated backup repository (`--repo-action init\|backup\|snapshots\|restore\|check` (default `snapshots`), `FOLDER_ID` target or `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` creates an encrypted repository when `--key-env` is given, and an encrypted repository then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise) |
 | `pack-inspect` (`pi`) | Inspect remote `.gftpack.json` manifest and optional `--verify-pubkey` without downloading parts |
-| `archive-extract` (`ae`) | Extract one `--member PATH` from the folder holding an indexed `.tar` or seekable `.tar.zst` archive and its `.gftidx.json` via HTTP `Range` |
+| `archive-extract` (`ae`) | Extract one `--member PATH` from the folder holding an indexed `.tar` and its `.gftidx.json` via HTTP `Range` (a seekable `.tar.zst` index is built by the SDK with `with_index=True`; the CLI publishes the index only with `--archive-compression none`) |
 | `serve` (`sv`) | Local gateway (`--protocol http\|webdav\|s3`, `--bind-host 127.0.0.1`, `--port` (`0` = ephemeral), `--bucket` (default `gofile`), `--gateway-auth-env`, `--key-env` / `--identity-key-env` for encrypted content, `--serve-requests N` (`0` continuous, `-1` bind test)) |
 | `lifecycle` (`lc`) | `--lifecycle-action audit\|keepalive\|heal` (`--warn-days`, `--extend-days`; `keepalive` requires `--yes`) |
 | `watch` (`wt`) | Poll local directory and incrementally push changes (`--folder-id`, `--watch-interval`, `--max-cycles` (`0` continuous), `--hash-cache`) |
@@ -143,7 +143,7 @@ A job file describes *what* to protect; credentials stay in the token/keyring/en
 | `storage` | string | `gofile` | `gofile` or a registered storage plugin name. |
 | `storage_options` | object | `{}` | Data-only options; `client`, `session`, and `sftp_client` are reserved for programmatic use. |
 
-`backup-drill` returns `ok`, `job`, `expected_files`, `restored_files`, `missing`, `extra`, and `mismatched`; it never overwrites the source directory.
+`backup-drill` returns `ok`, `job`, `restore`, `expected_files`, `restored_files`, `missing`, `extra`, and `mismatched`; it never overwrites the source directory.
 
 ### 7.2. Storage Plugins, Control Plane & Web Console
 
@@ -163,7 +163,7 @@ gft webui --once --json
 
 - `--timeout N` (`-t`): per-HTTP-request timeout (default `30s`).
 - `--deadline N`: hard process-tree supervisor budget (`7200s` for transfer commands; `300s` otherwise). On deadline expiry, the supervisor attempts to terminate the worker process tree; inspect remote state before re-running mutations.
-- `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests with exponential backoff/jitter and `Retry-After` handling; guest-account creation and content mutations are never automatically replayed unless `--retry-guest` is set.
+- `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests and to uploads rejected with HTTP `429`/`5xx` or never sent, with exponential backoff/jitter and `Retry-After` handling; an upload whose completion is unknown and other content mutations are not replayed, and guest-account creation is replayed only with `--retry-guest`.
 - See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.3`.
 
 ## 9. Environment Variables & Secret Inputs

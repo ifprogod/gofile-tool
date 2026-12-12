@@ -49,7 +49,7 @@ _HELP_DESCRIPTIONS = {
     "dedup": "Audit or prune duplicate files in an owned folder by (size, MD5).",
     "clone": "Server-side cloud copy of a public share code/URL or UUID into an owned folder.",
     "pack-inspect": "Inspect a remote .gftpack manifest and optional Ed25519 signature without downloading parts.",
-    "archive-extract": "Extract a single member from a seekable remote .tar.zst + .gftidx archive via HTTP Range; the target is the folder holding the archive and its index.",
+    "archive-extract": "Extract a single member from a remote .tar + .gftidx.json archive via HTTP Range; the target is the folder holding the archive and its index.",
     "repo": "Manage FastCDC content-defined deduplicated backup snapshots (init, backup, snapshots, restore, check).",
     "serve": "Run a local HTTP 206 Range, WebDAV, or S3-compatible gateway over Gofile content.",
     "lifecycle": "Audit expiring content, extend keepalive windows, or heal drift from a local mirror.",

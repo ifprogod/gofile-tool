@@ -72,7 +72,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 
 - Khi gặp HTTP `429`: giảm `--workers` / `--segments`, tôn trọng `Retry-After`, hoặc cấu hình `--token-pool ./pool.tokens` chứa các tài khoản hợp lệ để client tự xoay vòng an toàn luồng. `--adaptive-rate` bật pacing AIMD.
 - Khi upload chậm do khoảng cách địa lý: dùng `--upload-region fastest` để client đo độ trễ song song và chọn cụm máy chủ gần nhất.
-- `NETWORK_ERROR` chỉ được đánh dấu `retryable` và tự thử lại trong ngân sách `--retries` khi request là GET, hoặc upload bị từ chối bằng `429`/`5xx` hay chưa gửi byte nào. Lỗi sau khi đã gửi byte (read timeout, reset, body cắt) **không** được tự động gửi lại.
+- `NETWORK_ERROR` chỉ được tự động thử lại trong ngân sách `--retries` khi request là GET, hoặc upload bị từ chối bằng `429`/`5xx` hay chưa gửi byte nào. Lỗi sau khi đã gửi byte (read timeout, reset, body cắt) **không** được tự động gửi lại.
 - Khi chạm `DEADLINE`: supervisor giết cây tiến trình worker (SIGKILL theo process group trên POSIX, `taskkill /T /F` trên Windows) và trả exit `4` với thông điệp “process-tree termination may be incomplete”. Việc chấm dứt có thể chưa hoàn tất, nên **kiểm tra trạng thái từ xa** hoặc chạy `gft job-reconcile` trước khi chạy lại mutation, và kiểm tra file `--export-token`.
 - `BUSY` từ khóa đích nghĩa là một tiến trình khác đang ghi cùng đích. Chạy `gft clean-locks [DIRECTORY] --json` để dọn khóa không còn ai giữ; khóa còn hiệu lực được đếm trong `busy` và giữ nguyên.
 - `SIGINT` trả `CANCELLED` (exit `130`). Với `gft queue`, job đang chạy được đánh dấu `interrupted` và cần `--resume`.

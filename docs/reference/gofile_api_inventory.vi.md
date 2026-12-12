@@ -25,7 +25,7 @@ Quan sát dịch vụ thực tế (Live E2E) được ghi nhận ngày **`2026-1
 | `GET /contents/search` | Tìm kiếm trong thư mục sở hữu (`contentId`, `searchedString`, `createTimeFrom`, `createTimeTo`, `password` tùy chọn) | `search` (`--query`, `--created-after`, `--created-before`, `--password-env`); bộ lọc thời gian chỉ hợp lệ với `search` và phải là số nguyên không âm |
 | `POST / PUT / DELETE /contents/{id}/directlinks[/{linkId}]` | Quản lý direct link (Premium) | `direct-link`, `update-link`, `delete-link` (`--yes`); giá trị là JSON object truyền thẳng làm payload. Kết quả luôn được lọc bỏ các trường `token`, `_token`, `password`, `authorization`, `auth`, `cookie`, `secret` |
 | `GET /servers` | Danh sách máy chủ | `servers` (lệnh duy nhất không cần owner token) |
-| `POST /contents/restore` · `DELETE /contents/recycle` | Khôi phục / dọn thùng rác | **Thực nghiệm**: Live E2E `2026-12-02` ghi nhận HTTP `404` / `400`; `empty-recycle` cần `--yes`; cả hai luôn thêm cảnh báo vào `warnings` |
+| `POST /contents/restore` · `DELETE /contents/recycle` | Khôi phục / dọn thùng rác | **Thực nghiệm**: Live E2E `2026-12-02` ghi nhận HTTP `404` / `400`; `empty-recycle` cần `--yes`; cả hai thêm cảnh báo vào `warnings` khi hoàn tất |
 
 Với mọi thao tác không phải GET, nếu bất kỳ mục nào trong `data` có `status` bắt đầu bằng `error-`, lệnh trả `PARTIAL_FAILURE` (“Management operation contains a failed item”) thay vì báo thành công một phần.
 

@@ -8,11 +8,11 @@ CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng gia
 
 - **Tài liệu**: mọi định nghĩa công khai trong module nội bộ có docstring; `docs/reference/limits.md` liệt kê mọi trần số, kèm test hợp đồng đối chiếu với mã nguồn.
 - **Tái cấu trúc**: mọi module runtime từ `400` dòng trở lên đã thành package (phần lớn nhất `301` dòng); không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm). Không đổi cờ, mặc định, mã thoát hay định dạng file.
-- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.15 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); `upload-tree` ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
+- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.15 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); journal của upload đệ quy ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
 
 ## Điểm mới nổi bật trong `0.2.3 beta thử nghiệm 5`
 
-- **Bản `0.2.3 beta thử nghiệm 5` (2026-12-07)**: tái cấu trúc kho mã, không đổi hành vi CLI/SDK/MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `41` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`.
+- **Bản `0.2.3 beta thử nghiệm 5` (2026-12-07)**: tái cấu trúc kho mã, không đổi hành vi CLI/SDK/MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `42` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`.
 
 - **Bản vá `0.2.3 beta thử nghiệm 4` (2026-12-07)**: control plane an toàn khi chạy nhiều tiến trình (principal bị hoàn tác nếu không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi mất newline, đầu đọc bỏ qua mảnh đang được ghi) và `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động, bật chống DNS rebinding cho mọi bind loopback (`Host` lạ → `421`, `Origin` lạ → `403`); có kiểm thử đa tiến trình thật.
 

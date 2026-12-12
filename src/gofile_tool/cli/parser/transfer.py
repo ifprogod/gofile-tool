@@ -56,11 +56,11 @@ def _add_pack_and_archive_options(transfer: argparse._ActionsContainer) -> None:
         "--archive-compression",
         choices=("gzip", "zstd", "none"),
         default="gzip",
-        help="archive-upload: compression codec (gzip, seekable zstd + .gftidx, or none)",
+        help="archive-upload: compression codec (gzip, zstd, or none; none without encryption adds the .gftidx.json index for archive-extract)",
     )
     transfer.add_argument(
         "--member",
-        help="archive-extract: relative member path inside seekable .tar.zst + .gftidx",
+        help="archive-extract: relative member path inside an indexed .tar (+ .gftidx.json)",
     )
 
 

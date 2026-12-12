@@ -8,7 +8,8 @@ instead of silently testing something else. `tests/contract/layout/` enforces th
 
 Of the 107 single moves, 88 kept their file name and 19 were renamed; the 21 split modules
 became 172 modules, so this section lists 279 current paths. Sections 1–3 together list
-131 rows: 130 test modules and one document.
+131 rows: 130 test modules and one document, and 42 of the 130 test modules also changed their
+file name (40 here, 2 in section 2).
 
 | Old path | New path |
 |---|---|
@@ -199,8 +200,8 @@ Entries in `CHANGELOG.md` older than `0.2.3 beta thử nghiệm 5` keep the path
 ### Modules split again by feature
 
 Ten modules of `400` lines or more were reduced: eight were split by feature, and two moved
-their largest block into a helper module. The test doubles that two of the new modules share
-moved to `tests/support/` (`download_queue.py`, `mcp_server.py`, `webdav.py`, plus the pack
+their largest block into a helper module. The test doubles shared by the new modules moved to
+`tests/support/` (`download_queue.py`, `mcp_server.py`, `webdav.py`, plus the pack
 helpers in `pack_manifest.py`), and the golden lists of the layout contract moved to
 `tests/contract/layout/golden.py`.
 
@@ -225,8 +226,11 @@ whose size or mixed responsibilities made them hard to review (`api/contents.py`
 `cli/profiles.py`, `cli/supervisor.py`, `cli/v030_handlers.py`, `controlplane/__init__.py`,
 `filesystem/store.py`, `i18n.py`, `jobs/journal.py`, and `transfers/upload_tree.py`, which the
 performance pass had pushed to `422` lines). The façade (`__init__.py`) re-exports every public name the former module exposed, so import
-paths and attribute access are unchanged; imported stdlib, typing, and third-party names are
-not re-exported, and tests patch the imported module itself. Line counts are current.
+paths and attribute access are unchanged; the imported stdlib, typing, and third-party names are
+no longer re-exported, and tests patch the imported module itself. The exceptions are `client`,
+`controlplane`, and `i18n`, whose own code still uses such imports (`client`: `os`, `Any`,
+`Optional`, `Union`; `controlplane`: `11` names; `i18n`: `os`, `re`, and four typing names).
+Line counts are current.
 
 | `0.2.3 beta thử nghiệm 5` path (lines) | Current package parts (lines) |
 |---|---|

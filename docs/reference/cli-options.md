@@ -85,7 +85,7 @@ Default: `False`.
 
 #### `--archive-compression`
 
-archive-upload: compression codec (gzip, seekable zstd + .gftidx, or none)
+archive-upload: compression codec (gzip, zstd, or none; none without encryption adds the .gftidx.json index for archive-extract)
 
 Choices: `gzip`, `zstd`, `none`.
 
@@ -93,7 +93,7 @@ Default: `'gzip'`.
 
 #### `--member`
 
-archive-extract: relative member path inside seekable .tar.zst + .gftidx
+archive-extract: relative member path inside an indexed .tar (+ .gftidx.json)
 
 #### `--kdf`
 
