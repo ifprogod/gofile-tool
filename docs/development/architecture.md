@@ -25,7 +25,7 @@ Every path is relative to `src/gofile_tool/`. Packages that replaced a former si
 
 1. `transfers/download.py` normalizes the target, traverses up to `1,000,000` pages (`maxDepth <= 1024`), and validates every destination path (`safe_destination`) before spawning `1..1024` workers.
 2. `transfers/download_worker/transfer.py` opens an anchored `SafeStore` for each file, rejects an existing destination that differs (`COLLISION`), and prepares `.part` plus a `.part.json` identity manifest (`id`, `size`, `md5`).
-3. With `segments > 1` and a file `>= 2 MiB`, `segmented.py` probes `Range: bytes=0-0` for `206 Partial Content`, pre-sizes the `.part` file, and writes `1..128` ranges concurrently with `os.pwrite`. `--resume-segments` persists a `.part.gftseg` bitmap.
+3. With `segments > 1`, `os.pwrite`, and a file `>= 2 MiB`, `segmented.py` splits it into `min(segments, max(2, size // 1 MiB))` ranges and pre-sizes the `.part` file. The first range is requested with `allow_200_fallback`: a `200` answer is written as one full-body `pwrite`, a `206` must carry a matching `Content-Range` (otherwise `INTEGRITY_ERROR`), and the remaining ranges are written concurrently with `os.pwrite`. `--resume-segments` persists one SHA-256 per finished segment in `.part.gftseg` and re-verifies it with `pread` before reuse.
 4. The finished `.part` file is validated (size, and MD5 when verification is on) and published with `os.link`, which is atomic and refuses an existing destination; `.part`, `.part.json`, and the bitmap are removed and the directory is fsynced.
 
 ### 2.2. Binary pipe pass-through versus supervised JSON worker
@@ -36,7 +36,7 @@ Every path is relative to `src/gofile_tool/`. Packages that replaced a former si
 ### 2.3. Dual journal protocol (`json` and `sqlite`) and `job-reconcile`
 
 - `jobs/journal/api.py::open_journal` returns either the atomic JSON `Journal` (`state.part.json`, `<= 512 MiB`) or `SQLiteJournal` (`state.sqlite3`, WAL, incremental row updates for up to `10,000,000` files).
-- `transfers/upload_tree` persists an `inflight` record before every mutating request. After a crash, `jobs/reconcile.py` lists each parent folder in pages of `1000`, matches `(name, size, md5)`, writes a timestamped backup, and resolves entries to `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, or `absent_folder`. An ambiguous match is `PARTIAL_FAILURE`; nothing is replayed blindly.
+- `transfers/upload_tree` persists an `inflight` record before every mutating request. After a crash, `jobs/reconcile.py` lists each parent folder in pages of `1000`, matches `(name, size, md5)`, and resolves entries to `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, or `absent_folder`; only `--apply` writes a timestamped backup (reported as `backup`) before clearing `inflight`. An ambiguous match is `PARTIAL_FAILURE`; nothing is replayed blindly.
 - A resumed job is bound to the SHA-256 of source, destination, plan, account digest, and per-file hashes, so a changed input cannot reuse a journal.
 
 ### 2.4. Fail-closed option policy and local-first dispatch

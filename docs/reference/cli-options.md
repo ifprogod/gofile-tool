@@ -247,13 +247,13 @@ Default: `30`.
 
 #### `--watch-interval`
 
-watch: polling interval in seconds (default 2.0)
+watch/schedule: polling interval in seconds (default 2.0)
 
 Default: `2.0`.
 
 #### `--max-cycles`
 
-watch: bounded poll cycles before exit (0 runs continuously)
+watch/schedule: bounded poll cycles before exit (0 runs continuously)
 
 Default: `1`.
 
@@ -267,7 +267,7 @@ Default: `'config'`.
 
 #### `--once`
 
-tui: render one dual-pane dashboard frame and exit
+tui: render one dashboard frame and exit; schedule: run one cycle; webui: bind test and exit
 
 Default: `False`.
 

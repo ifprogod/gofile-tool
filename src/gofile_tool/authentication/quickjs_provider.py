@@ -21,7 +21,7 @@ QUICKJS_MEMORY_LIMIT = 64 * 1024 * 1024
 
 
 class QuickJSTokenProvider:
-    """Acquire `X-Website-Token` using an isolated QuickJS runtime (~2 MiB, <100 ms)."""
+    """Acquire `X-Website-Token` using an isolated QuickJS runtime (64 MiB cap, ~80 ms eval)."""
 
     def __init__(
         self,

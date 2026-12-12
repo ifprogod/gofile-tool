@@ -30,7 +30,7 @@ def _decode_journal(raw: bytes) -> dict[str, Any]:
 
 
 class Journal:
-    """Atomic JSON journal (default v1 format, scaled up to 128 MiB)."""
+    """Atomic JSON journal (default v1 format, scaled up to 512 MiB)."""
 
     def __init__(self, directory: Union[str, os.PathLike[str]]) -> None:
         self.store = SafeStore(directory, {"name": "state"})

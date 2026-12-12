@@ -37,7 +37,7 @@ Report security issues privately to the project maintainer through an agreed cha
   - There are no delete or publish tools.
   - `--scope` restricts the server to named scopes; every enabled tool must be covered, otherwise startup fails. Delete and admin scopes require single-use approval tokens when a `ScopePolicy` is embedded.
   - Operational caps are operator-controlled: `--max-plan-files`, `--max-file-bytes`, `--download-workers`, `--download-segments`, `--download-rate`, `--request-timeout`, `--operation-deadline`, `--retries`, `--max-concurrent`, `--max-result-bytes`.
-  - `--transport streamable-http` requires explicit `--host`/`--port`/`--path`; a loopback bind validates `Host` (`421`) and `Origin` (`403`) to block DNS rebinding. Any policy error prints `Invalid MCP policy: …` and exits `2` before the server starts.
+  - `--transport streamable-http` binds an explicit policy: `--host`/`--port`/`--path` default to `127.0.0.1:8000/mcp` and are rejected with `stdio`; a loopback bind validates `Host` (`421`) and `Origin` (`403`) to block DNS rebinding. Any policy error prints `Invalid MCP policy: …` and exits `2` before the server starts.
 - **Bundled Agent Skill (`skills/gofile-tool/` and `gft skill`)**: `gft skill check` validates the `SKILL.md` frontmatter and `package_version`, and AST-parses the three helper scripts offline. `gft skill install` refuses a symlink parent or target and refuses an existing directory unless `--force` is given. The repository copy and the packaged copy are kept byte-identical by a layout contract.
 
 ## 3. Remaining operational boundaries

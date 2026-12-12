@@ -53,6 +53,8 @@ def test_token_stdin_requires_non_tty(monkeypatch):
     [
         (["gft", "guest", "--export-token", "out", "--token-stdin", "--json"], None),
         (["gft", "info", "CODE", "--token-stdin", "--token-file", "private", "--json"], None),
+        (["gft", "info", "CODE", "--token-stdin", "--token-pool", "pool", "--json"], None),
+        (["gft", "info", "CODE", "--token-stdin", "--token-keyring", "svc:acct", "--json"], None),
         (["gft", "info", "CODE", "--token-stdin", "--json"], "fixture-env-token"),
     ],
 )
@@ -66,6 +68,29 @@ def test_supervisor_rejects_invalid_token_stdin_combinations(monkeypatch, capsys
         supervisor.entrypoint()
     assert error.value.code == 2
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "INVALID_INPUT"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [["--token-pool", "pool"], ["--token-keyring", "svc:acct"]],
+)
+def test_login_export_never_prompts_when_a_token_source_is_given(monkeypatch, capsys, source):
+    monkeypatch.setattr(sys, "argv", ["gft", "login", "--export-token", "out", *source, "--json"])
+    monkeypatch.delenv("GOFILE_TOKEN", raising=False)
+    monkeypatch.setattr(sys, "stdin", __import__("io").StringIO(""))
+    envelope = {
+        "schema_version": "1",
+        "ok": True,
+        "command": "login",
+        "data": {},
+        "error": None,
+        "warnings": [],
+    }
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
+    with pytest.raises(SystemExit) as error:
+        supervisor.entrypoint()
+    assert error.value.code == 0
+    assert json.loads(capsys.readouterr().out) == envelope
 
 
 def test_supervisor_success(monkeypatch, capsys):

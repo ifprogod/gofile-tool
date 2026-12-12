@@ -23,7 +23,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 |---|---|---|
 | `INVALID_INPUT` (`2`) | Tham số, đường dẫn, cấu hình hoặc trạng thái không hợp lệ | Đọc `error.message`; kiểm tra cú pháp bằng `gft help COMMAND` và [catalog cờ](../reference/cli-options.md) |
 | `UNSAFE_PATH` (`2`) | Tên hoặc đường dẫn không an toàn (symlink, `..`, tên điều khiển, thoát khỏi root, thư mục đích không thuộc sở hữu người dùng hoặc ghi được cho group/world) | Không dùng `--strict` nếu muốn bỏ qua kèm cảnh báo; chọn thư mục đích khác; kiểm tra quyền sở hữu thư mục |
-| `COLLISION` (`2`) | Đích đã tồn tại (file tải, file mã hóa, `--export-token`, job, bundle chẩn đoán) | Đổi đích, xóa file cũ, hoặc dùng cờ ghi đè tương ứng (`--force`, `--overwrite`, `--resume`) |
+| `COLLISION` (`2`) | Đích đã tồn tại (file tải, file mã hóa, thành viên giải nén, `--export-token`, job, bundle chẩn đoán) | Đổi đích, xóa file cũ, hoặc dùng cờ tương ứng khi có: `--force` (`--export-token`, `sign`, `skill install`), `--overwrite` (`archive-download`), `--resume` (job upload, hàng đợi) |
 | `AUTH_REQUIRED` (`3`) | Thiếu credential, thiếu quyền owner, sai tài khoản cho job, thiếu passphrase kho mã hóa, thiếu phạm vi MCP | Xem mục 4 |
 | `ACCESS_DENIED` (`3`) | Dịch vụ từ chối truy cập (HTTP `401`/`403`, `error-owner`, `error-notOwner`, `error-limits`, `error-token`, `error-wrongToken`, `error-accountId`, hoặc `error-notPremium` kèm `401`/`403`) | Kiểm tra token, quyền sở hữu và mã nội dung; phản hồi này **không** xác nhận mã nội dung có tồn tại hay không |
 | `NOT_FOUND` (`3`) | Không có nội dung, thư mục, job, journal, plugin hay khóa (HTTP `404`, `error-notFound`) | Kiểm tra lại mã nội dung, `--job-dir`, `--queue-dir` |
@@ -52,7 +52,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 
 ## 3. `WEBSITE_TOKEN_UNAVAILABLE` (thiếu trình duyệt hoặc sandbox container)
 
-- **Cách khắc phục nhanh nhất (khuyến nghị)**: cài `python -m pip install 'gofile-tool[quickjs]'` và truyền `--auth-mode quickjs` (hoặc `--auth-mode auto`). QuickJS chạy trong bộ nhớ tiến trình với giới hạn `64 MiB` RAM, mất ~80 ms và hoạt động trên container rootless/read-only mà không cần Chromium hay thư viện X11/GTK.
+- **Cách khắc phục nhanh nhất (khuyến nghị)**: cài `python -m pip install 'gofile-tool[quickjs]'` và truyền `--auth-mode quickjs` (hoặc `--auth-mode auto`). QuickJS chạy trong bộ nhớ tiến trình với giới hạn `64 MiB` RAM, thực thi script mất ~80 ms (lần gọi đầu ~210 ms gồm tải `wt.obf.js`; token được cache tối đa 10 phút trong tiến trình) và hoạt động trên container rootless/read-only mà không cần Chromium hay thư viện X11/GTK.
 - Nếu bắt buộc dùng `--auth-mode browser`: cài `gofile-tool[browser]`, chạy `python -m playwright install chromium` (và `install-deps chromium` trên Linux), đồng thời xem `docker/README.md` về hồ sơ seccomp. `Browser token provider timed out` nghĩa là Chromium không trả token trong thời gian cho phép.
 - `--auth-mode api` bỏ qua hoàn toàn việc sinh `websiteToken`; quyền của tài khoản/hạng dịch vụ vẫn áp dụng.
 - `--browser-no-sandbox` chỉ dùng trong container đã cô lập và không có đặc quyền; nó luôn thêm cảnh báo vào `warnings`.
@@ -60,8 +60,8 @@ gft doctor --network-only --network-strict --timeout 10 --json
 ## 4. `AUTH_REQUIRED`, `ACCESS_DENIED`, `PREMIUM_REQUIRED`, `NOT_FOUND`, `PASSWORD_REQUIRED`
 
 - CLI không nhận token thô trên `argv`. Dùng `--token-file FILE` (`chmod 600` trên POSIX), `--token-pool FILE` (`0600`), `--token-keyring service:account`, `GOFILE_TOKEN` hoặc `--token-stdin`.
-- `--token-stdin` cần `stdin` được pipe/redirect, chứa đúng một dòng ASCII in được dài tối đa `8192` byte. Nó **không** dùng được với `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, với `guest`, và không được kết hợp với `--token-file` hay `GOFILE_TOKEN`.
-- `gft login --export-token FILE` không có nguồn token nào sẽ hỏi token ẩn trên terminal; nếu `stdin` không phải terminal thì trả `AUTH_REQUIRED`.
+- `--token-stdin` cần `stdin` được pipe/redirect, chứa đúng một dòng ASCII in được dài tối đa `8192` byte. Nó **không** dùng được với `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, với `guest`, và không được kết hợp với `--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN`.
+- `gft login --export-token FILE` không có nguồn token nào (`--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, `GOFILE_TOKEN`) sẽ hỏi token ẩn trên terminal; nếu `stdin` không phải terminal thì trả `AUTH_REQUIRED`.
 - HTTP `401`/`403` kèm `error-notPremium` được phân loại là `ACCESS_DENIED` vì Gofile có thể trả mã này cho cả mã nội dung không tồn tại hoặc không đủ quyền. `error-notPremium` không kèm `401`/`403` mới là `PREMIUM_REQUIRED`.
 - Guest `upload`, `archive-upload`, `stream-upload` cần `--export-token FILE`; nếu không có, lệnh trả `INVALID_INPUT` trước khi tạo tài khoản.
 - Kho mã hóa (`gft repo`): `backup`, `snapshots`, `restore` và `check` trả `AUTH_REQUIRED` nếu thiếu `--key-env` — metadata snapshot cũng được mã hóa. Kho không mã hóa lại từ chối passphrase bằng `INVALID_INPUT`.
@@ -104,11 +104,11 @@ gft clean-locks ./downloads --json
 - Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu — việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 - Trong hàng đợi, thư mục `.enqueue-<id>` còn sót sau sự cố được bỏ qua an toàn; thư mục job hoàn chỉnh nhưng hỏng sẽ báo lỗi rõ ràng thay vì biến mất.
 
-## 7. Lỗi giải mã (`INTEGRITY_ERROR`), giải nén archive (`UNSAFE_PATH`, `LIMIT_EXCEEDED`) và `COLLISION`
+## 7. Lỗi giải mã (`INTEGRITY_ERROR`), giải nén archive (`INVALID_INPUT`, `LIMIT_EXCEEDED`) và `COLLISION`
 
 - Với `decrypt` / `archive-download --key-env` / `envelope-decrypt`: sai mật khẩu, sai khóa riêng, dữ liệu bị sửa đổi hoặc luồng bị cắt sẽ báo `INTEGRITY_ERROR` ngay ở frame `1 MiB` đầu tiên sai tag GCM mà không xuất dữ liệu hỏng. `decrypt_filename` sai khóa hoặc sai `context` cũng là `INTEGRITY_ERROR`.
 - `encrypt`, `decrypt` và hai lệnh envelope ghi nguyên tử và từ chối đích đã tồn tại bằng `COLLISION`; đừng xóa đích cũ nếu chưa chắc nó không cần thiết.
-- Với `archive-download`: `SafeTarExtractor` chủ động từ chối bằng `UNSAFE_PATH` nếu file `.tar.gz` chứa `..`, đường dẫn tuyệt đối, symlink, hardlink hoặc device node; thành viên trùng tên hoặc kiểu lạ là `INVALID_INPUT`. Giới hạn mặc định: tối đa `100.000` thành viên, `16 GiB` mỗi file, `64 GiB` tổng dung lượng giải nén — vượt trần là `LIMIT_EXCEEDED`.
+- Với `archive-download` / `archive-extract`: `SafeTarExtractor` từ chối bằng `INVALID_INPUT` (exit `2`) mọi thành viên `..`, đường dẫn tuyệt đối, symlink, hardlink, FIFO/device node, thành viên trùng tên hoặc kiểu lạ; file không phải tar hoàn chỉnh là `INTEGRITY_ERROR`, còn đích đã tồn tại là `COLLISION` (chỉ `archive-download --overwrite` mới ghi đè). Giới hạn mặc định: tối đa `100.000` thành viên, `16 GiB` mỗi file, `64 GiB` tổng dung lượng giải nén — vượt trần là `LIMIT_EXCEEDED`.
 - `INTEGRITY_ERROR` khi upload nghĩa là metadata từ xa không khớp nguồn và file từ xa **có thể đã tồn tại**; khi download nghĩa là kích thước hoặc hash không khớp. Luôn kiểm tra trạng thái từ xa trước khi chạy lại.
 - `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash của audit JSONL bị đứt (kèm vị trí `broken_at` và số bản ghi đã kiểm). `verify-sig` trả `INTEGRITY_ERROR` khi manifest thiếu `gft_signature`, có trường lạ trong envelope, khóa công khai không khớp người ký tin cậy, hoặc chữ ký Ed25519 sai.
 

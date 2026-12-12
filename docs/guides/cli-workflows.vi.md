@@ -30,7 +30,7 @@ gft help skill
 
 Parser còn nhận chín lệnh mở rộng không có trong bảng trên: `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`), `webui` (`ui`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
 
-## 2. Xác thực nhanh QuickJS (~80 ms) & Multi-Account Token Pool
+## 2. Xác thực QuickJS không cần trình duyệt & Multi-Account Token Pool
 
 ```bash
 # Tạo nhiều guest token hoặc đăng nhập nhiều tài khoản vào pool (0600):
@@ -41,9 +41,9 @@ gft login --token-file ./owner.token --export-token ./owner.copy.token --json
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
 
-- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, `8 MiB` trần script, ~80 ms) — không cần Chromium cùng các thư viện X11/GTK trên server/container.
+- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, `8 MiB` trần script; thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải `wt.obf.js`, token được cache tối đa 10 phút trong tiến trình) — không cần Chromium cùng các thư viện X11/GTK trên server/container.
 - `--token-pool FILE`: tự động xoay sang token tiếp theo an toàn đa luồng ngay khi một token chạm giới hạn HTTP `429 RATE_LIMIT`. File pool phải là file thường `0600`, tối đa `1 MiB` và `10.000` token.
-- `--token-file FILE` (một token, `0600`), `--token-keyring service:account` (OS keyring, cần extra `[keyring]`), `--token-stdin` (một dòng ASCII, không dùng được với các lệnh đọc `stdin`/`stdout`), hoặc biến môi trường `GOFILE_TOKEN`. Thứ tự ưu tiên: token tường minh → pool → `GOFILE_TOKEN` → keyring.
+- `--token-file FILE` (một token, `0600`), `--token-keyring service:account` (OS keyring, cần extra `[keyring]`), `--token-stdin` (một dòng ASCII, không dùng được với các lệnh đọc `stdin`/`stdout`), hoặc biến môi trường `GOFILE_TOKEN`. Chỉ dùng một trong `--token-file`, `--token-pool`, `--token-keyring` (truyền nhiều nguồn là `INVALID_INPUT`); `--token-stdin` không kết hợp được với `--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN`; `GOFILE_TOKEN` chỉ được dùng khi không có nguồn tường minh nào.
 - `--export-token FILE` là **create-only** (`0600` trên POSIX); dùng `--force` để ghi đè. Guest `upload`, `archive-upload` và `stream-upload` bắt buộc có `--export-token` để giữ credential quản lý. Với `upload --dry-run`, cờ này bị bỏ qua kèm cảnh báo vì việc lập kế hoạch không tạo credential.
 - `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng.
 
@@ -128,7 +128,7 @@ gft queue drain --queue-dir ./queue --jobs 8 --token-file ./acc1.token --auth-mo
 gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-mode quickjs
 ```
 
-- `--journal-backend json` (mặc định, `state.part.json` `<= 512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)). `--resume` tiếp tục job sau khi xác minh các file đã hoàn tất; `job-reconcile` giải quyết bản ghi `inflight` chưa rõ kết quả và sao lưu journal có dấu thời gian trước khi `--apply`.
+- `--journal-backend json` (mặc định, `state.part.json` `<= 512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)). `--resume` tiếp tục job sau khi xác minh các file đã hoàn tất; `job-reconcile` giải quyết bản ghi `inflight` chưa rõ kết quả, và chỉ khi có `--apply` mới sao lưu journal có dấu thời gian (khóa kết quả `backup`) trước khi xóa `inflight`.
 - `gft queue` luôn in một tài liệu JSON `{"queue_schema_version": 1, "ok", "data" | "error"}` và **không** nhận `--json`. Các tùy chọn thực thi (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) chỉ hợp lệ với `run` hoặc `drain`; `run` chạy đúng một job, `drain --jobs 1..128` chạy song song. Job thất bại trả `PARTIAL_FAILURE`.
 - `gft check` chỉ tải thật khi có `-x/--execute`; `-n/--dry-run` xem trước offline. `-b/--budget` (bí danh `--max-bytes`) đặt trần dung lượng, `-U/--unlimited` bỏ trần, `--continue-on-error` / `--fail-fast` điều khiển khi một link lỗi, `--offset N` bỏ qua N mục tiêu đầu.
 
@@ -143,7 +143,7 @@ gft repo FOLDER_ID --repo-action check --token-file ./acc1.token --auth-mode qui
 gft repo FOLDER_ID --repo-action restore --snapshot-id latest -o ./restored -w 16 --token-file ./acc1.token --auth-mode quickjs --json
 
 # In đoạn cấu hình Git LFS cho custom transfer agent:
-gft git-lfs --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
+gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
 
 # Gateway cục bộ HTTP 206 Range / WebDAV / S3:
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs

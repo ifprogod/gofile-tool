@@ -54,7 +54,11 @@ _HELP_DESCRIPTIONS = {
     "serve": "Run a local HTTP 206 Range, WebDAV, or S3-compatible gateway over Gofile content.",
     "lifecycle": "Audit expiring content, extend keepalive windows, or heal drift from a local mirror.",
     "watch": "Watch a local directory and incrementally push changes to an owned Gofile folder.",
-    "git-lfs": "Generate Git LFS standalone agent config or run the JSONL custom transfer agent.",
+    "git-lfs": (
+        "Generate Git LFS standalone agent config, or run the JSONL custom transfer agent "
+        "(transfer mode speaks JSON-Lines on stdin/stdout: --json is ignored and a failure "
+        "envelope goes to stderr)."
+    ),
     "keygen": "Generate an X25519 encryption keypair or Ed25519 manifest-signing keypair; -o saves a JSON object (algorithm, public_key, private_key), not raw hex.",
     "sign": "Sign a JSON manifest with an Ed25519 private key (in place, or to -o with --force to replace).",
     "verify-sig": "Verify an Ed25519-signed JSON manifest against a trusted public key.",

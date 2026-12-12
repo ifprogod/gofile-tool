@@ -2,8 +2,9 @@
 name: gofile-tool
 description: >-
   Verified Gofile.io file, archive, FastCDC backup repository, and UNIX-pipe
-  transfers, QuickJS ~80ms website-token auth, AsyncGofile HTTP/2 multiplexing,
-  AIMD congestion pacing, OS keyring credentials, 128-segment resumable HTTP
+  transfers, QuickJS website-token auth (~80 ms script evaluation, no browser),
+  AsyncGofile HTTP/2 multiplexing, AIMD congestion pacing, OS keyring
+  credentials, 128-segment resumable HTTP
   Range downloads, zero-staging Reed-Solomon pack-upload/unpack, indexed .tar
   single-member extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security,
   HTTP 206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle and
@@ -53,7 +54,7 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
 - Guest uploads (`upload`, `archive-upload`, `stream-upload`) require `--export-token ./guest.token` (`--force` to overwrite).
 - Prefer `--auth-mode quickjs` or `--auth-mode auto` in containers and CI/CD.
 - Pass `--json` in automation (except `stream-download` to `stdout` and `git-lfs --lfs-mode transfer`).
-- `--token-stdin` cannot be combined with `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, `guest`, `--token-file`, or `GOFILE_TOKEN`; it needs piped or redirected stdin.
+- `--token-stdin` cannot be combined with `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, `guest`, `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`; it needs piped or redirected stdin.
 
 ## 3. Core `0.2.3` CLI Workflows
 
@@ -87,7 +88,7 @@ GFT_KEY="secret" gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --ke
 
 `gft keygen` writes `{algorithm, public_key, private_key}` (hex); pass the 64-hex `public_key` to `--recipient-pubkey` (`GFTENC02`) or `--recipient` (`GFTENC03`, repeatable), and keep `private_key` in an environment variable for `--identity-key-env`. `gft encrypt` needs at least one of `--key-env` / `--recipient-pubkey`.
 
-`archive-extract` needs the `.gftidx.json` index, which the CLI `archive-upload` publishes only with `--archive-compression none` and without `--key-env` / `--recipient-pubkey`. The SDK `archive_upload(..., compression="zst", with_index=True)` publishes a seekable multi-frame `.tar.zst` plus index (`gofile-tool[zstd]`). `encrypt` / `decrypt` / `archive-*` never overwrite an existing output (`COLLISION`).
+`archive-extract` needs the `.gftidx.json` index, which the CLI `archive-upload` publishes only with `--archive-compression none` and without `--key-env` / `--recipient-pubkey`. The SDK `archive_upload(..., compression="zst", with_index=True)` publishes a seekable multi-frame `.tar.zst` plus index (`gofile-tool[zstd]`). `encrypt`, `decrypt`, `envelope-encrypt`, `envelope-decrypt`, and `archive-extract` never overwrite an existing output (`COLLISION`); `archive-download` overwrites extracted files only with `--overwrite`.
 
 ### Local Protocol Gateways (`serve`: HTTP 206 Range / WebDAV / S3), Git LFS, Watch & Lifecycle
 ```bash
@@ -140,4 +141,4 @@ The operator fixes every capability at startup; tool arguments can never widen i
 | `+ --allow-upload --upload-folder-id UUID` | `gofile_upload` (`public=False`) |
 | `+ --allow-resources` | `gofile://content/{code}` preview (`<= 64 KiB`) |
 
-`--transport streamable-http` requires explicit `--host`, `--port`, and `--path`; a loopback bind validates `Host` and `Origin`. `--scope`, `--max-result-bytes`, `--max-concurrent`, `--max-file-bytes`, and `--operation-deadline` bound every call. A policy error prints `Invalid MCP policy: …` and exits `2`.
+`--transport streamable-http` binds an explicit policy (`--host`, `--port`, `--path` default to `127.0.0.1:8000/mcp` and are rejected with `stdio`); a loopback bind validates `Host` and `Origin`. `--scope`, `--max-result-bytes`, `--max-concurrent`, `--max-file-bytes`, and `--operation-deadline` bound every call. A policy error prints `Invalid MCP policy: …` and exits `2`.

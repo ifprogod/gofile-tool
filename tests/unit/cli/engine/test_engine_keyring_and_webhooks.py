@@ -8,6 +8,7 @@ import pytest
 
 from gofile_tool.cli import engine
 from gofile_tool.cli.parser import build_parser
+from gofile_tool.errors import GofileError
 
 
 def test_engine_keyring_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -18,6 +19,14 @@ def test_engine_keyring_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
     args = build_parser().parse_args(["download", "abc", "--token-keyring", "acct"])
     engine._resolve_token(args)
     assert args.token == "token-for:gofile-tool:acct"
+
+
+@pytest.mark.parametrize("flag", ["--token-pool", "--token-keyring"])
+def test_worker_stdin_token_conflicts_with_pool_and_keyring(flag: str) -> None:
+    args = build_parser().parse_args(["info", "abc", flag, "source"])
+    with pytest.raises(GofileError) as error:
+        engine._resolve_token(args, token_override="stdin-token")
+    assert error.value.code == "INVALID_INPUT"
 
 
 def test_engine_adaptive_rate_and_webhook_paths(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -94,13 +94,13 @@ def _add_service_options(transfer: argparse._ActionsContainer) -> None:
         "--watch-interval",
         type=float,
         default=2.0,
-        help="watch: polling interval in seconds (default 2.0)",
+        help="watch/schedule: polling interval in seconds (default 2.0)",
     )
     transfer.add_argument(
         "--max-cycles",
         type=int,
         default=1,
-        help="watch: bounded poll cycles before exit (0 runs continuously)",
+        help="watch/schedule: bounded poll cycles before exit (0 runs continuously)",
     )
     transfer.add_argument(
         "--lfs-mode",
@@ -111,5 +111,8 @@ def _add_service_options(transfer: argparse._ActionsContainer) -> None:
     transfer.add_argument(
         "--once",
         action="store_true",
-        help="tui: render one dual-pane dashboard frame and exit",
+        help=(
+            "tui: render one dashboard frame and exit; schedule: run one cycle; "
+            "webui: bind test and exit"
+        ),
     )

@@ -96,7 +96,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 ## 3. Yêu cầu môi trường
 
 - Python **3.9 trở lên** (MCP cần **3.10+** và extra `[mcp]`).
-- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` ~80 ms bằng QuickJS, không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
+- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
 - Quyền đọc nguồn upload, quyền ghi thư mục output/job — thư mục tải trên POSIX phải thuộc sở hữu của bạn và **không group/world-writable**; file khóa runtime được cô lập sạch sẽ trong `/tmp/gft-locks-{uid}`.
 - Mạng tới dịch vụ cho thao tác remote; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` là thao tác **offline**.
@@ -108,7 +108,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 ### 4.1. Từ PyPI (khuyến nghị)
 
 ```bash
-# Bộ cài đặt khuyến nghị nhẹ & đầy đủ (QuickJS ~80ms + Mã hóa AES-256-GCM + MCP):
+# Bộ cài đặt khuyến nghị nhẹ & đầy đủ (QuickJS + Mã hóa AES-256-GCM + MCP):
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 
@@ -204,7 +204,7 @@ này nếu muốn dán một token khác. File nhập
 không được là symlink, phải là file thường; trên POSIX không được cấp quyền cho
 group/others (`chmod 600 FILE` nếu cần). Trên Windows cần tự bảo vệ bằng ACL;
 mode 0600 không bảo đảm tương đương. `--token-file` được ưu tiên hơn `GOFILE_TOKEN`. `--token-stdin` không dùng cùng
-`--token-file` hay `GOFILE_TOKEN` và chỉ nhận một dòng ASCII riêng tư.
+`--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN` và chỉ nhận một dòng ASCII riêng tư.
 
 File token là mật khẩu có toàn quyền: không gửi vào chat, log hay Git. `--force`
 chỉ dùng khi thực sự muốn thay thế file đích; login lỗi không thay thế file cũ.
@@ -629,7 +629,7 @@ gofile-tool/
 ├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
 ├── src/gofile_tool/             # 241 module runtime, 43 package
 │   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
-│   ├── authentication/          # QuickJS (~80ms), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
+│   ├── authentication/          # QuickJS (~80 ms script eval), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
 │   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
 │   ├── filesystem/              # path policy, guarded source/store, zero-litter {tempdir}/gft-locks-{uid}
 │   ├── jobs/                    # journal/ (JSON + SQLite WAL), reconcile, download_queue/, temp_downloads/, backup_spec/, scheduler, watcher, lifecycle, webhooks
@@ -1116,7 +1116,7 @@ Phiên bản `0.2.3 beta thử nghiệm 1` mở rộng hệ sinh thái truyền 
 
 Phiên bản `0.2.3 beta thử nghiệm 2` (2026-12-07) là bản vá sau kiểm toán: xử lý 38 vấn đề (35 sửa bằng mã, 1 bằng tài liệu, 2 dương tính giả của probe được khoá bằng test hồi quy) và 10 nhóm lỗi phát hiện khi chạy lại; metadata snapshot của repo mã hoá nay được mã hoá nên `snapshots`/`check` cần `--key-env`; và `gft git-lfs` có kiểm thử tích hợp với `git lfs` thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
-Phiên bản `0.2.3 beta thử nghiệm 3` (2026-12-07) là bản vá tiếp theo sau kiểm toán: xử lý các mục fail-safe còn lại sau vòng rà soát thứ hai (hash cache, `BandwidthLimiter`, vòng đời client MCP, control plane, `jobs/journal/`, `jobs/watcher.py`), thêm tham số `key_env` cho công cụ MCP `gofile_repo_snapshots`, buộc rõ `--host`/`--port`/`--path` cho `gft-mcp --transport streamable-http`, cài `git-lfs` trong workflow CI, và đồng bộ `skills/gofile-tool/` với skill đóng gói. Chi tiết trong [CHANGELOG](CHANGELOG.md).
+Phiên bản `0.2.3 beta thử nghiệm 3` (2026-12-07) là bản vá tiếp theo sau kiểm toán: xử lý các mục fail-safe còn lại sau vòng rà soát thứ hai (hash cache, `BandwidthLimiter`, vòng đời client MCP, control plane, `jobs/journal/`, `jobs/watcher.py`), thêm tham số `key_env` cho công cụ MCP `gofile_repo_snapshots`, ấn định chính sách bind tường minh cho `gft-mcp --transport streamable-http` (`--host`/`--port`/`--path`, mặc định `127.0.0.1:8000/mcp`), cài `git-lfs` trong workflow CI, và đồng bộ `skills/gofile-tool/` với skill đóng gói. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 Phiên bản `0.2.3 beta thử nghiệm 4` (2026-12-07) là bản vá tăng cường cho chạy nhiều tiến trình: control plane hoàn tác principal khi không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi bị mất newline và đầu đọc bỏ qua mảnh đang được ghi; `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động và bật chống DNS rebinding cho mọi bind loopback; kèm kiểm thử đa tiến trình thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 Phiên bản `0.2.3 beta thử nghiệm 5` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `42` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 

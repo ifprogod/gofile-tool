@@ -71,7 +71,7 @@ Version `0.2.3` is **100% backward-compatible** with existing `0.2.2` CLI script
 
 ### Recommended upgrades when moving from `0.2.2` to `0.2.3`
 
-1. **Switch container/CI authentication from Chromium to QuickJS (~80 ms)**:
+1. **Switch container/CI authentication from Chromium to QuickJS (~80 ms script evaluation)**:
    - Install `python -m pip install 'gofile-tool[quickjs,crypto]'` and pass `--auth-mode quickjs` or `--auth-mode auto` (`Gofile(..., auth_mode="auto")` in Python). You no longer need Playwright Chromium or custom Docker seccomp profiles unless you specifically choose `--auth-mode browser`.
 2. **Adopt `with Gofile(...) as client:` in Python (SDK v2)**:
    - `Gofile` now supports context-manager lifecycle cleanup for its persistent `HTTPAdapter(64, 1024)` connection pool, `TokenPool` (`token_pool=[...]`), byte-level `progress_callback`, and first-class methods: `stream_upload`, `stream_download`, `archive_upload`, `archive_download`, `pack_upload`, `pack_download`, `sync_push`, `sync_pull`, `sync_bidirectional`, `dedup`, `clone`, `quota`, and `reconcile_job`.

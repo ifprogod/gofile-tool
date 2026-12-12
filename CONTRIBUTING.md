@@ -20,6 +20,7 @@ Work from the repository root (`gofile-tool`). The PyPI distribution is `gofile-
    - `ruff check src tests tools examples typings`
    - `ruff format --check src tests tools examples typings`
    - `mypy --strict src/gofile_tool` and `mypy --strict --explicit-package-bases tools examples`
+   - `mypy --strict tests/fixtures/service.py`
    - `bandit -r src/gofile_tool -q`
    - `build_pypi_description.py --check`, `generate_cli_reference.py --check`, `check_docs.py`, and `audit_project_structure.py`
    - `pytest` with statement + branch coverage

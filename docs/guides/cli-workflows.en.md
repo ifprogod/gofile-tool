@@ -30,7 +30,7 @@ Discovery is 100% offline (`data.network_access` is `false`) and never creates n
 
 The parser also accepts nine expansion commands that the catalogue does not list: `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`), `webui` (`ui`). See [section 8](#8-backup-jobs-storage-plugins-control-plane-envelopes-and-web-console).
 
-## 2. Fast ~80 ms QuickJS auth & Multi-Account TokenPool
+## 2. Browser-free QuickJS auth & Multi-Account TokenPool
 
 ```bash
 gft guest --export-token ./acc1.token --json
@@ -39,9 +39,9 @@ gft quota --token-file ./acc1.token --auth-mode quickjs --json
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
 
-- `--auth-mode quickjs` / `--auth-mode auto` runs `wt.obf.js` inside an embedded QuickJS sandbox (`64 MiB` RAM, `8 MiB` script ceiling, ~80 ms, zero browser or X11/GTK dependencies).
+- `--auth-mode quickjs` / `--auth-mode auto` runs `wt.obf.js` inside an embedded QuickJS sandbox (`64 MiB` RAM, `8 MiB` script ceiling; ~80 ms script evaluation, the first call ~210 ms including the `wt.obf.js` download, then cached for up to 10 minutes per process; zero browser or X11/GTK dependencies).
 - `--token-pool FILE` (`0600`, at most `1 MiB` and `10,000` tokens) rotates across Gofile tokens automatically on HTTP `429 RATE_LIMIT`.
-- Credentials: `--token-file FILE` (`0600`), `--token-keyring service:account` (needs `[keyring]`), `--token-stdin` (one ASCII line; rejected with stdin/stdout commands), or `GOFILE_TOKEN`. Resolution order: explicit token → pool → `GOFILE_TOKEN` → keyring.
+- Credentials: `--token-file FILE` (`0600`), `--token-keyring service:account` (needs `[keyring]`), `--token-stdin` (one ASCII line; rejected with stdin/stdout commands), or `GOFILE_TOKEN`. Use only one of `--token-file`, `--token-pool`, `--token-keyring` (more than one is `INVALID_INPUT`); `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`; `GOFILE_TOKEN` is read only when no explicit source is given.
 - `--export-token FILE` is create-only (`0600` on POSIX; `--force` overwrites). Guest `upload`, `archive-upload`, and `stream-upload` require it to preserve management credentials; with `upload --dry-run` it is ignored with a warning because planning mints no credentials.
 - `gft guest` always mints a new guest account regardless of any environment token; `gft login` verifies an existing token and saves it to a private file.
 
@@ -93,7 +93,7 @@ gft queue drain --queue-dir ./queue --jobs 8 --token-file ./acc1.token --auth-mo
 gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-mode quickjs
 ```
 
-- `--journal-backend json` (default, `state.part.json` `<= 512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions). `--resume` continues a job after verifying completed files; `job-reconcile` resolves uncertain `inflight` records and writes a timestamped backup before `--apply`.
+- `--journal-backend json` (default, `state.part.json` `<= 512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions). `--resume` continues a job after verifying completed files; `job-reconcile` resolves uncertain `inflight` records, and only with `--apply` writes a timestamped backup (reported as `backup`) before clearing `inflight`.
 - `gft queue` always prints one JSON document `{"queue_schema_version": 1, "ok", "data" | "error"}` and does not accept `--json`. Execution options (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) require `run` or `drain`; `run` executes exactly one job, `drain --jobs 1..128` runs in parallel, and a failed job returns `PARTIAL_FAILURE`.
 - `gft check` downloads only with `-x/--execute`; `-n/--dry-run` is an offline preview. `-b/--budget` (alias `--max-bytes`) caps admitted payload, `-U/--unlimited` removes the ceiling, `--continue-on-error` / `--fail-fast` decide what happens after a target fails, and `--offset N` skips the first N unique targets.
 
@@ -105,7 +105,7 @@ gft repo ./dataset --repo-action backup --folder-id FOLDER_ID --tag nightly -w 1
 gft repo FOLDER_ID --repo-action snapshots --token-file ./acc1.token --auth-mode quickjs --json
 gft repo FOLDER_ID --repo-action check --token-file ./acc1.token --auth-mode quickjs --json
 gft repo FOLDER_ID --repo-action restore --snapshot-id latest -o ./restored -w 16 --token-file ./acc1.token --auth-mode quickjs --json
-gft git-lfs --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
+gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
 ```
 

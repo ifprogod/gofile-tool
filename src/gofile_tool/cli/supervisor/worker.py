@@ -38,9 +38,16 @@ def _build_worker_request(
             raise GofileError(
                 "INVALID_INPUT", "guest creates a new token; --token-stdin is not applicable"
             )
-        if args.token_file or os.environ.get("GOFILE_TOKEN"):
+        if (
+            args.token_file
+            or getattr(args, "token_pool", None)
+            or getattr(args, "token_keyring", None)
+            or os.environ.get("GOFILE_TOKEN")
+        ):
             raise GofileError(
-                "INVALID_INPUT", "Use only one of --token-stdin, --token-file, or GOFILE_TOKEN"
+                "INVALID_INPUT",
+                "Use only one of --token-stdin, --token-file, --token-pool, "
+                "--token-keyring, or GOFILE_TOKEN",
             )
         worker_token = _read_token_stdin()
         worker_argv = [item for item in worker_argv if item != "--token-stdin"]
@@ -49,6 +56,8 @@ def _build_worker_request(
         and args.export_token
         and not args.target
         and not args.token_file
+        and not getattr(args, "token_pool", None)
+        and not getattr(args, "token_keyring", None)
         and not worker_token
         and not worker_env.get("GOFILE_TOKEN")
     ):

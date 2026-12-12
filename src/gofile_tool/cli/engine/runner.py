@@ -27,7 +27,13 @@ def _resolve_token(args: Namespace, token_override: Optional[str] = None) -> Non
             "--token-stdin is handled by the installed gft supervisor; use the gft entrypoint",
         )
     if token_override is not None:
-        if args.cmd == "guest" or args.token_file or os.environ.get("GOFILE_TOKEN"):
+        if (
+            args.cmd == "guest"
+            or args.token_file
+            or getattr(args, "token_pool", None)
+            or getattr(args, "token_keyring", None)
+            or os.environ.get("GOFILE_TOKEN")
+        ):
             raise GofileError(
                 "INVALID_INPUT", "Worker stdin credentials conflict with the selected token source"
             )

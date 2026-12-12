@@ -1,6 +1,6 @@
 # Automation contract v1 (`0.2.3`)
 
-Always request `--json` in scripts and agents (except `stream-download` to `stdout`, which intentionally streams raw binary file payload bytes to `stdout`), and inspect **both** the process exit code and `ok`.
+Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
 
 ```json
 {"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}
@@ -64,7 +64,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 | Code | Exit | `retryable` | Raised when |
 |---|---:|---|---|
-| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors and MCP startup policy). |
+| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors and MCP startup policy), or an unsafe tar member is rejected during local extraction. |
 | `UNSAFE_PATH` | 2 | false | A symlink, traversal component, device node, wrong owner/permission, or — with `--strict` — an unsafe remote name is encountered. |
 | `COLLISION` | 2 | false | The destination file, token export, skill directory, scheduled job, or control-plane principal already exists. |
 | `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
@@ -135,7 +135,7 @@ The runtime reads only these variables. Names passed to `--key-env`, `--password
 | `GFT_WEB_TOKEN` | `gft webui` | Access token of the local web console (`>= 32` characters and `>= 12` distinct characters). A random per-process token is generated when it is unset. |
 | `GFT_TEST_GIT_LFS` | Test suite only | Path to a `git-lfs` binary for the optional real-agent integration tests. |
 
-Token resolution order in the SDK is explicit `token`, then `token_pool.current()`, then `GOFILE_TOKEN`, then the OS keyring entry named by `keyring_account`.
+Token resolution order in the SDK is explicit `token`, then `token_pool.current()`, then `GOFILE_TOKEN`, then the OS keyring entry named by `keyring_account`. The CLI does not chain those sources: it accepts only one of `--token-file`, `--token-pool`, and `--token-keyring` (more than one is `INVALID_INPUT`), rejects `--token-stdin` together with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`, and falls back to `GOFILE_TOKEN` only when no explicit source is given.
 
 ## 6. Python SDK, Durable Journals, Queue & MCP Boundaries
 

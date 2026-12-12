@@ -79,7 +79,7 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 ## 3. Requirements
 
 - Python **3.9+** (MCP needs **3.10+** and extra `[mcp]`).
-- Recommended: `gofile-tool[quickjs,crypto]` for ~80 ms embedded website-token generation without a 300 MB browser download and `GFTENC01` AES-256-GCM encryption.
+- Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
 - Read access to upload sources; write access to output/job directories — on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
 - Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
@@ -87,7 +87,7 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 ## 4. Installation
 
 ```bash
-# Recommended install (QuickJS ~80ms + AES-256-GCM Crypto + MCP):
+# Recommended install (QuickJS + AES-256-GCM Crypto + MCP):
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 
@@ -129,7 +129,7 @@ Token input must be a regular file (no final symlink) and, on POSIX, inaccessibl
 to group/others (`chmod 600 FILE`). On Windows protect it with ACLs separately.
 `--token-file` overrides `GOFILE_TOKEN`. Raw token arguments are not accepted by
 the CLI. Use `--token-file`, `GOFILE_TOKEN`, or `--token-stdin` (one private stdin
-line; the supervised worker receives the secret in its stdin JSON request, not argv or its environment). `guest` explicitly creates a new account,
+line; the supervised worker receives the secret in its stdin JSON request, not argv or its environment; `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`). `guest` explicitly creates a new account,
 ignores `GOFILE_TOKEN`, and rejects token files.
 Tokens grant account access; never put them in logs, chat or source control.
 
@@ -651,7 +651,7 @@ Version `0.2.3 beta thử nghiệm 1` adds block-deduplicated repositories, eras
 
 Version `0.2.3 beta thử nghiệm 2` (2026-12-07) is the post-audit hardening release: it resolves 38 audit findings (35 code fixes, 1 documentation fix, 2 probe false positives locked down by regression tests) and 10 follow-up defect groups; snapshot metadata of encrypted repositories is now encrypted, so `snapshots`/`check` need `--key-env`; and `gft git-lfs` is covered by integration tests against the real `git lfs` binary. See the [CHANGELOG](CHANGELOG.md).
 
-Version `0.2.3 beta thử nghiệm 3` (2026-12-07) is the follow-up hardening release: it resolves the fail-safe items left by the second review round (hash cache, `BandwidthLimiter`, MCP client lifecycle, control plane, `jobs/journal/`, `jobs/watcher.py`), adds the `key_env` argument to the `gofile_repo_snapshots` MCP tool, makes `gft-mcp --transport streamable-http` bind an explicit `--host`/`--port`/`--path`, installs `git-lfs` in the CI workflow, and syncs `skills/gofile-tool/` with the bundled skill. See the [CHANGELOG](CHANGELOG.md).
+Version `0.2.3 beta thử nghiệm 3` (2026-12-07) is the follow-up hardening release: it resolves the fail-safe items left by the second review round (hash cache, `BandwidthLimiter`, MCP client lifecycle, control plane, `jobs/journal/`, `jobs/watcher.py`), adds the `key_env` argument to the `gofile_repo_snapshots` MCP tool, makes `gft-mcp --transport streamable-http` bind an explicit policy (`--host`/`--port`/`--path`, default `127.0.0.1:8000/mcp`), installs `git-lfs` in the CI workflow, and syncs `skills/gofile-tool/` with the bundled skill. See the [CHANGELOG](CHANGELOG.md).
 Version `0.2.3 beta thử nghiệm 4` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
 Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules at that time are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`, removed in `0.2.3`); `42` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 

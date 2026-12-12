@@ -23,7 +23,7 @@ The parser additionally accepts nine **expansion commands** that are not part of
 
 ## 2. Output & Localization
 
-- **Auto** (default): Rich tables on an interactive TTY, pure JSON when piped/redirected (`stream-download` to `stdout` emits raw binary bytes directly).
+- **Auto** (default): Rich tables on an interactive TTY, pure JSON when piped/redirected (`stream-download` to `stdout` emits raw binary bytes directly, and `git-lfs --lfs-mode transfer` emits Git LFS JSON-Lines with no envelope).
 - `--json`: single-document JSON Schema v1 envelope, zero ANSI or spinner output. Always overrides `--format`.
 - `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (default `50` in Rich tables; `--json` never truncates), `--compact`, `--no-color` / `NO_COLOR`.
 - `--lang {en,vi}` (or `GFT_LANG`): localizes `error.message` and `warnings`; `error.code`, exit codes, and data keys never change.
@@ -33,9 +33,9 @@ The parser additionally accepts nine **expansion commands** that are not part of
 
 ## 3. Authentication, Token Pool, Encryption & Routing
 
-- **No raw `--token` on argv.** Supply credentials via `--token-file FILE` (`0600`), `--token-pool FILE` (`0600` multi-token file rotating automatically on HTTP `429 RATE_LIMIT` and aggregating `quota`), `--token-keyring SPEC` (`service:account` in the OS keyring; both parts are required), `GOFILE_TOKEN`, or `--token-stdin` (one ASCII line; rejected when combined with the stdin/stdout commands `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, and `batch -`).
+- **No raw `--token` on argv.** Supply credentials via `--token-file FILE` (`0600`), `--token-pool FILE` (`0600` multi-token file rotating automatically on HTTP `429 RATE_LIMIT` and aggregating `quota`), `--token-keyring SPEC` (`service:account` in the OS keyring; both parts are required), `GOFILE_TOKEN`, or `--token-stdin` (one ASCII line; rejected when combined with the stdin/stdout commands `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, and `batch -`). Only one of `--token-file`, `--token-pool`, and `--token-keyring` may be given (`INVALID_INPUT` otherwise); `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`, and `GOFILE_TOKEN` is read only when no explicit source is given.
 - `--auth-mode {browser,quickjs,auto,api}` (default `auto`):
-  - `quickjs`: ~80 ms embedded QuickJS sandbox (`gofile-tool[quickjs]`, `64 MiB` RAM cap, `8 MiB` script ceiling, zero browser needed).
+  - `quickjs`: embedded QuickJS sandbox (`gofile-tool[quickjs]`, `64 MiB` RAM cap, `8 MiB` script ceiling, zero browser needed); script evaluation takes ~80 ms, the first call ~210 ms including the `wt.obf.js` download, and the token is cached for up to 10 minutes per process.
   - `auto`: prefers `quickjs` when installed, falling back to `browser`; it never falls back to `api`, which must be selected explicitly.
   - `browser`: ephemeral sandboxed Playwright Chromium (`gofile-tool[browser]`); chosen explicitly or as the `auto` fallback when QuickJS is absent. `--browser-no-sandbox` is a dangerous opt-in for already isolated containers.
   - `api`: skips `websiteToken` generation; account/tier permissions still apply.

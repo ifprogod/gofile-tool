@@ -7,6 +7,24 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first `0.2.3` (2026-12-02) and preceded the current `0.2.3`.
 
+## Unreleased
+
+### Fixed
+
+- **`--token-stdin` no longer loses silently to another credential source.** Combining it
+  with `--token-pool` or `--token-keyring` used to ignore the piped token and authenticate
+  with the pool or keyring entry. Both combinations are now rejected with `INVALID_INPUT`,
+  like `--token-file` and `GOFILE_TOKEN` already were, and `gft login --export-token FILE`
+  no longer prompts for a hidden token when `--token-pool` or `--token-keyring` is given.
+- **Documentation and help text match the code.** `SafeTarExtractor` reports `INVALID_INPUT`
+  for unsafe tar members; `gft-mcp --transport streamable-http` binds `127.0.0.1:8000/mcp`
+  by default instead of requiring `--host`/`--port`/`--path`; the `~80 ms` QuickJS figure is
+  script evaluation (first call `~210 ms` including the script download); `--upload-workers`
+  exists only on `upload`; a parity pack has at most `128` data shards; `git-lfs --lfs-mode
+  transfer` is documented as the second command that writes no envelope to `stdout`; and
+  `--once`, `--max-cycles`, `--watch-interval`, and `git-lfs` help name every command that
+  uses them.
+
 ## 0.2.3 — 2026-12-09
 
 Runtime structure, throughput, test-suite maintenance, and documentation: no flag, default, exit
