@@ -15,8 +15,8 @@ def test_reconcile_upload_job_with_paged_and_in_memory_journals(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 5. reconcile.py: page += 1 (1000 children + MAX_RECONCILE_PAGES=2), confirmed_done dry-run (132->89),
-    # and apply=True when neither json_file nor sqlite_file exists on disk (194->198):
+    # 5. reconcile.py: page += 1 (1000 children + MAX_RECONCILE_PAGES=2), confirmed_done dry-run,
+    # and apply=True when neither json_file nor sqlite_file exists on disk:
     monkeypatch.setattr(reconcile_mod, "MAX_RECONCILE_PAGES", 2)
 
     class PagedRecClient:

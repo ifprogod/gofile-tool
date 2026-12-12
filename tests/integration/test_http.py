@@ -44,7 +44,7 @@ def server():
 @pytest.mark.parametrize("endpoint", ["/range", "/ignored-range"])
 def test_real_http_resume(server, endpoint, tmp_path, monkeypatch):
     url, data, calls = server
-    # Loopback URL is allowed ONLY within this test fixture.
+    # A loopback URL is allowed only within this test fixture.
     monkeypatch.setattr(transfers.http, "trusted_download_url", lambda u: u)
     monkeypatch.setattr(transfers.transfer, "trusted_download_url", lambda u: u)
     f = dict(

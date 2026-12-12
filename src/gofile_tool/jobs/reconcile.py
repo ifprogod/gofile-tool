@@ -63,9 +63,9 @@ def _list_folder_children(
 def _backup_sqlite(journal: SQLiteJournal, destination: Path) -> None:
     """Copy a consistent SQLite snapshot, including commits still held in the WAL.
 
-    Copying only the main database file can omit the newest commits (WAL checkpoints
-    lazily) or catch a checkpoint mid-write, so the "restore this if reconciliation
-    was wrong" copy could be stale or torn.
+    Copying only the main database file can omit the newest commits (WAL checkpoints lazily) or
+    catch a checkpoint mid-write, so the copy taken in case reconciliation was wrong could be stale
+    or torn.
     """
     source = journal.conn
     if source is None:

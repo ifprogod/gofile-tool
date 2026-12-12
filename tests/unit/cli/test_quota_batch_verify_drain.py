@@ -47,7 +47,7 @@ def test_quota_sdk_v2_batch_stdin_verify_and_queue_drain(
         client.delete(["id-one", "id-two"])
         assert client.request.call_args.kwargs["json"]["contentsId"] == "id-one,id-two"
 
-        # SDK v2 helpers delegate cleanly
+        # SDK v2 helpers delegate to `request`
         client.mkdir("parent1", "sub")
         client.rename("item1", "renamed")
         client.set_attribute("item1", "description", "notes")

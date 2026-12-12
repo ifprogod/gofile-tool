@@ -1,9 +1,9 @@
 """S3-compatible local gateway over an owned Gofile folder (`gft serve s3`).
 
-Supports `ListBuckets`, `ListObjectsV2`, `HeadObject`, `GetObject` (with `Range`),
-`PutObject`, `DeleteObject`, and S3 Multipart Upload (`CreateMultipartUpload`,
-`UploadPart`, `CompleteMultipartUpload`, `AbortMultipartUpload`) for Restic, Kopia,
-Litestream, DVC, and `aws --endpoint-url` workflows.
+Supports `ListBuckets`, `ListObjectsV2`, `HeadObject`, `GetObject` (with `Range`), `PutObject`,
+`DeleteObject`, and S3 Multipart Upload (`CreateMultipartUpload`, `UploadPart`,
+`CompleteMultipartUpload`, `AbortMultipartUpload`) for Restic, Kopia, Litestream, DVC, and the `aws` CLI with
+`--endpoint-url`.
 """
 
 from gofile_tool.filesystem.paths import component as component

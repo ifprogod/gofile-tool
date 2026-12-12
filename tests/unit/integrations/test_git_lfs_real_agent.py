@@ -1,7 +1,7 @@
-"""Real `git lfs` custom-transfer integration (skipped without the binary).
+"""Real `git lfs` custom-transfer integration; skipped when the binary is unavailable.
 
-Set `GFT_TEST_GIT_LFS` to a `git-lfs` executable to run these tests when the binary is
-not on `PATH`.
+Set `GFT_TEST_GIT_LFS` to a `git-lfs` executable to run these tests when the binary is not on
+`PATH`.
 """
 
 from __future__ import annotations

@@ -61,8 +61,8 @@ def stderr_tail(stderr: Union[bytes, str, None], limit: int = 500) -> str:
 def termination_guard() -> Iterator[None]:
     """Convert POSIX SIGTERM to cancellation while supervising a worker.
 
-    Signal handlers belong to the main thread. Library callers in other threads
-    keep the process owner's signal policy; the CLI always runs in main.
+    Signal handlers belong to the main thread, so library callers in other threads keep the process
+    owner's signal policy; the CLI always runs in main.
     """
     if os.name != "posix" or threading.current_thread() is not threading.main_thread():
         yield

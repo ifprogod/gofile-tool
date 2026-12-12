@@ -1,7 +1,6 @@
-"""Regression tests for the default auth-mode audit finding (L-01).
+"""Every entry point defaults to auth mode `auto` (QuickJS first, Chromium as fallback).
 
-`browser` cannot start Chromium as root and `api` cannot read content, so every
-entry point now defaults to `auto` (QuickJS first, Chromium as fallback).
+`browser` cannot start Chromium as root, and `api` cannot read content.
 """
 
 from __future__ import annotations

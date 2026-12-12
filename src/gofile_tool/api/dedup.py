@@ -1,8 +1,9 @@
-"""Content-addressed remote deduplication (`gft dedup`) with parallel BFS tree indexing.
+"""Content-addressed remote deduplication (`gft dedup`).
 
-Scans single-folder or recursive trees up to `1,000,000` pages concurrently, groups files
-by `(size, md5)` (or `(parent_rel, name, size, md5)` when `same_name=True`), keeps either
-the `oldest` or `newest` copy as canonical, and optionally deletes duplicates in 500-ID batches.
+Single-folder or recursive trees of up to `1,000,000` pages are indexed breadth-first and
+concurrently. Files are grouped by `(size, md5)`, or by `(parent_rel, name, size, md5)` when
+`same_name=True`. The `oldest` or `newest` copy of each group is kept as canonical; duplicates are
+deleted in 500-ID batches.
 """
 
 import threading

@@ -1,9 +1,9 @@
-"""KDF-versioned multi-recipient encryption envelope (``GFTENC03``).
+"""KDF-versioned multi-recipient encryption envelope (`GFTENC03`).
 
-The payload is encrypted once with a random 256-bit data key.  The data key is
-wrapped independently for every passphrase and X25519 recipient, so adding a
-recipient never re-encrypts the payload and one compromised recipient does not
-reveal another recipient's wrapping key.  GFTENC01/GFTENC02 remain unchanged.
+The payload is encrypted once with a random 256-bit data key, which is wrapped independently for
+every passphrase and X25519 recipient: adding a recipient does not re-encrypt the payload, and one
+compromised recipient does not reveal another recipient's wrapping key. `GFTENC01`/`GFTENC02` are
+unchanged.
 """
 
 from __future__ import annotations

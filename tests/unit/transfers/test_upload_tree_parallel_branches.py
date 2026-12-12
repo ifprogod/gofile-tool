@@ -17,8 +17,7 @@ def test_upload_tree_parallel_failures_and_race(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 11. upload_tree.py with workers=2: parallel error + skip (334, 340, 357, 368-380)
-    # and resume with pending_items == [] (373->376):
+    # 11. upload_tree.py with workers=2: parallel error + skip, and resume with pending_items == []:
     ut2_src = tmp_path / "ut2_src"
     ut2_src.mkdir()
     for idx in range(6):
@@ -65,7 +64,8 @@ def test_upload_tree_parallel_failures_and_race(
     r_fail2 = c_ut2.upload_tree(ut2_src, "dest2", tmp_path / "j_ut2_race", workers=2)
     assert r_fail2["failed"] == 1
 
-    # Run 2 (workers=2): succeed all 6 files, then resume again with workers=2 so pending_items == []!
+    # Run 2 (workers=2): succeed all 6 files, then resume again with workers=2;
+    # pending_items == [].
     def ok_parallel_ut(path: Path, **kw: Any) -> dict[str, Any]:
         p = Path(path)
         raw_b = p.read_bytes()

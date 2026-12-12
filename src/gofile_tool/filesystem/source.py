@@ -73,11 +73,11 @@ def _digest_fd(
 
 
 def hashes(stream: BinaryIO, end: float, remaining: Callable[[float], object]) -> dict[str, str]:
-    """Hash the descriptor, not a reopened pathname; bound each read and check time.
+    """Hash the open descriptor, not a reopened pathname.
 
-    Both digests are always computed. Large regular files hash SHA-256 and MD5 on two
-    threads with positional reads (`hashlib` releases the GIL), which is about 1.6x
-    faster than one pass over the data on a single core.
+    Each read is bounded and the deadline is checked. Both digests are always computed; large
+    regular files hash SHA-256 and MD5 on two threads with positional reads (`hashlib` releases the
+    GIL), about 1.6x faster than one pass on a single core.
     """
     stream.seek(0)
     try:

@@ -1,7 +1,7 @@
-"""High-throughput pure-Python GF(2^8) Cauchy Reed-Solomon erasure coding.
+"""Pure-Python GF(2^8) Cauchy Reed-Solomon erasure coding.
 
-Uses `bytes.translate` C lookup tables and big-integer bulk XOR so multi-megabyte
-stripes encode and heal at hundreds of MiB/s with zero native extensions.
+`bytes.translate` C lookup tables and big-integer bulk XOR let multi-megabyte stripes encode and
+heal at hundreds of MiB/s without native extensions.
 """
 
 from typing import Optional, Sequence

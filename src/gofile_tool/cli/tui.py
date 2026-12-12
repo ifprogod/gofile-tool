@@ -1,8 +1,8 @@
-"""Dual-pane Rich terminal explorer & telemetry dashboard (`gft tui`).
+"""Dual-pane Rich terminal explorer and telemetry dashboard (`gft tui`).
 
-Renders a side-by-side Local Workspace + Remote Gofile Content/Quota dashboard.
-Supports deterministic single-frame rendering (`once=True` or `--json`) as well as
-an interactive navigation loop (`cd`, `ls`, `up`, `quota`, `quit`) in TTY sessions.
+Renders local workspace and remote Gofile content/quota side by side. A deterministic single frame
+is rendered with `once=True` or `--json`; TTY sessions get an interactive loop (`cd`, `ls`, `up`,
+`quota`, `quit`).
 """
 
 import os

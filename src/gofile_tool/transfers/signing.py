@@ -1,7 +1,7 @@
-"""Ed25519 detached/embedded cryptographic manifest signing and verification.
+"""Ed25519 detached and embedded manifest signing and verification.
 
-Guarantees end-to-end publisher authenticity for `.gftpack.json` manifests,
-backup snapshots, and release descriptors even across untrusted storage relays.
+Used for `.gftpack.json` manifests, backup snapshots, and release descriptors, including when they
+pass through untrusted storage relays.
 """
 
 import binascii

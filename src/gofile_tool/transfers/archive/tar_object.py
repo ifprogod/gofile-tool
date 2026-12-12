@@ -29,11 +29,11 @@ def _extract_tar_object(
     max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
     max_member_bytes: int = DEFAULT_MAX_MEMBER_BYTES,
 ) -> list[str]:
-    """Extract regular files/directories with path, link, and resource limits.
+    """Extract regular files and directories with path, link, and resource limits.
 
-    On POSIX the destination is pinned with directory file descriptors and each
-    component is opened with ``O_NOFOLLOW``.  Archive-controlled names therefore
-    cannot escape through a pre-existing symlink or a symlink swap race.
+    On POSIX the destination is pinned with directory file descriptors and each component is opened
+    with `O_NOFOLLOW`, so archive-controlled names cannot escape through a pre-existing symlink or a
+    symlink swap race.
     """
     use_dirfd = _DIRFD_SUPPORTED
     root_fd = -1

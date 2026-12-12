@@ -1,7 +1,7 @@
 """Optional-extra guards: the suite must still run when an extra is not installed.
 
-The `mcp` extra is Python >= 3.10 only, so the Python 3.9 CI job runs the suite without it. A test
-module that imports `mcp` (or a gofile_tool module that imports it) before calling
+The `mcp` extra requires Python >= 3.10, so the Python 3.9 CI job runs the suite without it. A test
+module that imports `mcp` (or a `gofile_tool` module that imports it) before calling
 `pytest.importorskip("mcp")` is a collection error there, and a module-level guard without a
 module-level import silently skips unrelated tests.
 """
@@ -33,10 +33,10 @@ TOOLING_EXTRAS = {"all", "dev", "release"}
 def _imported_pairs(node: ast.AST, package: str = "") -> list[tuple[str, str]]:
     """`(module, name)` for every binding an import statement could resolve to.
 
-    Relative imports are resolved against `package`, the dotted package the importing module
-    lives in (`from .json import Journal` in `jobs/journal/__init__.py` ->
-    `gofile_tool.jobs.journal.json`). Without that, a package whose parts hold the optional
-    import would look dependency-free.
+    Relative imports are resolved against `package`, the dotted package the importing module lives
+    in (`from .json import Journal` in `jobs/journal/__init__.py` ->
+    `gofile_tool.jobs.journal.json`). Without that resolution, a package whose parts hold the
+    optional import would look dependency-free.
     """
     if isinstance(node, ast.Import):
         return [(alias.name, "") for alias in node.names]

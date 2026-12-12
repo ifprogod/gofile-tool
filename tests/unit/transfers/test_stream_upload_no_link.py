@@ -16,7 +16,7 @@ def test_stream_upload_without_a_download_link(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 9. stream_io.py: cached fastest URL (103->108) and public=True with page=None, code=None (169->171):
+    # 9. stream_io.py: cached fastest URL and public=True with page=None, code=None:
     class SuNoLinkSess:
         def __enter__(self) -> SuNoLinkSess:
             return self

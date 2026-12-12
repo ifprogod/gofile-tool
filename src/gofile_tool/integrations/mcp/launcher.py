@@ -24,11 +24,6 @@ from .launcher_policy import (
 if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
     pass
 
-# The `streamable-http` bind policy is explicit: the SDK defaults are never relied on.
-# Hosts the SDK protects against DNS rebinding by itself; every other loopback address
-# gets the same protection from this launcher.
-# (flag, low, high, low_is_inclusive)
-
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse launcher options, start the MCP server, and return the exit code."""
@@ -218,8 +213,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             scope_policy=scope_policy,
         )
     except (GofileError, OSError) as exc:
-        # Startup failures are operator configuration, never remote content; report the
-        # reason so missing scopes, roots or tokens can be fixed without guesswork.
+        # Startup failures are operator configuration, never remote content: report the reason so
+        # missing scopes, roots, or tokens can be fixed.
         print(f"Invalid MCP policy: {exc}", file=sys.stderr)
         return 2
     if http_policy is None:

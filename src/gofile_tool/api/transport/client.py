@@ -95,11 +95,10 @@ class Transport:
         self.transfer_aimd: Optional[AIMDController] = None
 
     def transfer_window(self, concurrency: int) -> Any:
-        """Return the AIMD window that gates transfer threads (created on first use).
+        """Return the AIMD window that gates transfer threads, creating it on first use.
 
-        The window starts at the requested concurrency, so adaptive pacing never
-        slows a healthy transfer; it only shrinks after 429/timeouts and recovers
-        additively.  The first caller fixes the bound for this client.
+        The window starts at the requested concurrency and only shrinks after 429s and timeouts, so
+        it never slows a healthy transfer. The first caller fixes the bound for this client.
         """
         from gofile_tool.transfers.aimd import AIMDController
 
@@ -123,7 +122,7 @@ class Transport:
         return s
 
     def close(self) -> None:
-        """Close pooled HTTP sockets and transient state cleanly."""
+        """Close pooled HTTP sockets and transient state."""
         self._resolved_upload_url = None
         with self._session_lock:
             if self._pooled_session is not None:
@@ -203,8 +202,8 @@ class Transport:
         if auth and not self.token:
             self.new_account(end=end)
         headers = dict(kw.pop("headers", {}))
-        # Use account creation to establish the token for authenticated calls. Treat the cast as
-        # static only; preserve existing dynamic SDK behavior.
+        # Use account creation to establish the token for authenticated calls; the cast is static
+        # only.
         if auth:
             headers["Authorization"] = "Bearer " + cast(str, self.token)
         if website and self.auth_mode != "api":

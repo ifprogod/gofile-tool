@@ -102,7 +102,7 @@ def test_mcp_server_enhancements(tmp_path: Path) -> None:
         }
         tr = await srv.call_tool("gofile_tree", {"content": "abc"})
         assert not tr.is_error and tr.structured_content["data"]["count"] == 1
-        # job_dir alias + SQLite journal support!
+        # job_dir alias + SQLite journal support.
         js = await srv.call_tool("gofile_job_status", {"job_dir": "j1"})
         assert not js.is_error and js.structured_content["data"]["completed"] == 1
 

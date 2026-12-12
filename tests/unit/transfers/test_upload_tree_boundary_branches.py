@@ -24,7 +24,7 @@ def test_upload_tree_boundary_branches(
     with pytest.raises(GofileError):
         c_ut.upload_tree(ut_src, "dest", tmp_path / "j_badw", workers=0)
 
-    # First upload a.txt cleanly, fail b.txt with unverified remote, then resume+reconcile:
+    # First upload a.txt, fail b.txt with unverified remote, then resume+reconcile:
     calls_ut = {"b": 0}
     monkeypatch.setattr(
         c_ut,

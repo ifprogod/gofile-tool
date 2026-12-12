@@ -151,7 +151,7 @@ def test_sync_push_replaces_the_superseded_remote_copy(tmp_path: Any) -> None:
     kept = next(f for f in client.walk("root1") if f["name"] == "a.txt")
     assert client.http_blobs[kept["link"]] == b"v2-changed"
 
-    # A pull now sees exactly one object per path.
+    # The pull sees exactly one object per path.
     pulled = sync.sync_pull(_pull_client(client.walk("root1")), "root1", tmp_path / "out")
     assert pulled["duplicates_skipped"] == 0 and pulled["downloaded"] == 2
 

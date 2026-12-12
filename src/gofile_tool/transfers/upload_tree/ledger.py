@@ -62,10 +62,9 @@ def _checkpoint(
 ) -> None:
     """Persist progress.
 
-    The SQLite journal records one row per event. The JSON journal rewrites and fsyncs
-    the whole document, so it is flushed at most every `JSON_CHECKPOINT_INTERVAL`
-    seconds (plus once more when the job ends); an interrupted job therefore resumes
-    from a checkpoint at most that far behind.
+    The SQLite journal records one row per event. The JSON journal rewrites and fsyncs the whole
+    document, so it is flushed at most every `JSON_CHECKPOINT_INTERVAL` seconds (plus once more when
+    the job ends); an interrupted job resumes from a checkpoint at most that far behind.
     """
     if isinstance(journal, SQLiteJournal):
         if dir_done is not None:

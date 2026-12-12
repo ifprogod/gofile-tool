@@ -287,7 +287,7 @@ def test_git_lfs_shard_without_object_and_existing_shard_upload(tmp_path: Path) 
     client.folders["shard"]["children"]["foreign"] = foreign
     client.files_by_id["foreign"] = foreign
 
-    # A download for a missing object inside an existing shard fails cleanly.
+    # A download for a missing object inside an existing shard reports an error.
     out = io.StringIO()
     stream = io.StringIO(
         json.dumps({"event": "init"})

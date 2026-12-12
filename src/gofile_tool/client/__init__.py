@@ -57,8 +57,8 @@ class Gofile(
 ):
     """Stateful Gofile client with explicit safety, retry, and deadline budgets.
 
-    Supports `with Gofile(...) as client:` deterministic cleanup and first-class
-    typed methods alongside `manage(...)`.
+    Supports `with Gofile(...) as client:` for deterministic cleanup, and typed methods alongside
+    `manage(...)`.
     """
 
     def upload_tree(

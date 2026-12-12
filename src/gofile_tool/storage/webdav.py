@@ -69,9 +69,9 @@ class WebDAVStorage:
     def _href_key(self, href: str) -> Optional[str]:
         """Map a PROPFIND href to a key relative to the base collection.
 
-        Hrefs are percent-encoded and may be absolute URLs or absolute paths, so the
-        base path is stripped after decoding. A href outside the base collection maps
-        to `None` instead of being mistaken for an object key.
+        Hrefs are percent-encoded and may be absolute URLs or absolute paths, so the base path is
+        stripped after decoding. A href outside the base collection maps to `None` instead of being
+        mistaken for an object key.
         """
         try:
             path = unquote(urlsplit(href).path)

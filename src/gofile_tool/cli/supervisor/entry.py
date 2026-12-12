@@ -23,10 +23,10 @@ def watch(
     *,
     env: Optional[dict[str, str]] = None,
 ) -> tuple[str, str, int]:
-    """Run a trusted command; pass untrusted data in input_data, never command.
+    """Run a trusted command with untrusted data in `input_data`, never in `command`.
 
-    This helper does not sandbox an arbitrary executable. The CLI supplies a
-    fixed worker command and sends its arguments over standard input.
+    This helper does not sandbox an arbitrary executable: the CLI supplies a fixed worker command
+    and sends its arguments over standard input.
     """
     kw = (
         {"start_new_session": True}

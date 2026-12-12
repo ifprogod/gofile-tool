@@ -1,7 +1,7 @@
-"""MCP v2 server registration (`stdio` & `streamable-http`) with tools, resources, and strict bounds.
+"""MCP v2 server registration (`stdio` and `streamable-http`).
 
-Compatibility façade: besides `create_server`, it re-exports the public names of the
-pre-split `server.py`, each from the module that owns it now.
+Registers tools, resources, and strict bounds. Besides `create_server`, the package re-exports the
+public names of the former `server.py`, each from the module that owns it.
 """
 
 from gofile_tool import Gofile as Gofile

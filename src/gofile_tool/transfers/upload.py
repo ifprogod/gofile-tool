@@ -187,9 +187,9 @@ class UploadMixin:
                 attempt += 1
                 fh.seek(0)
                 encoder = GuardedEncoder(fields, fh, snapshot, self, end)
-            # `unchanged` compares device, inode, size, mtime and ctime against the
-            # pre-upload snapshot; any write to the file moves ctime, so re-hashing the
-            # whole source here would only repeat work the identity check already covers.
+            # `unchanged` compares device, inode, size, mtime, and ctime with the pre-upload
+            # snapshot; any write moves ctime, so re-hashing would only repeat work the identity
+            # check already covers.
             unchanged(fh, snapshot)
         d, page, code = _validated_upload_response(j)
         verified = _verified_upload_metadata(d, snapshot, digest)

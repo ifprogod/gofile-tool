@@ -1,8 +1,6 @@
-"""Describe owner-scoped API operations using the documented service contract.
+"""Owner-scoped management API operations on the shared transport.
 
-Reuse the audited transport instead of importing other projects' authentication,
-retry, or token-handling code. Treat Premium gates as server-authoritative and never
-automatically replay mutations.
+Premium gates are server-authoritative, and mutations are never replayed automatically.
 """
 
 import hashlib

@@ -61,9 +61,9 @@ class SafeStore:
                             os.O_RDONLY | getattr(os, "O_DIRECTORY") | getattr(os, "O_NOFOLLOW"),
                             dir_fd=fd,
                         )
-                        # Adopt the new descriptor before closing the previous
-                        # one: a failed close must not be retried, and the new
-                        # descriptor must still be released on error.
+                        # Adopt the new descriptor before closing the previous one: a failed close
+                        # must not be retried, and the new descriptor must still be released on
+                        # error.
                         previous = fd
                         fd = new
                         os.close(previous)
@@ -94,9 +94,8 @@ class SafeStore:
 
     def close(self) -> None:
         """Release the lock and directory descriptors once, keeping the first failure."""
-        # A failed close may already have released the descriptor. Clear our
-        # ownership before attempting it, never retry it, and still attempt to
-        # release the other descriptor. Preserve the first close failure.
+        # A failed close may already have released the descriptor: clear ownership first, do not
+        # retry, still release the other descriptor, and keep the first failure.
         descriptors = (self.lock_fd, self.dir_fd)
         self.lock_fd = self.dir_fd = None
         failure: Optional[OSError] = None

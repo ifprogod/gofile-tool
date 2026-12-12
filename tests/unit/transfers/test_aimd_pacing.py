@@ -1,8 +1,7 @@
-"""Regression tests: adaptive pacing (AIMD) must gate transfer workers.
+"""Adaptive pacing (AIMD) gates every transfer worker.
 
-Before the fix the AIMD window wrapped only `transport.request`; download
-segments, whole-file downloads, upload-tree files, pack parts and repo chunks
-called `client.session()` directly and could hammer the service after a 429.
+The AIMD window wraps `transport.request`, download segments, whole-file downloads, upload-tree
+files, pack parts, and repo chunks, so none of them can keep hammering the service after a 429.
 """
 
 import hashlib

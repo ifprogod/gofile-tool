@@ -1,7 +1,7 @@
 """Opt-in download checks in private temporary directories, not a retention guarantee.
 
-Run once manually or from an external scheduler. No accounts, daemon, retention
-mutation or automatic schedule are created. Preview performs no network access.
+Run once manually or from an external scheduler; no accounts, daemon, retention mutation, or
+automatic schedule are created. Preview performs no network access.
 """
 
 from gofile_tool.cli.extended_commands import read_targets as read_targets

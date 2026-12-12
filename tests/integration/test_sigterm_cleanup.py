@@ -34,7 +34,7 @@ def test_sigterm_reaps_watch_worker(tmp_path):
         pid = int(pid_file.read_text())
         proc.send_signal(signal.SIGTERM)
         proc.communicate(timeout=10)
-        # A reaped child no longer has a proc entry; don't accept an orphan/zombie.
+        # A reaped child has no proc entry; do not accept an orphan or zombie.
         assert not Path(f"/proc/{pid}").exists()
     finally:
         if proc.poll() is None:

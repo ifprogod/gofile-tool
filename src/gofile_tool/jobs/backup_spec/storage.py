@@ -27,8 +27,8 @@ from .naming import (
 def _plugin_options(plugin: type, label: str, options: dict[str, Any]) -> dict[str, Any]:
     """Reject option names the plugin constructor does not accept.
 
-    A typo in a job spec must be an operator-visible ``INVALID_INPUT``, not a raw
-    ``TypeError`` from the constructor.
+    A typo in a job spec is then an operator-visible `INVALID_INPUT`, not a raw `TypeError` from the
+    constructor.
     """
     parameters = inspect.signature(plugin).parameters
     accepts_any = any(
@@ -103,9 +103,9 @@ _STORAGE_STAMP = re.compile(r"^\d{8}T\d{6}Z(?:-\d+)?$")
 def _is_storage_backup(job: BackupJob, key: str) -> bool:
     """Report whether `key` is exactly the archive layout `_versioned_key` writes.
 
-    Retention deletes what `list()` returns, so anything else under the prefix (a
-    stray object, a sibling job's key from a loose backend, a directory entry) must
-    never be treated as a prunable backup.
+    Retention deletes what `list()` returns, so anything else under the prefix (a stray object, a
+    sibling job's key from a loose backend, a directory entry) is never treated as a prunable
+    backup.
     """
     parent, _, name = key.rpartition("/")
     extension = _archive_extension(job.compression)
@@ -144,8 +144,8 @@ def _prune_gofile(client: Any, job: BackupJob) -> list[str]:
         raise GofileError(
             "INVALID_INPUT", "This client cannot enforce backup retention; upgrade the SDK"
         )
-    # A backup is one archive plus its optional index sidecar.  Timestamped names
-    # group by name; legacy repeated names pair by creation order.
+    # A backup is one archive plus its optional index sidecar. Timestamped names group by name;
+    # legacy repeated names pair by creation order.
     groups = _backup_groups(_backup_candidates(client, job))
     if len(groups) <= job.retention:
         return []

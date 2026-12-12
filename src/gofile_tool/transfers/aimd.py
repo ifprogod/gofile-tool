@@ -1,7 +1,7 @@
-"""Adaptive Additive-Increase Multiplicative-Decrease (AIMD) concurrency controller.
+"""Additive-increase multiplicative-decrease (AIMD) concurrency controller.
 
-Dynamically scales active worker concurrency up during clean transfer intervals
-and halves concurrency immediately upon HTTP 429 rate limits or transient network saturation.
+Active worker concurrency grows during clean transfer intervals and is halved on HTTP 429 rate
+limits or transient network saturation.
 """
 
 import threading
@@ -100,7 +100,7 @@ class AIMDController:
 def transfer_window(client: Any, concurrency: int) -> Optional[AIMDController]:
     """Return the client's transfer AIMD window, or None when adaptive pacing is off.
 
-    Duck-typed clients without the method simply run unthrottled.
+    Duck-typed clients without the method run unthrottled.
     """
     factory = getattr(client, "transfer_window", None)
     if not callable(factory):
@@ -114,8 +114,8 @@ def gated(
 ) -> _T:
     """Run one transfer unit inside the AIMD window and feed its outcome back.
 
-    Units are whole segments, files or parts: a 429/timeout halves the number of
-    concurrent transfer threads, and a clean window of successes grows it again.
+    Units are whole segments, files, or parts: a 429 or timeout halves the number of concurrent
+    transfer threads, and a clean window of successes grows it again.
     """
     if controller is None:
         return fn(*args, **kwargs)

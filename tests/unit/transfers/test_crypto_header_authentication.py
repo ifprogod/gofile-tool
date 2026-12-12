@@ -1,4 +1,4 @@
-"""Regression tests: every crypto header byte is authenticated, and signatures are strict."""
+"""Every crypto header byte is authenticated, and signatures are strict."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def test_every_v2_passphrase_header_byte_is_authenticated() -> None:
         if eph_start <= index < crypto.HEADER_V2_LEN:
             assert "unexpected ephemeral public key" in str(exc.value), index
 
-    # The exact offsets reported by the audit (bit flips at 40 and 68).
+    # The exact offsets: bit flips at 40 and 68.
     for index in (40, 68):
         with pytest.raises(GofileError, match="unexpected ephemeral public key"):
             _decrypt(_flip(blob, index))

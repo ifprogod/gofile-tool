@@ -1,7 +1,7 @@
-"""Persistent SQLite WAL local inode/mtime hash cache for zero-disk-read incremental sync.
+"""Persistent SQLite WAL local inode/mtime hash cache for incremental sync.
 
-Maps `(rel_path, st_dev, st_ino, st_size, st_mtime_ns)` to `(md5, sha256)` so repeated
-`sync` and `repo backup` runs skip re-reading multi-terabyte unchanged local trees.
+Maps `(rel_path, st_dev, st_ino, st_size, st_mtime_ns)` to `(md5, sha256)`, so repeated `sync` and
+`repo backup` runs skip re-reading unchanged local trees.
 """
 
 import contextlib
@@ -169,8 +169,8 @@ class LocalHashCache:
                         updates.append((rel, st, dig))
                         misses += 1
             except GofileError as exc:
-                # `open_source` reports every failed open as UNSAFE_PATH; only a path that is
-                # really gone is skipped, while symlinks and unreadable files still fail.
+                # `open_source` reports every failed open as UNSAFE_PATH; only a path that no
+                # longer exists is skipped, while symlinks and unreadable files still fail.
                 if exc.code != "UNSAFE_PATH" or os.path.lexists(full):
                     raise
                 vanished += 1

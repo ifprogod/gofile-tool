@@ -1,8 +1,8 @@
-"""First-class `asyncio` Gofile client (`AsyncGofile`) with optional HTTP/2 multiplexing.
+"""Asyncio Gofile client (`AsyncGofile`) with optional HTTP/2 multiplexing.
 
-Uses `httpx.AsyncClient(http2=True)` when `gofile-tool[http2]` is installed for low-latency
-multiplexed API calls, while bridging disk/streaming engines cleanly via `asyncio.to_thread`
-and falling back automatically to the stdlib-compatible `Gofile` transport when `httpx` is absent.
+API calls use `httpx.AsyncClient(http2=True)` when `gofile-tool[http2]` is installed, and the
+synchronous `Gofile` transport otherwise. Disk and streaming engines run through
+`asyncio.to_thread`.
 """
 
 import asyncio
@@ -106,11 +106,10 @@ class AsyncGofile:
         params: Optional[dict[str, Any]] = None,
         json_body: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
-        """Execute an authenticated Gofile JSON API call over HTTP/2 (when active) or thread pool.
+        """Execute an authenticated JSON API call over HTTP/2 or the thread pool.
 
-        The HTTP/2 path honours the same `retries` budget, backoff and deadline as the
-        synchronous transport, but only for replayable reads (GET): a mutation is never
-        sent twice.
+        The HTTP/2 path applies the same `retries` budget, backoff, and deadline as the synchronous
+        transport, and only to GET: a mutation is never sent twice.
         """
         if self._httpx_client is None or website:
             return await asyncio.to_thread(

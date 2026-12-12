@@ -149,11 +149,10 @@ def _file_digest_and_size(path: Path) -> tuple[str, int]:
 def _write_seekable_zstd_from_tar(
     tar_path: Path, archive_path: Path, *, frame_size: int = 1 << 20
 ) -> list[dict[str, Any]]:
-    """Compress an uncompressed tar into independent zstd frames.
+    """Compress an uncompressed tar into independent zstd frames and return the per-frame map.
 
-    Concatenated frames remain a regular ``.tar.zst`` stream, while the returned
-    per-frame map lets clients fetch only the compressed byte ranges covering a
-    requested member (true HTTP Range extraction, not a full-archive download).
+    Concatenated frames remain a regular `.tar.zst` stream, and the map lets clients fetch only the
+    compressed byte ranges covering a requested member instead of the whole archive.
     """
     if frame_size < 64 * 1024:
         raise GofileError("INVALID_INPUT", "Seekable zstd frame size must be at least 64 KiB")

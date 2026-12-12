@@ -1,7 +1,7 @@
-"""Zero-XXE minimal XML serializer and bounded tag extractor for WebDAV and S3 gateways.
+"""Minimal XML serializer and bounded tag extractor for the WebDAV and S3 gateways.
 
-Avoids `xml.etree` / `expat` DTD processing completely and explicitly rejects `<!DOCTYPE`
-and `<!ENTITY` declarations on untrusted request payloads.
+It avoids `xml.etree`/`expat` DTD processing and rejects `<!DOCTYPE` and `<!ENTITY` declarations in
+untrusted request payloads.
 """
 
 import re

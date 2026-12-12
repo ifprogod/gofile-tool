@@ -1,7 +1,6 @@
 """Reject options a command does not use, with one consistent message.
 
-The shared parser stays flat for compatibility, but each command now accepts only
-the vocabulary documented by `gft help COMMAND`.
+The shared parser stays flat; each command accepts only the options listed by `gft help COMMAND`.
 """
 
 from __future__ import annotations

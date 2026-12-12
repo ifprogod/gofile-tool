@@ -21,7 +21,7 @@ def test_top_level_lazy_exports() -> None:
 
 
 def test_lazy_top_level_gofile_import():
-    """Wave 3: Importing gofile_tool.cli does not eagerly import requests/Gofile."""
+    """Importing gofile_tool.cli does not eagerly import requests/Gofile."""
     import gofile_tool.cli as cli_pkg
 
     assert hasattr(gofile_tool, "Gofile")

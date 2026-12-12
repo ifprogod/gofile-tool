@@ -1,9 +1,8 @@
 """Shared HTTP error handling for the local gateways.
 
-A gateway handler must never drop a connection because of a bad request: every
-`do_*` method is wrapped by :func:`guard`, which turns request errors into proper
-HTTP responses (400/502/503/500) and only closes the connection when a response
-has already started.
+Every `do_*` method is wrapped by `guard`, which turns request errors into HTTP responses
+(400/502/503/500) so a bad request never drops the connection; the connection is closed only when a
+response has already started.
 """
 
 import functools

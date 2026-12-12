@@ -24,10 +24,10 @@ _THROTTLED_CODES = frozenset(
 
 
 def _s3_error(exc: Exception, what: str) -> GofileError:
-    """Map a boto3/botocore failure to a structured error without assuming NOT_FOUND.
+    """Map a boto3/botocore failure to a structured error without assuming `NOT_FOUND`.
 
-    Only an explicit missing-object response means "not found": a refused request,
-    a throttled one, or a dropped connection used to be reported as a missing object.
+    Only an explicit missing-object response means "not found"; a refused request, a throttled one,
+    or a dropped connection is not a missing object.
     """
     response = getattr(exc, "response", None)
     if not isinstance(response, Mapping):
@@ -157,8 +157,8 @@ class S3Storage:
     def list(self, prefix: str = "") -> list[str]:
         """Return every object key below `prefix`, recursively, as full keys.
 
-        S3 `Prefix` is a string prefix, so `nightly` also matches `nightly2/...`;
-        retention pruning would then delete another job's backups.
+        S3 `Prefix` is a string prefix, so `nightly` also matches `nightly2/...` and retention
+        pruning would delete another job's backups.
         """
         base = self._key(prefix) if prefix else (f"{self.prefix}/" if self.prefix else "")
         # A collection prefix already ends in "/"; a bare key needs an explicit boundary.

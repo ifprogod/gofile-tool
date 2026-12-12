@@ -52,7 +52,7 @@ def register_output_tools(ctx: _ServerContext) -> None:
                 if failed:
                     raise GofileError("PARTIAL_FAILURE", "Inspect output before retrying")
                 if not files:
-                    # An empty result is only honest when the content itself has no files.
+                    # An empty result is returned only when the content itself has no files.
                     if c.walk(normalize_code(content), password=ctx.password):
                         raise GofileError(
                             "INVALID_INPUT",

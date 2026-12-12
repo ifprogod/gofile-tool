@@ -130,10 +130,9 @@ def _parse_header_bytes(
         base_nonce = head[p + SALT_LEN : p + SALT_LEN + NONCE_LEN]
         eph_pub = head[p + SALT_LEN + NONCE_LEN : HEADER_V2_LEN]
         if mode in (MODE_PBKDF2, MODE_ARGON2ID) and eph_pub != bytes(X25519_KEY_LEN):
-            # Passphrase modes never use the X25519 field, so its only canonical value is
-            # all-zero. Every other header byte already changes the key or the frame
-            # nonces; rejecting this one makes any header modification detectable
-            # without breaking existing GFTENC02 streams.
+            # Passphrase modes do not use the X25519 field, so its canonical value is all-zero.
+            # Every other header byte changes the key or the frame nonces; rejecting this one makes
+            # header modification detectable without breaking existing GFTENC02 streams.
             raise GofileError(
                 "INTEGRITY_ERROR",
                 "GFTENC02 passphrase stream carries an unexpected ephemeral public key",

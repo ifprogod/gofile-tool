@@ -18,7 +18,7 @@ from gofile_tool.controlplane import AuditLog, ControlPlane
 from gofile_tool.errors import GofileError
 
 # --------------------------------------------------------------------------------------
-# controlplane/__init__.py — readers, writers, and principal rollback
+# controlplane/__init__.py: readers, writers, and principal rollback
 # --------------------------------------------------------------------------------------
 
 
@@ -171,7 +171,7 @@ def test_controlplane_reports_the_original_error_when_the_rollback_fails(
 
 
 # --------------------------------------------------------------------------------------
-# controlplane/__init__.py — real processes
+# controlplane/__init__.py: real processes
 # --------------------------------------------------------------------------------------
 
 _WORKER = r"""

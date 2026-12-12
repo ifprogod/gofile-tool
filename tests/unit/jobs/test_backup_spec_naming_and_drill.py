@@ -129,7 +129,7 @@ def test_drill_downloads_newest_of_repeated_legacy_names(
     source.mkdir()
     (source / "a.txt").write_text("alpha")
     job = BackupJob("nightly", source, "folder")
-    # Three backups share one name, exactly the state that used to raise COLLISION.
+    # Three backups share one legacy name.
     client = FolderClient(
         [
             _item("old", "nightly.tar.gz", 10),

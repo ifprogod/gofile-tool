@@ -33,9 +33,9 @@ def _staged_part_matches(path: Path, part: Mapping[str, Any]) -> bool:
 def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[Path], int]:
     """Return the staged file of every data part, healing missing or corrupt ones from parity.
 
-    Without parity the historical errors are preserved (`Missing pack part` / `Corrupt pack
-    part`); with parity the pack is rebuilt exactly like the zero-temp-disk path does, so a
-    client without `os.pwrite` (for example on Windows) can still recover a damaged pack.
+    Without parity the errors are `Missing pack part` / `Corrupt pack part`; with parity the pack is
+    rebuilt as in the direct-unpack path, so a client without `os.pwrite` (for example on Windows)
+    can still recover a damaged pack.
     """
     parts_list: list[dict[str, Any]] = manifest["parts"]
     parity_count = int(manifest.get("parity_shards") or 0)

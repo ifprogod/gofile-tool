@@ -27,11 +27,10 @@ def _reject_colliding_destinations(out_root: Path, files: Sequence[Mapping[str, 
     """Fail before any download when two remote files cannot share one local tree.
 
     Several entries with exactly the same path are fine; they are resolved by
-    :func:`_resolve_duplicate_destinations`. Names that differ only by case, an
-    entry that is a file where another needs a directory, and a file whose name
-    equals the temporary name another download reserves stay ambiguous, so they
-    fail here instead of letting one worker win the destination lock and
-    reporting the other as a transient ``BUSY`` partial failure.
+    `_resolve_duplicate_destinations`. Names that differ only by case, an entry that is a file where
+    another needs a directory, and a file whose name equals the temporary name another download
+    reserves stay ambiguous: they fail here instead of letting one worker win the destination lock
+    and reporting the other as a transient `BUSY` partial failure.
     """
     plain: dict[str, str] = {}
     temporaries: dict[str, str] = {}
@@ -81,9 +80,9 @@ def _resolve_duplicate_destinations(
 ) -> tuple[list[dict[str, Any]], int]:
     """Keep the newest remote entry per local path and report the older ones.
 
-    Gofile allows several objects with one name in a folder, so a pull has to
-    choose: the newest ``createTime`` wins (ties go to the last listing entry)
-    and every skipped duplicate is reported through the client's warning sink.
+    Gofile allows several objects with one name in a folder, so a pull has to choose: the newest
+    `createTime` wins (ties go to the last listing entry) and every skipped duplicate is reported
+    through the client's warning sink.
     """
     groups: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     for index, f in enumerate(files):

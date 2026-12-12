@@ -1,12 +1,10 @@
 """Incremental synchronization (`push`, `pull`, `--mirror`, and `--bidirectional`).
 
-Uses parallel BFS remote tree indexing (`index_workers`), multi-core local hashing,
-and optional persistent SQLite WAL `LocalHashCache` (`hash_cache`) so unchanged
-multi-terabyte trees synchronize in milliseconds with zero payload disk reads.
-
-A push keeps one remote object per local path: a changed file is uploaded again
-and the superseded object is removed afterwards. A pull that meets several remote
-objects with one path downloads the newest and reports the older ones.
+Uses parallel BFS remote tree indexing (`index_workers`), multi-core local hashing, and the optional
+persistent SQLite WAL `LocalHashCache` (`hash_cache`), so unchanged trees need no payload disk
+reads. A push keeps one remote object per local path: a changed file is uploaded again and the
+superseded object is removed afterwards. A pull that meets several remote objects with one path
+downloads the newest and reports the older ones.
 """
 
 from gofile_tool.errors import GofileError as GofileError

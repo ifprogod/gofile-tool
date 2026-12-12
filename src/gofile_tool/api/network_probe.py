@@ -36,10 +36,10 @@ class _NoAuth(requests.auth.AuthBase):
 
 
 def probe_endpoints(client: _ProbeClient) -> list[dict[str, object]]:
-    """Report connectivity only, not account permissions or download availability.
+    """Report endpoint reachability; account permissions and download availability are not probed.
 
-    The same requests Session/proxy policy as API and transfers is used. Do not
-    follow redirects, retry, send tokens, or create guest accounts.
+    The API and transfer Session/proxy policy is used. No credentials are sent, redirects are not
+    followed, requests are not retried, and no guest account is created.
     """
     end = time.monotonic() + client.deadline
     checks: list[dict[str, object]] = []

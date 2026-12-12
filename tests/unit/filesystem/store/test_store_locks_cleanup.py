@@ -14,7 +14,7 @@ def test_zero_litter_locks_and_clean_locks(tmp_path: Path) -> None:
         with store.open(".part", "wb") as fh:
             fh.write(b"payload")
         store.commit()
-    # Zero .gft-lock-* files inside destination folder on POSIX!
+    # Zero .gft-lock-* files inside the destination folder on POSIX.
     if os.name == "posix":
         assert [p.name for p in out.iterdir()] == ["video.mp4"]
 

@@ -1,12 +1,9 @@
-"""Small dependency-free scheduler for declarative backup jobs.
+"""Dependency-free scheduler for declarative backup jobs.
 
-The scheduler is intentionally embeddable: callers can run one due iteration
-from cron/systemd, or keep the optional loop alive with a stop event.
-
-Only `Exception` is caught per job: `BaseException` (`KeyboardInterrupt`,
-`SystemExit`) deliberately propagates so a stop request ends the loop at once.
-A failure is recorded as a bounded, URL-scrubbed summary (`error_summary`), never as
-raw exception text; the callback's exception itself is the only full-detail record.
+Callers can run one due iteration from cron or systemd, or keep the optional loop alive with a stop
+event. Only `Exception` is caught per job: `BaseException` (`KeyboardInterrupt`, `SystemExit`)
+propagates so a stop request ends the loop at once. A failure is recorded as a bounded, URL-scrubbed
+summary (`error_summary`); the callback's exception is the only full-detail record.
 """
 
 from __future__ import annotations

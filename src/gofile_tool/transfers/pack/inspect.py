@@ -117,8 +117,8 @@ def pack_inspect(
         if not shard_present(p_entry):
             missing_parity.append(component(p_entry["name"]))
     part_count = len(manifest["parts"])
-    # Reed-Solomon needs any `part_count` intact shards, so lost parity shards
-    # reduce what the pack can still heal just as lost data parts do.
+    # Reed-Solomon needs any `part_count` intact shards, so lost parity shards reduce what the pack
+    # can still heal as much as lost data parts do.
     intact_shards = (part_count - len(missing_parts)) + (len(parity_list) - len(missing_parity))
     healable = intact_shards >= part_count
     return {

@@ -15,7 +15,7 @@ from mcp.server.transport_security import TransportSecuritySettings  # noqa: E40
 from gofile_tool.integrations.mcp import launcher, launcher_policy, server  # noqa: E402
 
 # --------------------------------------------------------------------------------------
-# integrations/mcp/launcher.py — host validation, bind preflight, DNS-rebinding protection
+# integrations/mcp/launcher.py: host validation, bind preflight, DNS-rebinding protection
 # --------------------------------------------------------------------------------------
 
 

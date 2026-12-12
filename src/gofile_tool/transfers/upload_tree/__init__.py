@@ -1,8 +1,8 @@
 """DAG-capable directory upload executor with durable JSON/SQLite-WAL mutation ledgers.
 
-Supports sequential (`workers=1`) and concurrent (`workers=2..256`) execution while
-maintaining non-replay guarantees via per-mutation `inflight` tracking and optional
-pre-resume remote reconciliation (`reconcile=True`).
+Supports sequential (`workers=1`) and concurrent (`workers=2..256`) execution, with non-replay
+guarantees through per-mutation `inflight` tracking and optional pre-resume remote reconciliation
+(`reconcile=True`).
 """
 
 from gofile_tool.errors import GofileError as GofileError

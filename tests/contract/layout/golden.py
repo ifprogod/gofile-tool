@@ -1,7 +1,7 @@
 """Golden lists for the tests layout contract: every test module per group, and the helper files.
 
-`MEMBERSHIP` is the golden list of every test module per group. Adding, moving, or renaming a
-test is a layout change: update this file in the same commit.
+`MEMBERSHIP` lists every test module per group. Adding, moving, or renaming a test is a layout
+change: update this file in the same commit.
 """
 
 from pathlib import Path

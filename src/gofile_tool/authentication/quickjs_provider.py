@@ -1,8 +1,8 @@
-"""Evaluate Gofile's public website-token script inside a memory-bounded QuickJS sandbox.
+"""Evaluate Gofile's website-token script inside a memory-bounded QuickJS sandbox.
 
-Unlike Node's `vm` module, `quickjs.Context` exposes zero OS, filesystem, process, or
-network bindings in `globalThis`, while enforcing hard C-level memory and CPU time caps
-without requiring a 500 MiB Chromium binary or X11/GTK shared libraries.
+Unlike Node's `vm`, `quickjs.Context` exposes no OS, filesystem, process, or network bindings in
+`globalThis` and enforces hard C-level memory and CPU time caps, without a 500 MiB Chromium binary
+or X11/GTK shared libraries.
 """
 
 import hashlib

@@ -28,6 +28,7 @@ _SDK_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 _HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 
 
+# (flag, low, high, low_is_inclusive)
 _BOUNDS: tuple[tuple[str, float, float, bool], ...] = (
     ("--max-plan-files", 1, 10_000_000, True),
     ("--max-file-bytes", 0, float("inf"), True),
@@ -60,8 +61,8 @@ def _is_loopback(host: str) -> bool:
 def _valid_host(host: str) -> bool:
     """Accept an IP literal or a syntactically valid hostname, nothing else.
 
-    `host:port` forms, paths and other mistakes are rejected here so the operator gets a
-    policy error instead of a silent failure inside the HTTP server.
+    `host:port` forms, paths, and other mistakes are rejected here, so the operator gets a policy
+    error instead of a silent failure inside the HTTP server.
     """
     try:
         ipaddress.ip_address(host)
@@ -111,9 +112,9 @@ def _preflight_bind(host: str, port: int) -> Optional[str]:
 def _transport_security(host: str) -> Optional["TransportSecuritySettings"]:
     """DNS-rebinding protection (Host/Origin allowlist) for every loopback bind.
 
-    The SDK enables it only for three literal loopback hosts; any other address in
-    127.0.0.0/8 is protected here as well. A non-loopback bind is left to the SDK default
-    (no allowlist) because a reverse proxy or tunnel legitimately rewrites `Host`.
+    The SDK enables it only for three literal loopback hosts, so the other addresses in 127.0.0.0/8
+    are protected here as well. A non-loopback bind keeps the SDK default (no allowlist) because a
+    reverse proxy or tunnel legitimately rewrites `Host`.
     """
     if not _is_loopback(host):
         return None
@@ -136,8 +137,8 @@ def _http_policy(
 ) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
     """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
 
-    `--host`, `--port`, and `--path` only mean something for `streamable-http`, so passing
-    them with `stdio` is rejected instead of silently ignored.
+    `--host`, `--port`, and `--path` apply only to `streamable-http`, so passing them with `stdio`
+    is rejected instead of silently ignored.
     """
     given = [
         flag

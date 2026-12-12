@@ -118,8 +118,8 @@ class OperationRunner:
 
         task = asyncio.create_task(asyncio.to_thread(work))
         try:
-            # Cancellation must not discard a queued worker before it can release
-            # the semaphore. A running worker retains admission until it actually exits.
+            # Cancellation must not discard a queued worker before it can release the semaphore. A
+            # running worker retains admission until it exits.
             return await asyncio.shield(task)
         except asyncio.CancelledError:
             cancel.set()

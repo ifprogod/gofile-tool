@@ -1,9 +1,9 @@
 """Anchored filesystem operations and per-destination process locks.
 
-POSIX directory descriptors prevent path-prefix swaps from redirecting I/O.
-Leaf descriptors reject symlinks, non-regular files and hardlinks before truncation.
-On Windows the private-directory policy and lstat checks are a weaker fallback;
-it is NOT represented as POSIX-equivalent protection against local path races.
+POSIX directory descriptors prevent path-prefix swaps from redirecting I/O, and leaf descriptors
+reject symlinks, non-regular files, and hardlinks before truncation. On Windows the
+private-directory policy and lstat checks are a weaker fallback, not POSIX-equivalent protection
+against local path races.
 """
 
 from gofile_tool.errors import GofileError as GofileError

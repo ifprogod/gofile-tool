@@ -21,7 +21,7 @@ def test_sync_with_sqlite_hash_cache_and_concurrent_dedup(tmp_path: Path) -> Non
 
     r1 = sync.sync_push(client, src, "root1", hash_cache=db_path)
     assert r1["uploaded"] == 1
-    # Second sync_push hits SQLite hash_cache (0 disk re-hash misses!)
+    # The second sync_push hits the SQLite hash_cache (0 disk re-hash misses).
     r2 = sync.sync_push(client, src, "root1", hash_cache=db_path)
     assert r2["skipped"] == 1
 

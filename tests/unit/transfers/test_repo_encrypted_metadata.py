@@ -1,4 +1,4 @@
-"""Regression tests: encrypted repository metadata is never exposed without its key."""
+"""Encrypted repository metadata is never exposed without its key."""
 
 from __future__ import annotations
 

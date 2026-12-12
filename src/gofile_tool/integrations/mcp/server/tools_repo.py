@@ -39,8 +39,8 @@ def register_repo_tools(ctx: _ServerContext) -> None:
     ) -> CallToolResult:
         """List FastCDC backup snapshots in `folder_id`.
 
-        For an encrypted repository, `key_env` names an environment variable of the server
-        process that holds the passphrase; the secret itself never crosses the protocol.
+        For an encrypted repository, `key_env` names the server environment variable that holds the
+        passphrase; the secret never crosses the protocol.
         """
 
         def operation(cancel: threading.Event) -> dict[str, Any]:

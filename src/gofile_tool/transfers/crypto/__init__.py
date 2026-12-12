@@ -1,10 +1,9 @@
-"""Authenticated streaming & O(1) random-access encryption (`GFTENC01` & `GFTENC02`).
+"""Authenticated streaming and O(1) random-access encryption (`GFTENC01` and `GFTENC02`).
 
-Supports:
-- `GFTENC01` (PBKDF2-HMAC-SHA256 + AES-256-GCM 1 MiB framed stream, full backwards compatibility)
-- `GFTENC02` (Argon2id memory-hard KDF, X25519 public-key encryption via HKDF-SHA256, and PBKDF2)
-- `decrypt_range`: O(1) random-access plaintext range decryption over local files or HTTP Range
-- `encrypt_filename` / `decrypt_filename`: deterministic AES-256-GCM-SIV zero-knowledge filenames
+- `GFTENC01`: PBKDF2-HMAC-SHA256 + AES-256-GCM 1 MiB framed stream.
+- `GFTENC02`: Argon2id memory-hard KDF, X25519 public-key encryption via HKDF-SHA256, and PBKDF2.
+- `decrypt_range`: O(1) random-access plaintext range decryption over local files or HTTP Range.
+- `encrypt_filename` / `decrypt_filename`: deterministic AES-256-GCM-SIV filenames.
 """
 
 from gofile_tool.errors import GofileError as GofileError

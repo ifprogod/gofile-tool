@@ -19,8 +19,8 @@ def test_resolve_upload_url_returns_the_cached_region(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 8. pack.py: cached fastest URL (93->98), explicit folder_id (220->224), truncated rfh in fallback (270),
-    # and 2 concurrent failing workers (290->exit):
+    # 8. pack.py: cached fastest URL, explicit folder_id, truncated rfh in fallback, and 2
+    # concurrent failing workers:
     cached_c = SimpleNamespace(
         upload_region="fastest", _resolved_upload_url="https://upload-ap-sgp.gofile.io/uploadfile"
     )

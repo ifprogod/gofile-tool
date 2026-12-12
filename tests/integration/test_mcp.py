@@ -336,8 +336,8 @@ def test_actual_streamable_http_endpoint(tmp_path):
         assert "must-not-leak" not in text
         # The SDK default path is not mounted when the operator chose another one.
         assert post("/mcp")[0] == 404
-        # A loopback bind is protected against DNS rebinding: a foreign Host is refused
-        # before the request reaches the MCP application, and so is a foreign Origin.
+        # A loopback bind is protected against DNS rebinding: a foreign Host or Origin is refused
+        # before the request reaches the MCP application.
         assert post("/gft", Host="rebind.example")[0] == 421
         assert post("/gft", Origin="http://rebind.example")[0] == 403
         # The other loopback name a local client may use stays allowed.

@@ -1,7 +1,7 @@
-"""Regression tests: the option policy matches the per-command help.
+"""The option policy matches the per-command help.
 
-Every command now accepts only the command-specific options documented by
-`gft help COMMAND`; credential, routing, timeout and output options stay global.
+Each command accepts only the command-specific options documented by `gft help COMMAND`; credential,
+routing, timeout, and output options stay global.
 """
 
 from __future__ import annotations
@@ -247,9 +247,7 @@ def test_aliases_are_normalized_before_the_policy_runs(monkeypatch: pytest.Monke
 def test_option_help_only_advertises_commands_that_accept_the_option() -> None:
     """A slash-separated command list in an option's help must be accurate.
 
-    `--chunk-size` and `--encrypt-filenames` used to advertise `archive-upload`,
-    which never read them, so the policy rejected them there even though the global
-    `--help` text listed the command.
+    `--chunk-size` and `--encrypt-filenames` list only the commands that read them.
     """
     known = set(COMMANDS) | set(EXTENDED_COMMANDS) | set(ALIASES)
     checked = 0

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Explicitly validate basic owner management using a new guest and tiny fixture.
+"""Validate basic owner management with a new guest and tiny fixture.
 
-Never supply an existing user token. This harness creates its own account and
-only deletes the folder it created, even when a later operation fails.
+Never supply an existing user token: the harness creates its own account and deletes only the folder
+it created, even when a later operation fails.
 """
 
 import argparse
@@ -46,8 +46,8 @@ def main() -> int:
             except GofileError as error:
                 if error.api_status != "error-notPremium":
                     raise
-                # `PUT /contents/move` is Premium-gated on gofile.io: a guest cannot move
-                # content.  Record the tier limitation and keep validating the fixture.
+                # `PUT /contents/move` is Premium-gated on gofile.io: a guest cannot move content.
+                # Record the tier limitation and keep validating the fixture.
                 report["move"] = "premium_required"
                 report["move_api_status"] = error.api_status
             report["walk_count"] = len(owner.walk(folder))

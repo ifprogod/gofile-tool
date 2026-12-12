@@ -16,8 +16,8 @@ _Signature = tuple[tuple[str, ...], dict[str, tuple[int, int]]]
 def _tree_stat_signature(root: Path, **selection: Any) -> _Signature:
     """Return `(directory names, {rel_path: (size, mtime_ns)})` for the selected tree.
 
-    Directories are part of the signature because `sync_push` creates the ones that are
-    missing remotely, so an added or removed empty directory is a change worth a sync.
+    Directories are part of the signature because `sync_push` creates the ones missing remotely, so
+    an added or removed empty directory is a change worth a sync.
     """
     plan = plan_upload(root, recursive=True, **selection)
     sig: dict[str, tuple[int, int]] = {}
@@ -44,13 +44,12 @@ def watch_directory(
 ) -> dict[str, Any]:
     """Poll `source_dir` and run incremental `sync_push` only when file stats change.
 
-    Set `max_cycles >= 1` for bounded automation/CI runs, or `max_cycles = 0` for continuous mode.
-
-    Continuous mode survives a failed cycle (a transient network error, or a file that
-    vanished while it was being inspected): the error is reported through `on_error`,
-    counted in the result, and the next cycle retries because the last successful
-    signature is kept. Bounded runs keep failing fast so callers still see the error.
-    `last_error` is a bounded, URL-scrubbed summary; `on_error` receives the exception itself.
+    `max_cycles >= 1` gives bounded automation/CI runs; `max_cycles = 0` runs continuously.
+    Continuous mode survives a failed cycle (a transient network error, or a file that vanished
+    while it was being inspected): the error is reported through `on_error`, counted in the result,
+    and the next cycle retries because the last successful signature is kept. Bounded runs fail fast
+    so callers still see the error. `last_error` is a bounded, URL-scrubbed summary; `on_error`
+    receives the exception itself.
     """
     if interval <= 0:
         raise GofileError("INVALID_INPUT", "Watch poll interval must be positive")

@@ -19,9 +19,9 @@ def _archive_extension(compression: str) -> str:
 def _archive_name(job: BackupJob) -> str:
     """Return the job's archive file name, validated as one safe path component.
 
-    Validation happens here, before any remote call or temporary directory is
-    touched, so a hostile spec name (`../x`) fails with UNSAFE_PATH instead of
-    escaping the work directory or surfacing a later network error.
+    Validation happens before any remote call or temporary directory is touched, so a hostile spec
+    name (`../x`) fails with `UNSAFE_PATH` instead of escaping the work directory or surfacing a
+    later network error.
     """
     extension = _archive_extension(job.compression)
     name = job.name
@@ -124,9 +124,8 @@ _BACKUP_STAMP_TAIL = re.compile(r"(?:^|[-/])(\d{8}T\d{6}Z)(?:-(\d+))?$")
 def _stamp_rank(name: str) -> tuple[int, str, int]:
     """Rank a backup name by its embedded stamp and collision counter.
 
-    Plain string order is wrong here: ``-1`` sorts before the extension dot, so
-    ``nightly-<stamp>-1.tar.gz`` would look older than ``nightly-<stamp>.tar.gz``
-    even though it is the later run.
+    Plain string order is wrong: `-1` sorts before the extension dot, so `nightly-<stamp>-1.tar.gz`
+    would look older than `nightly-<stamp>.tar.gz` even though it is the later run.
     """
     stem = name[: -len(_INDEX_SUFFIX)] if name.endswith(_INDEX_SUFFIX) else name
     suffix = _archive_suffix(stem)

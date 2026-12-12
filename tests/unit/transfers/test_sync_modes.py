@@ -121,7 +121,7 @@ def test_sync_mirror_and_bidirectional(tmp_path: Path) -> None:
     assert m_res["skipped"] == 1 and m_res["deleted_remote"] == 1
     assert deleted_batches == ["22222222-2222-2222-2222-222222222222"]
 
-    # Bidirectional pulls orphan.txt to local AND pushes new local_only.txt to remote!
+    # Bidirectional pulls orphan.txt to local and pushes new local_only.txt to remote.
     (local / "local_only.txt").write_bytes(b"new-local")
     client.walk = lambda code, **kw: [  # type: ignore[method-assign]
         {

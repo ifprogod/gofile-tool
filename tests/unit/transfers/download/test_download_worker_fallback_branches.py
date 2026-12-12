@@ -16,7 +16,8 @@ def test_download_worker_falls_back_to_a_single_response(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 7. download_worker.py: segments=2 where _transfer_segmented returns False -> single-stream fallback (380->396):
+    # 7. download_worker.py: segments=2 where _transfer_segmented returns False -> single-stream
+    # fallback:
     payload_dw = b"0123456789"
     md5_dw = hashlib.md5(payload_dw, usedforsecurity=False).hexdigest()
     c_dw = Gofile(token="tok", auth_mode="api")

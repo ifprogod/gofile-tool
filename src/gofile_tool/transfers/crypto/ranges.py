@@ -36,8 +36,8 @@ def decrypt_range(
 ) -> bytes:
     """O(1) random-access AEAD decryption of `[offset, offset + length)` in plaintext space.
 
-    `read_at(cipher_offset, byte_count)` may read from a local file descriptor (`os.pread`)
-    or fetch an exact remote `HTTP Range` slice without downloading the entire file.
+    `read_at(cipher_offset, byte_count)` reads from a local file descriptor (`os.pread`) or fetches
+    an exact remote `HTTP Range` slice without downloading the entire file.
     """
     if offset < 0 or length < 0:
         raise GofileError("INVALID_INPUT", "Decryption offset and length must be non-negative")

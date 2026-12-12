@@ -1,6 +1,6 @@
 """Portable rejection policy, not proof of native Windows filesystem behavior.
 
-Microsoft reserves ISO-8859-1 superscript digits 1/2/3 in COM/LPT devices:
+Microsoft reserves the ISO-8859-1 superscript digits 1/2/3 in COM/LPT device names:
 https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
 """
 

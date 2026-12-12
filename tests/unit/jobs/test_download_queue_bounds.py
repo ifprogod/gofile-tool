@@ -84,7 +84,7 @@ def test_job_status_is_lockless_while_writer_holds_journal(tmp_path):
 
     with Journal(real) as writer:
         writer.write({"version": 1, "files": {"a.bin": {"state": "pending"}}})
-        # Concurrent reader succeeds even while writer holds exclusive Journal lock!
+        # A concurrent reader succeeds even while the writer holds the exclusive Journal lock.
         snap = job_status(real)
         assert snap["version"] == 1
         assert snap["files"]["a.bin"]["state"] == "pending"

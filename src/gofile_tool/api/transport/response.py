@@ -25,8 +25,8 @@ class _SessionLease:
         return getattr(self._session, name)
 
 
-# Never echo server-controlled text, even when it resembles an error code. Expose only fixed
-# labels understood by this client.
+# Expose only the fixed status labels; server-controlled text is not echoed, even when it resembles
+# an error code.
 _SAFE_API_STATUSES = frozenset(
     {
         "ok",
@@ -44,10 +44,10 @@ _SAFE_API_STATUSES = frozenset(
 
 
 def network_failure_message(exc: requests.RequestException) -> str:
-    """Report a safe failure category without leaking URLs, tokens or proxy credentials.
+    """Describe a request failure by exception class.
 
-    These are exception classes, not root-cause claims; for example, a
-    ConnectionError can mean DNS, firewall, routing or a remote reset.
+    URLs, tokens, and proxy credentials are not exposed. The class is not a root-cause claim: a
+    `ConnectionError` can mean DNS, firewall, routing, or a remote reset.
     """
     if isinstance(exc, requests.exceptions.ProxyError):
         return "API network request failed (proxy connection error); check the proxy and its route"
@@ -98,9 +98,8 @@ def decode_response(r: Any) -> dict[str, Any]:
         code, retryable = "NETWORK_ERROR", True
     elif status == "error-notPremium":
         if r.status_code in (401, 403):
-            # Account for the live service's generic 401, which it has returned even for invalid
-            # content codes. Do not claim that the account tier is certainly the cause or imply
-            # that the content exists.
+            # The service returns a generic 401 even for invalid content codes, so the message names
+            # no cause and does not confirm that the content exists.
             code = "ACCESS_DENIED"
         else:
             code = "PREMIUM_REQUIRED"

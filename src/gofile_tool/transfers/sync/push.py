@@ -54,13 +54,12 @@ def sync_push(
     checksum: bool = False,
     **selection: Any,
 ) -> dict[str, Any]:
-    """Push new/changed files from `source_dir` into owned Gofile `folder_id`.
+    """Push new and changed files from `source_dir` into owned Gofile `folder_id`.
 
-    A changed file is uploaded again and the superseded remote object is removed
-    once every upload succeeded, so each local path maps to exactly one remote
-    object. Remote files without a local counterpart are kept unless `mirror`.
-    A file that vanishes between planning and hashing is skipped and listed in
-    `vanished`; with `mirror` its remote object is kept until the next run.
+    A changed file is uploaded again and the superseded remote object is removed once every upload
+    succeeded, so each local path maps to exactly one remote object. Remote files without a local
+    counterpart are kept unless `mirror`. A file that vanishes between planning and hashing is
+    skipped and listed in `vanished`; with `mirror` its remote object is kept until the next run.
     """
     client.require_owner()
     if (

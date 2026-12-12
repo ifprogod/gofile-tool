@@ -1,9 +1,8 @@
-"""Content-Defined Chunking (`FastCDC`) deduplicated & encrypted backup repository (`gft repo`).
+"""Content-defined chunking (FastCDC) deduplicated and encrypted backup repository (`gft repo`).
 
-Implements Gear-hash variable-size Content-Defined Chunking (`FastCDC`), content-addressed
-chunk storage (`objects/<sha256>.blk`), optional `GFTENC` encryption of both chunks and
-snapshot metadata, immutable point-in-time snapshots (`snapshots/<id>.snap.json`),
-bit-verified restore, and orphan garbage collection.
+Gear-hash variable-size chunks are stored content-addressed under `objects/<sha256>.blk`, with
+optional `GFTENC` encryption of both chunks and snapshot metadata, immutable point-in-time snapshots
+under `snapshots/<id>.snap.json`, bit-verified restore, and orphan garbage collection.
 """
 
 from gofile_tool.errors import GofileError as GofileError

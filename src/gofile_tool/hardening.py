@@ -92,10 +92,10 @@ def extract_regular_file(
     budget: ExtractionBudget,
     mode: int = SAFE_FILE_MODE,
 ) -> Path:
-    """Extract one regular member using dirfd traversal and O_NOFOLLOW.
+    """Extract one regular member using dirfd traversal and `O_NOFOLLOW`.
 
-    On platforms without ``dir_fd``/``O_NOFOLLOW`` (notably Windows), the
-    fallback still validates every component and refuses existing symlinks.
+    On platforms without `dir_fd`/`O_NOFOLLOW` (notably Windows), the fallback still validates every
+    component and refuses existing symlinks.
     """
     parts = clean_member_path(member_name)
     destination_root = Path(root)

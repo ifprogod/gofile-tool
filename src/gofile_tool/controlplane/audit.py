@@ -28,9 +28,9 @@ _SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 def _writer_lock(path: Path) -> Iterator[None]:
     """Serialize writers across processes with an advisory sidecar lock.
 
-    The sidecar is a separate file because the portable Windows adapter writes a lock byte,
-    which must never land inside the audit log or the principal store. A busy lock is
-    retried for `_LOCK_TIMEOUT` seconds before the caller sees `BUSY`.
+    The sidecar is a separate file because the portable Windows adapter writes a lock byte, which
+    must not land inside the audit log or the principal store. A busy lock is retried for
+    `_LOCK_TIMEOUT` seconds before the caller sees `BUSY`.
     """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,9 +58,9 @@ class AuditLog:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock_path = self.path.with_name(self.path.name + ".lock")
         self._lock = threading.Lock()
-        # Opening a log validates it (a malformed complete line is rejected here), but a
-        # final fragment that a concurrent writer has not finished is tolerated: the
-        # operation that follows reports it, and `append` refuses to extend such a log.
+        # Opening a log validates it and rejects a malformed complete line; only a final fragment
+        # that a concurrent writer has not finished is tolerated. The operation that follows reports
+        # it, and `append` refuses to extend such a log.
         self._last_hash = "0" * 64
         if self.path.exists():
             for record in self._read_records(tolerate_partial_tail=True):
@@ -94,8 +94,8 @@ class AuditLog:
         if not self.path.exists():
             return records
         try:
-            # Binary lines keep a truncated multi-byte character a `UnicodeDecodeError` on
-            # this line instead of an exception raised from the middle of the file iterator.
+            # Decode per line so a truncated multi-byte character raises `UnicodeDecodeError` for
+            # this line, not from the file iterator.
             with open(self.path, "rb") as stream:
                 for line_number, raw in enumerate(stream, 1):
                     if not raw.strip():
@@ -115,9 +115,9 @@ class AuditLog:
     def _head_hash(self) -> tuple[str, bool]:
         """Return `(chain head on disk, whether the log ends with a newline)`.
 
-        Reading only the last `_TAIL_WINDOW` bytes keeps every append O(1) on a long log.
-        A torn tail, a malformed last record, or a head outside the window falls back to a
-        full parse, which reports the offending line.
+        Only the last `_TAIL_WINDOW` bytes are read, which keeps every append O(1) on a long log. A
+        torn tail, a malformed last record, or a head outside the window falls back to a full parse
+        that reports the offending line.
         """
         if not self.path.exists():
             return "0" * 64, True

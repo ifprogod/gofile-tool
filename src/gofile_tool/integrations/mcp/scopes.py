@@ -1,8 +1,8 @@
-"""OAuth-style scope and human-approval policy for MCP tool calls.
+"""OAuth-style scope and approval policy for MCP tool calls.
 
-The legacy boolean policy remains supported.  Scopes are additive and map every
-registered tool to one capability; high-risk operations can additionally require
-an explicit, single-use approval token before execution.
+Scopes are additive and map every registered tool to one capability; high-risk operations can
+additionally require a single-use approval token before execution. The legacy boolean policy remains
+supported.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ SCOPE_FOR_TOOL = {
     "gofile_repo_snapshots": "gofile:repo",
     "gofile_download": "gofile:read",
     "gofile_upload": "gofile:write",
-    # Backward-compatible names from the initial scope preview.
+    # Aliases kept for older tool names.
     "gofile_stat": "gofile:read",
     "gofile_ls": "gofile:read",
     "gofile_list": "gofile:account:read",

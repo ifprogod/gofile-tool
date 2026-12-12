@@ -1,8 +1,8 @@
 """User-facing message localization: English default, Vietnamese catalog.
 
-Language is process-global and set once by the CLI (``--lang`` or ``GFT_LANG``).
-The Python SDK keeps English unless the caller opts in. Error codes are never
-translated; only presentation text is. Unknown strings fall back to English.
+Language is process-global and set once by the CLI (`--lang` or `GFT_LANG`); the Python SDK keeps
+English unless the caller opts in. Error codes are never translated, and unknown strings fall back
+to English.
 """
 
 import os

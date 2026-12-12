@@ -37,7 +37,7 @@ def test_first_party_modules_avoid_py310_runtime_union_in_annotations():
     offenders = []
     for folder in ("src/gofile_tool", "tools", "examples"):
         for path in sorted((ROOT / folder).rglob("*.py")):
-            # Optional MCP integration explicitly targets Python >= 3.10 in pyproject.toml
+            # The optional MCP integration requires Python >= 3.10 in pyproject.toml.
             if "integrations/mcp" in path.as_posix():
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

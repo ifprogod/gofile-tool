@@ -1,7 +1,7 @@
 """Cross-platform developer tasks using the active Python environment.
 
-No dependency installation, live provider tests, cleanup or publishing is implicit.
-Run from any directory: python /path/to/checkout/tools/dev.py check.
+No dependency installation, live provider tests, cleanup, or publishing is implicit. Run from any
+directory: `python /path/to/checkout/tools/dev.py check`.
 """
 
 import argparse
@@ -55,7 +55,7 @@ def commands(task: str) -> tuple[tuple[str, ...], ...]:
     if task == "check":
         return tuple(command for name in CHECK_TASKS for command in TASKS[name])
     if task == "build":
-        # Build is deliberately separate from check and does not upload anything.
+        # Build is separate from check and never uploads anything.
         return (("-m", "build", "--no-isolation"),)
     return TASKS[task]
 

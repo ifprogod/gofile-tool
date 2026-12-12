@@ -15,10 +15,10 @@ from gofile_tool.errors import GofileError
 class StoragePlugin(Protocol):
     """Minimal object-storage surface used by backup and restore-drill jobs.
 
-    `list(prefix)` returns every object key below `prefix`, recursively, as full keys
-    relative to the storage root (never bare basenames, never the prefix collection
-    itself, and never keys that merely share a name prefix such as `nightly2/...` for
-    `nightly`). Retention pruning deletes exactly the keys `list()` returns.
+    `list(prefix)` returns every object key below `prefix`, recursively, as full keys relative to
+    the storage root: never bare basenames, never the prefix collection itself, and never keys that
+    merely share a name prefix such as `nightly2/...` for `nightly`. Retention pruning deletes
+    exactly the keys `list()` returns.
     """
 
     name: str

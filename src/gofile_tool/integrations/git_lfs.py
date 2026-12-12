@@ -1,8 +1,8 @@
-"""Git LFS Custom Transfer Agent (`gft git-lfs`) storing SHA-256 objects on Gofile.
+"""Git LFS custom transfer agent (`gft git-lfs`) storing SHA-256 objects on Gofile.
 
-Implements the official Git LFS JSON-Lines custom transfer protocol over `stdin`/`stdout`
-(`init`, `upload`, `download`, `terminate`), sharding objects under `<folder_id>/<oid[:2]>/<oid>`
-with full end-to-end SHA-256 (`oid`) verification.
+Implements the Git LFS JSON-Lines custom transfer protocol over `stdin`/`stdout` (`init`, `upload`,
+`download`, `terminate`), sharding objects under `<folder_id>/<oid[:2]>/<oid>` with end-to-end
+SHA-256 (`oid`) verification.
 """
 
 import hashlib
@@ -26,8 +26,8 @@ _LFS_MAX_PAGES = 10_000
 def _iter_children(client: Any, folder_id: str, end: float) -> Any:
     """Yield every direct child of a folder, following pagination to the last page.
 
-    A shard folder or object beyond the first page must never be reported as missing,
-    and an existing shard must never be recreated because it sat on a later page.
+    A shard folder or object beyond the first page is not reported as missing, and an existing shard
+    is not recreated because it sat on a later page.
     """
     seen: set[str] = set()
     for page in range(1, _LFS_MAX_PAGES + 1):

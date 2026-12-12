@@ -88,7 +88,7 @@ def test_sqlite_journal_parallel_upload_and_reconcile(tmp_path: Path) -> None:
     snap = job_status(job)
     assert snap["files"]["sub1/a.txt"]["state"] == "done"
 
-    # Simulate crash with inflight upload record that actually landed on remote!
+    # Simulate a crash with an inflight upload record that landed on the remote.
     with open_journal(job, backend="sqlite") as j:
         assert isinstance(j, SQLiteJournal)
         st = j.read()
@@ -103,13 +103,13 @@ def test_sqlite_journal_parallel_upload_and_reconcile(tmp_path: Path) -> None:
         client.upload_tree(src, "root001", job, resume=True, journal_backend="sqlite")
     assert exc_info.value.code == "PARTIAL_FAILURE"
 
-    # Reconcile inspects remote folder, matches (name, size, md5), and promotes to done!
+    # Reconcile inspects the remote folder, matches (name, size, md5), and promotes to done.
     rec = reconcile_upload_job(client, job, apply=True)
     assert rec["reconciled"] is True and rec["applied"] is True
     assert rec["actions"][0]["path"] == "sub2/b.txt"
     assert rec["actions"][0]["resolution"] == "confirmed_done"
 
-    # Resume now succeeds with zero duplicate uploads!
+    # Resume succeeds with zero duplicate uploads.
     before_count = counter[0]
     res_ok = client.upload_tree(src, "root001", job, resume=True, journal_backend="sqlite")
     assert res_ok["failed"] == 0 and res_ok["completed"] == 2

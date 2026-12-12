@@ -75,8 +75,8 @@ def _transfer_segmented(
 ) -> bool:
     """Download non-overlapping HTTP byte ranges in parallel using `os.pwrite`.
 
-    When `resume_bitmap=True`, persists per-segment SHA-256 checkpoints in `.part.gftseg`
-    so interrupted downloads resume only missing HTTP Range segments on the next run.
+    With `resume_bitmap=True`, per-segment SHA-256 checkpoints are kept in `.part.gftseg`, so an
+    interrupted download resumes only the missing segments on the next run.
     """
     pwrite = getattr(os, "pwrite", None)
     if pwrite is None or segments <= 1 or size < MIN_SEGMENT_SIZE * 2:

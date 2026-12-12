@@ -47,7 +47,7 @@ def test_pack_reed_solomon_direct_unpack_signing_and_inspect(tmp_path: Path) -> 
     inspected = pack.pack_inspect(client, pack_code, verify_pubkey=sign_kp["public_key"])
     assert inspected["parity_shards"] == 2 and inspected["signature_verified"] is True
 
-    # Delete ONE data part from remote folder -> direct_unpack heals via Reed-Solomon!
+    # Delete one data part from the remote folder -> direct_unpack heals via Reed-Solomon.
     pchildren = client.folders[pack_code]["children"]
     part0_id = next(k for k, v in pchildren.items() if v["name"].endswith(".part.000000"))
     del pchildren[part0_id]

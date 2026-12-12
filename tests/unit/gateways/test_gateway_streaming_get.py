@@ -1,10 +1,8 @@
-"""Regression tests: gateway GET bodies are relayed in bounded windows.
+"""Gateway GET bodies are relayed in bounded windows.
 
-A gateway GET used to fetch the whole object into memory before writing it to the
-socket (RSS 237 MB after a 64 MiB GET). Bodies are now relayed in bounded windows:
-the first window is fetched before the status line, so a store failure still becomes
-502/503, and a failure after the headers closes the connection instead of hanging.
-A `.gftpack` manifest that is not valid JSON is reported as `SCHEMA_ERROR`.
+The first window is fetched before the status line, so a store failure becomes 502/503; a failure
+after the headers closes the connection instead of hanging. A `.gftpack` manifest that is not valid
+JSON is reported as `SCHEMA_ERROR`.
 """
 
 from __future__ import annotations

@@ -20,8 +20,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
             u = urlsplit(data["proxy"])
             # Use Chromium's socks5 spelling for remote DNS; Requests uses socks5h.
             scheme = "socks5" if u.scheme == "socks5h" else u.scheme
-            # Rely on Transport to validate proxy hosts. Treat this cast as static only; preserve
-            # the worker's existing dynamic input behavior.
+            # Rely on Transport to validate proxy hosts; this cast is static only.
             hostname = cast(str, u.hostname)
             host = ("[" + hostname + "]") if ":" in hostname else hostname
             proxy = {"server": f"{scheme}://{host}:{u.port}"}

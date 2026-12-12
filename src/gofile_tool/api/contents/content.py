@@ -180,8 +180,8 @@ class ContentMixin:
         ids = list(dict.fromkeys(i for i in (parent_id, content_id or code) if i))
         if not ids:
             raise GofileError("INVALID_INPUT", "Content ID is required")
-        # Preflight the full mutation before publishing any parent or content; otherwise, a later
-        # invalid ID could leave an earlier folder public.
+        # Preflight every ID before publishing any parent or content, so a later invalid ID cannot
+        # leave an earlier folder public.
         ids = [normalize_code(cid) for cid in ids]
         for cid in ids:
             self.request(

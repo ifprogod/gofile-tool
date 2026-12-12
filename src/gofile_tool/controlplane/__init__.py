@@ -56,8 +56,8 @@ class Principal:
 class ControlPlane:
     """Durable RBAC registry (token hashes on disk) with a hash-chained audit trail.
 
-    Principals live in a `0600` JSON store next to the audit log, so a token issued by one
-    process authenticates in the next one and a subject cannot be created twice.
+    Principals live in a `0600` JSON store next to the audit log: a token issued by one process
+    authenticates in the next, and a subject cannot be created twice.
     """
 
     def __init__(
@@ -154,10 +154,9 @@ class ControlPlane:
             try:
                 self.audit.append(subject, "principal.create", role=role)
             except BaseException:
-                # The token was never handed out, and there is no removal API, so a
-                # principal whose creation record failed must not stay behind: undo it
-                # under the same lock and let the caller retry. A failed undo is
-                # suppressed so the original reason stays the one that is reported.
+                # A principal whose creation record failed must not stay behind: its token was never
+                # handed out and there is no removal API. Undo it under the same lock so the caller
+                # can retry; a failed undo is suppressed so the original reason is reported.
                 del principals[subject]
                 with contextlib.suppress(GofileError):
                     self._write_store(principals)

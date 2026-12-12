@@ -103,10 +103,10 @@ def fetch_remote_slice(client: Any, link: str, offset: int, length: int) -> byte
 def iter_remote_slices(
     client: Any, link: str, offset: int, length: int, *, window: Optional[int] = None
 ) -> Iterator[bytes]:
-    """Yield `[offset, offset + length)` in bounded windows; never end short silently.
+    """Yield `[offset, offset + length)` in bounded windows and never end short silently.
 
-    A store response that is shorter than its window is resumed from the next byte, and
-    a window that returns nothing raises instead of producing a truncated body.
+    A store response shorter than its window is resumed from the next byte; a window that returns
+    nothing raises instead of producing a truncated body.
     """
     step = window if window and window > 0 else STREAM_WINDOW_BYTES
     end = offset + length

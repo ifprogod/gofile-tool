@@ -16,8 +16,8 @@ from gofile_tool.integrations.mcp.execution import OperationRunner
 class _ServerContext:
     """Immutable startup policy and helpers handed to every tool registration.
 
-    Grants and limits are startup policy, never tool arguments: a tool signature exposes only
-    the bounded inputs of `.models`, and everything else reaches it through this object.
+    Grants and limits are startup policy, not tool arguments: a tool signature exposes only the
+    bounded inputs of `.models`, and everything else reaches it through this object.
     """
 
     server: MCPServer[Any]

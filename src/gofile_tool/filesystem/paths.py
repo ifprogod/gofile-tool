@@ -77,9 +77,8 @@ def printable_name(name: object, limit: int = 80) -> str:
 class NameGuard:
     """Policy for remote names: skip unsafe entries with a warning, or fail when strict.
 
-    A single hostile name must not abort a whole-folder listing, so unsafe children
-    are skipped and reported through the client's warning sink. `strict` restores the
-    original fail-fast behaviour.
+    Unsafe children are skipped and reported through the client's warning sink so that one hostile
+    name does not abort a whole-folder listing; `strict` restores fail-fast behaviour.
     """
 
     WARNING_LIMIT = 20

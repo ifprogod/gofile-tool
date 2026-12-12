@@ -81,14 +81,14 @@ def test_download_worker_resumable_segment_bitmap(tmp_path: Path) -> None:
         "canAccess": True,
     }
     client = SegClient()
-    # First attempt fails on segment 1 AFTER persisting segment 0 in `.part.gftseg`!
+    # The first attempt fails on segment 1 after persisting segment 0 in `.part.gftseg`.
     res1 = download_worker.transfer_one(
         client, fmeta, tmp_path, verify=True, segments=2, resume_segments=True
     )
     assert res1["ok"] is False
     assert calls["seg0_requests"] == 1
 
-    # Second attempt verifies segment 0 from `.part.gftseg` without re-requesting bytes 0..!
+    # The second attempt verifies segment 0 from `.part.gftseg` without re-requesting bytes 0..
     res2 = download_worker.transfer_one(
         client, fmeta, tmp_path, verify=True, segments=2, resume_segments=True
     )

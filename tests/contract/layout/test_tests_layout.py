@@ -1,7 +1,7 @@
 """Layout contract for `tests/`: exact membership, package chain, naming, and mirrors.
 
-The golden lists live in `golden.py`; adding, moving, or renaming a test is a layout change:
-update that file in the same commit.
+The golden lists live in `golden.py`. Adding, moving, or renaming a test is a layout change: update
+that file in the same commit.
 """
 
 import ast

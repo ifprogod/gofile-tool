@@ -78,11 +78,12 @@ def _host_only(match: "re.Match[str]") -> str:
 
 
 def error_summary(exc: BaseException, *, limit: int = _SUMMARY_LIMIT) -> str:
-    """Summarize an exception for durable state: type, `GofileError` code, scrubbed text.
+    """Summarize an exception for durable state.
 
-    URLs are reduced to scheme and host, so capability links, presigned query strings, and
-    URL credentials never reach a stored `last_error`, and the text is bounded to `limit`
-    characters. The exception object stays the only place that holds the full detail.
+    The summary is the type, the `GofileError` code, and URL-scrubbed text bounded to `limit`
+    characters. URLs are reduced to scheme and host, so capability links, presigned query strings,
+    and URL credentials never reach a stored `last_error`. The exception object is the only place
+    that holds the full detail.
     """
     code = f" [{exc.code}]" if isinstance(exc, GofileError) else ""
     text = _URL.sub(_host_only, str(exc)).strip()

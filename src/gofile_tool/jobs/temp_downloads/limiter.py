@@ -24,9 +24,9 @@ class _RunSignal:
 class _PayloadLimiter(BandwidthLimiter):
     """Share payload accounting and rate scheduling across independent clients.
 
-    consume runs after an HTTP chunk has arrived. Admitted bytes are bounded;
-    observed payload can exceed the budget by in-flight chunks. Wire overhead,
-    metadata and browser traffic are not measured by this counter.
+    `consume` runs after an HTTP chunk has arrived, so admitted bytes are bounded while observed
+    payload can exceed the budget by in-flight chunks. Wire overhead, metadata, and browser traffic
+    are not measured by this counter.
     """
 
     def __init__(self, args: argparse.Namespace, root: Path, signal: _RunSignal) -> None:

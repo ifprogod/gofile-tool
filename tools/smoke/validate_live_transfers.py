@@ -102,7 +102,7 @@ def main() -> int:
                     f"/contents/{folder}/update",
                     json={"attribute": "password", "attributeValue": ""},
                 )
-                # Expire only our temporary folder; never delete based on a user's URL.
+                # Expire only the folder created by this run; never delete based on a user's URL.
                 owner.request(
                     "PUT",
                     f"/contents/{folder}/update",

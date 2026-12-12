@@ -1,10 +1,8 @@
-"""Local-first web UI.
+"""Local-first web UI, bound to loopback by default with a per-process token.
 
-Defaults to loopback with a per-process token.  The static shell is public and
-contains no data; every API response requires the token in the `X-GFT-Token`
-header, never in the URL.  Non-loopback binding is refused unless an explicit
-strong token and a TLS-terminating reverse proxy are supplied, and wildcard binds
-are always refused.
+The static shell is public and contains no data; every API response requires the token in the
+`X-GFT-Token` header, never in the URL. Non-loopback binding is refused unless an explicit strong
+token and a TLS-terminating reverse proxy are supplied, and wildcard binds are always refused.
 """
 
 from __future__ import annotations

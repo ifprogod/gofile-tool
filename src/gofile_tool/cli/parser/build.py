@@ -115,10 +115,8 @@ def build_parser() -> Parser:
 def supplied_option_dests(
     parser: argparse.ArgumentParser, argv: Optional[Sequence[str]]
 ) -> set[str]:
-    """Return the dests of options explicitly present in `argv`.
-
-    Defaults are irrelevant here: only flags the caller actually typed can be
-    rejected as unused by a command.
+    """Return the dests of options explicitly present in `argv`; defaults cannot be rejected as
+    unused.
     """
     tokens = list(sys.argv[1:] if argv is None else argv)
     by_flag: dict[str, argparse.Action] = {}

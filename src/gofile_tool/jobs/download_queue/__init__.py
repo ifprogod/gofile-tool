@@ -1,7 +1,7 @@
-"""Opt-in local download jobs. No daemon, stored credentials or remote mutations.
+"""Opt-in local download jobs: no daemon, stored credentials, or remote mutations.
 
-Run with python -m gofile_tool.jobs.download_queue --help. Existing gft contracts
-and the upload ledger are unchanged. Cancellation is cooperative, not a syscall kill.
+Run with `python -m gofile_tool.jobs.download_queue --help`. Existing `gft` contracts and the upload
+ledger are unchanged. Cancellation is cooperative, not a syscall kill.
 """
 
 from gofile_tool.errors import GofileError as GofileError

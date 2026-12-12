@@ -159,9 +159,8 @@ def create_server(
     def client(cancel: threading.Event) -> Iterator[Any]:
         """Create one client per operation and close it when the operation ends.
 
-        Closing here instead of leaving sockets to the garbage collector keeps a long-lived
-        server from accumulating pooled connections; a failing `close` never masks the
-        operation's own result.
+        Explicit closing keeps a long-lived server from accumulating pooled connections; a failing
+        `close` never masks the operation's own result.
         """
         instance = client_factory(
             token=token,

@@ -1,7 +1,7 @@
-"""In-memory Gofile-like HTTP service, range store and mutation recorder.
+"""In-memory Gofile-like HTTP service, range store, and mutation recorder.
 
-Only test code installs these endpoints into the client. Production has no
---insecure-endpoint switch and never sends a real Gofile token to this server.
+Only test code installs these endpoints into the client: production has no `--insecure-endpoint`
+switch and never sends a real Gofile token to this server.
 """
 
 import hashlib

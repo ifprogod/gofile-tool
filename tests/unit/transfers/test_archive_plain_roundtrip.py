@@ -18,7 +18,7 @@ def test_archive_upload_and_download_without_encryption(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 6. archive.py: passphrase=None + chunk_size pack mode (178->185) and plain .tar.gz archive_download (261->272):
+    # 6. archive.py: passphrase=None + chunk_size pack mode and plain .tar.gz archive_download:
     arc_src = tmp_path / "arc_src"
     arc_src.mkdir()
     (arc_src / "x.txt").write_bytes(b"plain")

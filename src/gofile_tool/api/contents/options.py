@@ -79,8 +79,8 @@ def _pagination_terminal(
     more = metadata.get("hasNextPage")
     total_pages = metadata.get("totalPages")
     total = metadata.get("totalCount", d.get("childrenCount"))
-    # Reject malformed fields instead of treating them as absent, which could silently accept an
-    # incomplete legacy page.
+    # Reject malformed fields; treating them as absent could silently accept an incomplete legacy
+    # page.
     if (
         (more is not None and not isinstance(more, bool))
         or _invalid_count(total_pages)

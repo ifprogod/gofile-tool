@@ -35,9 +35,8 @@ def semantic_option_dests(canonical: str) -> set[str]:
 def allowed_option_dests(canonical: str) -> set[str]:
     """Return every option dest the canonical command accepts.
 
-    Help and parse-time enforcement share this vocabulary, so a command-specific
-    flag is either documented and accepted, or rejected with a message pointing at
-    `gft help COMMAND`.
+    Help and parse-time enforcement share this list: a command-specific flag is either documented
+    and accepted, or rejected with a message pointing at `gft help COMMAND`.
     """
     return set(GLOBAL_OPTION_DESTS) | semantic_option_dests(canonical)
 

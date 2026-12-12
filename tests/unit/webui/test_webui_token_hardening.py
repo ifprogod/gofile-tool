@@ -1,8 +1,7 @@
-"""Regression tests: the Web UI shell is public, its data endpoints require the token.
+"""The Web UI shell is public and data-free; its data endpoints require the token.
 
-The shell is public and data-free, data endpoints require the header token, the
-token travels in the URL fragment, and every unsafe bind/port/token combination
-is refused with INVALID_INPUT instead of an internal error.
+The token travels in the URL fragment and is sent as a header. Every unsafe bind/port/token
+combination is refused with `INVALID_INPUT` instead of an internal error.
 """
 
 from __future__ import annotations

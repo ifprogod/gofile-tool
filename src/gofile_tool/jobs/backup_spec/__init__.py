@@ -1,8 +1,8 @@
 """Declarative, validated backup jobs and automated restore drills.
 
-Job files are JSON (Python 3.9+) or TOML (Python 3.11+, or ``tomli`` when
-installed).  A job describes *what* to protect; credentials stay in the
-existing token/keyring/environment mechanisms and are never stored in the spec.
+Job files are JSON (Python 3.9+) or TOML (Python 3.11+, or `tomli` when installed). A job describes
+what to protect; credentials stay in the existing token, keyring, and environment mechanisms and are
+never stored in the spec.
 """
 
 from __future__ import annotations

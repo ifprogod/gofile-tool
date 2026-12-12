@@ -22,8 +22,8 @@ def _is_count(value: Any) -> bool:
 def _validate_manifest_schema(manifest: Any) -> dict[str, Any]:
     """Validate a `.gftpack.json` document; every structural defect is a `SCHEMA_ERROR`.
 
-    A manifest drives offsets, sizes and shard selection, so anything that would later
-    raise `KeyError`/`TypeError` (or write outside the intended layout) is rejected here.
+    A manifest drives offsets, sizes, and shard selection, so anything that would later raise
+    `KeyError`/`TypeError` (or write outside the intended layout) is rejected here.
     """
     if (
         not isinstance(manifest, dict)

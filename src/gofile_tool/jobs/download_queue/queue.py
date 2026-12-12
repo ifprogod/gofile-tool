@@ -28,8 +28,8 @@ from .model import (
 def _publish_job(store: SafeStore, state: dict[str, Any]) -> None:
     """Publish a complete initial journal under the held index lock.
 
-    Process death can leave ignored .enqueue-* directories, not partially visible
-    jobs. Do not recursively delete orphan data or silently hide broken final jobs.
+    Process death can leave ignored `.enqueue-*` directories, not partially visible jobs; orphan
+    data is not deleted recursively, and broken final jobs are not silently hidden.
     """
     identifier = state["id"]
     kwargs = {"dir_fd": store.dir_fd} if store.dir_fd is not None else {}

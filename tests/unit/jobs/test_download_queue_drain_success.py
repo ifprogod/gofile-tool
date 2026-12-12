@@ -15,7 +15,7 @@ def test_download_queue_drain_succeeds_for_a_finished_job(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 4. download_queue CLI drain with 0 failures (389->399):
+    # 4. download_queue CLI drain with 0 failures:
     q_ok_root = tmp_path / "q_ok_root"
     q_ok = DownloadQueue(q_ok_root)
     q_ok_out = tmp_path / "q_ok_out"

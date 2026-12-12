@@ -19,8 +19,8 @@ def test_sync_paged_client_failures_and_pull_collisions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 10. sync.py: page += 1 (70), 2 concurrent failing workers (203->exit),
-    # sync_pull same-size different-md5 COLLISION (267->270), and sync_pull to_fetch==[] (288->296):
+    # 10. sync.py: page += 1, 2 concurrent failing workers, sync_pull same-size different-md5
+    # COLLISION, and sync_pull to_fetch==[]:
     monkeypatch.setattr(sync_mod.tree, "MAX_SYNC_PAGES", 2)
     s_dir = tmp_path / "s_dir"
     s_dir.mkdir()
@@ -66,7 +66,7 @@ def test_sync_paged_client_failures_and_pull_collisions(
     p_dir2.mkdir()
     (p_dir2 / "eq.txt").write_bytes(b"abcd")
     eq_md5 = hashlib.md5(b"abcd", usedforsecurity=False).hexdigest()
-    # All files already match -> to_fetch == [] (288->296):
+    # All files already match -> to_fetch == []:
     noop_pull = sync_pull(
         SimpleNamespace(
             deadline=30.0,
@@ -79,7 +79,7 @@ def test_sync_paged_client_failures_and_pull_collisions(
         dry_run=False,
     )
     assert noop_pull["downloaded"] == 0 and noop_pull["skipped"] == 1
-    # Same size (4 bytes) but different MD5 -> COLLISION (267->270):
+    # Same size (4 bytes) but different MD5 -> COLLISION:
     with pytest.raises(GofileError) as col_md5:
         sync_pull(
             SimpleNamespace(

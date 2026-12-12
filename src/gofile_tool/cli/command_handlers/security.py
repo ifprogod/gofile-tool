@@ -12,11 +12,10 @@ from gofile_tool.errors import GofileError
 
 
 def _atomic_write_json(path: Path, payload: Any, *, overwrite: bool) -> None:
-    """Write JSON through an owner-only temporary file and atomic publication.
+    """Write JSON through a 0600 temporary file in the destination directory.
 
-    Private keys must never inherit a loose mode from an older destination.  The
-    temporary file is created in the destination directory, forced to 0600,
-    fsynced, then published with no-clobber hard-link semantics or os.replace.
+    The file is fsynced and then published atomically with no-clobber hard-link semantics or
+    `os.replace`, so a private key never inherits a loose mode from an older destination.
     """
     dst = Path(os.path.abspath(path.expanduser()))
     if dst.is_symlink():
@@ -103,8 +102,8 @@ def run_sign_command(args: Namespace) -> dict[str, Any]:
         raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
     signed = sign_manifest(payload, priv)
     dst = Path(args.out).resolve() if args.out and args.out != "." else src
-    # In-place signing is the default; a separate -o target must never clobber an
-    # existing file unless the operator opts in with --force (same rule as keygen).
+    # In-place signing is the default; a separate -o target needs --force to replace an existing
+    # file (same rule as keygen).
     if dst != src and dst.exists() and not bool(getattr(args, "force", False)):
         raise GofileError(
             "COLLISION", f"Signed manifest output already exists: {dst}; pass --force to replace it"

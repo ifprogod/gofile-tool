@@ -114,9 +114,9 @@ def pack_upload(
     else:
         count = (total_size + chunk_size - 1) // chunk_size
         if parity_shards > 0 and count > MAX_DATA_SHARDS:
-            # Reed-Solomon parity needs at most MAX_DATA_SHARDS data shards.  Raise the chunk
-            # size to the smallest whole MiB that keeps the pack within the limit instead of
-            # refusing the upload; every part records its own offset/size in the manifest.
+            # Reed-Solomon parity needs at most MAX_DATA_SHARDS data shards. Raise the chunk size to
+            # the smallest whole MiB that keeps the pack within the limit instead of refusing the
+            # upload; every part records its own offset and size.
             needed = -(-total_size // MAX_DATA_SHARDS)
             chunk_size = -(-needed // MIN_CHUNK_BYTES) * MIN_CHUNK_BYTES
             count = (total_size + chunk_size - 1) // chunk_size

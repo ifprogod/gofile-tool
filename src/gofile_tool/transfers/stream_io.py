@@ -1,8 +1,8 @@
-"""Zero-disk UNIX pipe streaming (`stream-upload` from stdin, `stream-download` to stdout).
+"""UNIX pipe streaming without local disk (`stream-upload` from stdin, `stream-download` to stdout).
 
-Streams arbitrary binary data (`zfs send`, `pg_dump`, `tar -czf -`) directly over HTTP
-chunked multipart upload while computing SHA-256 and MD5 in flight, and streams remote
-files directly to stdout while verifying byte length and MD5 at EOF.
+Uploads pipe data such as `zfs send`, `pg_dump`, or `tar -czf -` over HTTP chunked multipart upload
+while computing SHA-256 and MD5 in flight; downloads stream remote files to stdout and verify byte
+length and MD5 at EOF.
 """
 
 import hashlib

@@ -1,7 +1,7 @@
 """Local HTTP 206 Partial Content streaming server over Gofile shares, `.gftpack`, and `.gftenc`.
 
-Enables instant video seeking, DuckDB/Parquet HTTP range queries, and browser downloads
-directly against chunked or encrypted remote Gofile artifacts with zero local staging.
+Serves range requests for video seeking, DuckDB/Parquet queries, and browser downloads straight from
+chunked or encrypted remote artifacts, without local staging.
 """
 
 import hmac

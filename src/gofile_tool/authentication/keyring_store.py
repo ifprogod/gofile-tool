@@ -1,7 +1,7 @@
-"""Optional OS Keychain / SecretService / Windows DPAPI credential integration.
+"""Optional OS keyring integration for account tokens.
 
-Resolves `SERVICE:ACCOUNT` references via `keyring` when `gofile-tool[keyring]`
-is installed, keeping API credentials out of plaintext files and shell history.
+`service:account` references are resolved through `keyring` when `gofile-tool[keyring]` is
+installed, which keeps API credentials out of plaintext files and shell history.
 """
 
 import importlib

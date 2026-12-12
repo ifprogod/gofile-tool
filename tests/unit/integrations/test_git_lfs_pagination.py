@@ -1,4 +1,4 @@
-"""Regression tests: Git LFS object lookups read every page instead of the first."""
+"""Git LFS object lookups read every page, not only the first."""
 
 from __future__ import annotations
 

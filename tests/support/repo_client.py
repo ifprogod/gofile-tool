@@ -1,7 +1,8 @@
 """In-memory Gofile client doubles for the repo, pack, sync, and download engine tests.
 
 `InMemoryGofileRepoClient` keeps folders and blobs in memory; `DirectUnpackClient`
-adds the real `DownloadMixin.download` so `pack._can_direct_unpack()` stays honest.
+adds the real `DownloadMixin.download` so `pack._can_direct_unpack()` keeps its real
+precondition.
 Nothing here touches the network."""
 
 from __future__ import annotations
@@ -256,6 +257,6 @@ class InMemoryGofileRepoClient:
 class DirectUnpackClient(DownloadMixin, InMemoryGofileRepoClient):
     """Client double whose `download` is the real `DownloadMixin.download`.
 
-    This keeps `pack._can_direct_unpack()` honest (it requires the mixin method
-    identity) so the zero-temp-disk `pwrite` unpack path is exercised end to end.
+    `pack._can_direct_unpack()` requires that method identity, so the direct `pwrite` unpack path is
+    exercised end to end.
     """

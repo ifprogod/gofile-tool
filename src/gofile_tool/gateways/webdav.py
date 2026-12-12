@@ -1,7 +1,7 @@
 """RFC 4918 WebDAV gateway over an owned Gofile folder (`gft serve webdav`).
 
-Supports `OPTIONS`, `PROPFIND` (Depth 0 & 1), `GET` (with HTTP `Range`), `HEAD`, `PUT`
-(streaming upload), `MKCOL`, and `DELETE` with zero kernel/FUSE privileges required.
+Supports `OPTIONS`, `PROPFIND` (Depth 0 and 1), `GET` (with HTTP `Range`), `HEAD`, `PUT` (streaming
+upload), `MKCOL`, and `DELETE`, without kernel or FUSE privileges.
 """
 
 import base64

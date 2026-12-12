@@ -22,7 +22,7 @@ def test_quickjs_provider_without_a_proxy_password(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    # 2. QuickJS proxy with username and NO password (`part` None branch):
+    # 2. QuickJS proxy with username and no password (`part` None branch):
     p_nopa = QuickJSTokenProvider(proxy="http://useronly@127.0.0.1:8080")
     monkeypatch.setattr(
         p_nopa, "_fetch_script", lambda timeout: b"function generateWT(t) { return 'wt-' + t; }"

@@ -1,6 +1,8 @@
-"""Zero-temp-disk chunked split-upload (`pack-upload`), direct-offset `pwrite` unpack (`pack-download`),
-Reed-Solomon erasure parity healing, single-pass Merkle hashing, Ed25519 manifest signing, and
-multi-account RAID-0 shard striping (`gftpack` v1 & v2).
+"""Chunked split-upload and direct-offset unpack (`gftpack` v1 and v2).
+
+`pack-upload` splits a file without temporary disk; `pack-download` unpacks it with direct-offset
+`pwrite`. Also provides Reed-Solomon erasure parity healing, single-pass Merkle hashing, Ed25519
+manifest signing, and multi-account RAID-0 shard striping.
 """
 
 from gofile_tool.api.transport import decode_response as decode_response

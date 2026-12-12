@@ -119,8 +119,8 @@ def test_pack_direct_unpack_part_failure_modes(tmp_path: Path) -> None:
     with pytest.raises(GofileError, match="exceed parity"):
         pack.pack_download(client, code, tmp_path / "p2", direct_unpack=True)
 
-    # 3) Corrupt part payload (SHA-256 mismatch).  Select the full-size first
-    # part explicitly: concurrent uploads may insert later parts in any order.
+    # 3) Corrupt part payload (SHA-256 mismatch). Select the full-size first part explicitly:
+    # concurrent uploads may insert later parts in any order.
     client = DirectUnpackClient()
     _src, code, _m = upload_pack(client, tmp_path, name="f3.bin", parity_shards=0)
     part_url = next(

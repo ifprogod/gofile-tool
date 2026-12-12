@@ -16,10 +16,11 @@ AUTH_MODES = ("browser", "quickjs", "auto", "api")
 
 
 class BrowserTokenProvider:
-    """Run the current public website generator in a separate browser process.
+    """Generate the website token in a separate Chromium process.
 
-    Avoid regex secret extraction, Node vm, persistent profiles, and host credentials.
-    Require explicit browser installation. Treat API access gates as authoritative.
+    The generator runs without regex secret extraction, Node `vm`, persistent profiles, or host
+    credentials, and the browser must be installed explicitly. API access gates are treated as
+    authoritative.
     """
 
     def __init__(self, proxy: Optional[str] = None, sandbox: bool = True) -> None:
@@ -58,8 +59,8 @@ class BrowserTokenProvider:
             wt = data["wt"]
             if not isinstance(wt, str) or not wt or len(wt) > 4096:
                 raise ValueError("Invalid website token response")
-            # Treat the worker result as a boundary: expose only a digest in the expected format,
-            # and never echo credentials known to this call.
+            # Expose only a digest in the expected format; never echo credentials known to this
+            # call.
             digest = data.get("script_sha256")
             secrets = [token, wt]
             if self.proxy:

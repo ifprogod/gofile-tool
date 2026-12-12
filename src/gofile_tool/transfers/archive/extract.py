@@ -60,8 +60,8 @@ class SafeTarExtractor:
             zlib.error,
             zstd_error,
         ) as exc:
-            # A target that is not a (complete) tar/compressed tar is a content problem,
-            # never an internal error and never a filesystem error.
+            # A target that is not a complete tar or compressed tar is a content problem, not an
+            # internal or filesystem error.
             raise GofileError(
                 "INTEGRITY_ERROR", f"Archive is not a valid or complete tar file: {tar_path.name}"
             ) from exc

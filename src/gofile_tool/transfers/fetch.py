@@ -1,10 +1,9 @@
 """Retry wrapper for read-only remote fetches (never used for mutations).
 
-Range and manifest reads used to fail on the first transient store error. They now
-share one policy with the main download path: replay while the failure is provably
-transient (HTTP 429/5xx or a connection-level `requests` error), honour `Retry-After`,
-and stop at the client's `--retries` budget. Integrity failures, access errors,
-deadlines and cancellation are never replayed.
+Range and manifest reads share one policy with the main download path: replay while the failure is
+provably transient (HTTP 429/5xx or a connection-level `requests` error), honour `Retry-After`, and
+stop at the client's `--retries` budget. Integrity failures, access errors, deadlines, and
+cancellation are never replayed.
 """
 
 from typing import Any, Callable, Optional, TypeVar

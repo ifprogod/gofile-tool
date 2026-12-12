@@ -82,11 +82,11 @@ def plan_upload(
     max_entries: int = DEFAULT_MAX_PLAN_ENTRIES,
     max_depth: int = DEFAULT_MAX_PLAN_DEPTH,
 ) -> UploadPlan:
-    """Inspect local names/stat only; reject symlinks and special files.
+    """Inspect local names and stats only; reject symlinks and special files.
 
-    Bounds apply while scanning, including excluded entries. Empty source directories
-    are preserved, while directories emptied solely by selection filters are pruned.
-    Paths in the result are relative and portable.
+    Bounds apply while scanning, including excluded entries. Empty source directories are preserved,
+    while directories emptied solely by selection filters are pruned. Paths in the result are
+    relative and portable.
     """
     select_files([], min_size=min_size, max_size=max_size, max_files=max_files)
     if (
