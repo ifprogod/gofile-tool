@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -58,6 +59,10 @@ def test_launcher_bounds_reject_negative_sizes_and_rates(tmp_path: Path) -> None
         assert exc.value.code == 2
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("mcp") is None,
+    reason="the scope check runs inside the MCP server, which needs the `mcp` extra",
+)
 def test_launcher_reports_missing_scope_reason(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

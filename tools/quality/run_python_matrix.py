@@ -30,11 +30,11 @@ def run_version_suite(version: str, uv: str) -> MatrixResult:
     env = Path.home() / ".cache" / "gft-python-matrix" / version
     interpreter = version
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    log = ROOT / "reports" / "latest" / f"python-{version}.log"
+    log = ROOT / ".cache" / "python-matrix" / f"python-{version}.log"
     result: MatrixResult = {"requested": version, "os": sys.platform, "simulation": False}
     commands = [
         [uv, "venv", "--clear", "--python", interpreter, str(env)],
-        [uv, "pip", "install", "--python", str(python), "-e", str(ROOT) + "[dev,mcp]"],
+        [uv, "pip", "install", "--python", str(python), "-e", str(ROOT) + "[dev,all]"],
         [str(python), "--version"],
         [str(python), "-m", "pytest", "-q"],
     ]
@@ -67,7 +67,7 @@ def main() -> int:
     versions = ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(lambda v: run_version_suite(v, uv), versions))
-    (ROOT / "reports/latest/python-matrix.json").write_text(json.dumps(results, indent=2))
+    (ROOT / ".cache/python-matrix/python-matrix.json").write_text(json.dumps(results, indent=2))
     print(json.dumps(results, indent=2))
     return 0 if all(r["ok"] for r in results) else 1
 
