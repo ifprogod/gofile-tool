@@ -235,29 +235,31 @@ Line counts are current.
 | `0.2.3 beta thử nghiệm 5` path (lines) | Current package parts (lines) |
 |---|---|
 | `src/gofile_tool/api/contents.py` (304) | `src/gofile_tool/api/contents/`: `__init__.py` (16), `content.py` (192), `options.py` (144) |
-| `src/gofile_tool/api/transport.py` (449) | `src/gofile_tool/api/transport/`: `__init__.py` (27), `client.py` (291), `config.py` (95), `response.py` (135) |
-| `src/gofile_tool/cli/command_help.py` (795) | `src/gofile_tool/cli/command_help/`: `__init__.py` (27), `api.py` (169), `sections.py` (176), `simple.py` (111), `simple_advanced.py` (71), `simple_service.py` (92), `simple_transfer.py` (119), `tables.py` (158) |
-| `src/gofile_tool/cli/engine.py` (456) | `src/gofile_tool/cli/engine/`: `__init__.py` (34), `runner.py` (296), `tokens.py` (113), `validation.py` (66) |
+| `src/gofile_tool/api/transport.py` (449) | `src/gofile_tool/api/transport/`: `__init__.py` (27), `client.py` (303), `config.py` (95), `response.py` (134) |
+| `src/gofile_tool/cli/command_help.py` (795) | `src/gofile_tool/cli/command_help/`: `__init__.py` (27), `api.py` (168), `sections.py` (176), `simple.py` (111), `simple_advanced.py` (71), `simple_service.py` (92), `simple_transfer.py` (119), `tables.py` (162) |
+| `src/gofile_tool/cli/engine.py` (456) | `src/gofile_tool/cli/engine/`: `__init__.py` (34), `runner.py` (302), `tokens.py` (113), `validation.py` (66) |
 | `src/gofile_tool/cli/extended_commands.py` (643) | `src/gofile_tool/cli/extended_commands/`: `__init__.py` (24), `dispatch.py` (274), `handlers.py` (228), `schema.py` (182) |
-| `src/gofile_tool/cli/parser.py` (686) | `src/gofile_tool/cli/parser/`: `__init__.py` (27), `build.py` (180), `options.py` (155), `spec.py` (71), `transfer.py` (104), `transfer_crypto.py` (52), `transfer_service.py` (115), `transfer_upload.py` (90) |
+| `src/gofile_tool/cli/parser.py` (686) | `src/gofile_tool/cli/parser/`: `__init__.py` (27), `build.py` (178), `options.py` (155), `spec.py` (71), `transfer.py` (104), `transfer_crypto.py` (52), `transfer_service.py` (118), `transfer_upload.py` (95) |
 | `src/gofile_tool/cli/profiles.py` (300) | `src/gofile_tool/cli/profiles/`: `__init__.py` (20), `arguments.py` (71), `cli.py` (105), `model.py` (151) |
-| `src/gofile_tool/cli/supervisor.py` (308) | `src/gofile_tool/cli/supervisor/`: `__init__.py` (22), `entry.py` (158), `process.py` (79), `worker.py` (95) |
-| `src/gofile_tool/cli/v030_handlers.py` (381) | `src/gofile_tool/cli/command_handlers/`: `__init__.py` (19), `lifecycle.py` (84), `security.py` (134), `serve.py` (100), `transfers.py` (91) |
+| `src/gofile_tool/cli/supervisor.py` (308) | `src/gofile_tool/cli/supervisor/`: `__init__.py` (22), `entry.py` (158), `process.py` (79), `worker.py` (104) |
+| `src/gofile_tool/cli/v030_handlers.py` (381) | `src/gofile_tool/cli/command_handlers/`: `__init__.py` (19), `lifecycle.py` (84), `security.py` (133), `serve.py` (123), `transfers.py` (91) |
 | `src/gofile_tool/client.py` (516) | `src/gofile_tool/client/`: `__init__.py` (95), `content.py` (96), `jobs.py` (72), `pack.py` (169), `protocol.py` (24), `repo.py` (108), `sync.py` (83) |
-| `src/gofile_tool/controlplane/__init__.py` (369) | `src/gofile_tool/controlplane/`: `__init__.py` (192), `audit.py` (212) |
-| `src/gofile_tool/filesystem/store.py` (332) | `src/gofile_tool/filesystem/store/`: `__init__.py` (19), `locks.py` (97), `store.py` (254) |
+| `src/gofile_tool/controlplane/__init__.py` (369) | `src/gofile_tool/controlplane/`: `__init__.py` (191), `audit.py` (212) |
+| `src/gofile_tool/filesystem/store.py` (332) | `src/gofile_tool/filesystem/store/`: `__init__.py` (19), `locks.py` (97), `store.py` (253) |
 | `src/gofile_tool/gateways/s3.py` (571) | `src/gofile_tool/gateways/s3/`: `__init__.py` (30), `auth.py` (67), `context.py` (25), `gateway.py` (64), `handler.py` (84), `multipart.py` (130), `objects.py` (63), `read.py` (133), `write.py` (125) |
 | `src/gofile_tool/i18n.py` (385) | `src/gofile_tool/i18n/`: `__init__.py` (89), `catalog.py` (276), `segments.py` (40) |
-| `src/gofile_tool/integrations/mcp/server.py` (546) | `src/gofile_tool/integrations/mcp/server/`: `__init__.py` (42), `context.py` (37), `factory.py` (218), `limits.py` (27), `models.py` (53), `resources.py` (56), `tools_local.py` (60), `tools_remote.py` (138), `tools_repo.py` (59), `tools_upload.py` (112) |
-| `src/gofile_tool/jobs/backup_spec.py` (594) | `src/gofile_tool/jobs/backup_spec/`: `__init__.py` (47), `drill.py` (90), `model.py` (156), `naming.py` (172), `storage.py` (223) |
+| `src/gofile_tool/integrations/mcp/server.py` (546) | `src/gofile_tool/integrations/mcp/server/`: `__init__.py` (42), `context.py` (37), `factory.py` (217), `limits.py` (27), `models.py` (53), `resources.py` (56), `tools_local.py` (60), `tools_remote.py` (138), `tools_repo.py` (59), `tools_upload.py` (112) |
+| `src/gofile_tool/jobs/backup_spec.py` (594) | `src/gofile_tool/jobs/backup_spec/`: `__init__.py` (47), `drill.py` (90), `model.py` (156), `naming.py` (171), `storage.py` (223) |
 | `src/gofile_tool/jobs/download_queue.py` (435) | `src/gofile_tool/jobs/download_queue/`: `__init__.py` (34), `__main__.py` (5), `cli.py` (111), `execute.py` (49), `model.py` (116), `queue.py` (210) |
-| `src/gofile_tool/jobs/journal.py` (306) | `src/gofile_tool/jobs/journal/`: `__init__.py` (15), `api.py` (41), `json.py` (62), `sqlite.py` (231) |
-| `src/gofile_tool/jobs/temp_downloads.py` (490) | `src/gofile_tool/jobs/temp_downloads/`: `__init__.py` (30), `__main__.py` (5), `common.py` (9), `limiter.py` (57), `parser.py` (199), `runner.py` (244) |
-| `src/gofile_tool/transfers/archive.py` (1019) | `src/gofile_tool/transfers/archive/`: `__init__.py` (59), `build.py` (195), `common.py` (18), `download.py` (97), `extract.py` (67), `member.py` (273), `tar_object.py` (264), `tar_safety.py` (49), `upload.py` (148) |
-| `src/gofile_tool/transfers/crypto.py` (510) | `src/gofile_tool/transfers/crypto/`: `__init__.py` (47), `common.py` (27), `files.py` (98), `keys.py` (137), `ranges.py` (92), `stream.py` (219) |
+| `src/gofile_tool/jobs/journal.py` (306) | `src/gofile_tool/jobs/journal/`: `__init__.py` (16), `api.py` (80), `json.py` (66), `sqlite.py` (297) |
+| `src/gofile_tool/jobs/temp_downloads.py` (490) | `src/gofile_tool/jobs/temp_downloads/`: `__init__.py` (30), `__main__.py` (5), `common.py` (9), `limiter.py` (57), `parser.py` (199), `runner.py` (249) |
+| `src/gofile_tool/transfers/archive.py` (1019) | `src/gofile_tool/transfers/archive/`: `__init__.py` (59), `build.py` (194), `common.py` (18), `download.py` (97), `extract.py` (67), `member.py` (273), `sync_batch.py` (54), `tar_object.py` (369), `tar_safety.py` (49), `upload.py` (148) |
+| `src/gofile_tool/transfers/crypto.py` (510) | `src/gofile_tool/transfers/crypto/`: `__init__.py` (48), `common.py` (27), `files.py` (98), `keys.py` (137), `ranges.py` (111), `stream.py` (218) |
 | `src/gofile_tool/transfers/download_worker.py` (576) | `src/gofile_tool/transfers/download_worker/`: `__init__.py` (27), `common.py` (6), `http.py` (159), `segmented.py` (225), `transfer.py` (235) |
 | `src/gofile_tool/transfers/envelope.py` (414) | `src/gofile_tool/transfers/envelope/`: `__init__.py` (43), `common.py` (8), `files.py` (115), `keys.py` (139), `stream.py` (185) |
-| `src/gofile_tool/transfers/pack.py` (1178) | `src/gofile_tool/transfers/pack/`: `__init__.py` (59), `common.py` (3), `direct.py` (255), `download.py` (195), `inspect.py` (140), `limits.py` (5), `manifest.py` (121), `send.py` (301), `transport.py` (242) |
-| `src/gofile_tool/transfers/repo.py` (649) | `src/gofile_tool/transfers/repo/`: `__init__.py` (52), `backup.py` (226), `check.py` (69), `common.py` (50), `fastcdc.py` (106), `objects.py` (64), `restore.py` (159), `snapshots.py` (92) |
-| `src/gofile_tool/transfers/sync.py` (571) | `src/gofile_tool/transfers/sync/`: `__init__.py` (36), `common.py` (3), `pull.py` (154), `push.py` (250), `tree.py` (188) |
-| `src/gofile_tool/transfers/upload_tree.py` (399) | `src/gofile_tool/transfers/upload_tree/`: `__init__.py` (33), `common.py` (54), `job.py` (93), `ledger.py` (103), `parallel.py` (110), `prepare.py` (103), `sequential.py` (51), `state.py` (50) |
+| `src/gofile_tool/transfers/pack.py` (1178) | `src/gofile_tool/transfers/pack/`: `__init__.py` (61), `common.py` (3), `direct.py` (255), `download.py` (195), `inspect.py` (140), `limits.py` (5), `manifest.py` (121), `send.py` (301), `transport.py` (242) |
+| `src/gofile_tool/transfers/repo.py` (649) | `src/gofile_tool/transfers/repo/`: `__init__.py` (51), `backup.py` (226), `check.py` (69), `common.py` (50), `fastcdc.py` (106), `objects.py` (64), `restore.py` (159), `snapshots.py` (92) |
+| `src/gofile_tool/transfers/sync.py` (571) | `src/gofile_tool/transfers/sync/`: `__init__.py` (34), `common.py` (3), `pull.py` (154), `push.py` (258), `tree.py` (187) |
+| `src/gofile_tool/transfers/upload_tree.py` (399) | `src/gofile_tool/transfers/upload_tree/`: `__init__.py` (33), `common.py` (53), `job.py` (96), `ledger.py` (106), `parallel.py` (111), `prepare.py` (141), `sequential.py` (48), `state.py` (48) |
+
+A module added after the split has no row: `src/gofile_tool/transfers/pool.py` (`31` lines).

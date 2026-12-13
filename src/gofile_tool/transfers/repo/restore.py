@@ -107,7 +107,7 @@ def repo_restore(
                         errors.append(exc)
 
         if needed_shas:
-            controller = transfer_window(client, min(workers, len(needed_shas)))
+            controller = transfer_window(client, min(workers, len(needed_shas)), fresh=True)
             with ThreadPoolExecutor(max_workers=min(workers, len(needed_shas))) as pool:
                 list(pool.map(fetch_chunk, sorted(needed_shas)))
         if errors:

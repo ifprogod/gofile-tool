@@ -8,7 +8,7 @@ description: >-
   Range downloads, zero-staging Reed-Solomon pack-upload/unpack, indexed .tar
   single-member extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security,
   HTTP 206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle and
-  watch commands, dual-pane Rich TUI, and MCP v2 server using gofile-tool (gft)
+  watch commands, dual-pane Rich dashboard (`gft tui`, `--once` or interactive prompt), and MCP v2 server using gofile-tool (gft)
   v0.2.3.
 license: Apache-2.0
 compatibility: >-

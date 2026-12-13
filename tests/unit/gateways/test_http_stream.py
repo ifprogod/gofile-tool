@@ -307,3 +307,70 @@ def test_build_virtual_catalog_gftenc_v2(tmp_path: Path) -> None:
     cat = range_util.build_virtual_catalog(client, "root1", passphrase="pw")
     assert cat["v2.txt"].mode == "encrypted"
     assert cat["v2.txt"].size == len(b"v2 encrypted payload")
+
+
+def test_encrypted_virtual_file_derives_its_key_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+    import os
+
+    from gofile_tool.transfers.crypto import HEADER_V2_LEN, encrypt_file
+    from gofile_tool.transfers.crypto import stream as stream_mod
+
+    client = GatewayClient()
+    payload = os.urandom(3 * (1 << 20) + 17)
+    plain = tmp_path / "big.bin"
+    plain.write_bytes(payload)
+    enc = tmp_path / "big.bin.gftenc"
+    derived: list[int] = []
+
+    def counting_derive(passphrase: str | None, salt: bytes) -> bytes:
+        derived.append(1)
+        # A cheap stand-in for PBKDF2: the test counts derivations, it does not measure them.
+        return hashlib.sha256((passphrase or "").encode() + salt).digest()
+
+    monkeypatch.setattr(stream_mod, "_derive_key", counting_derive)
+    encrypt_file(plain, enc, "pw")
+    assert len(derived) == 1
+    client.upload(enc, folder_id="root1")
+
+    fetches: list[tuple[int, int]] = []
+    real_fetch = range_util.fetch_remote_slice
+
+    def recording_fetch(client: Any, link: str, offset: int, length: int) -> bytes:
+        fetches.append((offset, length))
+        return real_fetch(client, link, offset, length)
+
+    monkeypatch.setattr(range_util, "fetch_remote_slice", recording_fetch)
+
+    # Indexing fetches the header for the geometry and derives nothing.
+    catalog = range_util.build_virtual_catalog(client, "root1", passphrase="pw")
+    virtual = catalog["big.bin"]
+    assert len(derived) == 1
+    header_fetches = [entry for entry in fetches if entry[0] == 0 and entry[1] <= HEADER_V2_LEN]
+    assert len(header_fetches) == 1
+
+    # Four windows and one more read share the single key derived from the probe.
+    assert b"".join(virtual.iter_range(0, virtual.size, window=1 << 20)) == payload
+    assert virtual.read_range(5, 10) == payload[5:15]
+    assert len(derived) == 2
+    assert [entry for entry in fetches if entry[0] == 0 and entry[1] <= HEADER_V2_LEN] == (
+        header_fetches
+    )
+
+    # A file built without a probe fetches its header once and derives once, not once per read.
+    url = str(next(iter(client.http_blobs)))
+    direct = range_util.RemoteVirtualFile(
+        client,
+        name="big.bin",
+        size=len(payload),
+        mode="encrypted",
+        link=url,
+        cipher_size=enc.stat().st_size,
+        passphrase="pw",
+    )
+    assert direct.read_range(0, 5) == payload[:5]
+    assert direct.read_range(5, 5) == payload[5:10]
+    assert len(derived) == 3
+    assert len([entry for entry in fetches if entry[0] == 0 and entry[1] <= HEADER_V2_LEN]) == 2

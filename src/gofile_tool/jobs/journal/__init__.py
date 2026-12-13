@@ -12,4 +12,5 @@ from .json import Journal as Journal
 from .json import _decode_journal as _decode_journal
 from .sqlite import SQLiteJournal as SQLiteJournal
 from .sqlite import _read_sqlite_snapshot as _read_sqlite_snapshot
+from .sqlite import _read_sqlite_summary as _read_sqlite_summary
 from .sqlite import sqlite_readonly_uri as sqlite_readonly_uri

@@ -25,6 +25,13 @@ def test_json_journal_rejects_state_that_cannot_be_serialized(tmp_path: Path) ->
         assert journal.read() == {"version": 1}
 
 
+def test_json_journal_reports_whether_a_snapshot_exists(tmp_path: Path) -> None:
+    with Journal(tmp_path / "job") as journal:
+        assert journal.has_state() is False
+        journal.write({"version": 1})
+        assert journal.has_state() is True
+
+
 def test_sqlite_journal_rejects_malformed_state_and_reports_driver_failures(
     tmp_path: Path,
 ) -> None:

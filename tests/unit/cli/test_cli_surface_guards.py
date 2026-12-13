@@ -20,6 +20,7 @@ from gofile_tool.cli.parser import build_parser
 from gofile_tool.controlplane import AuditLog
 from gofile_tool.errors import GofileError
 from gofile_tool.jobs import temp_downloads as td
+from gofile_tool.jobs.journal import Journal
 from gofile_tool.transfers.signing import generate_ed25519_keypair
 
 
@@ -139,3 +140,39 @@ def test_keygen_help_states_the_json_object_output_and_version_has_short_alias(
     with pytest.raises(SystemExit) as long:
         parser.parse_args(["--version"])
     assert long.value.code == 0
+
+
+def test_job_status_summary_counts_and_stays_command_specific(tmp_path: Path) -> None:
+    job = tmp_path / "job"
+    job.mkdir()
+    with Journal(job) as journal:
+        journal.write(
+            {
+                "version": 1,
+                "binding": "b",
+                "directories": {"": "root"},
+                "files": {
+                    "a.txt": {"sha256": "s", "md5": "m", "size": 1, "state": "done"},
+                    "b.txt": {"sha256": "s", "md5": "m", "size": 2, "state": "pending"},
+                },
+                "inflight": None,
+            }
+        )
+    envelope, code, _ = run(["job-status", "--job-dir", str(job), "--summary", "--json"])
+    assert code == 0
+    assert envelope["data"] == {
+        "version": 1,
+        "backend": "json",
+        "summary": True,
+        "binding": "b",
+        "directory_count": 1,
+        "file_count": 2,
+        "states": {"done": 1, "pending": 1},
+        "inflight": None,
+    }
+    full, full_code, _ = run(["job-status", "--job-dir", str(job), "--json"])
+    assert full_code == 0 and sorted(full["data"]["files"]) == ["a.txt", "b.txt"]
+
+    assert "--summary" in command_help_text("job-status")
+    with pytest.raises(GofileError, match="not used by 'gft clean-locks'"):
+        reject_unused_options(build_parser(), ["clean-locks", "--summary"], "clean-locks")

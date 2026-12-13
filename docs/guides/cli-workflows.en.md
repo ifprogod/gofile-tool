@@ -78,7 +78,7 @@ gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./
 
 - `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth, `--adaptive-rate` enables AIMD pacing, `--strict` turns unsafe remote names into `UNSAFE_PATH`, and `--no-verify` degrades to size-only validation.
 - `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
-- `gft public CONTENT_ID` publishes only that item and its children. An anonymous reader can download a file only when its **parent folder** is public as well: run `gft public FOLDER_ID` (recursive) or upload with `--public` (publishes the file and its parent).
+- `gft public CONTENT_ID` publishes only that item and its children. An anonymous reader can download a file only when its **parent folder** is public as well: run `gft public FOLDER_ID` (recursive) or upload with `--public` (publishes the file and its parent). The parent folder decides access: once it is public, **every** file inside it can be read and downloaded — including a file that was never published or was made private again with `gft public FILE_ID --private` (measured live on 2026-12-13: a folder published with `recursive=false` still let another account download its child). To hide a file, move it out of the public folder or make the parent private.
 - `sync --pull` takes the remote code as `TARGET` and the local directory as `-o`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`. A push re-uploads a changed file and then removes the superseded remote copy.
 - `lifecycle` adds `--lifecycle-action audit|keepalive|heal` (`keepalive` requires `--yes`, `heal` requires a local mirror target plus `--folder-id`). `heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files.
 
@@ -87,6 +87,7 @@ gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./
 ```bash
 gft upload ./lake --recursive --folder-id FOLDER_ID --job-dir ./lake.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./acc1.token --json
 gft job-status --job-dir ./lake.job --json
+gft job-status --job-dir ./lake.job --summary --json
 gft job-reconcile --job-dir ./lake.job --apply --auth-mode quickjs --token-file ./acc1.token --json
 gft queue add CONTENT_ID --queue-dir ./queue --out ./downloads --workers 16
 gft queue list --queue-dir ./queue
@@ -95,6 +96,7 @@ gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-m
 ```
 
 - `--journal-backend json` (default, `state.part.json` `<= 512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions). `--resume` continues a job after verifying completed files; `job-reconcile` resolves uncertain `inflight` records, and only with `--apply` writes a timestamped backup (reported as `backup`) before clearing `inflight`.
+- `job-status` returns the whole decoded snapshot (`directories`, `files`, `inflight`); `--summary` returns only `directory_count`, `file_count`, `states` (files per state), and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row.
 - `gft queue` always prints one JSON document `{"queue_schema_version": 1, "ok", "data" | "error"}` and does not accept `--json`. Execution options (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) require `run` or `drain`; `run` executes exactly one job, `drain --jobs 1..128` runs in parallel, and a failed job returns `PARTIAL_FAILURE`.
 - `gft check` downloads only with `-x/--execute`; `-n/--dry-run` is an offline preview. `-b/--budget` (alias `--max-bytes`) caps admitted payload, `-U/--unlimited` removes the ceiling, `--continue-on-error` / `--fail-fast` decide what happens after a target fails, and `--offset N` skips the first N unique targets.
 
@@ -110,7 +112,7 @@ gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode qu
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
 ```
 
-- `repo` defaults to `--repo-action snapshots`; `backup` needs both `SOURCE_DIR` and `--folder-id`. `init` with `--key-env` creates an encrypted repository, which then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise); a plaintext repository rejects a passphrase (`INVALID_INPUT`). `--sign-key-env` signs snapshots, `--verify-pubkey` verifies on restore, `--prune --yes` deletes orphan chunks.
+- `repo` defaults to `--repo-action snapshots`; `backup` needs both `SOURCE_DIR` and `--folder-id`; its result has `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, and `dedup_saved_bytes`. `init` with `--key-env` creates an encrypted repository, which then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise); a plaintext repository rejects a passphrase (`INVALID_INPUT`). `--sign-key-env` signs snapshots, `--verify-pubkey` verifies on restore, `--prune --yes` deletes orphan chunks.
 - `serve --serve-requests N`: `0` serves continuously, `-1` is a bind test, `N > 0` serves exactly N requests. `--port 0` picks an ephemeral port. `--gateway-auth-env` holds a Bearer/Basic secret, or `ACCESS_KEY:SECRET_KEY` for the S3 protocol.
 
 ## 6. Encryption, asymmetric keys, signatures, and multi-recipient envelopes

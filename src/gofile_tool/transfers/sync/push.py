@@ -12,6 +12,7 @@ from gofile_tool.filesystem.paths import normalize_code
 from gofile_tool.filesystem.source import hashes, open_source
 from gofile_tool.transfers.aimd import gated, transfer_window
 from gofile_tool.transfers.hash_cache import LocalHashCache
+from gofile_tool.transfers.pool import windowed_map
 from gofile_tool.transfers.upload_plan import plan_upload
 
 from .common import MAX_SYNC_PUSH_WORKERS
@@ -36,7 +37,7 @@ def _parallel_local_hashes(
     if workers > 1 and len(files) > 1:
         hw = min(workers, os.cpu_count() or 4, 32, len(files))
         with ThreadPoolExecutor(max_workers=hw) as pool:
-            results = list(pool.map(_one, files))
+            results = list(windowed_map(pool, _one, files, hw))
     else:
         results = [_one(item) for item in files]
     return {rel: dig for rel, dig in results if dig is not None}
@@ -80,9 +81,17 @@ def sync_push(
     cache_stats: Optional[dict[str, int]] = None
     if hash_cache is not None:
         cache = LocalHashCache(hash_cache)
-        local_digests, cache_stats = cache.hash_tree(
-            root, plan["files"], end, client.remaining, force_checksum=checksum
-        )
+        try:
+            local_digests, cache_stats = cache.hash_tree(
+                root,
+                plan["files"],
+                end,
+                client.remaining,
+                force_checksum=checksum,
+                workers=workers,
+            )
+        finally:
+            cache.close()
     else:
         local_digests = _parallel_local_hashes(root, plan["files"], end, client, workers)
 
@@ -187,7 +196,7 @@ def sync_push(
                     errors.append(exc)
 
     if to_upload:
-        controller = transfer_window(client, min(workers, len(to_upload)))
+        controller = transfer_window(client, min(workers, len(to_upload)), fresh=True)
         with ThreadPoolExecutor(max_workers=min(workers, len(to_upload))) as pool:
             list(pool.map(_push_one, to_upload))
     if errors:

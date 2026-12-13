@@ -159,6 +159,7 @@ def test_local_hash_cache_lifecycle(tmp_path: Path) -> None:
     # Prune stale vs no-stale
     assert cache.prune_missing(["a.txt", "b.txt"]) == 0
     assert cache.prune_missing(["a.txt"]) == 1
+    cache.close()
 
 
 def test_ed25519_signing_and_verification(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -336,6 +337,11 @@ def test_crypto_gftenc02_argon2id_x25519_siv_and_seekable_range(tmp_path: Path) 
         passphrase="pw-argon",
     )
     assert sl == payload[crypto.FRAME_PLAIN_BYTES - 50 : crypto.FRAME_PLAIN_BYTES + 70]
+    # One header parse and key derivation serves every later read of the same stream.
+    header = crypto.read_header(reader, len(cipher_bytes), passphrase="pw-argon")
+    assert header[0] == crypto.MAGIC_V2 and header[3] == crypto.HEADER_V2_LEN
+    assert crypto.decrypt_range(reader, len(cipher_bytes), 10, 25, header=header) == payload[10:35]
+    assert crypto.decrypt_range(reader, len(cipher_bytes), 0, 10, header=header) == payload[:10]
     # Slice strictly inside first frame (last_frame < num_frames - 1)
     sl_first = crypto.decrypt_range(reader, len(cipher_bytes), 10, 25, passphrase="pw-argon")
     assert sl_first == payload[10:35]

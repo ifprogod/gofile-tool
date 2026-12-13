@@ -185,7 +185,7 @@ def repo_backup(
                     errors.append(exc)
 
     if pending_uploads:
-        controller = transfer_window(client, min(workers, len(pending_uploads)))
+        controller = transfer_window(client, min(workers, len(pending_uploads)), fresh=True)
         with ThreadPoolExecutor(max_workers=min(workers, len(pending_uploads))) as pool:
             list(pool.map(push_chunk, list(pending_uploads.items())))
     if errors:

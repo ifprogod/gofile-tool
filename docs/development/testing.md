@@ -17,19 +17,19 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-The default offline suite (`2,538` collected tests) requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the same gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; the coverage gate fails below `100%` statement + branch coverage.
+The default offline suite (`2,595` collected tests) requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the same gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; the coverage gate fails below `100%` statement + branch coverage.
 
-`typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `241` runtime modules; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately.
+`typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `243` runtime modules; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately.
 
 ## 2. Test groups
 
 | Group | Modules | What it covers |
 |---|---|---|
-| `tests/unit/` | `228` | Mirrors `src/gofile_tool/` package by package |
+| `tests/unit/` | `231` | Mirrors `src/gofile_tool/` package by package |
 | `tests/contract/` | `28` | Repository contracts: `docs` (6), `layout` (2), `release` (7), `security` (3), `tooling` (10) |
 | `tests/security/` | `20` | Adversarial and property-based tests |
 | `tests/integration/` | `12` | Process, wire, benchmark, and MCP session tests |
-| **Total** | **`288`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
+| **Total** | **`291`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
 
 ### 2.1. `tests/unit/`
 

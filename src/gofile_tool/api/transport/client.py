@@ -93,21 +93,34 @@ class Transport:
         self.limiter = BandwidthLimiter(limit_rate, progress_callback=progress_callback)
         self.aimd: Optional[AIMDController] = AIMDController() if adaptive_rate else None
         self.transfer_aimd: Optional[AIMDController] = None
+        self._transfer_lock = threading.Lock()
+
+    def start_transfer(self) -> None:
+        """Forget the pacing window of the previous transfer.
+
+        A window is sized for one transfer's concurrency and may have been shrunk by its 429s and
+        timeouts; the next transfer must start at its own full concurrency, not inherit either.
+        """
+        with self._transfer_lock:
+            self.transfer_aimd = None
 
     def transfer_window(self, concurrency: int) -> Any:
-        """Return the AIMD window that gates transfer threads, creating it on first use.
+        """Return the AIMD window that gates the current transfer's threads, creating it on first use.
 
         The window starts at the requested concurrency and only shrinks after 429s and timeouts, so
-        it never slows a healthy transfer. The first caller fixes the bound for this client.
+        it never slows a healthy transfer. The first caller after `start_transfer` fixes the bound;
+        inner units of the same transfer (single segments, whole files) reuse the window whatever
+        their own concurrency.
         """
         from gofile_tool.transfers.aimd import AIMDController
 
         if self.aimd is None:
             return None
-        if self.transfer_aimd is None:
-            bound = max(1, min(int(concurrency), 1024))
-            self.transfer_aimd = AIMDController(initial=bound, min_window=1, max_window=bound)
-        return self.transfer_aimd
+        with self._transfer_lock:
+            if self.transfer_aimd is None:
+                bound = max(1, min(int(concurrency), 1024))
+                self.transfer_aimd = AIMDController(initial=bound, min_window=1, max_window=bound)
+            return self.transfer_aimd
 
     def _build_raw_session(self) -> Any:
         s = requests.Session()

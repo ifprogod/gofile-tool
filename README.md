@@ -406,10 +406,13 @@ gft up ./photos --recursive --folder-id FOLDER_ID \
 
 ```bash
 gft job-status --job-dir ./transfer-jobs/photos --json
+gft job-status --job-dir ./transfer-jobs/photos --summary --json
 gft job-reconcile --job-dir ./transfer-jobs/photos --apply --auth-mode quickjs --token-file ./account.token --json
 gft up ./photos --recursive --folder-id FOLDER_ID \
   --job-dir ./transfer-jobs/photos --journal-backend sqlite --resume --reconcile --json
 ```
+
+`job-status` trả về toàn bộ snapshot đã giải mã; `--summary` chỉ trả số thư mục, số file, số file theo trạng thái và `inflight`, nên journal SQLite hàng triệu file vẫn xem được mà không đọc dòng file nào.
 
 Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu token/password). Khi tiến trình chết giữa cửa sổ POST (`inflight`), `gft job-reconcile --apply` (hoặc `--resume --reconcile`) quét tới `1.000.000` trang metadata từ xa để đối soát chính xác `(name, size, md5)` trước khi tiếp tục mà không gửi lặp file. Ngoài ra, lệnh **`gft dedup FOLDER_ID --recursive [--apply --yes]`** cho phép kiểm toán và xóa file trùng lặp toàn cục trong thư mục sở hữu.
 
@@ -429,7 +432,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 Cần owner scope (trừ `servers`); quyền Premium/feature do **server quyết định**. Dùng `--value` hoặc `--value-file`.
 
-`move` (`PUT /contents/move`) yêu cầu tài khoản Premium trên gofile.io: guest nhận HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3). `public --private` đưa nội dung đã public trở lại private.
+`move` (`PUT /contents/move`) yêu cầu tài khoản Premium trên gofile.io: guest nhận HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); trong lượt kiểm thử trực tiếp 2026-12-13, tài khoản guest cũng nhận `401 error-notPremium` cho `copy` và `search`. `public --private` đưa nội dung đã public trở lại private. Thư mục cha quyết định quyền truy cập: một file nằm trong thư mục public vẫn được tài khoản khác đọc và tải, kể cả khi file đó chưa từng được công khai hoặc đã `public FILE_ID --private`; muốn ẩn file thì đặt thư mục cha về private hoặc chuyển file ra ngoài.
 
 | Lệnh | Ví dụ |
 |---|---|
@@ -627,7 +630,7 @@ gofile-tool/
 ├── README.md · README.en.md     # tài liệu chính (VI mặc định, EN song song)
 ├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
 ├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
-├── src/gofile_tool/             # 241 module runtime, 43 package
+├── src/gofile_tool/             # 243 module runtime, 43 package
 │   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
 │   ├── authentication/          # QuickJS (~80 ms script eval), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
 │   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
@@ -643,7 +646,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 288 module: unit (228) · contract (28) · security (20) · integration (12) + fixtures/support
+├── tests/                       # 291 module: unit (231) · contract (28) · security (20) · integration (12) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
@@ -668,7 +671,7 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline (`2,538` test được thu thập trong `288` module) không cần
+- Suite offline (`2,595` test được thu thập trong `291` module) không cần
   token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
   code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
   trường và lệnh chạy.
@@ -975,7 +978,7 @@ vẫn có hiệu lực. Link lạnh, quyền Premium/API, mật khẩu và giớ
 vẫn do Gofile quyết định; công cụ không vượt qua các điều kiện này.
 
 Tạo `links.txt`: một code hoặc URL `https://gofile.io/d/...` mỗi dòng; bỏ qua dòng
-trống và dòng bắt đầu bằng `#`, loại trùng, tối đa 1.000 dòng đầu vào. Chỉ sử dụng
+trống và dòng bắt đầu bằng `#`, loại trùng, tối đa `1.000.000` dòng đầu vào. Chỉ sử dụng
 nội dung bạn được phép tải. Không cần và không tự tạo tài khoản mới.
 
 ```bash

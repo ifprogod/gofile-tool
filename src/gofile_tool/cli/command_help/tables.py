@@ -7,7 +7,7 @@ _HELP_DESCRIPTIONS = {
         "Upload one file or explicitly plan/run a recursive upload job. Guest uploads require "
         "--export-token FILE; recursive uploads require --folder-id and --job-dir."
     ),
-    "public": "Make content you own public, or private again with --private.",
+    "public": "Make content you own public, or private again with --private; a file stays reachable while its parent folder is public.",
     "delete": "Delete content you own; confirmation is required.",
     "doctor": "Inspect local configuration, browser readiness or fixed network endpoints.",
     "completion": "Generate shell completion without contacting Gofile.",

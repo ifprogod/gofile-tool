@@ -323,6 +323,12 @@ job-reconcile: apply repaired state (saves timestamped backup)
 
 Default: `False`.
 
+#### `--summary`
+
+job-status: report counts only, without decoding every file row
+
+Default: `False`.
+
 #### `--pull`
 
 sync: pull remote folder into local --out (default sync direction is push)
@@ -495,7 +501,7 @@ Default: `False`.
 
 #### `--private`
 
-public: make owned content private again instead of public
+public: make owned content private again instead of public; a file in a public folder stays reachable until its parent is private
 
 Default: `False`.
 

@@ -34,9 +34,13 @@ def _validate_history(state: Mapping[str, Any], prepared: Mapping[str, Mapping[s
 def _verify_completed(
     client: _UploadTreeClient,
     record: Mapping[str, Any],
-    expected: Mapping[str, Any],
     end: float,
 ) -> None:
+    """Check a file the ledger marks done against its remote metadata.
+
+    `_validate_history` has already matched `record` against the digests computed from the
+    source, so the ledger entry is the expected size and MD5.
+    """
     remote = client.info(normalize_code(record["id"]), _end=end)["data"]
     remote_size = remote.get("size")
     if (
@@ -44,8 +48,8 @@ def _verify_completed(
         or remote.get("type") != "file"
         or not isinstance(remote_size, int)
         or isinstance(remote_size, bool)
-        or remote_size != expected["size"]
-        or remote.get("md5") != expected["md5"]
+        or remote_size != record["size"]
+        or remote.get("md5") != record["md5"]
         or remote.get("canAccess") is False
         or remote.get("isFrozen")
     ):

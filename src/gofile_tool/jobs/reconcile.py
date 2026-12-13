@@ -6,7 +6,7 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path, PurePosixPath
-from typing import Any, Optional, Protocol, Union
+from typing import Any, Optional, Protocol, Union, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -103,7 +103,13 @@ def reconcile_upload_job(
     end = _end if _end is not None else time.monotonic() + client.deadline
 
     with open_journal(root) as journal:
-        state = journal.read()
+        # The SQLite backend is read in two bounded steps (markers first, then the rows they
+        # name) so reconciling a ten-million-file journal never loads the whole ledger; the JSON
+        # backend has no partial read and is decoded as one document.
+        if isinstance(journal, SQLiteJournal):
+            state = journal.read(file_paths=())
+        else:
+            state = journal.read()
         if state is None:
             raise GofileError("NOT_FOUND", "No job journal found")
         raw_inflight = state.get("inflight")
@@ -115,6 +121,14 @@ def reconcile_upload_job(
                 "reason": "No inflight mutations present",
             }
         entries = raw_inflight if isinstance(raw_inflight, list) else [raw_inflight]
+        if isinstance(journal, SQLiteJournal):
+            wanted = {
+                str(entry["path"])
+                for entry in entries
+                if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+            }
+            # The journal is locked and was readable a moment ago, so this read cannot be empty.
+            state = cast(dict[str, Any], journal.read(file_paths=wanted))
         directories = state.get("directories")
         files = state.get("files")
         if not isinstance(directories, dict) or not isinstance(files, dict):

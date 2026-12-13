@@ -157,7 +157,7 @@ def _direct_pwrite_unpack(
                     with lock:
                         fatal_errors.append(exc)
 
-            controller = transfer_window(client, min(workers, max(1, len(parts_list))))
+            controller = transfer_window(client, min(workers, max(1, len(parts_list))), fresh=True)
             with ThreadPoolExecutor(max_workers=min(workers, max(1, len(parts_list)))) as pool:
                 list(pool.map(stream_part, list(enumerate(parts_list))))
             if fatal_errors:

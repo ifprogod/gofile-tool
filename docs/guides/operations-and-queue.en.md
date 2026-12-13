@@ -47,6 +47,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 
 # Inspect journal progress offline (auto-detects state.part.json or state.sqlite3):
 gft job-status --job-dir ./upload.job --json
+gft job-status --job-dir ./upload.job --summary --json   # counts only, constant memory
 
 # Reconcile uncertain inflight records after a crash/power loss before resuming:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
@@ -65,6 +66,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 | Local pre-hashing | Multi-core SHA-256 + MD5 pool | Multi-core SHA-256 + MD5 pool |
 | Crash `inflight` guard | Halts replay until reconciled | Halts replay until reconciled |
 | `gft job-status` result | Decoded v1 snapshot (`directories`, `files`, `inflight`) | `{version, backend: "sqlite", binding, directories, files, inflight}` read through a read-only URI |
+| `gft job-status --summary` result | `{version, backend, summary: true, binding, directory_count, file_count, states, inflight}` (the capped snapshot is decoded, then counted) | The same keys, answered from aggregate queries without reading a file row |
 
 ### 2.2. Job binding and resume rules
 

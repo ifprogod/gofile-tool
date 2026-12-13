@@ -68,12 +68,25 @@ def _client(get_fn: Any, controller: Optional[AIMDController] = None) -> Any:
 
 def test_transfer_window_duck_types_missing_or_foreign_controllers() -> None:
     assert transfer_window(SimpleNamespace(), 4) is None
+    assert transfer_window(SimpleNamespace(), 4, fresh=True) is None
     assert transfer_window(SimpleNamespace(transfer_window=lambda n: "nope"), 4) is None
     controller = AIMDController(initial=1, min_window=1, max_window=1)
     assert transfer_window(SimpleNamespace(transfer_window=lambda n: controller), 4) is controller
+    # A foreign client that does not record its windows is asked for one exactly as before.
+    assert (
+        transfer_window(SimpleNamespace(transfer_window=lambda n: controller), 4, fresh=True)
+        is controller
+    )
+    started: list[int] = []
+    recorder = SimpleNamespace(
+        transfer_window=lambda n: controller, start_transfer=lambda: started.append(1)
+    )
+    assert transfer_window(recorder, 4) is controller
+    assert transfer_window(recorder, 4, fresh=True) is controller
+    assert started == [1]
 
 
-def test_client_transfer_window_is_fixed_by_first_caller() -> None:
+def test_client_transfer_window_starts_fresh_for_every_transfer() -> None:
     client = Gofile(token="tok", auth_mode="api", adaptive_rate=True)
     window = client.transfer_window(8)
     assert window is not None
@@ -86,8 +99,25 @@ def test_client_transfer_window_is_fixed_by_first_caller() -> None:
     }
     # A later, smaller budget (e.g. a single segment worker) reuses the same window.
     assert client.transfer_window(1) is window
+
+    # A window that an earlier transfer shrank is dropped when the next transfer starts, and the
+    # next transfer is sized by its own concurrency.
+    window.release_throttle()
+    assert window.snapshot()["window"] == 4
+    client.start_transfer()
+    assert client.transfer_window(3) is not window
+    assert client.transfer_window(3).snapshot() == {
+        "window": 3,
+        "min_window": 1,
+        "max_window": 3,
+        "in_flight": 0,
+        "throttles": 0,
+    }
+
     # Off by default: no window, transfer workers run unthrottled.
-    assert Gofile(token="tok", auth_mode="api").transfer_window(4) is None
+    unthrottled = Gofile(token="tok", auth_mode="api")
+    unthrottled.start_transfer()
+    assert unthrottled.transfer_window(4) is None
 
 
 def test_gated_without_controller_passes_through() -> None:
@@ -305,10 +335,12 @@ def test_download_folder_reserves_a_window_for_every_transfer_unit(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     requested: list[int] = []
+    fresh_calls: list[bool] = []
     captured: list[dict[str, Any]] = []
 
-    def recorder(client: Any, concurrency: int) -> None:
+    def recorder(client: Any, concurrency: int, *, fresh: bool = False) -> None:
         requested.append(concurrency)
+        fresh_calls.append(fresh)
         return None
 
     monkeypatch.setattr(aimd_mod, "transfer_window", recorder)
@@ -327,11 +359,11 @@ def test_download_folder_reserves_a_window_for_every_transfer_unit(
 
     results = DownloadMixin.download(_Planner(), "code", tmp_path, workers=2, segments=3)
     assert results == [{"file": "a.bin", "ok": True}]
-    assert requested == [6]
+    assert requested == [6] and fresh_calls == [True]
     assert captured[-1]["segments"] == 3
     assert "discard_on_cancel" not in captured[-1]
 
     # Cancelled MCP downloads must not leave partial payloads behind.
     DownloadMixin.download(_Planner(), "code", tmp_path, discard_on_cancel=True)
     assert captured[-1]["discard_on_cancel"] is True
-    assert requested == [6, 4]
+    assert requested == [6, 4] and fresh_calls == [True, True]

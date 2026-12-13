@@ -1,6 +1,7 @@
 """Durable directory upload job orchestration."""
 
 import os
+from dataclasses import replace
 from typing import Any, Optional, Union, cast
 
 from gofile_tool.errors import GofileError
@@ -44,26 +45,28 @@ def upload_tree(
 
     results: list[dict[str, Any]] = []
     with open_journal(job.job, backend=journal_backend) as journal:
-        state = load_state(journal, journal.read(), job, resume=resume)
+        state = load_state(journal, job, resume=resume)
         run = _JobRun(
             client=client,
             workers=workers,
             root=job.root,
             end=job.end,
             plan=job.plan,
-            prepared=job.prepared,
             state=state,
             journal=journal,
             results=results,
         )
         try:
             _validate_history(state, job.prepared)
+            # The ledger now carries every digest this job needs; a resumed job must not keep the
+            # second copy of them in memory.
+            job = replace(job, prepared={})
             remote_root = client.info(job.destination, _end=job.end)["data"]
             if remote_root.get("type") != "folder":
                 raise GofileError("INVALID_INPUT", "Upload destination must be a folder")
-            for path, record in state["files"].items():
+            for record in state["files"].values():
                 if record["state"] == "done":
-                    _verify_completed(client, record, job.prepared[path], job.end)
+                    _verify_completed(client, record, job.end)
             if workers == 1:
                 run_sequential(run)
             else:

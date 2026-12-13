@@ -247,7 +247,7 @@ def execute(
     if command == "job-status":
         from gofile_tool.jobs.journal import job_status
 
-        return job_status(args.job_dir)
+        return job_status(args.job_dir, summary=bool(getattr(args, "summary", False)))
     if command in COMMANDS:
         data = execute_extended(client, args, password)
         if command == "batch" and data["failed"]:

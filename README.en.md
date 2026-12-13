@@ -178,7 +178,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 9. Journal, resume, dedup
 
-`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3` — atomic, versioned, token-free. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
+`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3` — atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
 
 ## 10. Bandwidth, retries, timeouts, cancellation
 
@@ -196,7 +196,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 Owner scope required (except `servers`); Premium/feature gates are server-authoritative. Use `--value` **or** `--value-file`, never both.
 
-`move` (`PUT /contents/move`) requires a Premium account on gofile.io: guests get HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3). `public --private` makes already-public content private again.
+`move` (`PUT /contents/move`) requires a Premium account on gofile.io: guests get HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); in the 2026-12-13 live pass a guest account also got `401 error-notPremium` for `copy` and `search`. `public --private` makes already-public content private again. The parent folder decides access: a file inside a public folder stays readable and downloadable by other accounts even when it was never published or was made private again with `public FILE_ID --private`; make the parent private or move the file out to hide it.
 
 | Command | Example |
 |---|---|
@@ -310,12 +310,12 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 16. Project layout
 
-`src/gofile_tool/` — `241` runtime modules in `43` packages: `api/`, `authentication/`,
+`src/gofile_tool/` — `243` runtime modules in `43` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/` — `288` modules: unit (`228`), contract (`28`), security (`20`), integration (`12`),
+`tests/` — `291` modules: unit (`231`), contract (`28`), security (`20`), integration (`12`),
 plus `fixtures/` and `support/`. `tools/` — `dev.py`, `quality/` checks, benchmarks and
 provenance, and opt-in `smoke/` tests. `typings/` — stubs for `requests-toolbelt`.
 `docs/` — reference, guides, development, release. `examples/` — CLI subprocess and SDK samples.
@@ -333,7 +333,7 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite (`2,538` collected tests in `288` modules) requires no token or network. The quality gate requires 100%
+The offline suite (`2,595` collected tests in `291` modules) requires no token or network. The quality gate requires 100%
 statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
@@ -548,7 +548,7 @@ retention extension. Cold storage, passwords, Premium/API access, custom expiry 
 provider traffic policies still apply. Use authorized content only.
 
 Input: UTF-8 text, one code or Gofile sharing URL per line; blank/comment lines are
-ignored, duplicates removed, at most 1,000 entries. No credentials are needed for
+ignored, duplicates removed, at most `1,000,000` entries. No credentials are needed for
 **offline preview**; preview does not inspect metadata or establish link liveness.
 
 ```bash
@@ -580,9 +580,9 @@ password from the environment. Never paste credentials into chat or command argu
   quota. Keep sufficient space for active targets and other processes.
 - `--limit-rate`: shared payload bytes/second, 0 unlimited. `--deadline`: cooperative
   whole-run deadline, default 7200 seconds. `--timeout`: request timeout, default 30;
-  `--retries`: default 2, maximum 10. Pending requests may wait until timeout.
+  `--retries`: default 2, maximum 100. Pending requests may wait until timeout.
 - Existing selection filters: `--include`, `--exclude`, `--min-size`, `--max-size`,
-  `--max-files` (100,000 per target). `--no-verify` disables hashes, not size checks.
+  `--max-files` (default `10,000,000` per target). `--no-verify` disables hashes, not size checks.
   `--refresh-links`, `--auth-mode browser/api`, `--proxy` reuse SDK behavior.
 - `--lock-dir`: private persistent lock directory, default
   `~/.cache/gofile-tool/download-checks`. Use the same directory across scheduled

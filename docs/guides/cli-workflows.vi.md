@@ -77,7 +77,7 @@ gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-fi
 - `--no-verify` chỉ kiểm tra kích thước; mặc định kiểm tra hash. `--verify` ghi đè lựa chọn của profile.
 - `archive-upload --archive-compression none` (không mã hóa) công bố thêm chỉ mục `.gftidx.json` để `archive-extract` đọc một thành viên qua HTTP `Range`; `zstd` cần extra `[zstd]`.
 - `pack-upload --parity-shards 0..64` thêm mảnh parity Reed-Solomon GF(2^8); `pack-inspect` báo số mảnh còn nguyên, mảnh thiếu và khả năng tự phục hồi mà không tải dữ liệu.
-- `gft public CONTENT_ID` chỉ công khai chính nội dung đó cùng các phần tử con. Người không đăng nhập chỉ tải được một file khi **thư mục cha** cũng public: chạy `gft public FOLDER_ID` (đệ quy) hoặc upload với `--public` (công khai cả file lẫn thư mục cha).
+- `gft public CONTENT_ID` chỉ công khai chính nội dung đó cùng các phần tử con. Người không đăng nhập chỉ tải được một file khi **thư mục cha** cũng public: chạy `gft public FOLDER_ID` (đệ quy) hoặc upload với `--public` (công khai cả file lẫn thư mục cha). Thư mục cha quyết định quyền truy cập: một khi nó public, **mọi** file bên trong đều đọc và tải được — kể cả file chưa từng được công khai hoặc đã đặt lại riêng tư bằng `gft public FILE_ID --private` (đo trực tiếp ngày 2026-12-13: thư mục công khai với `recursive=false` vẫn để một tài khoản khác tải file con). Để ẩn một file, chuyển nó ra khỏi thư mục public hoặc đặt thư mục cha về private.
 
 ## 4. Đồng bộ 4 chế độ (`sync`), `watch`, chống trùng (`dedup`), Cloud Clone (`clone`) & `lifecycle`
 
@@ -118,6 +118,7 @@ gft lifecycle ./dataset --lifecycle-action heal --folder-id FOLDER_ID --token-fi
 # Upload đệ quy quy mô lớn với SQLite WAL O(1) và đối soát tự động sau sự cố:
 gft upload ./lake --recursive --folder-id FOLDER_ID --job-dir ./lake.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./acc1.token --json
 gft job-status --job-dir ./lake.job --json
+gft job-status --job-dir ./lake.job --summary --json
 gft job-reconcile --job-dir ./lake.job --apply --auth-mode quickjs --token-file ./acc1.token --json
 
 # Hàng đợi tải xuống bền vững chạy song song nhiều job:
@@ -130,6 +131,7 @@ gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-m
 ```
 
 - `--journal-backend json` (mặc định, `state.part.json` `<= 512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)). `--resume` tiếp tục job sau khi xác minh các file đã hoàn tất; `job-reconcile` giải quyết bản ghi `inflight` chưa rõ kết quả, và chỉ khi có `--apply` mới sao lưu journal có dấu thời gian (khóa kết quả `backup`) trước khi xóa `inflight`.
+- `job-status` trả về toàn bộ snapshot đã giải mã (`directories`, `files`, `inflight`); `--summary` chỉ trả `directory_count`, `file_count`, `states` (số file theo trạng thái) và `inflight`, nên journal SQLite hàng triệu file vẫn xem được mà không đọc dòng file nào.
 - `gft queue` luôn in một tài liệu JSON `{"queue_schema_version": 1, "ok", "data" | "error"}` và **không** nhận `--json`. Các tùy chọn thực thi (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) chỉ hợp lệ với `run` hoặc `drain`; `run` chạy đúng một job, `drain --jobs 1..128` chạy song song. Job thất bại trả `PARTIAL_FAILURE`.
 - `gft check` chỉ tải thật khi có `-x/--execute`; `-n/--dry-run` xem trước offline. `-b/--budget` (bí danh `--max-bytes`) đặt trần dung lượng, `-U/--unlimited` bỏ trần, `--continue-on-error` / `--fail-fast` điều khiển khi một link lỗi, `--offset N` bỏ qua N mục tiêu đầu.
 
@@ -151,7 +153,7 @@ gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway
 gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests -1 --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
-- `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`. Kết quả `backup` gồm `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `deduped_chunks`, `dedup_saved_bytes`.
+- `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`. Kết quả `backup` gồm `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, `dedup_saved_bytes`.
 - `init` với `--key-env` tạo kho mã hóa; kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore`, `check` (thiếu thì `AUTH_REQUIRED`), còn kho không mã hóa lại từ chối passphrase (`INVALID_INPUT`). `--sign-key-env` ký snapshot, `--verify-pubkey` xác minh khi khôi phục, `--prune --yes` xóa khối mồ côi.
 - `serve --serve-requests N`: `0` phục vụ liên tục, `-1` chỉ thử bind rồi thoát, `N > 0` phục vụ đúng N request. `--port 0` chọn cổng tạm. `--gateway-auth-env` chứa secret Bearer/Basic, hoặc `ACCESS_KEY:SECRET_KEY` cho S3.
 

@@ -97,14 +97,25 @@ class AIMDController:
             }
 
 
-def transfer_window(client: Any, concurrency: int) -> Optional[AIMDController]:
+def transfer_window(
+    client: Any, concurrency: int, *, fresh: bool = False
+) -> Optional[AIMDController]:
     """Return the client's transfer AIMD window, or None when adaptive pacing is off.
+
+    `fresh=True` starts a new transfer: a client that records its windows drops the one an earlier
+    transfer left behind, so this transfer starts at `concurrency` instead of inheriting a window
+    that was sized for another concurrency or shrunk by that transfer's 429s. Inner units of one
+    transfer call without `fresh` and share its window.
 
     Duck-typed clients without the method run unthrottled.
     """
     factory = getattr(client, "transfer_window", None)
     if not callable(factory):
         return None
+    if fresh:
+        starter = getattr(client, "start_transfer", None)
+        if callable(starter):
+            starter()
     window = factory(concurrency)
     return window if isinstance(window, AIMDController) else None
 

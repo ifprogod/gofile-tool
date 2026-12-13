@@ -9,8 +9,74 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## Unreleased
 
+### Added
+
+- **`gft job-status --summary` reports journal counts without decoding the ledger.** The default
+  result is unchanged (the whole `directories`, `files`, `inflight` snapshot); `--summary` returns
+  `directory_count`, `file_count`, per-state counts (`states`), and `inflight`. The SQLite backend
+  answers from aggregate queries and reads no file row: one run against a `1,000,000`-row journal
+  took `0.33 s` and `24 MiB` of resident memory, against `1.9 s` and `574 MiB` for the full
+  snapshot. The JSON backend still decodes its snapshot, which is capped at `512 MiB`.
+- **`gofile_tool.transfers.crypto.read_header` derives a stream key once.** `decrypt_range` accepts
+  the result as `header=`, so a caller that reads many ranges of one stream pays the `200,000`
+  PBKDF2 rounds (or the Argon2id pass) once instead of once per range.
+
 ### Fixed
 
+
+- **Archive extraction syncs a batch of members at a time.** `SafeTarExtractor` used to `fsync`
+  every member before publishing it, and a directory cache that held the descriptor limit open made
+  a large archive fail with a misleading `Symlink or non-directory target blocked` message once the
+  process ran out of descriptors. Extraction now keeps at most `64` members pending, syncs the
+  batch, and publishes its members in arrival order (an unpublished member is discarded when the
+  batch fails); a directory open that hits `EMFILE`/`ENFILE` publishes the pending batch and
+  retries. `transfers/archive/sync_batch.py` picks the sync strategy per batch: one `fsync` per
+  member for the first batch, then one `os.sync()` per batch while a timed probe shows it costs no
+  more than per-member `fsync`. Extracting `100,000` members on the scratch filesystem took
+  `66.15 s` before, `54.83 s` with the descriptor fix alone, and `21.55 s` with batched sync; peak
+  resident memory stayed at `122 MiB`.
+- **Worker pools no longer submit every task at once.** `hash_tree`, recursive-upload preparation,
+  and the `sync` push phase used `Executor.map`, which queues one future per item before the first
+  result is consumed. They now use `transfers/pool.py::windowed_map`, which keeps at most
+  `4 x workers` futures in flight and still yields results in order.
+- **The sync hash cache uses one SQLite connection and hashes misses on the worker pool.** It opened
+  and closed a connection for every lookup, pruned by loading every cached path, and hashed
+  serially. Lookups now run on the calling thread against one WAL connection (closed by the
+  caller), only misses are hashed on a pool of at most `min(workers, cpu_count, 32)` threads, and
+  each miss is reopened and must still have the identity seen at lookup (`INTEGRITY_ERROR`
+  otherwise). On `2,000` files of `1 MiB` (two runs on the 2 vCPU sandbox) a cold pass took
+  `7.3-8.7 s` serially and `3.6-3.7 s` with four workers, and a warm pass stayed at `0.15-0.18 s`;
+  sixteen workers gained nothing (`3.6-3.7 s`).
+- **The SQLite journal answers existence and partial reads without loading the ledger.**
+  `has_state()` is one `meta` lookup, `read(file_paths=...)` loads only the named file rows, and
+  `job-reconcile` reads the inflight markers first and then only the rows they name, so reconciling
+  a ten-million-file journal no longer materialises it. A new upload job detects an existing
+  journal with `has_state()` instead of decoding it to raise `COLLISION`. `write` replaces the rows
+  it is given and leaves every other row untouched.
+- **A durable upload job computes its binding without building the canonical JSON string.** The
+  binding digest is fed to SHA-256 in chunks, so the peak of a `200,000`-file job is
+  `510-512 MiB` (about `2.6 KiB` per file) instead of the `3.1 KiB` per file (about `605 MiB`)
+  the limits reference used to quote, while the memory held after hashing stays at about
+  `2.1 KiB` per file. The per-file records are dropped from the job once the journal has been
+  validated, and a file the ledger marks done is verified against the size and MD5 in its
+  ledger row.
+- **Every top-level transfer starts from a fresh AIMD window.** The client created one window on
+  its first use and kept it for the life of the process, so a transfer that followed a throttled
+  one inherited the reduced window. Each top-level transfer (`download`, recursive `upload`,
+  `repo backup`/`restore`, `pack-upload`/`pack-download`, `sync`) now calls `start_transfer()` and
+  gets a window sized for its own concurrency.
+- **Encrypted range reads derive the key once per file.** `RemoteVirtualFile` re-read the
+  `GFTENC01`/`GFTENC02` header and re-derived the key for every range request and every `4 MiB`
+  window of a relayed `GET`. It now keeps the header the catalog already fetched, derives the key
+  on first use under a lock, and passes it to `decrypt_range`.
+- **Documentation matches the code.** The runtime-module and test-module counts, the line counts of
+  `docs/development/layout-map.md` section 5, the `repo backup` result keys (`ok`,
+  `uploaded_plain_bytes`), the `transfer_window` contract, and the measured planning and
+  `job-status` memory figures are current; `SKILL.md` calls `gft tui` a dual-pane Rich dashboard
+  with an interactive prompt; and `docs/reference/cli.md` records that a guest account also gets
+  `401 error-notPremium` for `copy` and `search`. The READMEs no longer understate `gft check`: it
+  reads up to `1,000,000` list entries (not `1,000`), accepts `--retries 0..100` (not `10`), and
+  defaults `--max-files` to `10,000,000` (not `100,000`).
 - **`--token-stdin` no longer loses silently to another credential source.** Combining it
   with `--token-pool` or `--token-keyring` used to ignore the piped token and authenticate
   with the pool or keyring entry. Both combinations are now rejected with `INVALID_INPUT`,
@@ -43,9 +109,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   download (for example `AUTH_REQUIRED` without an account token) returned `data: null`
   together with "inspect error code and per-target results". It now returns the specific
   reason; runs that produced per-target results keep the generic message.
-- **The CLI workflows guides state what `gft public` does not publish.** A file made public
-  inside a private folder stays unreachable for anonymous readers until its parent folder is
-  public too; `upload --public` already publishes both.
+- **The guides, READMEs, CLI reference, and `gft help public` state how `gft public` visibility
+  works.** A file made public inside a private folder stays unreachable for anonymous readers
+  until its parent folder is public too, and `upload --public` already publishes both. The
+  2026-12-13 live probe also showed the converse: once the parent folder is public every child
+  can be read and downloaded by another account, even a file that was never published or was
+  made private again with `gft public FILE_ID --private`, so the documents now say that the
+  parent folder decides access.
 
 ## 0.2.3 — 2026-12-09
 

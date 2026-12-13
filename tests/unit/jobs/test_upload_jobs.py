@@ -1,5 +1,6 @@
 """Durable upload state transitions, verified reuse and uncertain-commit refusal."""
 
+import contextlib
 import hashlib
 import json
 from unittest.mock import Mock
@@ -195,6 +196,53 @@ def test_cli_upload_job(job, monkeypatch):
     change(directory, lambda s: s["files"]["nested/file"].update(state="invalid"))
     output, code, _ = run(args + ["--resume"])
     assert code == 5 and output["data"]["failed"]
+
+
+def test_new_job_rejects_an_existing_journal_without_decoding_it(job):
+    import sqlite3
+
+    client, root, directory, _ = job
+    # A journal whose rows cannot be decoded is still a journal: a new job must not read it.
+    with Journal(directory) as journal:
+        with journal.store.open(".part.json", "wb") as stream:
+            stream.write(b"{")
+    with pytest.raises(GofileError, match="already exists") as json_collision:
+        client.upload_tree(root, "dest", directory)
+    assert json_collision.value.code == "COLLISION"
+
+    other = directory.parent / "job-sqlite"
+    client.upload_tree(root, "dest", other, journal_backend="sqlite")
+    with contextlib.closing(sqlite3.connect(other / "state.sqlite3")) as conn:
+        conn.execute("DROP TABLE files")
+        conn.commit()
+    with pytest.raises(GofileError, match="already exists") as sqlite_collision:
+        client.upload_tree(root, "dest", other, journal_backend="sqlite")
+    assert sqlite_collision.value.code == "COLLISION"
+
+
+def test_binding_is_the_canonical_json_digest(job):
+    from gofile_tool.filesystem.paths import normalize_code
+    from gofile_tool.transfers.upload_plan import plan_upload
+    from gofile_tool.transfers.upload_tree.prepare import prepare_job
+
+    client, root, directory, _ = job
+    # More files than the piecewise hasher streams, so the walked containers are exercised.
+    for index in range(70):
+        (root / f"extra-{index:03d}").write_bytes(b"x" * index)
+    prepared = prepare_job(client, root, "dest", directory / "binding", workers=1)
+    expected = hashlib.sha256(
+        json.dumps(
+            {
+                "source": str(root.absolute()),
+                "destination": normalize_code("dest"),
+                "plan": plan_upload(root, recursive=True),
+                "account": hashlib.sha256(b"owner").hexdigest(),
+                "hashes": prepared.prepared,
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    assert prepared.binding == expected
 
 
 def test_journal_lock(job):

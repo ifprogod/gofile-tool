@@ -122,7 +122,7 @@ class DownloadMixin:
         from gofile_tool.transfers.aimd import transfer_window
 
         # Innermost transfer units (segments or whole files) share one window.
-        transfer_window(self, workers * segments)
+        transfer_window(self, workers * segments, fresh=True)
         with ThreadPoolExecutor(max_workers=workers) as pool:
             return list(pool.map(lambda f: self._get_one(f, root, verify, **options), files))
 

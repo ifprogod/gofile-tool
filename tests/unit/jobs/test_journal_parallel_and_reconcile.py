@@ -116,6 +116,52 @@ def test_sqlite_journal_parallel_upload_and_reconcile(tmp_path: Path) -> None:
     assert counter[0] == before_count
 
 
+def test_sqlite_reconcile_reads_only_the_inflight_rows(tmp_path: Path) -> None:
+    job = tmp_path / "job_partial"
+    client = Gofile(token="owner-tok", auth_mode="api")
+    with SQLiteJournal(job) as journal:
+        journal.write(
+            {
+                "version": 1,
+                "binding": "b",
+                "directories": {"": "root001"},
+                "files": {
+                    "a.txt": {"sha256": "s", "md5": "m", "size": 1, "state": "done", "id": "f1"},
+                    "b.txt": {"sha256": "s", "md5": "m", "size": 1, "state": "pending"},
+                },
+                "inflight": None,
+            }
+        )
+    # No inflight marker: the ledger rows are never read.
+    quiet = reconcile_upload_job(client, job)
+    assert quiet == {
+        "reconciled": True,
+        "applied": False,
+        "actions": [],
+        "reason": "No inflight mutations present",
+    }
+
+    # Malformed markers are not looked up; the first one still fails the run.
+    with SQLiteJournal(job) as journal:
+        journal.mark_inflight(["garbage", {"kind": "upload", "path": "b.txt"}])
+    with pytest.raises(GofileError, match="Malformed inflight record"):
+        reconcile_upload_job(client, job)
+    with SQLiteJournal(job) as journal:
+        journal.mark_inflight([{"kind": "upload", "path": 5}])
+    with pytest.raises(GofileError, match="Malformed inflight path"):
+        reconcile_upload_job(client, job)
+
+    # Only the rows the marker names are read: a path the journal does not know is still reported.
+    client.info = lambda code, **kw: {  # type: ignore[method-assign]
+        "data": {"children": {}},
+        "metadata": {"hasNextPage": False},
+    }
+    with SQLiteJournal(job) as journal:
+        journal.mark_inflight({"kind": "upload", "path": "ghost.txt"})
+    with pytest.raises(GofileError, match="Missing file record for 'ghost.txt'"):
+        reconcile_upload_job(client, job)
+
+
 def test_parallel_queue_drain_isolates_jobs(tmp_path: Path) -> None:
     qdir = tmp_path / "pqueue"
     out_dir = tmp_path / "pout"

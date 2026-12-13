@@ -42,7 +42,7 @@ Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy c
 ## 3. Tương thích Dependency & Python Matrix
 
 - **Python**: `>=3.9` cho CLI/SDK cốt lõi, `[quickjs]`, `[crypto]`, `[browser]`, `[http2]`, `[zstd]`, `[keyring]`; `>=3.10` cho `[mcp]`. Mã nguồn được kiểm tra kiểu với `mypy --strict` ở cấu hình `target-version = py39`.
-- **Kiểm tra kiểu tĩnh & bảo mật**: `mypy --strict` sạch trên toàn bộ `241` module runtime; `ruff` sạch; `bandit` 0 cảnh báo. Xem [testing](../development/testing.md).
+- **Kiểm tra kiểu tĩnh & bảo mật**: `mypy --strict` sạch trên toàn bộ `243` module runtime; `ruff` sạch; `bandit` 0 cảnh báo. Xem [testing](../development/testing.md).
 - **Phụ thuộc runtime**: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`. Danh sách extras đầy đủ: [installation](installation.vi.md).
 
 ## 4. Những gì cố ý không triển khai

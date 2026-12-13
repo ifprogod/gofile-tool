@@ -74,11 +74,13 @@ The parser additionally accepts nine **expansion commands** that are not part of
 ```bash
 gft up ./photos --recursive --dry-run --include '*.jpg' --max-files 500000 --json
 gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./photos.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./owner.token --json
+gft job-status --job-dir ./photos.job --summary --json
 gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-file ./owner.token --json
 ```
 
 - `plan_upload` and `upload_tree` scan up to **`10,000,000` files** and depth **`1024`**, and `select_files` filters up to `10,000,000` metadata entries; when a selection filter (`--include`, `--exclude`, `--min-size`, `--max-size`) empties a directory, `plan_upload` prunes it and keeps directories that were empty in the source.
 - `--journal-backend {json,sqlite}`: `json` (`state.part.json`, `<=512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions).
+- `job-status`: decodes the whole snapshot (`directories`, `files`, `inflight`); `--summary` reports `directory_count`, `file_count`, per-state counts (`states`), and `inflight` without materialising a file row (the SQLite backend answers with aggregate queries).
 - `job-reconcile` (`reconcile`): resolves uncertain `inflight` records against remote folder metadata (`<=1,000,000` pages) and writes a timestamped backup before `--apply`.
 
 ## 6. Inspection, Deduplication, Cloud Clone, Owner Management & Skill
@@ -91,8 +93,8 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `dedup` (`dd`) | Audit (`--recursive`, `--same-name`) or prune (`--apply --yes`) duplicate files by `(size, md5)` |
 | `clone` (`cl`) | Zero-bandwidth server-side copy from share URL/code or UUID into `--destination FOLDER_ID` |
 | `mkdir` / `rename` / `set` | Create folder, rename, or update `name`, `public`, `password`, `expiry` (`--yes`), `tags`, `description`, `modTime` (`--value`, or `--value-file` for a JSON value) |
-| `copy` / `move` / `import` / `search` | Owner content operations (`search` supports `--query`, `--created-after`, `--created-before`); `move` (`PUT /contents/move`) requires Premium on gofile.io — guests get `error-notPremium` → `ACCESS_DENIED` |
-| `public` / `delete` (`rm`) | Publish owned content (`--private` makes it private again) or delete comma-separated IDs (`--yes`) |
+| `copy` / `move` / `import` / `search` | Owner content operations (`search` supports `--query`, `--created-after`, `--created-before`); `move` (`PUT /contents/move`) requires Premium on gofile.io; a guest account gets `error-notPremium` → `ACCESS_DENIED` for `move`, and the 2026-12-13 live pass recorded the same `401 error-notPremium` answer for `copy` and `search` |
+| `public` / `delete` (`rm`) | Publish owned content (`--private` makes it private again) or delete comma-separated IDs (`--yes`); a file inside a public folder stays reachable for other accounts until the folder is private |
 | `direct-link` / `update-link` / `delete-link` | Create/update/delete Premium direct links (`delete-link` requires `--yes`; `auth` redacted in output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Local streaming `GFTENC01`/`GFTENC02` encryption/decryption (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Sweep idle runtime/legacy lockfiles |

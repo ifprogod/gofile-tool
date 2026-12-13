@@ -1,6 +1,7 @@
 """HTTP `Range` parser and `RemoteVirtualFile` random-access reader across Gofile, `.gftpack`, and `.gftenc`."""
 
 import re
+import threading
 import time
 from typing import Any, Iterator, Optional
 
@@ -12,8 +13,10 @@ from gofile_tool.transfers.crypto import (
     HEADER_V2_LEN,
     MAGIC,
     MAGIC_V2,
+    _parse_header_bytes,
     decrypt_range,
     encrypted_geometry,
+    read_header,
 )
 from gofile_tool.transfers.fetch import FetchState, fetch_with_retries, transient_status_error
 from gofile_tool.transfers.pack import MANIFEST_SUFFIX, _load_manifest
@@ -134,6 +137,7 @@ class RemoteVirtualFile:
         passphrase: Optional[str] = None,
         private_key: Optional[str] = None,
         pack_parts: Optional[list[dict[str, Any]]] = None,
+        header_probe: Optional[bytes] = None,
     ) -> None:
         self.client = client
         self.name = name
@@ -144,6 +148,35 @@ class RemoteVirtualFile:
         self._passphrase = passphrase
         self._private_key = private_key
         self._pack_parts = pack_parts or []
+        # The header bytes the catalog already fetched, and the key derived from them on first use.
+        self._probe = header_probe
+        self._header: Optional[tuple[bytes, bytes, Any, int]] = None
+        self._header_lock = threading.Lock()
+
+    def _fetch_cipher(self, cipher_offset: int, byte_count: int) -> bytes:
+        """Fetch one slice of the encrypted object."""
+        return fetch_remote_slice(self.client, self._link, cipher_offset, byte_count)
+
+    def _stream_header(self) -> tuple[bytes, bytes, Any, int]:
+        """Derive the stream key once for this file; every later range read reuses it.
+
+        Deriving a key costs 200,000 PBKDF2 rounds or one Argon2id pass, so deriving it again for
+        every range read made a multi-window read pay that price for each 4 MiB window.
+        """
+        with self._header_lock:
+            if self._header is None:
+                if self._probe is not None:
+                    self._header = _parse_header_bytes(
+                        self._probe, passphrase=self._passphrase, private_key=self._private_key
+                    )
+                else:
+                    self._header = read_header(
+                        self._fetch_cipher,
+                        self._cipher_size,
+                        passphrase=self._passphrase,
+                        private_key=self._private_key,
+                    )
+            return self._header
 
     def read_range(self, offset: int, length: int) -> bytes:
         """Read `[offset, min(size, offset + length))` in O(1) network seeks."""
@@ -154,12 +187,11 @@ class RemoteVirtualFile:
             return fetch_remote_slice(self.client, self._link, offset, want)
         if self.mode == "encrypted":
             return decrypt_range(
-                lambda c_off, c_len: fetch_remote_slice(self.client, self._link, c_off, c_len),
+                self._fetch_cipher,
                 self._cipher_size,
                 offset,
                 want,
-                passphrase=self._passphrase,
-                private_key=self._private_key,
+                header=self._stream_header(),
             )
         # mode == "pack": stitch intersecting shards
         end_excl = offset + want
@@ -253,6 +285,7 @@ def build_virtual_catalog(
                 cipher_size=fsize,
                 passphrase=passphrase,
                 private_key=private_key,
+                header_probe=probe,
             )
         else:
             catalog[nm] = RemoteVirtualFile(client, name=nm, size=fsize, mode="raw", link=flink)

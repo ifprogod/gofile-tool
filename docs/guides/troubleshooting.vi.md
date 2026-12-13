@@ -82,6 +82,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 ```bash
 # Xem trạng thái journal (tự nhận diện cả state.part.json và state.sqlite3):
 gft job-status --job-dir ./upload.job --json
+gft job-status --job-dir ./upload.job --summary --json   # chỉ đếm, không giải mã từng dòng file
 
 # Đối soát an toàn các file đang ở trạng thái inflight sau khi mất mạng/crash:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json

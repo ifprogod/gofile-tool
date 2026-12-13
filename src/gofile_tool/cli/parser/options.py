@@ -34,7 +34,7 @@ def _add_management_arguments(parser: Parser) -> None:
     management.add_argument(
         "--private",
         action="store_true",
-        help="public: make owned content private again instead of public",
+        help="public: make owned content private again instead of public; a file in a public folder stays reachable until its parent is private",
     )
     management.add_argument(
         "--same-name",

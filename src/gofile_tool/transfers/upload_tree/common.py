@@ -48,7 +48,6 @@ class _JobRun:
     root: Path
     end: float
     plan: UploadPlan
-    prepared: dict[str, dict[str, Any]]
     state: dict[str, Any]
     journal: Any
     results: list[dict[str, Any]]

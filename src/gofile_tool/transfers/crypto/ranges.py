@@ -1,7 +1,7 @@
 """Random-access decryption of frame-aligned byte ranges."""
 
 import struct
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from gofile_tool.errors import GofileError
 
@@ -25,6 +25,23 @@ def encrypted_geometry(cipher_size: int, header_len: int) -> tuple[int, int]:
     return plain_size, num_frames
 
 
+def read_header(
+    read_at: Callable[[int, int], bytes],
+    cipher_size: int,
+    *,
+    passphrase: Optional[str] = None,
+    private_key: Optional[str] = None,
+) -> tuple[bytes, bytes, Any, int]:
+    """Read and parse the stream header once: `(magic, base_nonce, aesgcm, header_len)`.
+
+    Deriving the key is deliberately expensive (200,000 PBKDF2 rounds, or one Argon2id pass), so a
+    caller that reads many ranges of one stream keeps this result and passes it to `decrypt_range`
+    instead of letting every read derive the key again.
+    """
+    head = read_at(0, min(HEADER_V2_LEN, cipher_size))
+    return _parse_header_bytes(head, passphrase=passphrase, private_key=private_key)
+
+
 def decrypt_range(
     read_at: Callable[[int, int], bytes],
     cipher_size: int,
@@ -33,18 +50,20 @@ def decrypt_range(
     *,
     passphrase: Optional[str] = None,
     private_key: Optional[str] = None,
+    header: Optional[tuple[bytes, bytes, Any, int]] = None,
 ) -> bytes:
     """O(1) random-access AEAD decryption of `[offset, offset + length)` in plaintext space.
 
     `read_at(cipher_offset, byte_count)` reads from a local file descriptor (`os.pread`) or fetches
-    an exact remote `HTTP Range` slice without downloading the entire file.
+    an exact remote `HTTP Range` slice without downloading the entire file. Without `header` the
+    stream header is read and the key derived for this call; pass the result of `read_header` to
+    reuse a key that was already derived for this stream.
     """
     if offset < 0 or length < 0:
         raise GofileError("INVALID_INPUT", "Decryption offset and length must be non-negative")
-    head = read_at(0, min(HEADER_V2_LEN, cipher_size))
-    magic, base_nonce, aesgcm, header_len = _parse_header_bytes(
-        head, passphrase=passphrase, private_key=private_key
-    )
+    if header is None:
+        header = read_header(read_at, cipher_size, passphrase=passphrase, private_key=private_key)
+    magic, base_nonce, aesgcm, header_len = header
     plain_size, num_frames = encrypted_geometry(cipher_size, header_len)
     if offset >= plain_size or length == 0:
         return b""

@@ -178,7 +178,8 @@ except GofileError as error:
 | `rotate_token()` | Chuyển sang token kế tiếp trong pool khi bị giới hạn tốc độ. |
 | `pause(attempt, end, retry_after=None)` | Chờ backoff lũy thừa có jitter, tôn trọng `Retry-After` và deadline. |
 | `remaining(end)` | Trả timeout cho request kế tiếp, hoặc raise khi bị hủy hay hết deadline. |
-| `transfer_window(concurrency)` | Trả cửa sổ AIMD điều tiết luồng truyền tải khi `adaptive_rate=True`, hoặc `None` khi tắt. Cửa sổ được tạo ở lần gọi đầu với biên `max(1, min(concurrency, 1024))` và lời gọi đầu cố định biên đó cho client. |
+| `start_transfer()` | Xóa cửa sổ AIMD hiện tại, để lần truyền tải kế tiếp tạo cửa sổ mới với biên của riêng nó; mọi lệnh truyền tải cấp cao nhất gọi hàm này trước khi chạy. |
+| `transfer_window(concurrency)` | Trả cửa sổ AIMD điều tiết luồng truyền tải khi `adaptive_rate=True`, hoặc `None` khi tắt. Cửa sổ được tạo ở lần gọi đầu sau mỗi `start_transfer()` với biên `max(1, min(concurrency, 1024))`; các lời gọi sau trong cùng lần truyền tải trả về cùng cửa sổ đó. |
 
 ## 5. Hình dạng kết quả
 
@@ -268,17 +269,17 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 | Module | Định dạng | API công khai |
 |---|---|---|
-| `gofile_tool.transfers.crypto` | `GFTENC01` (PBKDF2-HMAC-SHA256 `200.000` vòng + AES-256-GCM, frame `1 MiB`) và `GFTENC02` (thêm Argon2id `64 MiB`, X25519 qua HKDF-SHA256, header `69` byte) | `encrypt_file`, `decrypt_file`, `encrypt_stream`, `decrypt_stream`, `decrypt_range`, `encrypted_geometry`, `encrypt_filename`, `decrypt_filename`, `generate_x25519_keypair` |
+| `gofile_tool.transfers.crypto` | `GFTENC01` (PBKDF2-HMAC-SHA256 `200.000` vòng + AES-256-GCM, frame `1 MiB`) và `GFTENC02` (thêm Argon2id `64 MiB`, X25519 qua HKDF-SHA256, header `69` byte) | `encrypt_file`, `decrypt_file`, `encrypt_stream`, `decrypt_stream`, `decrypt_range`, `read_header`, `encrypted_geometry`, `encrypt_filename`, `decrypt_filename`, `generate_x25519_keypair` |
 | `gofile_tool.transfers.envelope` | `GFTENC03`: một khóa dữ liệu 256-bit ngẫu nhiên được bọc riêng cho từng passphrase và từng người nhận X25519; header tối đa `1 MiB`, frame `1 MiB` | `encrypt_file`, `decrypt_file`, `encrypt_stream`, `decrypt_stream`, `inspect_envelope`, `read_header`, `build_header` |
 
 - `encrypt_file(source, dest, passphrase=None, *, kdf="pbkdf2", recipient_pubkey=None)` và `decrypt_file(source, dest, passphrase=None, *, private_key=None)` ghi nguyên tử và từ chối đích đã tồn tại bằng `COLLISION`.
 - Trong `transfers.envelope`, `encrypt_file(source, destination, *, passphrases=(), recipient_pubkeys=(), kdf="argon2id")` nhận **nhiều** passphrase và người nhận; `decrypt_file(source, destination, *, passphrase=None, private_key=None)` chỉ cần một trong hai.
-- `decrypt_range` giải mã ngẫu nhiên `O(1)` theo dải byte trên file cục bộ hoặc qua HTTP `Range`; `encrypted_geometry` trả về hình học khung của file mã hóa.
+- `decrypt_range` giải mã ngẫu nhiên `O(1)` theo dải byte trên file cục bộ hoặc qua HTTP `Range`; `encrypted_geometry` trả về hình học khung của file mã hóa. `read_header` đọc header và dẫn xuất khóa một lần; truyền kết quả qua `header=` để mọi lần `decrypt_range` sau đó dùng lại khóa đó thay vì dẫn xuất lại (200.000 vòng PBKDF2 hoặc một lượt Argon2id) cho từng dải.
 - `encrypt_filename` / `decrypt_filename` mã hóa tên file tất định bằng AES-256-GCM-SIV với tiền tố `gftn_`.
 - Sai khóa, dữ liệu bị sửa hoặc luồng bị cắt đều raise `INTEGRITY_ERROR` ngay tại frame đầu tiên hỏng tag GCM, không xuất dữ liệu hỏng.
 
 ## 10. Kiểm tra kiểu, ví dụ và tài liệu liên quan
 
-- Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `241` module runtime.
+- Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `243` module runtime.
 - Ví dụ có kiểm tra kiểu nghiêm ngặt: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
 - Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.vi.md) · [Xử lý sự cố](troubleshooting.vi.md).

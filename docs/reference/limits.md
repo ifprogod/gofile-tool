@@ -183,9 +183,13 @@ combinations tested (`1,024` workers, with and without `128` segments, over 2 to
 correctly and peaked at about 155 MiB of resident memory.
 
 Planning a durable upload keeps the whole plan in memory: about `2.1 KiB` per file after hashing
-(`3.1 KiB` peak), and reading a SQLite journal adds about `0.65 KiB` per row. The
-`10,000,000`-file ceilings are validation limits, not a tested capacity: a job that large needs
-tens of gigabytes of RAM.
+and `2.6 KiB` at the peak (four runs of a `200,000`-file job: about `200 MiB` after planning,
+`445 MiB` after hashing, and `510-512 MiB` peak resident). The `10,000,000`-file ceilings are
+validation limits, not a tested capacity: a job that large needs tens of gigabytes of RAM.
+
+`gft job-status` decodes the whole snapshot: about `0.57 KiB` per file row, so one run against a
+`1,000,000`-row SQLite journal took `1.9 s` and peaked at `574 MiB` resident. `gft job-status
+--summary` answers the same journal from aggregate queries in `0.33 s` and `24 MiB`.
 
 ## 14. Not a cap
 

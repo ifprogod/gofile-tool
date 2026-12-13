@@ -45,6 +45,11 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         help="job-reconcile: apply repaired state (saves timestamped backup)",
     )
     transfer.add_argument(
+        "--summary",
+        action="store_true",
+        help="job-status: report counts only, without decoding every file row",
+    )
+    transfer.add_argument(
         "--pull",
         action="store_true",
         help="sync: pull remote folder into local --out (default sync direction is push)",

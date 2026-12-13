@@ -1,15 +1,18 @@
 """Hardened tar object extraction into one destination directory."""
 
 import contextlib
+import errno
 import os
 import secrets
 import stat
 import tarfile
+from functools import partial
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from gofile_tool.errors import GofileError
 
+from .sync_batch import batch_syncer
 from .tar_safety import (
     _DIRFD_SUPPORTED,
     DEFAULT_MAX_MEMBER_BYTES,
@@ -18,6 +21,13 @@ from .tar_safety import (
     _safe_extracted_mode,
     _safe_tar_member_rel,
 )
+
+# Finished members are synced in batches of this many files and only then published under their
+# final names, so no published name ever refers to unsynced data.
+FSYNC_BATCH_MEMBERS = 64
+
+# `(open temporary fd, publish it under its final name, remove the temporary file, member key)`.
+_PendingMember = tuple[int, Callable[[], None], Callable[[], None], str]
 
 
 def _extract_tar_object(
@@ -33,7 +43,9 @@ def _extract_tar_object(
 
     On POSIX the destination is pinned with directory file descriptors and each component is opened
     with `O_NOFOLLOW`, so archive-controlled names cannot escape through a pre-existing symlink or a
-    symlink swap race.
+    symlink swap race. File members are written to temporary files, synced `FSYNC_BATCH_MEMBERS` at
+    a time, and only then published, so a member that collides leaves the rest of its batch
+    unpublished. `batch_syncer` chooses how a batch is synced.
     """
     use_dirfd = _DIRFD_SUPPORTED
     root_fd = -1
@@ -63,10 +75,12 @@ def _extract_tar_object(
                 "INVALID_INPUT", f"Cannot create directory {rel_dir}: {exc}"
             ) from None
         try:
-            fd = os.open(
-                name,
-                os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0),
-                dir_fd=parent_fd,
+            fd = open_with_headroom(
+                lambda: os.open(
+                    name,
+                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0),
+                    dir_fd=parent_fd,
+                )
             )
         except OSError:
             raise GofileError(
@@ -114,6 +128,74 @@ def _extract_tar_object(
         os.unlink(tmp_name, dir_fd=parent_fd)
 
     extracted: list[str] = []
+    pending: list[_PendingMember] = []
+
+    def publish_portable(temporary: Path, target: Path, overwrite: bool) -> None:
+        """Publish a finished temporary file by path (portable fallback)."""
+        if overwrite:
+            os.replace(temporary, target)
+            return
+        try:
+            os.link(temporary, target, follow_symlinks=False)
+        except FileExistsError:
+            raise GofileError("COLLISION", f"Extraction target already exists: {target}") from None
+        temporary.unlink()
+
+    def discard_temporary_at(parent_fd: int, tmp_name: str) -> None:
+        """Remove one temporary file under `parent_fd`, ignoring a missing or unreadable entry."""
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_name, dir_fd=parent_fd)
+
+    def discard_temporary(temporary: Path) -> None:
+        """Remove one temporary file by path, ignoring a missing or unreadable entry."""
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+
+    sync_batch = batch_syncer()
+
+    def publish_pending() -> None:
+        """Sync every finished temporary file in the batch, then publish them in arrival order."""
+        batch = list(pending)
+        pending.clear()
+        published = len(extracted)
+        try:
+            sync_batch([fd for fd, _, _, _ in batch])
+            for fd, publish, _, rel_key in batch:
+                with contextlib.suppress(OSError):
+                    os.close(fd)
+                publish()
+                extracted.append(rel_key)
+        except BaseException:
+            # Everything from the first unpublished member on is removed, so a failed batch
+            # leaves neither descriptors nor temporary files behind.
+            for fd, _, discard, _ in batch[len(extracted) - published :]:
+                with contextlib.suppress(OSError):
+                    os.close(fd)
+                discard()
+            raise
+
+    def discard_pending() -> None:
+        """Close and remove every temporary file that was not published."""
+        while pending:
+            fd, _, discard, _ = pending.pop()
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            discard()
+
+    def open_with_headroom(opener: Callable[[], int]) -> int:
+        """Open one descriptor, publishing the pending batch first at the descriptor limit.
+
+        A batch keeps its temporary files open, so a tree that already holds nearly every
+        descriptor must not fail only because one more is needed.
+        """
+        try:
+            return opener()
+        except OSError as exc:
+            if exc.errno not in (errno.EMFILE, errno.ENFILE) or not pending:
+                raise
+        publish_pending()
+        return opener()
+
     seen: set[str] = set()
     total_bytes = 0
     member_count = 0
@@ -173,11 +255,13 @@ def _extract_tar_object(
                     continue
                 tmp_name = f".{name}.gft-{secrets.token_hex(8)}.part"
                 try:
-                    fd = os.open(
-                        tmp_name,
-                        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-                        0o600,
-                        dir_fd=parent_fd,
+                    fd = open_with_headroom(
+                        lambda: os.open(
+                            tmp_name,
+                            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                            0o600,
+                            dir_fd=parent_fd,
+                        )
                     )
                 except OSError as exc:
                     raise GofileError("INVALID_INPUT", f"Cannot create {rel}: {exc}") from None
@@ -186,7 +270,9 @@ def _extract_tar_object(
                     if reader is None:
                         raise GofileError("SCHEMA_ERROR", f"Unreadable tar member: {member.name!r}")
                     reader_stream = reader
-                    with reader_stream, os.fdopen(fd, "wb") as out_fh:
+                    # The descriptor stays open until the batch is synced, so the data that is
+                    # published is the data that was written here.
+                    with reader_stream, os.fdopen(fd, "wb", closefd=False) as out_fh:
                         written = 0
                         for chunk in iter(lambda: reader_stream.read(1 << 20), b""):
                             written += len(chunk)
@@ -197,14 +283,22 @@ def _extract_tar_object(
                                 )
                             out_fh.write(chunk)
                         out_fh.flush()
-                        os.fsync(out_fh.fileno())
-                        os.fchmod(out_fh.fileno(), _safe_extracted_mode(member.mode))
-                    publish_file(parent_fd, name, tmp_name, rel)
+                        os.fchmod(fd, _safe_extracted_mode(member.mode))
                 except BaseException:
                     with contextlib.suppress(OSError):
-                        os.unlink(tmp_name, dir_fd=parent_fd)
+                        os.close(fd)
+                    discard_temporary_at(parent_fd, tmp_name)
                     raise
-                extracted.append(rel_key)
+                pending.append(
+                    (
+                        fd,
+                        partial(publish_file, parent_fd, name, tmp_name, rel),
+                        partial(discard_temporary_at, parent_fd, tmp_name),
+                        rel_key,
+                    )
+                )
+                if len(pending) >= FSYNC_BATCH_MEMBERS:
+                    publish_pending()
                 continue
 
             # Portable fallback (Windows or restricted POSIX): resolved-path checks.
@@ -228,8 +322,16 @@ def _extract_tar_object(
             if reader is None:
                 raise GofileError("SCHEMA_ERROR", f"Unreadable tar member: {member.name!r}")
             temporary = target.with_name(f".{target.name}.gft-{secrets.token_hex(8)}.part")
+            fd = open_with_headroom(
+                lambda: os.open(
+                    temporary,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                    0o600,
+                )
+            )
             try:
-                with reader, open(temporary, "xb") as out_fh:
+                # As above, the descriptor stays open until the batch is synced.
+                with reader, os.fdopen(fd, "wb", closefd=False) as out_fh:
                     written = 0
                     for chunk in iter(lambda: reader.read(1 << 20), b""):
                         written += len(chunk)
@@ -240,23 +342,26 @@ def _extract_tar_object(
                             )
                         out_fh.write(chunk)
                     out_fh.flush()
-                    os.fsync(out_fh.fileno())
                 os.chmod(temporary, _safe_extracted_mode(member.mode))
-                if overwrite:
-                    os.replace(temporary, target)
-                else:
-                    try:
-                        os.link(temporary, target, follow_symlinks=False)
-                    except FileExistsError:
-                        raise GofileError(
-                            "COLLISION", f"Extraction target already exists: {target}"
-                        ) from None
-                    temporary.unlink()
             except BaseException:
                 with contextlib.suppress(OSError):
-                    temporary.unlink()
+                    os.close(fd)
+                discard_temporary(temporary)
                 raise
-            extracted.append(rel_key)
+            pending.append(
+                (
+                    fd,
+                    partial(publish_portable, temporary, target, overwrite),
+                    partial(discard_temporary, temporary),
+                    rel_key,
+                )
+            )
+            if len(pending) >= FSYNC_BATCH_MEMBERS:
+                publish_pending()
+        publish_pending()
+    except BaseException:
+        discard_pending()
+        raise
     finally:
         for fd in set(dir_fds.values()):
             with contextlib.suppress(OSError):

@@ -43,8 +43,8 @@ def _configure_content_help(
         if canonical == "guest":
             allowed.difference_update({"token_file", "token_pool", "token_stdin"})
     elif canonical == "job-status":
-        usage_args.append("--job-dir DIRECTORY")
-        allowed.add("job_dir")
+        usage_args.extend(("--job-dir DIRECTORY", "[--summary]"))
+        allowed.update({"job_dir", "summary"})
     elif canonical == "job-reconcile":
         usage_args.append("--job-dir DIRECTORY")
         allowed.update(_NETWORK_HELP_DESTS | {"job_dir", "apply"})

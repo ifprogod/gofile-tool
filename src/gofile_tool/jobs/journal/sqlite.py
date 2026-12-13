@@ -5,11 +5,14 @@ import json
 import os
 import sqlite3
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Optional, Union
+from typing import Any, Collection, Iterator, Mapping, Optional, Union
 from urllib.parse import quote
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import SafeStore
+
+# Bound parameters per `IN (...)` lookup; far below SQLite's own variable limit.
+_ROW_LOOKUP_CHUNK = 500
 
 
 def sqlite_readonly_uri(db_path: Path) -> str:
@@ -93,8 +96,34 @@ class SQLiteJournal:
             raise GofileError("INVALID_INPUT", "Job journal inflight marker is malformed") from None
         conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('inflight', ?)", (encoded,))
 
-    def read(self) -> Optional[dict[str, Any]]:
-        """Return the journal state, or `None` before the first write."""
+    def has_state(self) -> bool:
+        """Report whether a snapshot was ever written, without reading any ledger row."""
+        conn = self._db()
+        with self._driver_errors("read"):
+            return conn.execute("SELECT 1 FROM meta WHERE key='version'").fetchone() is not None
+
+    @staticmethod
+    def _file_rows(
+        conn: sqlite3.Connection, file_paths: Optional[Collection[str]]
+    ) -> Iterator[Any]:
+        """Stream file rows: every one of them, or only those whose path is in `file_paths`."""
+        select = "SELECT path, sha256, md5, size, state, file_id FROM files"
+        if file_paths is None:
+            yield from conn.execute(select)
+            return
+        paths = list(file_paths)
+        for start in range(0, len(paths), _ROW_LOOKUP_CHUNK):
+            chunk = paths[start : start + _ROW_LOOKUP_CHUNK]
+            marks = ", ".join("?" * len(chunk))
+            yield from conn.execute(f"{select} WHERE path IN ({marks})", chunk)
+
+    def read(self, *, file_paths: Optional[Collection[str]] = None) -> Optional[dict[str, Any]]:
+        """Return the journal state, or `None` before the first write.
+
+        Every file row is materialised unless `file_paths` limits the read to those paths (an
+        empty collection loads none), so a caller that touches a few rows of a huge journal is
+        bounded by its own request instead of by the journal.
+        """
         conn = self._db()
         with self._driver_errors("read"):
             meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
@@ -109,9 +138,7 @@ class SQLiteJournal:
                 raise GofileError("INVALID_INPUT", "Invalid or unsupported job journal")
             directories = dict(conn.execute("SELECT path, folder_id FROM directories").fetchall())
             files: dict[str, dict[str, Any]] = {}
-            for path, sha256, md5, size, state, file_id in conn.execute(
-                "SELECT path, sha256, md5, size, state, file_id FROM files"
-            ):
+            for path, sha256, md5, size, state, file_id in self._file_rows(conn, file_paths):
                 rec: dict[str, Any] = {
                     "sha256": sha256,
                     "md5": md5,
@@ -131,7 +158,7 @@ class SQLiteJournal:
         }
 
     def write(self, data: Mapping[str, Any]) -> None:
-        """Replace the stored journal state with `data` in one transaction."""
+        """Store `data` in one transaction, leaving rows it does not mention untouched."""
         conn = self._db()
         try:
             directories = data["directories"]
@@ -192,6 +219,45 @@ class SQLiteJournal:
                 (file_id, path),
             )
             self._encode_inflight(conn, inflight)
+
+
+def _read_sqlite_summary(db_path: Path) -> dict[str, Any]:
+    """Return journal counts without materialising a single file row.
+
+    `gft job-status --summary` reads a ten-million-file journal with two aggregate queries
+    instead of building ten million dictionaries.
+    """
+    if db_path.is_symlink():
+        raise GofileError("UNSAFE_PATH", "Symlink journal rejected")
+    conn: Optional[sqlite3.Connection] = None
+    try:
+        conn = sqlite3.connect(sqlite_readonly_uri(db_path), uri=True)
+        meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
+        if meta.get("version") != "1":
+            raise GofileError("INVALID_INPUT", "Invalid or unsupported job journal")
+        states = {
+            str(state): int(count)
+            for state, count in conn.execute("SELECT state, COUNT(*) FROM files GROUP BY state")
+        }
+        directory_count = int(conn.execute("SELECT COUNT(*) FROM directories").fetchall()[0][0])
+        return {
+            "version": 1,
+            "backend": "sqlite",
+            "summary": True,
+            "binding": meta.get("binding", ""),
+            "directory_count": directory_count,
+            "file_count": sum(states.values()),
+            "states": states,
+            "inflight": json.loads(meta.get("inflight", "null")),
+        }
+    except sqlite3.Error:
+        raise GofileError("INVALID_INPUT", "Job journal is corrupt") from None
+    except (TypeError, ValueError, RecursionError):
+        # Malformed metadata (a non-JSON inflight marker).
+        raise GofileError("INVALID_INPUT", "Job journal is corrupt") from None
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 def _read_sqlite_snapshot(db_path: Path) -> dict[str, Any]:

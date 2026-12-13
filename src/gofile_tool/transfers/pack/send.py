@@ -201,7 +201,7 @@ def pack_upload(
                 if not errors:
                     errors.append(exc)
 
-    controller = transfer_window(client, min(workers, len(part_specs)))
+    controller = transfer_window(client, min(workers, len(part_specs)), fresh=True)
     with ThreadPoolExecutor(max_workers=min(workers, len(part_specs))) as pool:
         list(pool.map(upload_part, part_specs))
     if errors:

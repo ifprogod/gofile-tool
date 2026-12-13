@@ -42,6 +42,10 @@ class Journal:
     def __exit__(self, *args: object) -> None:
         self.store.__exit__(*args)
 
+    def has_state(self) -> bool:
+        """Report whether a snapshot was ever written, without decoding it."""
+        return self.store.size(".part.json") is not None
+
     def read(self) -> Optional[dict[str, Any]]:
         """Return the decoded journal snapshot, or `None` when none was written."""
         try:

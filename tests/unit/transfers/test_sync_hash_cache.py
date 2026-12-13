@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
@@ -55,6 +57,7 @@ def test_hash_cache_skips_vanished_files_and_prunes_their_rows(tmp_path: Path) -
     with pytest.raises(GofileError) as caught:
         cache.hash_tree(src, [{"path": "link.txt"}], end, lambda e: 30.0)
     assert caught.value.code == "UNSAFE_PATH"
+    cache.close()
 
 
 def test_hash_cache_reports_driver_failures_as_gofile_errors(tmp_path: Path) -> None:
@@ -73,3 +76,174 @@ def test_hash_cache_reports_driver_failures_as_gofile_errors(tmp_path: Path) -> 
             call()
         assert caught.value.code == "FILESYSTEM_ERROR"
         assert "Hash cache failure" in str(caught.value)
+    cache.close()
+
+
+def _tree(root: Path, count: int) -> list[dict[str, str]]:
+    root.mkdir(parents=True, exist_ok=True)
+    files = []
+    for index in range(count):
+        name = f"f{index:04d}.txt"
+        (root / name).write_bytes(f"payload-{index}".encode())
+        files.append({"path": name})
+    return files
+
+
+def test_hash_tree_resolves_files_on_a_pool(tmp_path: Path) -> None:
+    src = tmp_path / "tree"
+    files = _tree(src, 12)
+    (src / "gone.txt").unlink(missing_ok=True)
+    files.insert(5, {"path": "gone.txt"})
+    cache = LocalHashCache(tmp_path / "hashes.sqlite3")
+    end = time.monotonic() + 30
+
+    serial, serial_stats = cache.hash_tree(src, files, end, lambda e: 30.0)
+    assert serial_stats == {"cache_hits": 0, "cache_misses": 12, "vanished": 1, "pruned": 0}
+
+    parallel, parallel_stats = cache.hash_tree(src, files, end, lambda e: 30.0, workers=4)
+    assert parallel == serial
+    assert parallel_stats == {"cache_hits": 12, "cache_misses": 0, "vanished": 1, "pruned": 0}
+
+    (src / "f0000.txt").write_bytes(b"changed")
+    mixed, mixed_stats = cache.hash_tree(src, files, end, lambda e: 30.0, workers=4)
+    assert mixed["f0000.txt"] != serial["f0000.txt"]
+    assert mixed_stats == {"cache_hits": 11, "cache_misses": 1, "vanished": 1, "pruned": 0}
+    cache.close()
+
+
+def test_hash_tree_fails_on_a_symlink_before_it_hashes_anything(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from gofile_tool.transfers import hash_cache as module
+
+    src = tmp_path / "tree"
+    files = _tree(src, 200)
+    (src / "link.txt").symlink_to(src / "f0000.txt")
+    files.insert(2, {"path": "link.txt"})
+    cache = LocalHashCache(tmp_path / "hashes.sqlite3")
+    real_hashes = module.hashes
+    hashed: list[int] = []
+    lock = threading.Lock()
+
+    def counting_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
+        with lock:
+            hashed.append(os.fstat(fh.fileno()).st_ino)
+        return real_hashes(fh, end, remaining_fn)
+
+    monkeypatch.setattr(module, "hashes", counting_hashes)
+    with pytest.raises(GofileError) as caught:
+        cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
+    assert caught.value.code == "UNSAFE_PATH"
+    # Every file is looked up before any file is hashed, so the third file stops the run early.
+    assert hashed == []
+    cache.close()
+
+
+def test_hash_tree_stops_hashing_after_a_pool_failure(tmp_path: Path, monkeypatch) -> None:
+    from gofile_tool.transfers import hash_cache as module
+
+    src = tmp_path / "tree"
+    files = _tree(src, 200)
+    victim = (src / files[1]["path"]).stat().st_ino
+    cache = LocalHashCache(tmp_path / "hashes.sqlite3")
+    real_hashes = module.hashes
+    hashed: list[int] = []
+    lock = threading.Lock()
+
+    def failing_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
+        inode = os.fstat(fh.fileno()).st_ino
+        with lock:
+            hashed.append(inode)
+        if inode == victim:
+            raise GofileError("INTEGRITY_ERROR", "Hashing failed")
+        time.sleep(0.005)
+        return real_hashes(fh, end, remaining_fn)
+
+    monkeypatch.setattr(module, "hashes", failing_hashes)
+    with pytest.raises(GofileError) as caught:
+        cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
+    assert caught.value.code == "INTEGRITY_ERROR"
+    # The second file failed, so the files that were not started yet are not hashed.
+    assert len(hashed) < 30
+    cache.close()
+
+
+def test_hash_tree_fails_when_a_miss_changes_before_it_is_hashed(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from gofile_tool.transfers import hash_cache as module
+
+    src = tmp_path / "tree"
+    files = _tree(src, 6)
+    cache = LocalHashCache(tmp_path / "hashes.sqlite3")
+    real_hashes = module.hashes
+    lock = threading.Lock()
+    calls: list[int] = []
+
+    def swapping_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
+        with lock:
+            first = not calls
+            calls.append(1)
+        if first:
+            # Replace a later miss while the pool is hashing the first one.
+            (src / "replacement.tmp").write_bytes(b"replacement")
+            os.replace(src / "replacement.tmp", src / files[5]["path"])
+        return real_hashes(fh, end, remaining_fn)
+
+    monkeypatch.setattr(module, "hashes", swapping_hashes)
+    with pytest.raises(GofileError, match="File changed after it was looked up: f0005.txt"):
+        cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
+    with contextlib.closing(sqlite3.connect(str(tmp_path / "hashes.sqlite3"))) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM file_hashes").fetchone() == (0,)
+    cache.close()
+
+
+def test_hash_tree_skips_a_miss_that_vanishes_before_it_is_hashed(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from gofile_tool.transfers import hash_cache as module
+
+    src = tmp_path / "tree"
+    files = _tree(src, 6)
+    cache = LocalHashCache(tmp_path / "hashes.sqlite3")
+    real_hashes = module.hashes
+    lock = threading.Lock()
+    calls: list[int] = []
+
+    def removing_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
+        with lock:
+            first = not calls
+            calls.append(1)
+        if first:
+            (src / files[5]["path"]).unlink()
+        return real_hashes(fh, end, remaining_fn)
+
+    monkeypatch.setattr(module, "hashes", removing_hashes)
+    resolved, stats = cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
+    assert sorted(resolved) == [item["path"] for item in files[:5]]
+    assert stats == {"cache_hits": 0, "cache_misses": 5, "vanished": 1, "pruned": 0}
+    cache.close()
+
+
+def test_hash_cache_closes_its_connection_when_setup_fails(tmp_path: Path, monkeypatch) -> None:
+    from gofile_tool.transfers import hash_cache as module
+
+    def failing_chmod(path, mode, **kwargs) -> None:
+        raise OSError("chmod denied")
+
+    monkeypatch.setattr(module.os, "chmod", failing_chmod)
+    with pytest.raises(GofileError, match="Cannot initialize hash cache"):
+        LocalHashCache(tmp_path / "hashes.sqlite3")
+
+
+def test_hash_cache_close_releases_the_database(tmp_path: Path) -> None:
+    db_path = tmp_path / "hashes.sqlite3"
+    cache = LocalHashCache(db_path)
+    cache.store_many([("a.txt", tmp_path.stat(), {"md5": "0", "sha256": "0"})])
+    cache.close()
+    with pytest.raises(GofileError) as caught:
+        cache.lookup("a.txt", tmp_path.stat())
+    assert caught.value.code == "FILESYSTEM_ERROR"
+    # The row is still there for the next process that opens the cache.
+    with contextlib.closing(sqlite3.connect(str(db_path))) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM file_hashes").fetchone() == (1,)

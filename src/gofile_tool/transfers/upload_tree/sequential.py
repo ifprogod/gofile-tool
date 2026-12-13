@@ -37,10 +37,7 @@ def run_sequential(run: _JobRun) -> None:
             _end=end,
             expected=cast(dict[str, int], dict(item["source_identity"], size=item["size"])),
         )
-        if (
-            not result.get("verified_remote")
-            or result.get("sha256") != run.prepared[path]["sha256"]
-        ):
+        if not result.get("verified_remote") or result.get("sha256") != record["sha256"]:
             raise GofileError(
                 "INTEGRITY_ERROR", "Remote upload not verified; reconciliation required"
             )

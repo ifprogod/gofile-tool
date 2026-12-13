@@ -67,6 +67,7 @@ def run_parallel(run: _JobRun) -> None:
         p = str(item["path"])
         parent = p.rpartition("/")[0]
         try:
+            record = state["files"][p]
             with lock:
                 if first_error:
                     return
@@ -82,14 +83,14 @@ def run_parallel(run: _JobRun) -> None:
                 _end=end,
                 expected=cast(dict[str, int], dict(item["source_identity"], size=item["size"])),
             )
-            if not res.get("verified_remote") or res.get("sha256") != run.prepared[p]["sha256"]:
+            if not res.get("verified_remote") or res.get("sha256") != record["sha256"]:
                 raise GofileError(
                     "INTEGRITY_ERROR",
                     "Remote upload not verified; reconciliation required",
                 )
             fid = normalize_code(res["file_id"])
             with lock:
-                state["files"][p].update(state="done", id=fid)
+                record.update(state="done", id=fid)
                 active.pop(f"upload:{p}", None)
                 _sync_inflight()
                 _checkpoint(journal, state, file_done=(p, fid))
@@ -100,7 +101,7 @@ def run_parallel(run: _JobRun) -> None:
                     first_error.append(exc)
 
     if pending_items:
-        controller = transfer_window(client, min(run.workers, len(pending_items)))
+        controller = transfer_window(client, min(run.workers, len(pending_items)), fresh=True)
         with ThreadPoolExecutor(max_workers=min(run.workers, len(pending_items))) as pool:
             list(pool.map(_upload_task, pending_items))
     for item in plan["files"]:
