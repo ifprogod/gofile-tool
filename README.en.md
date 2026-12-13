@@ -63,9 +63,9 @@ private/password/Premium/frozen gates or account limits — access is
 
 | Area | Capability (`0.2.3`) |
 |---|---|
-| Fast auth & TokenPool | Embedded `QuickJS` ~80 ms sandbox (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
+| Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
-| File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, `10,000,000`-file recursive uploads with `--upload-workers 1..256` & multi-core hashing |
+| File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, recursive uploads up to the `10,000,000`-file ceiling (~`2 KiB` RAM per planned file) with `--upload-workers 1..256` & multi-core hashing |
 | Journals & Reconcile | Both atomic JSON (`<=512 MiB`) and **O(1) SQLite WAL** (`--journal-backend sqlite`), plus `gft job-reconcile --apply` (`--resume --reconcile`) |
 | Streaming & Archives | `stream-upload` (`su`) / `stream-download` (`sd`) over `stdin`/`stdout` (zero temp disk); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
 | Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |

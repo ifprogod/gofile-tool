@@ -73,9 +73,9 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 | Nhóm | Khả năng |
 |---|---|
-| Xác thực nhanh & Pool | Sandbox nhúng `QuickJS` (~80 ms, `64 MiB` RAM, không cần trình duyệt qua `--auth-mode quickjs` / `auto`), Chromium (`browser`), `api`, và `--token-pool FILE` tự xoay vòng khi gặp HTTP `429` + gộp `quota` |
+| Xác thực nhanh & Pool | Sandbox nhúng `QuickJS` (thực thi script ~80 ms, `64 MiB` RAM, không cần trình duyệt qua `--auth-mode quickjs` / `auto`), Chromium (`browser`), `api`, và `--token-pool FILE` tự xoay vòng khi gặp HTTP `429` + gộp `quota` |
 | HTTP & Download | Keep-Alive `HTTPAdapter(64, 1024)`, kiểm tra size/MD5, song song `--workers 1..1024`, chia mảnh HTTP `Range` `--segments 1..128` (`os.pwrite`), partial manifest, publish atomic |
-| Upload file & cây | Buffer đọc luồng `1 MiB` (giảm `16x` syscall), `--upload-region fastest`, upload đệ quy quy mô `10.000.000` file với `--upload-workers 1..256` và băm SHA-256/MD5 đa nhân |
+| Upload file & cây | Buffer đọc luồng `1 MiB` (giảm `16x` syscall), `--upload-region fastest`, upload đệ quy tới trần `10.000.000` file (kế hoạch giữ ~`2 KiB` RAM/file) với `--upload-workers 1..256` và băm SHA-256/MD5 đa nhân |
 | Journal & Đối soát | Hỗ trợ cả JSON (`<=512 MiB`) và **SQLite WAL O(1)** (`--journal-backend sqlite`), cộng lệnh đối soát tự động sau sự cố `gft job-reconcile --apply` (`--resume --reconcile`) |
 | Streaming & Archive | `stream-upload` (`su`) / `stream-download` (`sd`) qua `stdin`/`stdout` (0 byte đĩa tạm); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
 | Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |

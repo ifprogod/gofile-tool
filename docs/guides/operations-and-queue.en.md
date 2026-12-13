@@ -9,7 +9,8 @@
 gft doctor --local --json
 # Export a create-only, 0600 private JSON diagnostic bundle on POSIX.
 gft doctor --local --out ./diagnostics --diagnostic-file diagnostic.json --json
-# Live check using the ~80ms embedded QuickJS website-token sandbox:
+# Live check using the embedded QuickJS website-token sandbox (~210 ms for the first token in a
+# process, ~80 ms after that):
 gft doctor --auth-mode quickjs --json
 # Probe the fixed HTTPS endpoints without creating an account (exit 4 when --network-strict fails):
 gft doctor --network-only --network-strict --timeout 10 --json

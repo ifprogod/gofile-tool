@@ -103,7 +103,7 @@ class BrowserTokenProvider:
 
 
 class AutoTokenProvider:
-    """Try QuickJS first (~80 ms, no browser deps), then fall back to Chromium."""
+    """Try QuickJS first (no browser dependencies), then fall back to Chromium."""
 
     def __init__(self, proxy: Optional[str] = None, sandbox: bool = True) -> None:
         from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider

@@ -23,7 +23,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   exists only on `upload`; a parity pack has at most `128` data shards; `git-lfs --lfs-mode
   transfer` is documented as the second command that writes no envelope to `stdout`; and
   `--once`, `--max-cycles`, `--watch-interval`, and `git-lfs` help name every command that
-  uses them.
+  uses them; `lifecycle heal` is documented as re-uploading files that are missing or
+  altered remotely (it does not inspect expiry); and every QuickJS figure names script
+  evaluation (`~80 ms`) separately from the first call in a process (`~210 ms`).
+- **Sizing figures are measured, and the file ceilings are labelled.** `docs/reference/limits.md`
+  §13 reports the 2026-12-13 measurements (2 vCPU sandbox, loopback fixtures) in place of the
+  earlier `289` → `468` files/s upload figure, which the bundled simulator no longer reproduces,
+  and states that the `10,000,000`-file ceilings are validation limits: planning a durable
+  upload holds about `2.1 KiB` per file in memory, so a job that large needs tens of gigabytes
+  of RAM.
 
 ## 0.2.3 — 2026-12-09
 

@@ -158,10 +158,34 @@ more than `MAX_DATA_SHARDS` data shards, so `--parity-shards` never implies a wi
 
 ## 13. Sizing
 
-The caps are upper bounds, not throughput targets. In the project benchmark environment
-(2 vCPUs, loopback simulator) download throughput stopped improving at about `8` segments per file
-and `16` download workers, while small-file uploads still gained from `16` to `32` workers
-(`289` → `468` files/s). Measure on the target machine before raising worker counts.
+The caps are upper bounds, not throughput targets. Measure on the target machine before raising
+worker counts. The figures below were measured on 2026-12-13 on a 2 vCPU, 2 GB RAM sandbox against
+loopback fixtures (median of three runs), so they describe that machine only. Downloads used a
+loopback server in a separate process that honours `Range` exactly; uploads used the bundled
+in-process simulator.
+
+| Workload | Setting | Median |
+|---|---|---:|
+| Download, one 256 MiB file | 1 segment | 205 MiB/s |
+| Download, one 256 MiB file | 8 segments | 302 MiB/s |
+| Download, one 256 MiB file | 128 segments | 289 MiB/s |
+| Download, 64 files of 2 MiB | 1 worker | 148 MiB/s |
+| Download, 64 files of 2 MiB | 4 workers | 266 MiB/s |
+| Download, 64 files of 2 MiB | 1,024 workers | 256 MiB/s |
+| Recursive upload, 512 files of 4 KiB | 1 worker | 21 files/s |
+| Recursive upload, 512 files of 4 KiB | 16 workers | 199 files/s |
+| Recursive upload, 512 files of 4 KiB | 32 workers | 216 files/s |
+| Recursive upload, 512 files of 4 KiB | 256 workers | 208 files/s |
+
+Download throughput stopped improving at about `8` segments per file and `4` workers; small-file
+uploads gained up to `32` workers and stayed flat or lost a little beyond that. The largest
+combinations tested (`1,024` workers, with and without `128` segments, over 2 to 4 GiB) finished
+correctly and peaked at about 155 MiB of resident memory.
+
+Planning a durable upload keeps the whole plan in memory: about `2.1 KiB` per file after hashing
+(`3.1 KiB` peak), and reading a SQLite journal adds about `0.65 KiB` per row. The
+`10,000,000`-file ceilings are validation limits, not a tested capacity: a job that large needs
+tens of gigabytes of RAM.
 
 ## 14. Not a cap
 
