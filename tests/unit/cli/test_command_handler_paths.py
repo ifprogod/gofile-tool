@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
@@ -12,6 +14,8 @@ import pytest
 
 from gofile_tool.cli import command_handlers
 from gofile_tool.errors import GofileError
+from gofile_tool.gateways import http_stream
+from tests.support.gateway import FakeResp, GatewayClient, http_request
 
 
 def test_command_handler_error_and_convenience_paths(tmp_path: Path) -> None:
@@ -122,15 +126,24 @@ def test_atomic_json_collision_and_race(monkeypatch: pytest.MonkeyPatch, tmp_pat
 
 
 def test_serve_command_dry_run_and_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Handler:
+        timeout = None
+
     class Server:
         server_address = (b"127.0.0.1", 8080)
+        RequestHandlerClass = Handler
 
         def __init__(self) -> None:
             self.closed = False
             self.handled = 0
+            self.daemon_threads = True
+            self.block_on_close = True
+            self.handler_timeout: Any = None
 
         def handle_request(self) -> None:
             self.handled += 1
+            # The bounded run must keep the accepted request joinable and time-boxed.
+            self.handler_timeout = self.RequestHandlerClass.timeout
 
         def serve_forever(self) -> None:
             return None
@@ -162,10 +175,14 @@ def test_serve_command_dry_run_and_bounded(monkeypatch: pytest.MonkeyPatch) -> N
         object(), Namespace(**{**base, "serve_requests": -1}), None
     )
     assert dry["dry_run"] is True and servers[-1].closed is True
+    assert servers[-1].daemon_threads is True and Handler.timeout is None
     bounded = command_handlers.run_serve_command(
         object(), Namespace(**{**base, "serve_requests": 2}), None
     )
     assert bounded["served_requests"] == 2 and servers[-1].handled == 2
+    assert servers[-1].daemon_threads is False and servers[-1].block_on_close is True
+    assert servers[-1].handler_timeout == command_handlers.serve._BOUNDED_HANDLER_TIMEOUT
+    assert Handler.timeout is None
     forever = command_handlers.run_serve_command(
         object(), Namespace(**{**base, "protocol": "webdav", "serve_requests": 0}), None
     )
@@ -174,6 +191,83 @@ def test_serve_command_dry_run_and_bounded(monkeypatch: pytest.MonkeyPatch) -> N
         object(), Namespace(**{**base, "protocol": "s3", "serve_requests": 0}), None
     )
     assert s3["protocol"] == "s3"
+
+
+def test_serve_bounded_mode_finishes_the_last_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    client = GatewayClient()
+    payload = b"0123456789" * 100
+    source = tmp_path / "f.bin"
+    source.write_bytes(payload)
+    client.upload(source, folder_id="root1")
+    url = next(iter(client.http_blobs))
+    fetching = threading.Event()
+    release = threading.Event()
+
+    def slow_fetch(u: str, headers: dict[str, str], kw: Any) -> Any:
+        if u != url:
+            return None
+        fetching.set()
+        release.wait(30)
+        return FakeResp(200, payload, {})
+
+    client.get_hook = slow_fetch
+    servers: list[Any] = []
+    ready = threading.Event()
+
+    def factory(*args: Any, **kwargs: Any) -> Any:
+        srv = http_stream.create_http_gateway(*args, **kwargs)
+        servers.append(srv)
+        ready.set()
+        return srv
+
+    monkeypatch.setattr("gofile_tool.gateways.create_http_gateway", factory)
+    result: dict[str, Any] = {}
+
+    def serve() -> None:
+        result["data"] = command_handlers.run_serve_command(
+            client,
+            Namespace(
+                protocol="http",
+                bind_host="127.0.0.1",
+                port=0,
+                target="root1",
+                gateway_auth_env=None,
+                key_env=None,
+                identity_key_env=None,
+                bucket="gofile",
+                serve_requests=1,
+            ),
+            None,
+        )
+
+    def fetch() -> None:
+        assert ready.wait(30)
+        host, port = servers[0].server_address[0], servers[0].server_address[1]
+        result["response"] = http_request(host, port, "GET", "/f.bin")
+
+    serving = threading.Thread(target=serve)
+    requesting = threading.Thread(target=fetch)
+    serving.start()
+    requesting.start()
+    try:
+        assert fetching.wait(30)
+        # The accepted request is still being answered, so the bounded run must not have
+        # returned: a process that exited at this point would cut the response off.
+        time.sleep(0.2)
+        assert serving.is_alive()
+        release.set()
+        requesting.join(30)
+        serving.join(30)
+    finally:
+        release.set()
+        serving.join(30)
+        requesting.join(30)
+    assert not serving.is_alive() and not requesting.is_alive()
+    status, _, body = result["response"]
+    assert status == 200 and body == payload
+    assert result["data"]["served_requests"] == 1
 
 
 def test_tui_command_render_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

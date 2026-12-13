@@ -77,6 +77,7 @@ gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-fi
 - `--no-verify` chỉ kiểm tra kích thước; mặc định kiểm tra hash. `--verify` ghi đè lựa chọn của profile.
 - `archive-upload --archive-compression none` (không mã hóa) công bố thêm chỉ mục `.gftidx.json` để `archive-extract` đọc một thành viên qua HTTP `Range`; `zstd` cần extra `[zstd]`.
 - `pack-upload --parity-shards 0..64` thêm mảnh parity Reed-Solomon GF(2^8); `pack-inspect` báo số mảnh còn nguyên, mảnh thiếu và khả năng tự phục hồi mà không tải dữ liệu.
+- `gft public CONTENT_ID` chỉ công khai chính nội dung đó cùng các phần tử con. Người không đăng nhập chỉ tải được một file khi **thư mục cha** cũng public: chạy `gft public FOLDER_ID` (đệ quy) hoặc upload với `--public` (công khai cả file lẫn thư mục cha).
 
 ## 4. Đồng bộ 4 chế độ (`sync`), `watch`, chống trùng (`dedup`), Cloud Clone (`clone`) & `lifecycle`
 

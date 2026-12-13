@@ -206,10 +206,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         envelope["ok"] = True
     except (GofileError, OSError) as error:
         code = error.exit_code if isinstance(error, GofileError) else 6
-        envelope["error"] = GofileError(
-            error.code if isinstance(error, GofileError) else "FILESYSTEM_ERROR",
-            "Download check did not complete; inspect error code and per-target results",
-        ).as_dict()
+        if isinstance(error, GofileError) and envelope["data"] is None:
+            # No per-target results exist, so the curated reason replaces the pointer to results
+            # that are absent. It describes the run itself, never a target's payload or link.
+            envelope["error"] = error.as_dict()
+        else:
+            envelope["error"] = GofileError(
+                error.code if isinstance(error, GofileError) else "FILESYSTEM_ERROR",
+                "Download check did not complete; inspect error code and per-target results",
+            ).as_dict()
     except KeyboardInterrupt:
         code = 130
         envelope["error"] = GofileError(

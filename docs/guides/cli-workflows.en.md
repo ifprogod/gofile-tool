@@ -78,6 +78,7 @@ gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./
 
 - `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth, `--adaptive-rate` enables AIMD pacing, `--strict` turns unsafe remote names into `UNSAFE_PATH`, and `--no-verify` degrades to size-only validation.
 - `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
+- `gft public CONTENT_ID` publishes only that item and its children. An anonymous reader can download a file only when its **parent folder** is public as well: run `gft public FOLDER_ID` (recursive) or upload with `--public` (publishes the file and its parent).
 - `sync --pull` takes the remote code as `TARGET` and the local directory as `-o`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`. A push re-uploads a changed file and then removes the superseded remote copy.
 - `lifecycle` adds `--lifecycle-action audit|keepalive|heal` (`keepalive` requires `--yes`, `heal` requires a local mirror target plus `--folder-id`). `heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files.
 

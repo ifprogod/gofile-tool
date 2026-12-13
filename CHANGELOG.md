@@ -32,6 +32,20 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   and states that the `10,000,000`-file ceilings are validation limits: planning a durable
   upload holds about `2.1 KiB` per file in memory, so a job that large needs tens of gigabytes
   of RAM.
+- **`gft serve --serve-requests N` answers the last request.** The bounded gateway run
+  returned as soon as the Nth connection was accepted, and because `ThreadingHTTPServer`
+  serves it in a daemon thread the process exited before the response was written, so the
+  Nth client saw the connection close without a reply (reproduced on every run against live
+  Gofile content). The bounded run now keeps handler threads joinable and waits for them in
+  `server_close()`; a 30-second socket timeout keeps a client that connects without sending
+  a request from holding the shutdown open.
+- **`gft check` reports why it stopped when no target ran.** A run that failed before any
+  download (for example `AUTH_REQUIRED` without an account token) returned `data: null`
+  together with "inspect error code and per-target results". It now returns the specific
+  reason; runs that produced per-target results keep the generic message.
+- **The CLI workflows guides state what `gft public` does not publish.** A file made public
+  inside a private folder stays unreachable for anonymous readers until its parent folder is
+  public too; `upload --public` already publishes both.
 
 ## 0.2.3 — 2026-12-09
 

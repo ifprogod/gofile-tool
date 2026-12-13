@@ -77,7 +77,10 @@ def test_invalid_paths_credentials_and_password(invocation, tmp_path, monkeypatc
     assert td.main(invocation + ["--temp-root", str(link)]) == 2
     output(capsys)
     assert td.main(invocation + ["--execute", "--unlimited"]) == 3
-    assert output(capsys)["error"]["code"] == "AUTH_REQUIRED"
+    denied = output(capsys)["error"]
+    assert denied["code"] == "AUTH_REQUIRED"
+    # No target ran, so the specific reason is reported instead of a pointer to absent results.
+    assert denied["message"] == "Execution requires an existing account token"
     monkeypatch.setenv("GOFILE_TOKEN", "SYNTHETIC_SECRET")
     assert (
         td.main(invocation + ["--execute", "--unlimited", "--password-env", "MISSING_PASSWORD_VAR"])
@@ -156,6 +159,8 @@ def test_errors_are_sanitized_and_temp_is_removed(invocation, capsys, monkeypatc
     assert td.main(invocation + ["--execute", "--unlimited"]) == 5
     result = output(capsys)
     assert result["data"]["jobs"][0]["error_code"] == code
+    # Per-target results exist, so the run-level message stays generic and sanitized.
+    assert result["error"]["message"].startswith("Download check did not complete")
     assert "SECRET" not in json.dumps(result)
     assert len(list(Path(invocation[2]).iterdir())) == 1
 

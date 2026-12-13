@@ -6,6 +6,14 @@ from typing import Any, Optional
 
 from .security import _env_secret
 
+# Bounded mode answers a fixed number of requests and then exits. `ThreadingHTTPServer` handles
+# every request in a daemon thread that `server_close()` does not wait for, so the process could
+# exit while the last accepted request was still being answered and the client would see the
+# connection close without a response. Non-daemon threads are joined by `server_close()`; the
+# socket timeout keeps a client that connects without sending a request from holding the
+# shutdown open indefinitely.
+_BOUNDED_HANDLER_TIMEOUT = 30.0
+
 
 def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
     """Serve owned content over HTTP, WebDAV, or S3 and return the bound endpoint."""
@@ -59,18 +67,33 @@ def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> 
     bound_host = raw_host.decode("ascii") if isinstance(raw_host, bytes) else str(raw_host)
     bound_port = int(srv.server_address[1])
     endpoint = f"http://{bound_host}:{bound_port}"
+    handler: Any = None
+    previous_timeout: Any = None
     try:
         max_req = int(getattr(args, "serve_requests", 0))
         if max_req < 0:
             return {"ok": True, "protocol": proto, "endpoint": endpoint, "dry_run": True}
         if max_req > 0:
+            handler = srv.RequestHandlerClass
+            previous_timeout = handler.timeout
+            srv.daemon_threads = False
+            srv.block_on_close = True
+            handler.timeout = _BOUNDED_HANDLER_TIMEOUT
             for _ in range(max_req):
                 srv.handle_request()
-            return {"ok": True, "protocol": proto, "endpoint": endpoint, "served_requests": max_req}
+            return {
+                "ok": True,
+                "protocol": proto,
+                "endpoint": endpoint,
+                "served_requests": max_req,
+            }
         srv.serve_forever()
         return {"ok": True, "protocol": proto, "endpoint": endpoint}
     finally:
         srv.server_close()
+        if handler is not None:
+            # Restored only after the listener closed and joined the bounded run's handlers.
+            handler.timeout = previous_timeout
 
 
 def run_tui_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
