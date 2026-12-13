@@ -5,9 +5,17 @@ changes may still change before publication.
 
 Paths in entries older than `0.2.3` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
-The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first `0.2.3` (2026-12-02) and preceded the current `0.2.3`.
+The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## Unreleased
+## 0.2.3 — 2026-12-13
+
+First published `0.2.3`. It contains the runtime restructuring, throughput work, test-suite
+maintenance, and documentation of the earlier local `0.2.3` builds plus the performance, journal,
+reliability, and documentation fixes listed under **Added** and **Fixed**. No existing flag,
+default, exit code, or file format changed, and every public import path and name is unchanged;
+the additions are `gft job-status --summary` and `gofile_tool.transfers.crypto.read_header`.
+Two internal CLI handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
+`cli/roadmap_handlers` -> `cli/expansion_handlers`).
 
 ### Added
 
@@ -21,8 +29,76 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   the result as `header=`, so a caller that reads many ranges of one stream pays the `200,000`
   PBKDF2 rounds (or the Argon2id pass) once instead of once per range.
 
-### Fixed
+### Changed
 
+- **Every runtime module of `400` lines or more is now a package.** `27` modules became
+  packages (`18` of `400` lines or more and `9` smaller ones whose size or mixed responsibilities
+  made them hard to review). The façade (`__init__.py`) re-exports every public name the module
+  exposed, so import paths and attribute access are unchanged; the largest part is `369` lines.
+  The S3
+  gateway handler, the HTTP transport, and the control-plane audit log were split by
+  responsibility. `docs/development/layout-map.md` section 5 maps every module to its parts.
+- **Large uploads hash SHA-256 and MD5 on two threads.** A source of `8 MiB` or more is digested
+  with positional reads on one shared descriptor instead of a single sequential pass. On the
+  loopback simulator a `256 MiB` upload takes `1.15 s` instead of `1.74 s`.
+- **The source is no longer re-hashed after an upload.** `upload` read and hashed the whole file a
+  second time after the transfer. The remote size and MD5 are still compared with the pre-upload
+  digest, and the source identity (device, inode, size, mtime, ctime) is still compared with the
+  pre-upload snapshot, so a file rewritten during the transfer is still reported as
+  `INTEGRITY_ERROR`; only a rewrite that leaves both checks untouched now goes unnoticed.
+- **The recursive-upload JSON journal (`transfers/upload_tree/`) checkpoints at most every
+  `0.2 s`.** It rewrote and fsynced its whole document after every event; it now batches writes
+  and always writes once more when the job ends. An interrupted job resumes from a checkpoint at
+  most `0.2 s` behind. The SQLite journal is unchanged.
+- **FastCDC scans 64 bytes at a time.** Repository backup chunking is about `1.7x` faster
+  (`5.2` to `8.9 MiB/s` on the simulator) and cuts the same chunks, which
+  `tests/unit/transfers/test_fastcdc.py` checks against a reference implementation.
+- **Every test module now covers one package or one feature.** The `13` cross-package suites of
+  `0.2.3 beta thử nghiệm 5` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
+  that sit beside the runtime code they exercise. `tests/unit/` has `231` modules, `tests/contract/`
+  `28`; `tests/security/` (`20`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
+  holds the `i18n` tests beside the package. The suite is `2,595` tests.
+  `docs/development/layout-map.md` section 4 maps every split.
+- **No test module is `400` lines or longer.** Ten modules that were still too long were reduced:
+  eight were split by feature and two moved their largest block into a helper module (`291` test
+  modules in `32` groups). The test doubles shared by the new modules moved to `tests/support/`.
+  The golden lists of the layout contract moved to `tests/contract/layout/golden.py`.
+- **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
+  that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
+  CI job, where the `mcp` extra cannot be installed.
+  `tests/contract/tooling/test_optional_dependency_guards.py` enforces this for every optional extra.
+- **Package façades no longer re-export imported modules.** The `26` façades re-exported `324`
+  stdlib, typing, and third-party names that the former single modules happened to import, so that
+  `monkeypatch.setattr("gofile_tool.transfers.pack.os.replace", ...)` kept working. `309` of those
+  alias imports were removed (`303` from `23` façades, `3` from `client/__init__.py`, and `3` from
+  `controlplane/__init__.py`), and tests patch the imported module itself. The façades now
+  re-export the package's own API and first-party names; `client/__init__.py` still imports `os`,
+  `Any`, `Optional`, and `Union`, which its own signatures use, and `controlplane/__init__.py`
+  still imports the `11` stdlib and typing names that its own code uses.
+- **Two internal handler modules lost their release labels.** `cli/v030_handlers` is now
+  `cli/command_handlers` and `cli/roadmap_handlers` is now `cli/expansion_handlers`; the local
+  variables and test names that carried the same labels were renamed with them.
+- **The public SDK surface is documented.** `Gofile.info`, `delete`, `download`, `upload`,
+  `upload_tree`, `manage`, and every `AsyncGofile` method now carry a one-line docstring.
+  `AsyncGofile` reads `gofile_tool.api.transport.API` at call time, like the synchronous
+  transport, so overriding the package attribute redirects both.
+- **Every public definition of the internal modules now has a docstring.** `344` functions,
+  classes, properties, and protocol members in `112` modules were undocumented; each now carries a
+  one-line docstring. Protocol and `@overload` stubs keep their `...` bodies.
+- **The runtime limits are documented in one place.** `docs/reference/limits.md` lists every
+  numeric cap, range bound, and buffer size with the module that defines it, including
+  `MAX_TOTAL_SHARDS = 255`, the Reed–Solomon stripe ceiling that was missing from the
+  documentation. `tests/contract/docs/test_limits_reference.py` compares every documented value
+  with the source and fails when a `MAX_*`, `MIN_*`, or `DEFAULT_MAX_*` constant is undocumented.
+- **Promotional adjectives were removed from the user documentation.** "siêu nhẹ", "toàn diện",
+  "gọn nhẹ", and "lightweight" were dropped; the sentences keep the measured facts (`~80 ms`,
+  `64 MiB`). The wording of `--upload-region fastest` is unchanged.
+- **The two extraction budgets share one constant.** `transfers/archive/tar_safety.py` defined
+  its own `64 GiB` literal; `DEFAULT_MAX_TOTAL_BYTES` is now
+  `hardening.DEFAULT_MAX_EXTRACTED_BYTES`, so `ExtractionBudget` and
+  `SafeTarExtractor.extract_all` use one default.
+
+### Fixed
 
 - **Archive extraction syncs a batch of members at a time.** `SafeTarExtractor` used to `fsync`
   every member before publishing it, and a directory cache that held the descriptor limit open made
@@ -116,84 +192,6 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   can be read and downloaded by another account, even a file that was never published or was
   made private again with `gft public FILE_ID --private`, so the documents now say that the
   parent folder decides access.
-
-## 0.2.3 — 2026-12-09
-
-Runtime structure, throughput, test-suite maintenance, and documentation: no flag, default, exit
-code, or file format changed, and every public import path and name is unchanged. Two internal CLI
-handler modules were renamed (`cli/v030_handlers` -> `cli/command_handlers`,
-`cli/roadmap_handlers` -> `cli/expansion_handlers`).
-
-### Changed
-
-- **Every runtime module of `400` lines or more is now a package.** `27` modules became
-  packages (`18` of `400` lines or more and `9` smaller ones whose size or mixed responsibilities
-  made them hard to review). The façade (`__init__.py`) re-exports every public name the module
-  exposed, so import paths and attribute access are unchanged; the largest part is `301` lines.
-  The S3
-  gateway handler, the HTTP transport, and the control-plane audit log were split by
-  responsibility. `docs/development/layout-map.md` section 5 maps every module to its parts.
-- **Large uploads hash SHA-256 and MD5 on two threads.** A source of `8 MiB` or more is digested
-  with positional reads on one shared descriptor instead of a single sequential pass. On the
-  loopback simulator a `256 MiB` upload takes `1.15 s` instead of `1.74 s`.
-- **The source is no longer re-hashed after an upload.** `upload` read and hashed the whole file a
-  second time after the transfer. The remote size and MD5 are still compared with the pre-upload
-  digest, and the source identity (device, inode, size, mtime, ctime) is still compared with the
-  pre-upload snapshot, so a file rewritten during the transfer is still reported as
-  `INTEGRITY_ERROR`; only a rewrite that leaves both checks untouched now goes unnoticed.
-- **The recursive-upload JSON journal (`transfers/upload_tree/`) checkpoints at most every
-  `0.2 s`.** It rewrote and fsynced its whole document after every event; it now batches writes
-  and always writes once more when the job ends. An interrupted job resumes from a checkpoint at
-  most `0.2 s` behind. The SQLite journal is unchanged.
-- **FastCDC scans 64 bytes at a time.** Repository backup chunking is about `1.7x` faster
-  (`5.2` to `8.9 MiB/s` on the simulator) and cuts the same chunks, which
-  `tests/unit/transfers/test_fastcdc.py` checks against a reference implementation.
-- **Every test module now covers one package or one feature.** The `13` cross-package suites of
-  `0.2.3 beta thử nghiệm 5` (`tests/regression/`, now removed) and `5` multi-theme unit suites were split into modules
-  that sit beside the runtime code they exercise. `tests/unit/` has `228` modules, `tests/contract/`
-  `28`; `tests/security/` (`20`) and `tests/integration/` (`12`) stay flat. `tests/unit/i18n/`
-  holds the `i18n` tests beside the package. The suite is `2,538` tests.
-  `docs/development/layout-map.md` section 4 maps every split.
-- **No test module is `400` lines or longer.** Ten modules that were still too long were reduced:
-  eight were split by feature and two moved their largest block into a helper module (`288` test
-  modules in `32` groups). The test doubles shared by the new modules moved to `tests/support/`.
-  The golden lists of the layout contract moved to `tests/contract/layout/golden.py`.
-- **Optional-extra imports are guarded.** A test module that imports `mcp` (or a gofile_tool module
-  that imports it) calls `pytest.importorskip("mcp")` first, so the suite passes on the Python 3.9
-  CI job, where the `mcp` extra cannot be installed.
-  `tests/contract/tooling/test_optional_dependency_guards.py` enforces this for every optional extra.
-- **Package façades no longer re-export imported modules.** The `26` façades re-exported `324`
-  stdlib, typing, and third-party names that the former single modules happened to import, so that
-  `monkeypatch.setattr("gofile_tool.transfers.pack.os.replace", ...)` kept working. `309` of those
-  alias imports were removed (`303` from `23` façades, `3` from `client/__init__.py`, and `3` from
-  `controlplane/__init__.py`), and tests patch the imported module itself. The façades now
-  re-export the package's own API and first-party names; `client/__init__.py` still imports `os`,
-  `Any`, `Optional`, and `Union`, which its own signatures use, and `controlplane/__init__.py`
-  still imports the `11` stdlib and typing names that its own code uses.
-- **Two internal handler modules lost their release labels.** `cli/v030_handlers` is now
-  `cli/command_handlers` and `cli/roadmap_handlers` is now `cli/expansion_handlers`; the local
-  variables and test names that carried the same labels were renamed with them.
-- **The public SDK surface is documented.** `Gofile.info`, `delete`, `download`, `upload`,
-  `upload_tree`, `manage`, and every `AsyncGofile` method now carry a one-line docstring.
-  `AsyncGofile` reads `gofile_tool.api.transport.API` at call time, like the synchronous
-  transport, so overriding the package attribute redirects both.
-- **Every public definition of the internal modules now has a docstring.** `344` functions,
-  classes, properties, and protocol members in `112` modules were undocumented; each now carries a
-  one-line docstring. Protocol and `@overload` stubs keep their `...` bodies.
-- **The runtime limits are documented in one place.** `docs/reference/limits.md` lists every
-  numeric cap, range bound, and buffer size with the module that defines it, including
-  `MAX_TOTAL_SHARDS = 255`, the Reed–Solomon stripe ceiling that was missing from the
-  documentation. `tests/contract/docs/test_limits_reference.py` compares every documented value
-  with the source and fails when a `MAX_*`, `MIN_*`, or `DEFAULT_MAX_*` constant is undocumented.
-- **Promotional adjectives were removed from the user documentation.** "siêu nhẹ", "toàn diện",
-  "gọn nhẹ", and "lightweight" were dropped; the sentences keep the measured facts (`~80 ms`,
-  `64 MiB`). The wording of `--upload-region fastest` is unchanged.
-- **The two extraction budgets share one constant.** `transfers/archive/tar_safety.py` defined
-  its own `64 GiB` literal; `DEFAULT_MAX_TOTAL_BYTES` is now
-  `hardening.DEFAULT_MAX_EXTRACTED_BYTES`, so `ExtractionBudget` and
-  `SafeTarExtractor.extract_all` use one default.
-
-### Fixed
 
 - **`gofile_tool.api.transport.API` is overridable again.** The transport split copied the base
   URL into `api/transport/client.py`, so assigning `gofile_tool.api.transport.API` (tests,

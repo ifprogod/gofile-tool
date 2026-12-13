@@ -2,7 +2,7 @@
 
 ## `0.2.3 beta thử nghiệm 5` → `0.2.3`
 
-Version `0.2.3` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 5` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
+Version `0.2.3` changes no existing CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 5` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. It adds `gft job-status --summary` (journal counts without decoding the ledger) and `gofile_tool.transfers.crypto.read_header` (one key derivation per stream). Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
 
 See the [changelog](../../CHANGELOG.md) for the full list.
 

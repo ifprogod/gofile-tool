@@ -4,11 +4,14 @@
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io — phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**. Không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
 
-## Điểm mới trong `0.2.3` (2026-12-09)
+## Điểm mới trong `0.2.3` (2026-12-13)
 
 - **Tài liệu**: mọi định nghĩa công khai trong module nội bộ có docstring; `docs/reference/limits.md` liệt kê mọi trần số, kèm test hợp đồng đối chiếu với mã nguồn.
-- **Tái cấu trúc**: mọi module runtime từ `400` dòng trở lên đã thành package (phần lớn nhất `301` dòng); không module kiểm thử nào còn từ `400` dòng (`288` module trong `32` nhóm). Không đổi cờ, mặc định, mã thoát hay định dạng file.
-- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.15 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); journal của upload đệ quy ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`.
+- **Tái cấu trúc**: mọi module runtime từ `400` dòng trở lên đã thành package (phần lớn nhất `369` dòng); không module kiểm thử nào còn từ `400` dòng (`291` module trong `32` nhóm). Không đổi cờ, mặc định, mã thoát hay định dạng file đang có.
+- **Hiệu năng**: upload `256 MiB` giảm từ `1.74 s` xuống `1.15 s` trên simulator loopback (băm SHA-256/MD5 song song hai luồng, không băm lại sau upload); journal của upload đệ quy ghi checkpoint tối đa mỗi `0.2 s`; FastCDC cắt khối nhanh hơn khoảng `1.7x`; giải nén `100.000` thành viên tar giảm từ `66.15 s` xuống `21.55 s` (đồng bộ theo lô); hash cache của `sync` băm các miss trên pool (`2.000` file × `1 MiB`: `7.3-8.7 s` → `3.6-3.7 s`); job bền vững `200.000` file đạt đỉnh `510-512 MiB` RAM (`2.6 KiB`/file).
+- **Journal & đối soát**: `gft job-status --summary` trả số thư mục, số file, số file theo trạng thái và `inflight` mà không giải mã từng dòng (journal SQLite `1.000.000` dòng: `0.33 s` và `24 MiB`, so với `1.9 s` và `574 MiB` khi giải mã đầy đủ); `job-reconcile` chỉ đọc các dòng `inflight`; một job mới chỉ kiểm tra sự tồn tại của journal thay vì giải mã nó.
+- **Độ tin cậy**: mỗi lần truyền tải cấp cao nhất có cửa sổ AIMD riêng; đọc dải byte trên file mã hóa chỉ dẫn xuất khóa một lần mỗi file (`read_header`); `--token-stdin` không còn bị `--token-pool`/`--token-keyring` lấn át; `gft serve --serve-requests N` trả lời request cuối; `gft check` nêu lý do khi dừng trước khi tải.
+- **Công khai nội dung**: `gft public` chỉ công khai nội dung đó và các phần tử con; thư mục cha quyết định quyền truy cập — file trong thư mục public vẫn được tài khoản khác tải kể cả khi đã `gft public FILE_ID --private`.
 
 ## Điểm mới nổi bật trong `0.2.3 beta thử nghiệm 5`
 
