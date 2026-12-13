@@ -43,3 +43,47 @@ def test_pypi_sources_and_public_urls_are_release_ready():
         else:
             assert "unreleased" not in text.lower()
         assert "chưa được publish" not in text
+
+
+def _table(text: str, name: str) -> str:
+    match = re.search(rf"^\[{re.escape(name)}\]\n(.*?)(?=^\[|\Z)", text, re.DOTALL | re.MULTILINE)
+    assert match is not None, name
+    return match.group(1)
+
+
+def test_project_metadata_is_complete():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    project = _table(text, "project")
+    assert re.search(r'^authors\s*=\s*\[\{name = "[^"]+"\}\]$', project, re.MULTILINE)
+    keywords = re.search(r"^keywords\s*=\s*\[(.*?)\]$", project, re.MULTILINE | re.DOTALL)
+    assert keywords is not None
+    assert '"gofile"' in keywords.group(1)
+    for classifier in (
+        "Development Status :: 4 - Beta",
+        "Environment :: Console",
+        "Intended Audience :: Developers",
+        "Operating System :: OS Independent",
+        "Programming Language :: Python :: 3 :: Only",
+        "Topic :: Communications :: File Sharing",
+        "Typing :: Typed",
+    ):
+        assert f'"{classifier}"' in project
+    # PEP 639: the license expression replaces the deprecated license classifier.
+    assert "License :: OSI Approved" not in project
+    # The per-version classifiers state the supported range (Python 3.9 to 3.14).
+    assert set(re.findall(r'"Programming Language :: Python :: 3\.(\d+)"', project)) == {
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+    }
+    urls = dict(
+        re.findall(r'^"([^"]+)"\s*=\s*"([^"]+)"$', _table(text, "project.urls"), re.MULTILINE)
+    )
+    assert urls["Package index"] == "https://pypi.org/project/gofile-tool/"
+    assert urls["Release history"] == "https://pypi.org/project/gofile-tool/#history"
+    for label in ("Homepage", "Repository", "Issues", "Changelog", "Security"):
+        assert urls[label].startswith("https://github.com/ifprogod/gofile-tool")
+    assert all(value.startswith("https://") for value in urls.values())
