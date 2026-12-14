@@ -288,6 +288,10 @@ def test_storage_backup_keys_are_strictly_this_jobs_archives() -> None:
 def test_storage_backup_and_drill_prune_only_archives_and_close_plugins(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # One stamp for every run keeps the collision counter deterministic across a second boundary.
+    monkeypatch.setattr(
+        backup_spec.naming.time, "gmtime", lambda secs=None: (2026, 1, 1, 0, 0, 0, 0, 1, 0)
+    )
     source = tmp_path / "source"
     source.mkdir()
     (source / "a.txt").write_bytes(b"alpha")
