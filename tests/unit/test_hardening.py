@@ -134,15 +134,13 @@ def test_hardening_dirfd_and_portable_fallback(
         extract_regular_file(io.BytesIO(b"x"), root3, "file", budget=ExtractionBudget())
     monkeypatch.undo()
 
-    class PublishFailOS(FakeOS):
-        def __getattr__(self, name: str) -> Any:
-            if name == "link":
-                return lambda *args, **kwargs: (_ for _ in ()).throw(OSError("publish"))
-            return getattr(os, name)
-
     root4 = tmp_path / "portable4"
     root4.mkdir()
-    monkeypatch.setattr("gofile_tool.hardening.os", PublishFailOS())
+    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr(
+        "gofile_tool.hardening.link_noreplace",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("publish")),
+    )
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), root4, "file", budget=ExtractionBudget())
     monkeypatch.undo()
@@ -152,3 +150,38 @@ def test_hardening_dirfd_and_portable_fallback(
     monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), root5, "file", budget=ExtractionBudget())
+
+
+def test_extract_regular_file_without_os_link(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A build without hard links publishes through the reserved-name fallback."""
+
+    class PortableOS:
+        name = "nt"
+
+        def __getattr__(self, name: str) -> Any:
+            return getattr(os, name)
+
+    monkeypatch.delattr(os, "link")
+    target = extract_regular_file(
+        io.BytesIO(b"payload"), tmp_path / "dirfd", "dir/file", budget=ExtractionBudget()
+    )
+    assert target.read_bytes() == b"payload"
+    assert list((tmp_path / "dirfd").rglob("*.part")) == []
+    with pytest.raises(GofileError):
+        extract_regular_file(
+            io.BytesIO(b"x"), tmp_path / "dirfd", "dir/file", budget=ExtractionBudget()
+        )
+
+    monkeypatch.setattr("gofile_tool.hardening.os", PortableOS())
+    portable = extract_regular_file(
+        io.BytesIO(b"portable"), tmp_path / "portable", "a/file", budget=ExtractionBudget()
+    )
+    assert portable.read_bytes() == b"portable"
+    assert list((tmp_path / "portable").rglob("*.part")) == []
+    with pytest.raises(GofileError):
+        extract_regular_file(
+            io.BytesIO(b"x"), tmp_path / "portable", "a/file", budget=ExtractionBudget()
+        )
+    monkeypatch.undo()

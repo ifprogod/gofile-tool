@@ -293,3 +293,21 @@ def test_envelope_malformed_recipient_fields_are_schema_errors() -> None:
         with pytest.raises(GofileError) as caught:
             envelope.decrypt_stream(io.BytesIO(payload), io.BytesIO(), passphrase="pw")
         assert caught.value.code == "SCHEMA_ERROR"
+
+
+def test_envelope_files_publish_without_os_link(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A build without hard links still publishes encrypted and decrypted files atomically."""
+    monkeypatch.delattr(os, "link")
+    source = tmp_path / "source"
+    source.write_bytes(b"data")
+    encrypted = tmp_path / "encrypted"
+    envelope.encrypt_file(source, encrypted, passphrases=["x"])
+    assert list(tmp_path.glob("*.tmp")) == []
+    with pytest.raises(GofileError):
+        envelope.encrypt_file(source, encrypted, passphrases=["x"])
+    decrypted = tmp_path / "decrypted"
+    assert envelope.decrypt_file(encrypted, decrypted, passphrase="x")["ok"] is True
+    assert decrypted.read_bytes() == b"data"
+    assert list(tmp_path.glob("*.tmp")) == []

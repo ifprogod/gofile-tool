@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -120,3 +121,18 @@ def test_storage_helpers_reject_symlinks_and_randomize_temporaries(tmp_path: Pat
         with pytest.raises(GofileError) as caught:
             regular_source(bad)
         assert caught.value.code == "INVALID_INPUT"
+
+
+def test_atomic_publish_without_os_link(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A build without hard links publishes through the reserved-name fallback."""
+    monkeypatch.delattr(os, "link")
+    tmp = tmp_path / "tmp"
+    tmp.write_text("payload")
+    dst = tmp_path / "dest"
+    atomic_publish(tmp, dst)
+    assert dst.read_text() == "payload"
+    assert not tmp.exists()
+    tmp.write_text("again")
+    with pytest.raises(GofileError):
+        atomic_publish(tmp, dst)
+    assert dst.read_text() == "payload"

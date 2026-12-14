@@ -12,6 +12,7 @@ from typing import IO, Any, BinaryIO, Literal, Mapping, Optional, Union, overloa
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.locks import lock_file
 from gofile_tool.filesystem.paths import safe_destination
+from gofile_tool.filesystem.publish import link_noreplace
 
 from .locks import ANCHORED, _open_runtime_lock
 
@@ -233,18 +234,18 @@ class SafeStore:
 
     def commit(self) -> None:
         """Publish the finished `.part` file as the final destination and drop the partials."""
-        # Hard-link publication is atomic and refuses an already existing destination.
+        # Publication refuses an already existing destination and is atomic where the platform
+        # has hard links.
         try:
             if self.dir_fd is not None:
-                os.link(
+                link_noreplace(
                     self.name + ".part",
                     self.name,
                     src_dir_fd=self.dir_fd,
                     dst_dir_fd=self.dir_fd,
-                    follow_symlinks=False,
                 )
             else:
-                os.link(self.parent / (self.name + ".part"), self.path, follow_symlinks=False)
+                link_noreplace(self.parent / (self.name + ".part"), self.path)
         except FileExistsError:
             raise GofileError("COLLISION", "Destination appeared during download") from None
         self.remove(".part")

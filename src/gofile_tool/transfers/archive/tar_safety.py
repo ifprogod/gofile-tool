@@ -39,11 +39,15 @@ DEFAULT_MAX_TOTAL_BYTES = DEFAULT_MAX_EXTRACTED_BYTES
 DEFAULT_MAX_MEMBER_BYTES = 16 * 1024**3
 
 
+# Publication goes through `link_noreplace`, so hard links are optional: a build without `os.link`
+# (Termux on Android) reserves the name and moves the file instead.
+_LINK = getattr(os, "link", None)
+
 _DIRFD_SUPPORTED = (
     os.open in os.supports_dir_fd
     and os.mkdir in os.supports_dir_fd
     and os.stat in os.supports_dir_fd
     and os.unlink in os.supports_dir_fd
-    and os.link in os.supports_dir_fd
     and os.rename in os.supports_dir_fd
+    and (_LINK is None or _LINK in os.supports_dir_fd)
 )

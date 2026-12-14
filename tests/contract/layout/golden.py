@@ -192,6 +192,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_locks_windows_adapter.py",
         "test_paths.py",
         "test_paths_unsafe_remote_names.py",
+        "test_publish.py",
     ),
     "unit/filesystem/store": (
         "test_runtime_lock_branches.py",

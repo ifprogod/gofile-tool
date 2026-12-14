@@ -4,7 +4,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
 ## 1. Repository layout
 
-- `src/gofile_tool/`: `243` strictly typed runtime modules (`200` modules plus `43` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
+- `src/gofile_tool/`: `244` strictly typed runtime modules (`201` modules plus `43` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
 
   ```text
   src/gofile_tool/
@@ -14,7 +14,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ├── cli/            # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles/
   ├── client/         # content.py, jobs.py, pack.py, protocol.py, repo.py, sync.py
   ├── controlplane/   # audit.py and the principals store
-  ├── filesystem/     # locks.py, paths.py, source.py, store/
+  ├── filesystem/     # locks.py, paths.py, publish.py, source.py, store/
   ├── gateways/       # dav.py, http_errors.py, http_stream.py, range_util.py, webdav.py, xml_mini.py, s3/
   ├── i18n/           # catalog.py, segments.py
   ├── integrations/   # git_lfs.py, mcp/ (launcher, policy, scopes, execution, server/)
@@ -28,7 +28,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored byte-for-byte with `src/gofile_tool/skill/`.
-- `tests/`: `291` test modules in four groups, plus shared harnesses.
+- `tests/`: `292` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/

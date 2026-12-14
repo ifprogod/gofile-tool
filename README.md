@@ -631,7 +631,7 @@ gofile-tool/
 ├── README.md · README.en.md     # tài liệu chính (VI mặc định, EN song song)
 ├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
 ├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
-├── src/gofile_tool/             # 243 module runtime, 43 package
+├── src/gofile_tool/             # 244 module runtime, 43 package
 │   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
 │   ├── authentication/          # QuickJS (~80 ms script eval), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
 │   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
@@ -647,7 +647,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 291 module: unit (231) · contract (28) · security (20) · integration (12) + fixtures/support
+├── tests/                       # 292 module: unit (232) · contract (28) · security (20) · integration (12) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
@@ -672,7 +672,7 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline (`2,595` test được thu thập trong `291` module) không cần
+- Suite offline (`2,612` test được thu thập trong `292` module) không cần
   token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
   code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
   trường và lệnh chạy.

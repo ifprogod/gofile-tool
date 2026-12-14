@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import secrets
@@ -9,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Protocol, runtime_checkable
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.publish import link_noreplace
 
 
 @runtime_checkable
@@ -94,7 +96,8 @@ def atomic_publish(temporary: Path, destination: Path, *, overwrite: bool = Fals
         os.replace(temporary, destination)
         return
     try:
-        os.link(temporary, destination, follow_symlinks=False)
+        link_noreplace(temporary, destination)
     except FileExistsError:
         raise GofileError("COLLISION", f"Destination already exists: {destination}") from None
-    temporary.unlink()
+    with contextlib.suppress(FileNotFoundError):
+        temporary.unlink()

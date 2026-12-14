@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.publish import link_noreplace
 
 
 def _atomic_write_json(path: Path, payload: Any, *, overwrite: bool) -> None:
@@ -35,10 +36,11 @@ def _atomic_write_json(path: Path, payload: Any, *, overwrite: bool) -> None:
             os.replace(tmp, dst)
         else:
             try:
-                os.link(tmp, dst, follow_symlinks=False)
+                link_noreplace(tmp, dst)
             except FileExistsError:
                 raise GofileError("COLLISION", f"Output file already exists: {dst}") from None
-            tmp.unlink()
+            with contextlib.suppress(FileNotFoundError):
+                tmp.unlink()
         if os.name == "posix":
             dir_fd = os.open(dst.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
             try:

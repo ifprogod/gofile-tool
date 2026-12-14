@@ -40,3 +40,16 @@ def test_upload_raw_file_buffered_link_and_direct(
     assert res["file_id"] == "up1"
     assert res["sha256"] == hashlib.sha256(b"hello-file").hexdigest()
     assert res["md5"] == hashlib.md5(b"hello-file", usedforsecurity=False).hexdigest()
+
+
+def test_upload_raw_file_copies_without_os_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = s3_client()
+    end = time.monotonic() + 30
+    src = tmp_path / "blob.bin"
+    src.write_bytes(b"hello-file")
+    monkeypatch.delattr(os, "link")
+    res = pack._upload_raw_file(client, src, "copied.bin", "root1", end, direct=False)
+    assert res["sha256"] == hashlib.sha256(b"hello-file").hexdigest()
+    assert any(f["name"] == "copied.bin" for f in client.files_by_id.values())

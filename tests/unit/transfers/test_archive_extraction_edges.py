@@ -227,3 +227,33 @@ def test_archive_remaining_dirfd_edges(monkeypatch: pytest.MonkeyPatch, tmp_path
         info.type = tarfile.DIRTYPE
         tf.addfile(info)
     assert archive.SafeTarExtractor.extract_all(dir_tar, existing_dir) == []
+
+
+def test_archive_extraction_without_os_link(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A build without hard links extracts through the reserved-name publication."""
+    tar_path = _simple_tar(tmp_path / "a.tar", [("a.txt", b"x", 0o755), ("dir/b.txt", b"y", 0o644)])
+    monkeypatch.delattr(os, "link")
+
+    dest = tmp_path / "dirfd"
+    dest.mkdir()
+    assert archive.SafeTarExtractor.extract_all(tar_path, dest) == ["a.txt", "dir/b.txt"]
+    assert (dest / "a.txt").read_bytes() == b"x"
+    assert (dest / "dir" / "b.txt").read_bytes() == b"y"
+    assert list(dest.rglob("*.part")) == []
+    with pytest.raises(GofileError) as collision:
+        archive.SafeTarExtractor.extract_all(tar_path, dest)
+    assert collision.value.code == "COLLISION"
+    assert list(dest.rglob("*.part")) == []
+
+    monkeypatch.setattr(archive.tar_object, "_DIRFD_SUPPORTED", False)
+    portable = tmp_path / "portable"
+    assert archive.SafeTarExtractor.extract_all(tar_path, portable) == ["a.txt", "dir/b.txt"]
+    assert (portable / "a.txt").read_bytes() == b"x"
+    assert (portable / "dir" / "b.txt").read_bytes() == b"y"
+    assert list(portable.rglob("*.part")) == []
+    with pytest.raises(GofileError) as portable_collision:
+        archive.SafeTarExtractor.extract_all(tar_path, portable)
+    assert portable_collision.value.code == "COLLISION"
+    assert list(portable.rglob("*.part")) == []

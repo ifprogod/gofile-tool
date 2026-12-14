@@ -311,12 +311,12 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 16. Project layout
 
-`src/gofile_tool/` — `243` runtime modules in `43` packages: `api/`, `authentication/`,
+`src/gofile_tool/` — `244` runtime modules in `43` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/` — `291` modules: unit (`231`), contract (`28`), security (`20`), integration (`12`),
+`tests/` — `292` modules: unit (`232`), contract (`28`), security (`20`), integration (`12`),
 plus `fixtures/` and `support/`. `tools/` — `dev.py`, `quality/` checks, benchmarks and
 provenance, and opt-in `smoke/` tests. `typings/` — stubs for `requests-toolbelt`.
 `docs/` — reference, guides, development, release. `examples/` — CLI subprocess and SDK samples.
@@ -334,7 +334,7 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite (`2,595` collected tests in `291` modules) requires no token or network. The quality gate requires 100%
+The offline suite (`2,612` collected tests in `292` modules) requires no token or network. The quality gate requires 100%
 statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.publish import link_noreplace
 
 from .sync_batch import batch_syncer
 from .tar_safety import (
@@ -112,20 +113,15 @@ def _extract_tar_object(
                 raise GofileError("INVALID_INPUT", f"Cannot publish {rel}: {exc}") from None
             return
         try:
-            os.link(
-                tmp_name,
-                name,
-                src_dir_fd=parent_fd,
-                dst_dir_fd=parent_fd,
-                follow_symlinks=False,
-            )
+            link_noreplace(tmp_name, name, src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
         except FileExistsError:
             raise GofileError(
                 "COLLISION", f"Extraction target already exists: {dest / rel}"
             ) from None
         except OSError as exc:
             raise GofileError("INVALID_INPUT", f"Cannot publish {rel}: {exc}") from None
-        os.unlink(tmp_name, dir_fd=parent_fd)
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp_name, dir_fd=parent_fd)
 
     extracted: list[str] = []
     pending: list[_PendingMember] = []
@@ -136,10 +132,11 @@ def _extract_tar_object(
             os.replace(temporary, target)
             return
         try:
-            os.link(temporary, target, follow_symlinks=False)
+            link_noreplace(temporary, target)
         except FileExistsError:
             raise GofileError("COLLISION", f"Extraction target already exists: {target}") from None
-        temporary.unlink()
+        with contextlib.suppress(FileNotFoundError):
+            temporary.unlink()
 
     def discard_temporary_at(parent_fd: int, tmp_name: str) -> None:
         """Remove one temporary file under `parent_fd`, ignoring a missing or unreadable entry."""

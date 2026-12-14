@@ -228,10 +228,15 @@ def _upload_raw_file(
     else:
         with tempfile.TemporaryDirectory(prefix="gft-raw-") as tmpdir:
             named = Path(tmpdir) / filename
-            try:
-                os.link(src, named)
-            except OSError:
+            link = getattr(os, "link", None)
+            if link is None:
+                # A build without hard links (Termux on Android) always copies.
                 shutil.copyfile(src, named)
+            else:
+                try:
+                    link(src, named)
+                except OSError:
+                    shutil.copyfile(src, named)
             res = client.upload(named, folder_id=folder_id, public=False)
         page = res.get("link") or res.get("page")
     return {

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import BinaryIO, Iterable
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.publish import link_noreplace
 
 # Default budget of one extraction; the tar extractor reuses it as its total byte ceiling.
 DEFAULT_MAX_EXTRACTED_BYTES = 64 * 1024**3
@@ -131,12 +132,11 @@ def extract_regular_file(
                 os.fsync(writer.fileno())
                 os.fchmod(writer.fileno(), mode)
             try:
-                os.link(
+                link_noreplace(
                     temporary_name,
                     parts[-1],
                     src_dir_fd=parent_fd,
                     dst_dir_fd=parent_fd,
-                    follow_symlinks=False,
                 )
             except FileExistsError:
                 raise GofileError(
@@ -171,12 +171,13 @@ def extract_regular_file(
             os.fsync(writer.fileno())
         os.chmod(temporary, mode)
         try:
-            os.link(temporary, target, follow_symlinks=False)
+            link_noreplace(temporary, target)
         except FileExistsError:
             raise GofileError("COLLISION", f"Extracted member already exists: {target}") from None
         except OSError as exc:
             raise GofileError("FILESYSTEM_ERROR", f"Cannot publish {target}: {exc}") from None
-        temporary.unlink()
+        with contextlib.suppress(FileNotFoundError):
+            temporary.unlink()
     except BaseException:
         with contextlib.suppress(OSError):
             temporary.unlink()

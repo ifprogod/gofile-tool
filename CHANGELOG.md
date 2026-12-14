@@ -7,6 +7,19 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
+## Unreleased
+
+### Fixed
+
+- **The package no longer requires `os.link`.** Importing `gofile_tool` failed with
+  `AttributeError: module 'os' has no attribute 'link'` on a Python built without hard links
+  (Termux on Android), because `transfers/archive/tar_safety.py` read `os.link` at import time.
+  Every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key
+  files, storage objects) now goes through `gofile_tool.filesystem.publish.link_noreplace`: it
+  hard-links where the platform allows it and otherwise reserves the name with an exclusive create
+  before moving the file in, so an existing destination is still never replaced. The reservation
+  can expose an empty destination for an instant, which only happens on a build without hard links.
+
 ## 0.2.3 — 2026-12-13
 
 First published `0.2.3`. It contains the runtime restructuring, throughput work, test-suite

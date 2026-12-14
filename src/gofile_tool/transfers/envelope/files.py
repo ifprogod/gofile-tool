@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterable, Optional
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.publish import link_noreplace
 
 from .stream import decrypt_stream, encrypt_stream, read_header
 
@@ -26,10 +27,11 @@ def _publish_output(temporary: Path, destination: Path) -> None:
     if destination.is_symlink():
         raise GofileError("UNSAFE_PATH", f"Refusing to replace symbolic link: {destination}")
     try:
-        os.link(temporary, destination, follow_symlinks=False)
+        link_noreplace(temporary, destination)
     except FileExistsError:
         raise GofileError("COLLISION", f"Output file already exists: {destination}") from None
-    temporary.unlink()
+    with contextlib.suppress(FileNotFoundError):
+        temporary.unlink()
 
 
 def _run_file_transform(
