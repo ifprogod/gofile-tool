@@ -6,8 +6,15 @@ COPY LICENSES ./LICENSES
 COPY constraints/quality-py313-linux.txt ./constraints/quality-py313-linux.txt
 COPY src ./src
 COPY docs/PYPI_DESCRIPTION.md ./docs/PYPI_DESCRIPTION.md
+# The hashed constraints turn on pip's hash-checking mode, which refuses a local
+# directory ("Can't verify hashes for these file:// requirements because they point
+# to directories"), so the project is built into a wheel first and installed from a
+# one-line requirements file that carries the wheel's own sha256.
 RUN python -m pip install --no-cache-dir --upgrade pip==26.0.1 \
-    && python -m pip install --no-cache-dir -c constraints/quality-py313-linux.txt '.[browser]' \
+    && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /wheels . \
+    && python -c "import hashlib, pathlib; wheel = next(pathlib.Path('/wheels').glob('gofile_tool-*.whl')); pathlib.Path('/wheels/requirement.txt').write_text(wheel.as_posix() + '[browser] --hash=sha256:' + hashlib.sha256(wheel.read_bytes()).hexdigest() + '\n')" \
+    && python -m pip install --no-cache-dir -c constraints/quality-py313-linux.txt -r /wheels/requirement.txt \
+    && rm -rf /wheels \
     && python -m playwright install --with-deps chromium \
     && python -m pip uninstall -y pip \
     && apt-get update \
