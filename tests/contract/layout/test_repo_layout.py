@@ -11,6 +11,7 @@ ROOT_FILES = (
     ".editorconfig",
     ".gitattributes",
     ".gitignore",
+    ".mailmap",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "Dockerfile",

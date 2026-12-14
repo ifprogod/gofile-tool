@@ -9,6 +9,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## Unreleased
 
+### Changed
+
+- **`.mailmap` attributes the sandbox commit identity to the maintainer's GitHub account.** The
+  commits authored as `gofile-tool local <local@example.invalid>` display as `hieu`; commit SHAs
+  and the `v0.2.3` tag are unchanged.
+
 ### Fixed
 
 - **The package no longer requires `os.link`.** Importing `gofile_tool` failed with
