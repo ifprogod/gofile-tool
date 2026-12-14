@@ -6,9 +6,9 @@
 
 **Tiếng Việt (mặc định)** · [English](README.en.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
 
-**Phiên bản: `0.2.3` · Beta · Python ≥3.9 · Apache-2.0**
+**Phiên bản: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
 
-Tài liệu này dành cho phiên bản `0.2.3`. Dùng `gft --version` để kiểm tra bản đang cài;
+Tài liệu này dành cho phiên bản `0.2.4`. Dùng `gft --version` để kiểm tra bản đang cài;
 xem [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) trên PyPI. Mã nguồn:
 [github.com/ifprogod/gofile-tool](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues).
 
@@ -70,7 +70,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 2. Tính năng và giới hạn
 
-### Tính năng chính (`0.2.3`)
+### Tính năng chính (`0.2.4`)
 
 | Nhóm | Khả năng |
 |---|---|
@@ -129,7 +129,7 @@ python -m playwright install-deps chromium
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'gofile_tool-0.2.3-py3-none-any.whl[quickjs,crypto]'
+python -m pip install 'gofile_tool-0.2.4-py3-none-any.whl[quickjs,crypto]'
 gft --help
 ```
 
@@ -419,7 +419,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 ## 10. Băng thông, retry, timeout và hủy
 
-| Tham số | Mặc định | Phạm vi (`0.2.3`) |
+| Tham số | Mặc định | Phạm vi (`0.2.4`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Byte/giây chung mỗi client (ví dụ `20MiB/s`); 0 = không giới hạn |
 | `--timeout` / `-t` | 30 | Timeout mỗi HTTP call |
@@ -524,7 +524,7 @@ ngôn ngữ tên cột không thay đổi theo lựa chọn ngôn ngữ thông b
 
 ## 13. Python SDK
 
-Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.3`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
+Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.4`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
 
 ```python
 import io
@@ -586,7 +586,7 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-re
   --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp --auth-mode quickjs
 ```
 
-| Tool | Điều kiện kích hoạt | Phạm vi (`0.2.3`) |
+| Tool | Điều kiện kích hoạt | Phạm vi (`0.2.4`) |
 |---|---|---|
 | `gofile_plan_upload` | Luôn bật | Kế hoạch metadata local tới `10.000.000` file, không mạng |
 | `gofile_job_status` | Luôn bật | Tóm tắt journal JSON/SQLite hoặc queue (nhận `directory` hoặc `job_dir`) |
@@ -1125,6 +1125,8 @@ Phiên bản `0.2.3 beta thử nghiệm 4` (2026-12-07) là bản vá tăng cư�
 Phiên bản `0.2.3 beta thử nghiệm 5` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `42` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
 
 Phiên bản `0.2.3` (2026-12-13): mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`291` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, journal của upload đệ quy ghi checkpoint tối đa mỗi `0.2 s`, FastCDC cắt khối nhanh hơn khoảng `1.7x`, mọi định nghĩa công khai trong module nội bộ có docstring và có trang tham chiếu `docs/reference/limits.md`; bản phát hành này có thêm `gft job-status --summary` và các sửa lỗi hiệu năng, journal, độ tin cậy và tài liệu. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
+
+Phiên bản `0.2.4` (2026-12-14): bản vá cho Python build không có hard link (Termux trên Android) — `gofile_tool` không còn đọc `os.link` lúc import nên `gft tui` và mọi lệnh khác khởi động được; mọi chỗ công bố file (download `commit()`, giải nén tar, mã hoá envelope, file khoá, storage) đi qua `link_noreplace`, vẫn không bao giờ ghi đè đích đã tồn tại. Không đổi cờ, mặc định, mã thoát, định dạng file hay đường dẫn import. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # 1. Kho sao lưu chống trùng mức khối FastCDC (Gear rolling hash):

@@ -1,4 +1,4 @@
-# CLI reference (`0.2.3`)
+# CLI reference (`0.2.4`)
 
 ![Actual Rich-rendered sample output](../assets/cli-preview.svg)
 
@@ -166,7 +166,7 @@ gft webui --once --json
 - `--timeout N` (`-t`): per-HTTP-request timeout (default `30s`).
 - `--deadline N`: hard process-tree supervisor budget (`7200s` for transfer commands; `300s` otherwise). On deadline expiry, the supervisor attempts to terminate the worker process tree; inspect remote state before re-running mutations.
 - `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests and to uploads rejected with HTTP `429`/`5xx` or never sent, with exponential backoff/jitter and `Retry-After` handling; an upload whose completion is unknown and other content mutations are not replayed, and guest-account creation is replayed only with `--retry-guest`.
-- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.3`.
+- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.4`.
 
 ## 9. Environment Variables & Secret Inputs
 

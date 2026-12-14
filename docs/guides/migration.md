@@ -1,4 +1,12 @@
-# Migration guide (`0.1.0` → `0.2.3`)
+# Migration guide (`0.1.0` → `0.2.4`)
+
+## `0.2.3` → `0.2.4`
+
+Version `0.2.4` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. It fixes the import failure on a Python built without hard links (Termux on Android), where `import gofile_tool` raised `AttributeError: module 'os' has no attribute 'link'`; file publication now goes through `gofile_tool.filesystem.publish.link_noreplace` and still never replaces an existing destination.
+
+See the [changelog](../../CHANGELOG.md) for the full list.
+
+---
 
 ## `0.2.3 beta thử nghiệm 5` → `0.2.3`
 

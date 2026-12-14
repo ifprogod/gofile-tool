@@ -1,10 +1,15 @@
 # gofile-tool
 
-**Phiên bản tài liệu: `0.2.3` · Beta · Python ≥3.9 · Apache-2.0**
+**Phiên bản tài liệu: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
 
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io. Công cụ phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**; không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
+
+## Điểm mới trong `0.2.4` (2026-12-14)
+
+- **Chạy trên Python không có hard link (Termux trên Android).** Bản `0.2.3` văng `AttributeError: module 'os' has no attribute 'link'` ngay khi import, nên `gft tui` và mọi lệnh khác không khởi động được. Bản này công bố file qua `link_noreplace` (hard-link nếu máy hỗ trợ, nếu không thì giữ chỗ tên bằng `O_EXCL` rồi move file vào), nên tải xuống, giải nén tar, mã hoá, ghi file khoá và lưu trữ vẫn không ghi đè đích đã tồn tại.
+- Không đổi cờ, mặc định, mã thoát, định dạng file hay đường dẫn import; lịch sử thay đổi đầy đủ nằm trong `CHANGELOG.md` của sdist.
 
 ## Điểm mới trong `0.2.3` (2026-12-13)
 

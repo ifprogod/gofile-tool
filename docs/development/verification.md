@@ -1,8 +1,8 @@
-# Verification scope and evidence classes (`0.2.3`)
+# Verification scope and evidence classes (`0.2.4`)
 
-This document defines what each validation gate in `gofile-tool 0.2.3` proves and how to reproduce it cleanly. Claims are separated into offline evidence that anyone can rerun and recorded live observations that depend on the upstream service.
+This document defines what each validation gate in `gofile-tool 0.2.4` proves and how to reproduce it cleanly. Claims are separated into offline evidence that anyone can rerun and recorded live observations that depend on the upstream service.
 
-## 1. Executed evidence classes in `0.2.3`
+## 1. Executed evidence classes in `0.2.4`
 
 | Class | Scope and verification method |
 |---|---|

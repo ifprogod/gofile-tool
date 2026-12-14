@@ -1,4 +1,4 @@
-# Workspace layout and artifact hygiene (`0.2.3`)
+# Workspace layout and artifact hygiene (`0.2.4`)
 
 The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI entrypoints are `gft` / `gofile-tool` / `gf` / `gft-check-downloads`, the MCP server is `gft-mcp`, and the bundled official Agent Skill lives in both `skills/gofile-tool/` (repo-root discovery) and `src/gofile_tool/skill/` (wheel/sdist resource for `gft skill`).
 

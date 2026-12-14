@@ -1,15 +1,15 @@
-# Đối chiếu Gofile API, quan sát Live E2E và tương thích (`0.2.3`)
+# Đối chiếu Gofile API, quan sát Live E2E và tương thích (`0.2.4`)
 
 Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api). Tài liệu này tách rõ hai loại thông tin:
 
-- **Hành vi theo mã nguồn `0.2.3`** — đối chiếu trực tiếp với `src/gofile_tool/` (đường dẫn endpoint, ánh xạ lỗi, cờ CLI, giới hạn).
+- **Hành vi theo mã nguồn `0.2.4`** — đối chiếu trực tiếp với `src/gofile_tool/` (đường dẫn endpoint, ánh xạ lỗi, cờ CLI, giới hạn).
 - **Quan sát dịch vụ thực tế (Live E2E)** — ghi nhận ngày **`2026-12-02`** trên bản `0.2.3 beta thử nghiệm 1`. Dịch vụ Gofile có thể đã thay đổi; hãy kiểm tra lại trước khi dựa vào.
 
 Danh mục endpoint chi tiết: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md). Trạng thái kiểm chứng: [verification.md](../development/verification.md).
 
-## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.2.3`
+## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.2.4`
 
-| Hạng mục | Hành vi dịch vụ Gofile.io & triển khai trong `gofile-tool 0.2.3` |
+| Hạng mục | Hành vi dịch vụ Gofile.io & triển khai trong `gofile-tool 0.2.4` |
 |---|---|
 | **Bearer Token & Token Pool** | Bearer token đại diện quyền tài khoản và được gửi qua header `Authorization`. `TokenPool` (`--token-pool FILE`, tối đa `10.000` token / `1 MiB`, file `0600`) tự xoay vòng sang token dự phòng khi nhận HTTP `429` và cộng gộp thống kê qua `gft quota --token-pool`. |
 | **Website Token (`X-Website-Token`)** | Trang web Gofile tính `X-Website-Token` bằng script `https://gofile.io/js/wt.obf.js`. `QuickJSTokenProvider` (`--auth-mode quickjs` / `auto`) tải script đó (không theo redirect, trần `8 MiB`, có `User-Agent` và `Accept-Language`) rồi thực thi trong sandbox QuickJS nhúng: `64 MiB` RAM, giới hạn thời gian `0,5–5 s`, không có binding OS/filesystem/network. `BrowserTokenProvider` (Playwright Chromium) chạy cùng script trong trang `about:blank`; `--auth-mode api` bỏ qua hoàn toàn. |

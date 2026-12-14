@@ -1,12 +1,12 @@
-# Danh mục API Gofile công khai và mức hỗ trợ trong `gofile-tool 0.2.3`
+# Danh mục API Gofile công khai và mức hỗ trợ trong `gofile-tool 0.2.4`
 
-Đối chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) với mã nguồn `0.2.3` (`src/gofile_tool/api/`, `src/gofile_tool/transfers/`). Base URL của API: `https://api.gofile.io`. Các thao tác quản lý và xóa nội dung cần Bearer token của chủ sở hữu (`require_owner()` → `AUTH_REQUIRED` nếu thiếu); `GET /servers` thì không. `GET /contents/{id}` đọc được mã chia sẻ công khai mà không cần owner token.
+Đối chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) với mã nguồn `0.2.4` (`src/gofile_tool/api/`, `src/gofile_tool/transfers/`). Base URL của API: `https://api.gofile.io`. Các thao tác quản lý và xóa nội dung cần Bearer token của chủ sở hữu (`require_owner()` → `AUTH_REQUIRED` nếu thiếu); `GET /servers` thì không. `GET /contents/{id}` đọc được mã chia sẻ công khai mà không cần owner token.
 
 Quan sát dịch vụ thực tế (Live E2E) được ghi nhận ngày **`2026-12-02`** trên bản `0.2.3 beta thử nghiệm 1`; dịch vụ có thể đã thay đổi. Xem thêm [Đối chiếu Gofile API](../guides/gofile-api-compatibility.vi.md), [CLI reference](cli.md) và [Automation Contract](automation_contract.md).
 
-## 1. Bảng ánh xạ Endpoint Gofile → Lệnh CLI & Phương thức SDK (`0.2.3`)
+## 1. Bảng ánh xạ Endpoint Gofile → Lệnh CLI & Phương thức SDK (`0.2.4`)
 
-| Phương thức & Tuyến | Mục đích | Hỗ trợ trong `gofile-tool 0.2.3` |
+| Phương thức & Tuyến | Mục đích | Hỗ trợ trong `gofile-tool 0.2.4` |
 |---|---|---|
 | `GET https://gofile.io/js/wt.obf.js` | Script sinh `X-Website-Token` | `QuickJSTokenProvider` (tải không redirect, trần `8 MiB`, sandbox `64 MiB` RAM, giới hạn `0,5–5 s`) và `BrowserTokenProvider` (Playwright Chromium); `--auth-mode api` bỏ qua |
 | `POST https://upload.gofile.io/uploadfile` *(và cụm vùng)* | Upload multipart file (`token`, `folderId`, `file`) | `upload`, `upload --recursive` (`1..256` workers), `stream-upload` (`stdin`), `archive-upload`, `pack-upload`, `sync`, `repo`, `gofile_upload` (MCP); `--upload-region auto\|fastest\|…` |

@@ -1,4 +1,4 @@
-# Automation contract v1 (`0.2.3`)
+# Automation contract v1 (`0.2.4`)
 
 Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
 
@@ -19,7 +19,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 
 | Field | Type | Contract |
 |---|---|---|
-| `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.3`). |
+| `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.4`). |
 | `ok` | boolean | `true` implies `error` is `null`; `false` implies `error` is an object. |
 | `command` | string or `null` | Canonical command name (`download`, `upload`, `check-downloads`, …). `null` when the argument parser rejected the invocation before a command was known. |
 | `data` | any | Command payload; `null` on early failures. |

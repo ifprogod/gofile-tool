@@ -1,4 +1,4 @@
-# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.3`)
+# Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.4`)
 
 [CLI reference](../reference/cli.md) · [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md) · [Tiếng Việt: xử lý sự cố](troubleshooting.vi.md).
 
@@ -56,7 +56,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
   --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-### 2.1. Journal backends and ceilings (`0.2.3`)
+### 2.1. Journal backends and ceilings (`0.2.4`)
 
 | Property | `json` backend (`state.part.json`) | `sqlite` backend (`state.sqlite3`) |
 |---|---|---|
@@ -131,7 +131,7 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
   `add`, `list`, `status`, and `cancel`. `run` executes exactly one job, so `--jobs` must stay
   at `1`; `drain --jobs` accepts `1..128`.
 
-### 3.2. Operational guarantees and limits (`0.2.3`)
+### 3.2. Operational guarantees and limits (`0.2.4`)
 
 - **Capacity**: Up to **`1,000,000` jobs per queue**, **`512 MiB`** max journal size,
   **`1..1024` file workers per job**, and **`1..128` parallel jobs** in `gft queue drain --jobs`.

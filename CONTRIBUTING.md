@@ -2,7 +2,7 @@
 
 Work from the repository root (`gofile-tool`). The PyPI distribution is `gofile-tool`; `gft`, `gofile-tool`, and `gf` invoke the unified CLI, `gft-mcp` launches the MCP stdio server, and `gft skill` manages the bundled official Agent Skill.
 
-## 1. Environment Setup & Quality Gate (`0.2.3`)
+## 1. Environment Setup & Quality Gate (`0.2.4`)
 
 1. Create an isolated Python virtual environment and install all development + optional extras:
    ```bash

@@ -1,4 +1,4 @@
-# Testing, coverage, static analysis, and benchmarks (`0.2.3`)
+# Testing, coverage, static analysis, and benchmarks (`0.2.4`)
 
 Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)).
 

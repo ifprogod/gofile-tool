@@ -6,9 +6,9 @@
 
 **[Tiếng Việt (default)](README.md)** · **English** · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
 
-**Version: `0.2.3` · Beta · Python ≥3.9 · Apache-2.0**
+**Version: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
 
-This documentation covers version `0.2.3`. Check your installation with `gft --version`;
+This documentation covers version `0.2.4`. Check your installation with `gft --version`;
 see the [release history](https://pypi.org/project/gofile-tool/#history) on PyPI. Source:
 [github.com/ifprogod/gofile-tool](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues).
 
@@ -62,7 +62,7 @@ private/password/Premium/frozen gates or account limits — access is
 
 ## 2. Features and limits
 
-| Area | Capability (`0.2.3`) |
+| Area | Capability (`0.2.4`) |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
@@ -183,7 +183,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 10. Bandwidth, retries, timeouts, cancellation
 
-| Flag | Default | Scope (`0.2.3`) |
+| Flag | Default | Scope (`0.2.4`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |
@@ -657,6 +657,8 @@ Version `0.2.3 beta thử nghiệm 4` (2026-12-07) is the cross-process hardenin
 Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules at that time are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`, removed in `0.2.3`); `42` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
 Version `0.2.3` (2026-12-13): every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`291` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, the recursive-upload journal checkpoints at most every `0.2 s`, FastCDC chunking is about `1.7x` faster, every public definition of the internal modules has a docstring, and `docs/reference/limits.md` lists every runtime limit; this release adds `gft job-status --summary` and the performance, journal, reliability, and documentation fixes. See the top section of the [CHANGELOG](CHANGELOG.md).
+
+Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Termux on Android) — `gofile_tool` no longer reads `os.link` at import, so `gft tui` and every other command start; every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key files, storage) goes through `link_noreplace` and still never replaces an existing destination. No flag, default, exit code, file format, or public import path changed. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # FastCDC content-defined deduplicated snapshots:

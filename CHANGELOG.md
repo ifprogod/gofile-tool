@@ -7,7 +7,10 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## Unreleased
+## 0.2.4 — 2026-12-14
+
+Patch release for a Python built without hard links (Termux on Android). No flag, default, exit
+code, file format, or public import path changed.
 
 ### Changed
 

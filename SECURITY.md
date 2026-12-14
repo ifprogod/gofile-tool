@@ -1,4 +1,4 @@
-# Security model (`0.2.3`)
+# Security model (`0.2.4`)
 
 Report security issues privately to the project maintainer through an agreed channel with a harmless fixture and a redacted reproduction — never post live tokens, passphrases, private keys, or private content URLs in public issues.
 

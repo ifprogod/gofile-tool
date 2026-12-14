@@ -1,4 +1,4 @@
-# MCP server (`gft-mcp` `0.2.3`): cài đặt, 10 công cụ + 1 resource phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.4`): cài đặt, 10 công cụ + 1 resource phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và kiến trúc
 
@@ -92,7 +92,7 @@ Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager củ
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp
 ```
 
-## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.3`)
+## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.4`)
 
 | Công cụ | Cờ khởi động bắt buộc | Tham số (mặc định) | Kết quả `data` |
 |---|---|---|---|

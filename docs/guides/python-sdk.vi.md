@@ -1,4 +1,4 @@
-# Python SDK (`0.2.3`): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
+# Python SDK (`0.2.4`): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
 
 Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (đúng `gofile_tool.__all__`); `AsyncGofile` được export cùng nhóm. Core hỗ trợ **Python 3.9+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào. Gói có marker PEP 561 (`py.typed`) nên type checker nhận diện annotation.
 
