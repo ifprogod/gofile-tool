@@ -9,6 +9,21 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## Unreleased
 
+### Added
+
+- **The README opens with a one-line pitch, a real terminal recording and a 30-second quick start.** The first
+  install command moved from line 114 to line 22 of the Vietnamese README; `docs/assets/quickstart.gif` is a
+  recording of `gft 0.2.4` running `--dry-run` and `verify` offline. CI and Docker validation badges were added,
+  and the technical overview moved to the features section instead of being deleted.
+- **Origin story, competitor comparison and credits.** README section 1 explains why the tool exists, section 4
+  compares it with the most popular Gofile tools (snapshot 2026-12-15) and states when not to use it, and
+  section 5 credits every project that informed the design. `docs/ecosystem/gofile-projects.md` lists all
+  `353` verified projects with the collection method and exclusion criteria. Both READMEs are renumbered.
+- **`docs/ROADMAP.md`** states the direction after `0.2.4`, what is deliberately out of scope, and how to
+  propose a change.
+- **`CONTRIBUTING.md` promises a first maintainer response to every new issue within 48 hours**; security
+  reports keep the separate 7-day channel in `SECURITY.md`.
+
 ### Fixed
 
 - **Upload sources below a system symlink open on macOS.** `open_source` refused every path with a

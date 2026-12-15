@@ -54,3 +54,15 @@ git commit -S -m "Describe the change"
 ```
 
 Register the public key on GitHub under Settings → SSH and GPG keys with key type **Signing Key**. Commits that were pushed before signing was enabled stay unsigned; history is never rewritten to add signatures.
+
+## 5. Issue Triage and Response Time
+
+- **Every new issue gets a first maintainer response within 48 hours of being opened.** A triage note counts: a label, a
+  confirmation, a clarifying question, or a pointer to an existing issue. The 48-hour clock runs on calendar days.
+- Use the [issue forms](https://github.com/ifprogod/gofile-tool/issues/new/choose) for bugs and feature requests; blank
+  issues are disabled. Search first — duplicates are closed with a link.
+- Issues labelled `good first issue` are scoped so that a newcomer can finish them in one pull request; each one lists
+  its acceptance criteria.
+- Pull requests are reviewed after the issue triage queue; please keep one logical change per pull request.
+- **Security reports are handled separately** through the private channel in [SECURITY.md](SECURITY.md) (acknowledgement
+  within 7 days) and must never be filed as a public issue.

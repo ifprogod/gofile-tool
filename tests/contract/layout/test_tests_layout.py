@@ -67,7 +67,8 @@ def _source_files() -> list[Path]:
         if path.is_file()
         and "__pycache__" not in path.parts
         and "egg-info" not in path.as_posix()
-        and path.suffix not in {".pyc", ".svg"}
+        # Compiled bytecode and binary documentation assets are not source text.
+        and path.suffix not in {".pyc", ".svg", ".gif"}
     ]
 
 

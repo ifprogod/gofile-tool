@@ -1,5 +1,17 @@
 # gofile-tool
 
+**CLI, Python SDK và MCP server cho Gofile: truyền file có kiểm chứng, viết cho AI agent trước, cho người vận hành sau.**
+
+> **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators.
+
+[![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
+[![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
+[![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
+
+![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
+
 **Phiên bản tài liệu: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
 
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
@@ -138,6 +150,9 @@ Tra cứu trực tiếp bằng `gft --help`, `gft commands`, `gft examples` và 
 
 - [Mã nguồn trên GitHub](https://github.com/ifprogod/gofile-tool)
 - [Báo lỗi và yêu cầu tính năng](https://github.com/ifprogod/gofile-tool/issues/new/choose)
+- [Roadmap](https://github.com/ifprogod/gofile-tool/blob/main/docs/ROADMAP.md)
+- [So sánh với các công cụ Gofile khác và ghi công](https://github.com/ifprogod/gofile-tool/blob/main/README.md)
+- [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](https://github.com/ifprogod/gofile-tool/blob/main/docs/ecosystem/gofile-projects.md)
 - [Lịch sử phiên bản (CHANGELOG)](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md)
 - [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/security/policy)
 - [Quy tắc ứng xử (Code of Conduct)](https://github.com/ifprogod/gofile-tool/blob/main/CODE_OF_CONDUCT.md)

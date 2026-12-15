@@ -12,6 +12,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.4`**: cài đặt (bao gồm QuickJS th�
 - **Tích hợp Python SDK v3**: [Hướng dẫn Python SDK](guides/python-sdk.vi.md) và [Automation Contract](reference/automation_contract.md).
 - **AI Agent, MCP Host & Agent Skill**: [Hướng dẫn MCP (`gft-mcp`, tối đa 10 công cụ + 1 resource)](guides/mcp.vi.md) và [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](../skills/gofile-tool/SKILL.md).
 - **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [Chính sách bảo mật](../SECURITY.md).
+- **Định hướng & so sánh**: [Roadmap](ROADMAP.md) · [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](ecosystem/gofile-projects.md) · [Ghi công trong README](../README.md#5-ghi-công).
 
 ## Tham chiếu kỹ thuật đầy đủ
 

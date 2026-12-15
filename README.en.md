@@ -1,52 +1,93 @@
-# gofile-tool — CLI, Python SDK and MCP server for Gofile
+# gofile-tool
+
+**The verified file-transfer CLI, Python SDK and MCP server for Gofile — built for AI agents first, operators second.**
+
+> **Tiếng Việt:** `gofile-tool` là CLI, Python SDK và MCP server truyền file có kiểm chứng cho gofile.io, viết cho AI agent trước, cho người vận hành sau. → [README tiếng Việt](README.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
+[![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
+[![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-**[Tiếng Việt (default)](README.md)** · **English** · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md)
+**[Tiếng Việt (default)](README.md)** · **English** · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-**Version: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
+![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
-This documentation covers version `0.2.4`. Check your installation with `gft --version`;
-see the [release history](https://pypi.org/project/gofile-tool/#history) on PyPI. Source:
-[github.com/ifprogod/gofile-tool](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues).
+*A real screen recording of `gft 0.2.4` in `--dry-run` mode — no bytes were sent over the network.*
 
-`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio` or `streamable-http`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+## Start in 30 seconds
 
-> **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#17-testing) before choosing a deployment platform.
+```bash
+python -m pip install 'gofile-tool[quickjs,crypto,mcp]'
+
+gft upload ./photos --recursive --dry-run --json     # offline plan, nothing uploaded yet
+gft upload ./photos --recursive                      # journalled upload: stop and rerun to resume
+gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD5 verification
+```
+
+For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
+
+**Version `0.2.4` · Beta · Python ≥3.9 · Linux/macOS · Apache-2.0** — [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
+
+---
 
 ## Table of contents
 
-1. [Project name and scope](#1-project-name-and-scope)
-2. [Features and limits](#2-features-and-limits)
-3. [Requirements](#3-requirements)
-4. [Installation](#4-installation)
-5. [Quick start](#5-quick-start)
-6. [Tokens, ownership, passwords, proxy](#6-tokens-ownership-passwords-proxy)
-7. [Downloads, filters, batch](#7-downloads-filters-batch)
-8. [File and directory uploads](#8-file-and-directory-uploads)
-9. [Journal, resume, dedup](#9-journal-resume-dedup)
-10. [Bandwidth, retries, timeouts, cancellation](#10-bandwidth-retries-timeouts-cancellation)
-11. [Management commands](#11-management-commands)
-12. [JSON, exit codes, language (i18n), agents](#12-json-exit-codes-language-i18n-agents)
-13. [Python SDK](#13-python-sdk)
-14. [MCP stdio server](#14-mcp-stdio-server)
-15. [Security](#15-security)
-16. [Project layout](#16-project-layout)
-17. [Testing](#17-testing)
-18. [Building and PyPI releases](#18-building-and-pypi-releases)
-19. [Troubleshooting](#19-troubleshooting)
-20. [Documentation and license](#20-documentation-and-license)
-21. [Terminal and performance](#21-terminal-presentation-and-performance)
-22. [Queue and further guides](#22-persistent-queue-and-further-guides)
-23. [Presentation and command discovery](#23-presentation-and-command-discovery)
-24. [Profiles and CLI configuration](#24-profiles-and-cli-configuration)
-25. [Disposable batch download checks](#25-disposable-batch-download-checks)
-26. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#26-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
-27. [Development history 0.2.3–0.2.4](#27-development-history-023024)
+1. [Why gofile-tool exists](#1-why-gofile-tool-exists)
+2. [Project name and scope](#2-project-name-and-scope)
+3. [Features and limits](#3-features-and-limits)
+4. [Comparison with other tools](#4-comparison-with-other-tools)
+5. [Credits](#5-credits)
+6. [Requirements](#6-requirements)
+7. [Installation](#7-installation)
+8. [Quick start](#8-quick-start)
+9. [Tokens, ownership, passwords, proxy](#9-tokens-ownership-passwords-proxy)
+10. [Downloads, filters, batch](#10-downloads-filters-batch)
+11. [File and directory uploads](#11-file-and-directory-uploads)
+12. [Journal, resume, dedup](#12-journal-resume-dedup)
+13. [Bandwidth, retries, timeouts, cancellation](#13-bandwidth-retries-timeouts-cancellation)
+14. [Management commands](#14-management-commands)
+15. [JSON, exit codes, language (i18n), agents](#15-json-exit-codes-language-i18n-agents)
+16. [Python SDK](#16-python-sdk)
+17. [MCP stdio server](#17-mcp-stdio-server)
+18. [Security](#18-security)
+19. [Project layout](#19-project-layout)
+20. [Testing](#20-testing)
+21. [Building and PyPI releases](#21-building-and-pypi-releases)
+22. [Troubleshooting](#22-troubleshooting)
+23. [Documentation and license](#23-documentation-and-license)
+24. [Terminal and performance](#24-terminal-presentation-and-performance)
+25. [Queue and further guides](#25-persistent-queue-and-further-guides)
+26. [Presentation and command discovery](#26-presentation-and-command-discovery)
+27. [Profiles and CLI configuration](#27-profiles-and-cli-configuration)
+28. [Disposable batch download checks](#28-disposable-batch-download-checks)
+29. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#29-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
+30. [Development history 0.2.3–0.2.4](#30-development-history-023024)
 
-## 1. Project name and scope
+---
+
+## 1. Why gofile-tool exists
+
+At first I needed one very specific thing: **a CLI an AI agent could call whenever it had to download or upload a file on Gofile**.
+I tried every tool I could find. Most of them failed in one of five ways:
+
+1. **One direction only.** Most are downloaders; the rest only upload. An agent needs both directions in one tool with one authentication model.
+2. **Broken the moment Gofile changed authentication.** Many scripts read a static `X-Website-Token` from `config.js`. When Gofile moved to a dynamically generated browser-side token in 2026, they started returning `error-notPremium` or went silent; one project had to put “BROKEN” at the top of its README.
+3. **Blocked or paywalled at the basic step.** Some tools state in their README that listing, downloading and searching require a Premium account; others only run once you have hand-copied a token from a browser.
+4. **Unusable by an agent.** Interactive menus, password prompts, colour-only progress bars, no stable JSON, no exit codes: an agent cannot answer a terminal prompt and cannot parse the result.
+5. **Tied to a real browser.** Some tools drive Chromium through Playwright to upload, while containers and CI runners have no browser.
+
+I got frustrated enough to write my own — and I wrote it **for agents first, for humans second**. That produced the four principles gofile-tool still follows:
+
+- **Agent-first.** Every command is non-interactive, returns JSON against a stable schema with `--json`, exits with a documented code, and offers an offline plan (`--dry-run`) before touching the network.
+- **Resilient to service changes.** `websiteToken` authentication runs in an embedded QuickJS sandbox (no browser), with `api` and `browser` fallbacks; transfers keep a journal so you can stop and rerun.
+- **Verify, never guess.** Downloads check size and MD5; uploads hash SHA-256/MD5; `gft verify` checks the SHA-256 of a downloaded file.
+- **No bypassing.** The tool only does what your account is allowed to do: it does not circumvent private, password, Premium or quota restrictions.
+
+The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
+
+## 2. Project name and scope
 
 | Name | Meaning |
 |---|---|
@@ -60,7 +101,13 @@ This is an **unofficial client**, not endorsed by Gofile. It never bypasses
 private/password/Premium/frozen gates or account limits — access is
 **server-authoritative**.
 
-## 2. Features and limits
+## 3. Features and limits
+
+### Technical overview
+
+`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio` or `streamable-http`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+
+> **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
 
 | Area | Capability (`0.2.4`) |
 |---|---|
@@ -75,9 +122,86 @@ private/password/Premium/frozen gates or account limits — access is
 | i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
-Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#17-testing) for platform validation.
+Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#20-testing) for platform validation.
 
-## 3. Requirements
+## 4. Comparison with other tools
+
+The table below compares `gofile-tool` with the most popular Gofile tools I could find. **Figures are a snapshot from 2026-12-15** (stars, licence, last commit); every project belongs to its own authors. The full list of `353` verified projects — with the collection method and exclusion criteria — is in the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md).
+
+| Project | ★ | Language · Licence | What it does | Strengths | When to choose it |
+|---|---:|---|---|---|---|
+| **gofile-tool** (this project) | 1 | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, encryption, local gateways | Stable JSON, exit codes, non-interactive, journal/resume, verification, QuickJS without a browser | When an agent or script must automate both directions |
+| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | 61,700 | Go · MIT | Sync, copy and mount across 70+ backends, Gofile included | Mature sync ecosystem: `rclone mount`, `crypt`, `bisync` | When you need to sync Gofile with other services or mount it as a drive |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | 410 | Python · GPL-3.0 | Downloads one link or a file of URLs, with password | A single script run with `uv run`, nothing to install | When you only need a quick download of a public link and want no package |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | 160 | Python · MIT | Downloads whole folders, batch, custom destination | Small (417 lines), regression tests, clear legal boundary | When you want a small downloader you can audit yourself |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | 139 | Python · GPL-3.0 | Downloads public and password-protected albums, concurrently, in batch | Progress bar, recreates the folder tree, logs failed URLs | When you want to download a password-protected album with visual progress |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | 48 | Python · MIT | CLI + web app + Docker for folder downloads | Web interface, task management, pause/resume, sync mode | When you want a web UI to manage downloads |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | 69 | Bash · no licence | Uploads a single file | 27 lines, needs only `curl` and `jq` | When the server is minimal and you only need to upload one file |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | 36 | C# · no licence | Menu-driven download of password-protected albums | A Windows `.exe`, no Python needed | When you need a GUI on Windows (gofile-tool does not support Windows yet) |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | 34 | Python · MIT per PyPI | Upload wrapper and CLI | `pip install gofilepy`, one `gofile <path>` command | When you only need uploads from Python or a CLI |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | 31 | Python · MIT | Asynchronous API wrapper | Clean API (`async with Gofile()`), states the Premium requirement | When you need a minimal asynchronous Python library |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | 25 | Python · MIT | Asynchronous wrapper | Simple API, `pip install pygofile` | When you accept an unmaintained project (last commit 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | 21 | Python · Apache-2.0 | Extracts file metadata from many services (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Multi-service, separates metadata from transfer | When you need direct links from several different services |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | 10 | Python · MIT | REST API wrapper | Ships a complete API reference | When you need a synchronous Python library with docs |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | 7 | Go · MIT | Upload library and `gofilego-upload` binary | Small, easy to embed in Go programs | When a Go application only needs uploads |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | 9 | Python · MIT | Parallel uploader written with `asyncio` | Clear configuration, retries | Reference only: its README says **BROKEN** since 03/2026 after Gofile changed the website token |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | 0 | Rust · MIT | CLI and web downloader | Single binary, `#![forbid(unsafe_code)]` | When you do not want to install Python |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | 3 | Bash · MIT | Bash CLI: upload, download, folder management, search, direct links | No Python, many management commands | When you want a pure-Bash CLI on a server |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | 1 | Python · MIT | Library and CLI | Streaming uploads for very large files, JSON output | When you need a Python library with JSON output |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | 0 | Python/Bash · MIT | Agent skill: guest token, upload, quota, REST reference | Ready-made for agents, simple shell scripts | When an agent only needs guest uploads and quota checks |
+
+### When to use gofile-tool — and when not to
+
+| Situation | Use gofile-tool? | Use instead |
+|---|---|---|
+| An agent, cron job or CI needs upload **and** download with JSON results, exit codes and no prompts | ✅ | — |
+| You need an MCP server or Agent Skill for Claude Code, Codex, Cursor or Arena Agent | ✅ | — |
+| Large jobs need journals, resume, post-crash reconciliation and MD5/SHA-256 verification | ✅ | — |
+| Deduplicated backups, two-way sync, encrypted archives, local WebDAV/S3 gateways | ✅ | — |
+| You only download one public link and want to install nothing | ❌ | `ltsdw/gofile-downloader` or `rkwyu/gofile-dl` |
+| You only upload one file from a minimal server (with `curl` and `jq`) | ❌ | `Sushrut1101/GoFile-Upload` |
+| You want a web interface to manage downloads | ❌ | `martadams89/gofile-dl` |
+| You need a GUI on Windows | ❌ | `sim0n00ps/GoFile-DL` — gofile-tool does not support Windows yet |
+| You need downloads from several services (Bunkr, PixelDrain, Cyberdrop…) | ❌ | `totallynotdavid/megaloader` |
+| You need to mount Gofile as a drive or sync it with other services | ❌ | `rclone` |
+| You only need a small Python library to embed in an application | ❌ | `m0bb1n/gofilepy`, `partiallywritten/Gofile2` |
+| You do not want to install Python | ❌ | `fdkevin0/gofile-dl-rs` (Rust) or `Ognisty321/gofile-cli` (Bash) |
+| You want content you are not allowed to access, or to exceed Gofile's limits | ❌ | No tool in this table can do that |
+
+## 5. Credits
+
+`gofile-tool` is an independent implementation — it is not a fork or a port of any project below.
+These projects are the **references and inspiration** I drew on while designing gofile-tool: how they frame the problem,
+how they package it, and the lessons about what not to do. Each project keeps its authors' copyright and licence; if
+gofile-tool is useful to you, please give them a star.
+
+| Project | Author / owner | Licence | What gofile-tool learned |
+|---|---|---|---|
+| [rclone](https://github.com/rclone/rclone) — `backend/gofile` | rclone | MIT | A Gofile client can plug into a whole sync ecosystem: pacing, directory cache, MD5 hashing |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | ltsdw | GPL-3.0 | Minimalism: one script run with `uv run` is enough to fetch an album — and the reverse lesson: without JSON or exit codes an agent cannot use it |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | ray (rkwyu) | MIT | Stating the legal boundary up front (“only download content you are allowed to”) and keeping regression tests for a very small tool |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Lysagxra | GPL-3.0 | Logging failed URLs for retry, recreating the folder tree, a clear progress bar |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Martin Adams | MIT | Publicly documenting the 2026 `error-notPremium` cause and how Gofile changed `X-Website-Token`; a web UI with Docker for people who do not live in a terminal |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Sushrut1101 | no licence | 27 lines of Bash with `curl` and `jq` are enough to upload — and the origin of many upload forks |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | sim0n00ps | no licence | Interactive menus and a `.exe` are a reasonable approach for Windows users |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Mohammad Alyetama | MIT per PyPI | One `gofile <path>` command is enough for everyday uploads |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Hirusha Himath | MIT | A clean asynchronous API (`async with Gofile()`) and an honest note that most endpoints need Premium |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Gautam Kumar | MIT | The first asynchronous wrapper I read; also an example of a library not keeping up with the service (last commit 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | totallynotdavid | Apache-2.0 | Separating metadata extraction from the transfer itself, and a plugin design for many services |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) | m0bb1n | MIT | Shipping a complete API reference with the library |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Daniel Pérez | MIT | A small Go library with a standalone upload binary |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | FDKevin | MIT | `#![forbid(unsafe_code)]` and a single binary for both CLI and web |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Ognisty321 | MIT | A full Bash CLI proving that folder management, search and direct links do not need Python |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Garnajee | MIT | Streaming uploads for very large files and a JSON mode for pipelines |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Chiu Chun-Hsien | MIT | Packaging knowledge for agents as a skill: `SKILL.md` plus shell scripts |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Alex Mihailescu | MIT | A valuable lesson: one Gofile change (the website token) was enough to stop a healthy uploader |
+| [londarks/Unofficial-gofile.io-API-Documentation](https://github.com/londarks/Unofficial-gofile.io-API-Documentation) | Gabriel (londarks) | MIT per README badge | Community API documentation to cross-check endpoints when the official docs were thin |
+| [Gofile](https://gofile.io/api) | WOJTEK SAS (Gofile) | — | Gofile's public API is the foundation of every client; gofile-tool is an unofficial client and is not endorsed by Gofile |
+
+Thanks as well to every project in the [full ecosystem list](docs/ecosystem/gofile-projects.md) — including the small,
+unlicensed or unmaintained ones — for showing me how many ways there are to solve this problem.
+
+## 6. Requirements
 
 - Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet: the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
 - Python **3.9+** (MCP needs **3.10+** and extra `[mcp]`).
@@ -86,7 +210,7 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 - Read access to upload sources; write access to output/job directories — on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
 - Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
 
-## 4. Installation
+## 7. Installation
 
 ```bash
 # Recommended install (QuickJS + AES-256-GCM Crypto + MCP):
@@ -98,7 +222,7 @@ python -m pip install --upgrade 'gofile-tool[browser,quickjs,crypto,mcp]'
 python -m playwright install chromium
 ```
 
-## 5. Quick start
+## 8. Quick start
 
 ```bash
 gft info CONTENT_ID --json
@@ -111,7 +235,7 @@ gft doctor --json          # reports missing browser instead of failing
 Aliases: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
 Command-specific help is available with `gft help upload` or `gft upload --help`.
 
-## 6. Tokens, ownership, passwords, proxy
+## 9. Tokens, ownership, passwords, proxy
 
 Create a guest or sign in using an existing account API token:
 
@@ -151,7 +275,7 @@ Tokens grant account access; never put them in logs, chat or source control.
 - `--proxy`/`GOFILE_PROXY`: explicit HTTP/HTTPS/SOCKS5/SOCKS5H with host and port;
   explicit proxy is exclusive (no silent fallback).
 
-## 7. Downloads, filters, batch
+## 10. Downloads, filters, batch
 
 ```bash
 gft dl CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs \
@@ -166,7 +290,7 @@ cat ./targets.txt | gft batch - -o ./downloads --workers 8 --auth-mode quickjs -
 - Destination collisions fail loudly (`COLLISION`); `--refresh-links` refreshes denied links at most once per file.
 - Batch lists (`targets.txt` or `-` for `stdin`): UTF-8, `#` comments, max **`1,000,000` targets**, **`8,192` characters per line**.
 
-## 8. File and directory uploads
+## 11. File and directory uploads
 
 ```bash
 gft upload ./document.pdf --folder-id FOLDER_ID --upload-region fastest --auth-mode quickjs --token-file ./account.token --json
@@ -178,11 +302,11 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 - Offline plans scan up to **`10,000,000` entries** and depth **`1024`**.
 - Durable jobs support **`<=10,000,000` files** via `--journal-backend sqlite` (O(1) WAL) or `json` (`<=512 MiB`), multi-core SHA-256 + MD5 preflight hashing, and **`--upload-workers 1..256`**.
 
-## 9. Journal, resume, dedup
+## 12. Journal, resume, dedup
 
 `JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3` — atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
 
-## 10. Bandwidth, retries, timeouts, cancellation
+## 13. Bandwidth, retries, timeouts, cancellation
 
 | Flag | Default | Scope (`0.2.4`) |
 |---|---:|---|
@@ -194,7 +318,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 | `--segments` | 1 | Parallel HTTP `Range` segments per file, **`1..128`** |
 | `--upload-workers` | 1 | Parallel recursive upload workers, **`1..256`** |
 
-## 11. Management commands
+## 14. Management commands
 
 Owner scope required (except `servers`); Premium/feature gates are server-authoritative. Use `--value` **or** `--value-file`, never both.
 
@@ -221,7 +345,7 @@ operations are not confirmed in the current public API; see the
 Attributes: `name`, `public`, `password`, `expiry`, `tags`, `description`,
 `modTime`. Utilities: `verify`, `schema`, `completion bash|zsh|fish`.
 
-## 12. JSON, exit codes, language (i18n), agents
+## 15. JSON, exit codes, language (i18n), agents
 
 Auto output: Rich on a TTY, JSON when piped. Check defaults to JSON in both cases.
 Use `--json` for automation
@@ -252,7 +376,7 @@ consumers of those statuses or unknown raw labels. SDK:
 The frontend commands `check`, `profile`, `commands` and `examples` do not accept
 `--lang`; column labels are independent of message-language selection.
 
-## 13. Python SDK
+## 16. Python SDK
 
 The package ships a PEP 561 marker and Python SDK v3 (`with Gofile(...) as client:`, `TokenPool`, `progress_callback`, streaming, archives, sync, dedup, and cloud clone). Older documents and `examples/sdk_v2_workflows.py` call the same API “SDK v2”:
 
@@ -279,7 +403,7 @@ with Gofile(
         print(error.code, error.retryable, error.as_dict()["message"])
 ```
 
-## 14. MCP stdio server
+## 17. MCP stdio server
 
 Real MCP via MCP Python SDK 2.3.x — `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
 - Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
@@ -294,7 +418,7 @@ Real MCP via MCP Python SDK 2.3.x — `gft-mcp` (Python ≥ 3.10, extra `[mcp]`)
 
 Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). See the [MCP guide](docs/guides/mcp.vi.md).
 
-## 15. Security
+## 18. Security
 
 - Operate only on permitted data; never bypass entitlements.
 - Keep tokens/passwords out of source, argv, logs and packages.
@@ -310,7 +434,7 @@ Roots and permissions are operator startup policy; no delete/publish tools. `--s
 
 Read [SECURITY.md](SECURITY.md) before unattended runs.
 
-## 16. Project layout
+## 19. Project layout
 
 `src/gofile_tool/` — `244` runtime modules in `43` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
@@ -322,7 +446,7 @@ plus `fixtures/` and `support/`. `tools/` — `dev.py`, `quality/` checks, bench
 provenance, and opt-in `smoke/` tests. `typings/` — stubs for `requests-toolbelt`.
 `docs/` — reference, guides, development, release. `examples/` — CLI subprocess and SDK samples.
 
-## 17. Testing
+## 20. Testing
 
 Run `python tools/dev.py check` for the full contributor quality gate. See the
 [developer workflow](docs/development/workflow.md) for setup and individual tasks.
@@ -345,7 +469,7 @@ Python 3.9–3.14. Windows is not in the matrix and is not supported yet: the ru
 relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
 not run there. Docker runtime and long endurance runs require separate validation.
 
-## 18. Building and PyPI releases
+## 21. Building and PyPI releases
 
 ```bash
 python -m pip install build twine
@@ -377,7 +501,7 @@ workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** —
 fixes ship as a new version (e.g. `0.2.0` → `0.2.1`), old releases are yanked,
 never reused.
 
-## 19. Troubleshooting
+## 22. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -394,7 +518,7 @@ never reused.
 | Vietnamese messages | `--lang vi` or `GFT_LANG=vi` |
 | No `gft mcp` | Use `gft-mcp` (Python ≥ 3.10 + `[mcp]`) |
 
-## 20. Documentation and license
+## 23. Documentation and license
 
 Full documentation set (guides, contracts, release notes) lives in `docs/` —
 see the [documentation index](docs/README.md); the Vietnamese README remains the
@@ -407,11 +531,9 @@ preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
 is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); security reports go
 through the private channel described in [SECURITY.md](SECURITY.md).
 
-## 21. Terminal presentation and performance
+## 24. Terminal presentation and performance
 
-![GFT terminal preview](docs/assets/cli-preview.svg)
-
-Synthetic terminal preview; not a live transfer result.
+A real screen recording of `gft 0.2.4` is at the [top of this README](docs/assets/quickstart.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
 
 Auto output uses Rich on a terminal and JSON for redirected stdout. --format plain gives
 simple text; --format rich selects styled tables; --json takes precedence for automation.
@@ -423,7 +545,7 @@ result. The activity spinner does not invent percentage, ETA or throughput.
 
 `--workers 1..1024` parallelizes files, **`--segments 1..128`** parallelizes HTTP `Range` segments of large files (`>=1 MiB`, `os.pwrite`), and **`--upload-workers 1..256`** parallelizes recursive uploads. Streaming uses `1 MiB` buffers.
 
-## 22. Persistent queue and further guides
+## 25. Persistent queue and further guides
 
 ```bash
 gft queue add CONTENT_ID --queue-dir ./jobs-download --out ./downloads --workers 16
@@ -443,7 +565,7 @@ There is no configured public repository/docs host yet. Source-relative document
 are intended for checkout/sdist readers; the PyPI description is standalone. Preserve
 ownership tokens and journals during upgrades and inspect uncertain mutations before retrying.
 
-## 23. Presentation and command discovery
+## 26. Presentation and command discovery
 
 [Full workflows](docs/guides/cli-workflows.en.md) ·
 [Generated parser reference](docs/reference/cli-options.md).
@@ -473,7 +595,7 @@ wins over format. Check defaults to JSON; profile/catalog auto selects Rich on t
 JSON when piped. Styles do not customize help. No fake percentage/ETA is introduced;
 local commands and cooperative checks do not use the supervisor spinner.
 
-## 24. Profiles and CLI configuration
+## 27. Profiles and CLI configuration
 
 Use `gft check` / **`gft ck`**, not the long standalone executable. The legacy
 `gft-check-downloads` remains supported, as do previous commands and flags.
@@ -549,7 +671,7 @@ Example: `gft ck -p weekly -x -j4 --take 20 --budget 2GiB`.
 `--json` forces JSON over other formats; check also accepts `--format auto`.
 Check help groups execution/budget, selection, storage, network and reports.
 
-## 25. Disposable batch download checks
+## 28. Disposable batch download checks
 
 `gft check`, also available as `python -m gofile_tool.jobs.temp_downloads`,
 is a one-shot, scheduler-compatible download/verify/cleanup job. It does not create
@@ -632,7 +754,7 @@ Use the same application lock directory (`--lock-dir`) for every run so overlapp
 runs are blocked. Manage log rotation externally and test a small authorized run
 first. This does not turn temporary free storage into guaranteed permanent storage.
 
-## 26. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
+## 29. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
 
 ```bash
 # Zero-disk UNIX pipe streaming with SHA-256 + MD5 verification:
@@ -655,7 +777,7 @@ gft skill check --json
 gft skill install -o ~/.claude/skills --json
 ```
 
-## 27. Development history `0.2.3`–`0.2.4`
+## 30. Development history `0.2.3`–`0.2.4`
 
 Version `0.2.3 beta thử nghiệm 1` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
 
@@ -691,5 +813,3 @@ gft watch ./dataset --folder-id FOLDER_ID --hash-cache ./.gft-hashes.sqlite --ma
 gft lifecycle FOLDER_ID --lifecycle-action audit --token-file ./account.token --json
 gft tui --once --token-file ./account.token
 ```
-
-
