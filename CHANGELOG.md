@@ -7,6 +7,22 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
+## Unreleased
+
+### Fixed
+
+- **Upload sources below a system symlink open on macOS.** `open_source` refused every path with a
+  symlinked ancestor, so files under `/var` or `/tmp` (both system symlinks on macOS) failed with
+  `Cannot safely open upload source`, including the tool's own temporary archives. Ancestors above
+  the parent directory are now resolved once; the parent directory and the source itself are still
+  opened without following symlinks, so a parent swapped for a symlink is still refused.
+
+### Changed
+
+- **CI runs Ubuntu and macOS only; Windows is not supported yet.** The runtime uses POSIX
+  descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does not pass on Windows; the
+  package classifiers now say POSIX (Linux, macOS) instead of OS Independent.
+
 ## 0.2.4 — 2026-12-14
 
 Patch release for a Python built without hard links (Termux on Android). No flag, default, exit

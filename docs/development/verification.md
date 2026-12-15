@@ -29,7 +29,7 @@ on that date, not guarantees.
 
 ## 2. Explicit non-claims and platform boundaries
 
-- Linux validation and mocked Windows/macOS unit adapters do **not** replace native hosted Windows/macOS CI runs (`.github/workflows/tests.yml` matrix and `tools/quality/run_python_matrix.py`).
+- Linux validation and mocked Windows/macOS unit adapters do **not** replace native hosted macOS CI runs (`.github/workflows/tests.yml` matrix and `tools/quality/run_python_matrix.py`); Windows is not in the matrix and is not supported yet.
 - `QuickJSTokenProvider` removes browser dependencies for `websiteToken` generation, while `--auth-mode browser` still depends on host Chromium libraries and container user-namespace/seccomp support (`docker/README.md`).
 - Upstream Gofile endpoints `/contents/restore` (HTTP `404`) and `/contents/recycle` (HTTP `400`) were unavailable in the recorded live audit; they remain experimental and emit explicit warnings.
 - The `100 GB / 30 days` figure in `gft quota` is a reference value observed for the free tier, not a service commitment.

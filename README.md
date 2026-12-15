@@ -96,6 +96,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 3. Yêu cầu môi trường
 
+- Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ: mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
 - Python **3.9 trở lên** (MCP cần **3.10+** và extra `[mcp]`).
 - Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
@@ -679,9 +680,10 @@ python tools/dev.py check                                    # toàn bộ qualit
 - Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
   throttling, refresh identity, i18n, error mapping — đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
-- Matrix CI: Ubuntu/Windows/macOS × Python 3.9–3.14 — push repo và chạy CI để
-  kiểm chứng nền tảng. Kiểm thử local hiện thực hiện trên Linux; native Windows/macOS,
-  Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
+- Matrix CI: Ubuntu/macOS × Python 3.9–3.14 — push repo và chạy CI để kiểm chứng
+  nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ: mã nguồn dùng
+  descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được
+  trên Windows. Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
 
 ```bash
 python tools/quality/run_python_matrix.py

@@ -79,6 +79,7 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 
 ## 3. Requirements
 
+- Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet: the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
 - Python **3.9+** (MCP needs **3.10+** and extra `[mcp]`).
 - Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
@@ -339,9 +340,10 @@ statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
 locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
-are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/Windows/macOS ×
-Python 3.9–3.14. Current local validation is Linux-only; native Windows/macOS, Docker
-runtime and long endurance runs require separate validation.
+are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×
+Python 3.9–3.14. Windows is not in the matrix and is not supported yet: the runtime
+relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
+not run there. Docker runtime and long endurance runs require separate validation.
 
 ## 18. Building and PyPI releases
 

@@ -62,7 +62,7 @@ def test_project_metadata_is_complete():
         "Development Status :: 4 - Beta",
         "Environment :: Console",
         "Intended Audience :: Developers",
-        "Operating System :: OS Independent",
+        "Operating System :: POSIX",
         "Programming Language :: Python :: 3 :: Only",
         "Topic :: Communications :: File Sharing",
         "Typing :: Typed",
