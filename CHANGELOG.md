@@ -22,6 +22,8 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 - **CI runs Ubuntu and macOS only; Windows is not supported yet.** The runtime uses POSIX
   descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does not pass on Windows; the
   package classifiers now say POSIX (Linux, macOS) instead of OS Independent.
+- **Package author metadata names the maintainer.** `authors` is `hieu` instead of the
+  placeholder `gofile-tool contributors`; this shows on PyPI from the next release.
 
 ## 0.2.4 — 2026-12-14
 
