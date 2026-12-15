@@ -137,9 +137,10 @@ MCP server cài qua `python -m pip install 'gofile-tool[mcp,quickjs]'`, khởi c
 Tra cứu trực tiếp bằng `gft --help`, `gft commands`, `gft examples` và `gft help COMMAND`. Bản phân phối mã nguồn (sdist) chứa đầy đủ tài liệu tiếng Việt/Anh, hướng dẫn CLI/SDK/MCP/Queue, Agent Skill chính thức, kiến trúc, chính sách bảo mật (`SECURITY.md`), lịch sử phiên bản (`CHANGELOG.md`) và bộ kiểm thử.
 
 - [Mã nguồn trên GitHub](https://github.com/ifprogod/gofile-tool)
-- [Báo lỗi và yêu cầu tính năng](https://github.com/ifprogod/gofile-tool/issues)
+- [Báo lỗi và yêu cầu tính năng](https://github.com/ifprogod/gofile-tool/issues/new/choose)
 - [Lịch sử phiên bản (CHANGELOG)](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md)
 - [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/security/policy)
+- [Quy tắc ứng xử (Code of Conduct)](https://github.com/ifprogod/gofile-tool/blob/main/CODE_OF_CONDUCT.md)
 - [Trang package trên PyPI](https://pypi.org/project/gofile-tool/)
 - [Lịch sử phiên bản trên PyPI](https://pypi.org/project/gofile-tool/#history)
 
