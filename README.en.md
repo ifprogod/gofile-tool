@@ -75,7 +75,7 @@ private/password/Premium/frozen gates or account limits — access is
 | i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
-Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron/Task Scheduler); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#17-testing) for platform validation.
+Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#17-testing) for platform validation.
 
 ## 3. Requirements
 
@@ -127,8 +127,8 @@ the API before saving; it is not OAuth, password login, or a new API key. In
 non-interactive use supply `GOFILE_TOKEN` from a secret manager or `--token-file`.
 If `GOFILE_TOKEN` is already set, login uses it instead of prompting; unset it to
 paste a different token interactively.
-Token input must be a regular file (no final symlink) and, on POSIX, inaccessible
-to group/others (`chmod 600 FILE`). On Windows protect it with ACLs separately.
+Token input must be a regular file (no final symlink) and inaccessible to
+group/others (`chmod 600 FILE`).
 `--token-file` overrides `GOFILE_TOKEN`. Raw token arguments are not accepted by
 the CLI. Use `--token-file`, `GOFILE_TOKEN`, or `--token-stdin` (one private stdin
 line; the supervised worker receives the secret in its stdin JSON request, not argv or its environment; `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`). `guest` explicitly creates a new account,
@@ -298,7 +298,7 @@ Roots and permissions are operator startup policy; no delete/publish tools. `--s
 
 - Operate only on permitted data; never bypass entitlements.
 - Keep tokens/passwords out of source, argv, logs and packages.
-- POSIX: directory-descriptor anchoring and no-follow; Windows fallback is weaker.
+- Directory-descriptor anchoring and no-follow on POSIX; Windows is not supported yet and has no equivalent protection.
 - MD5 is for provider compatibility, not authenticity or collision resistance.
   For trustworthy verification, compare an independently obtained SHA-256 with
   `gft verify FILE --sha256 HASH`. SHA-256 also backs local integrity.
@@ -619,12 +619,9 @@ Use absolute paths and private credentials/logs, and respect provider policies:
 0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/checks.jsonl 2>> /private/checks.stderr
 ```
 
-Windows Task Scheduler: Program = absolute venv `gft.exe`; Arguments =
-`ck -p weekly -x --config C:\private\profiles.json`;
-Start in = a private working directory. Restrict credential ACLs and select “Do not
-start a new instance”. Use the same application lock directory as additional overlap
-protection. Manage log rotation externally and test a small authorized run first.
-This does not turn temporary free storage into guaranteed permanent storage.
+Use the same application lock directory (`--lock-dir`) for every run so overlapping
+runs are blocked. Manage log rotation externally and test a small authorized run
+first. This does not turn temporary free storage into guaranteed permanent storage.
 
 ## 26. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
 

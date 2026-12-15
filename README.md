@@ -89,7 +89,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 ### Giới hạn được công bố
 
 - MCP chạy qua `stdio` cục bộ hoặc `streamable-http` (mặc định loopback, có chống DNS rebinding); chỉ cung cấp các công cụ đọc, tải có giới hạn và `gofile_upload` vào thư mục cố định do operator chỉ định — **không** có công cụ xóa hoặc công khai qua MCP.
-- Không có daemon chạy ngầm tự động: `sync`, `queue drain` và `check` chạy tường minh theo lệnh hoặc bộ lập lịch hệ thống (cron / systemd / Task Scheduler).
+- Không có daemon chạy ngầm tự động: `sync`, `queue drain` và `check` chạy tường minh theo lệnh hoặc bộ lập lịch hệ thống (cron / systemd).
 - Hai endpoint `/contents/restore` và `/contents/recycle` hiện trả lỗi HTTP 404/400 trên dịch vụ Gofile thực tế và được gắn cảnh báo thực nghiệm.
 - Không tự động replay mù quáng các thao tác ghi (`inflight`) khi chưa đối soát qua `job-reconcile`.
 - Phạm vi kiểm thử theo nền tảng được nêu tại [mục 17](#17-test-và-kiểm-chứng).
@@ -203,9 +203,8 @@ CLI không còn nhận token thô qua argv; dùng `--token-file`, `GOFILE_TOKEN`
 được cấp bởi secret manager hoặc `--token-file FILE` thay cho prompt. Nếu
 `GOFILE_TOKEN` đã được đặt, `login` dùng giá trị đó và không hiện prompt; bỏ biến
 này nếu muốn dán một token khác. File nhập
-không được là symlink, phải là file thường; trên POSIX không được cấp quyền cho
-group/others (`chmod 600 FILE` nếu cần). Trên Windows cần tự bảo vệ bằng ACL;
-mode 0600 không bảo đảm tương đương. `--token-file` được ưu tiên hơn `GOFILE_TOKEN`. `--token-stdin` không dùng cùng
+không được là symlink, phải là file thường và không được cấp quyền cho
+group/others (`chmod 600 FILE` nếu cần). `--token-file` được ưu tiên hơn `GOFILE_TOKEN`. `--token-stdin` không dùng cùng
 `--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN` và chỉ nhận một dòng ASCII riêng tư.
 
 File token là mật khẩu có toàn quyền: không gửi vào chat, log hay Git. `--force`
@@ -610,7 +609,7 @@ Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có g�
 - Chỉ thao tác trên dữ liệu được phép; không bypass entitlement/password/private.
 - Giữ token/password ngoài source, argv dễ lộ, log, issue, gói publish.
 - Link, filename, remote ID, journal cũng có thể nhạy cảm.
-- POSIX: descriptor anchoring/no-follow; fallback Windows yếu hơn trước race.
+- Descriptor anchoring/no-follow trên POSIX; Windows chưa được hỗ trợ nên không có bảo vệ tương đương.
 - MD5 chỉ là kiểm tra tương thích provider, không chứng minh tính xác thực hay
   chống collision chủ động. Để kiểm tra nội dung đáng tin cậy, đối chiếu SHA-256
   từ nguồn độc lập bằng `gft verify FILE --sha256 HASH`. SHA-256 cũng được dùng
@@ -972,7 +971,7 @@ Completion bash/zsh/fish cũng có check/profile, cờ ngắn và cờ mới.
 ## 26. Tải tạm hàng loạt và tự dọn
 
 Lệnh bổ sung **`gft check`** (hoặc `python -m gofile_tool.jobs.temp_downloads`)
-chạy một lượt rồi thoát, phù hợp dùng tay, cron hoặc Windows Task Scheduler.
+chạy một lượt rồi thoát, phù hợp dùng tay hoặc cron.
 Đây là **kiểm chứng download**, không phải API gia hạn và không bảo đảm reset retention.
 Theo [FAQ Gofile](https://gofile.io/faq), nội dung miễn phí có thời gian không hoạt động
 10 ngày và các lượt tải có thể giúp giữ nội dung lâu hơn; nhà cung cấp không công bố
@@ -1037,7 +1036,7 @@ không lưu toàn bộ batch. Trong một link, các file hoàn thành vẫn gi�
 chỉ là biên an toàn best-effort; hãy dành đủ chỗ cho các link đang chạy.
 Không xóa file ngoài các thư mục do lượt hiện tại tạo. Ctrl+C yêu cầu hủy hợp tác
 và đợi worker trước khi dọn; request đang block có thể chờ timeout. SIGKILL,
-Task Scheduler cưỡng bức kết thúc, SIGTERM hoặc mất điện có thể để lại thư mục
+SIGTERM hoặc mất điện có thể để lại thư mục
 `gft-download-check-*`; chỉ kiểm tra/xóa thủ công thư mục của chính mình sau khi
 chắc chắn không còn tiến trình dùng nó. Không có quét/xóa stale directory tự động.
 
@@ -1057,12 +1056,9 @@ Gofile; bảo vệ token và log bằng quyền riêng tư):
 0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/download-checks.jsonl 2>> /private/download-checks.stderr
 ```
 
-Windows Task Scheduler: Program = đường dẫn tuyệt đối tới `gft.exe` của venv;
-Arguments = `ck -p weekly -x --config C:\private\profiles.json`;
-Start in = thư mục làm việc riêng tư. Đặt ACL chỉ tài khoản chạy task được đọc
-credentials; chọn “Do not start a new instance”. Khóa ứng dụng vẫn bảo vệ nếu dùng
-cùng `--lock-dir` (không đổi lock-dir để né lượt đang chạy). Tự quản lý rotation/log
-và thử một lượt nhỏ trước. Không coi lịch tải là dịch vụ lưu trữ vĩnh viễn.
+Giữ cùng `--lock-dir` cho mọi lượt để khóa ứng dụng chặn hai lượt chạy chồng nhau
+(không đổi lock-dir để né lượt đang chạy). Tự quản lý rotation/log và thử một lượt
+nhỏ trước. Không coi lịch tải là dịch vụ lưu trữ vĩnh viễn.
 
 ## 27. Streaming, Archive mã hóa, Sync, Dedup, Clone và Agent Skill
 
