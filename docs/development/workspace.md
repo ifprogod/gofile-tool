@@ -57,7 +57,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 - `typings/requests_toolbelt/`: stubs for the upstream package that ships no typing metadata.
 - `docs/`: `README.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `assets/*`, `guides/*` (including `operations-and-queue.en.md`), `reference/*`, and `development/*` (including `layout-map.md`).
 - `docker/` and `constraints/`: `seccomp-chromium.json`, `docker/README.md`, and hash-pinned Linux constraint files (`quality-py313-linux`, `release-py313-linux`).
-- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `release-check.yml`.
+- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `release.yml`.
 
 ## 2. Layout contract and path map
 

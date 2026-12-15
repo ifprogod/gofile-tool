@@ -1,6 +1,13 @@
 # Security model (`0.2.4`)
 
-Report security issues privately to the project maintainer through an agreed channel with a harmless fixture and a redacted reproduction — never post live tokens, passphrases, private keys, or private content URLs in public issues.
+## Reporting a vulnerability
+
+Report security issues privately through GitHub's private vulnerability reporting:
+<https://github.com/ifprogod/gofile-tool/security/advisories/new> (repository → **Security** → **Report a vulnerability**).
+Include the affected version or commit, a redacted reproduction, and a harmless fixture when one helps.
+Never post live tokens, passphrases, private keys, or private content URLs in a public issue or in the report.
+Please allow up to 7 days for an initial reply; the advisory thread is the channel for follow-up.
+Only the latest released version receives security fixes.
 
 ## 1. Core security protections implemented and tested
 
@@ -42,7 +49,7 @@ Report security issues privately to the project maintainer through an agreed cha
 
 ## 3. Remaining operational boundaries
 
-- Windows portable guards check regular-file status and locks, which are weaker than POSIX `openat`/`O_NOFOLLOW` against concurrent reparse-point races.
+- Windows is not supported. Its portable guards only check regular-file status and locks, which is weaker than POSIX `openat`/`O_NOFOLLOW` against concurrent reparse-point races.
 - Server-provided MD5 verifies transfer integrity against Gofile metadata; it is not collision resistance or malware safety. Use `GFTENC01`/`GFTENC02` (`--key-env`) or `gft verify FILE --sha256 HEX` when cryptographic authenticity is required.
 - `CONTENT_FROZEN` and `PREMIUM_REQUIRED` are enforced by the service. The tool reports them and never attempts to bypass access, password, Premium, or quota restrictions.
 - Container deployments using `--auth-mode quickjs` work with the default Docker seccomp profile, `--read-only`, and unprivileged UID `10001:10001`; `--auth-mode browser` may require `docker/seccomp-chromium.json` (`docker/README.md`). Never use `--privileged` or a silent `--browser-no-sandbox` in production.

@@ -1,0 +1,98 @@
+name: Bug report
+description: Reproducible gofile-tool issue (redact every credential)
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste tokens, passwords, private keys, proxy URLs with credentials,
+        private content IDs or direct links, or raw journals. Replace them with REDACTED.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `gft --version`.
+      placeholder: gft 0.2.4
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.13"
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method
+      options:
+        - pip install gofile-tool
+        - pip install with extras
+        - Docker image
+        - From source
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact command, with token, password and proxy credentials replaced by REDACTED.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected and actual
+      description: Exit code and sanitized JSON.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "`gft doctor --local --json` (review it before sharing). Never attach owner tokens or credential files."
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe offline evidence
+      description: Source commit (if installed from source), exact version, Python, platform, install extras, and whether it reproduces in a clean environment.
+    validations:
+      required: false
+  - type: textarea
+    id: state
+    attributes:
+      label: Transfer and persistent state
+      description: |
+        - Interface (gft / Python SDK / queue module / MCP host):
+        - Sanitized `error.code` and process exit code:
+        - New run or explicit resume; final state (not the raw journal):
+        - Filesystem type and permissions, free space (no private paths):
+        - Does a writer still hold the job lock?
+        - Remote mutation might already have succeeded (yes / no / unknown):
+      render: markdown
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I removed every token, password, private key, private content ID and direct link.
+          required: true
+        - label: I did not rerun destructive operations just to improve this report.
+          required: false

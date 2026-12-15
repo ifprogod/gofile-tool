@@ -24,6 +24,16 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   package classifiers now say POSIX (Linux, macOS) instead of OS Independent.
 - **Package author metadata names the maintainer.** `authors` is `hieu` instead of the
   placeholder `gofile-tool contributors`; this shows on PyPI from the next release.
+- **Releases are published by the `Release` workflow through PyPI Trusted Publishing.**
+  `.github/workflows/release.yml` (formerly `release-check.yml`) reruns the suite and the
+  reproducible double build on the tag commit, attaches the wheel, sdist, SBOM,
+  `PROVENANCE.json`, and `SHA256SUMS` to the GitHub Release, and uploads the wheel and sdist to
+  PyPI with an OIDC identity instead of a stored token, with PEP 740 attestations. A manual run
+  only packages and verifies.
+- **Security reports have a concrete private channel.** `SECURITY.md` now points to GitHub
+  private vulnerability reporting instead of an unspecified channel.
+- **Community files.** `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and GitHub issue forms
+  for bug reports and feature requests replace the Markdown bug template.
 
 ## 0.2.4 — 2026-12-14
 

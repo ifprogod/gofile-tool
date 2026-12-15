@@ -47,7 +47,7 @@ xem [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) tr
 25. [Profile và cấu hình CLI](#25-profile-và-cấu-hình-cli)
 26. [Tải tạm hàng loạt và tự dọn](#26-tải-tạm-hàng-loạt-và-tự-dọn)
 27. [Streaming, Archive mã hóa, Sync, Dedup, Clone và Agent Skill](#27-streaming-archive-mã-hóa-sync-dedup-clone-và-agent-skill)
-28. [Kiến trúc thế hệ mới 0.2.3 beta thử nghiệm 1: FastCDC Repo, Gateways, GFTENC02, AsyncGofile & TUI](#28-kiến-trúc-thế-hệ-mới-023-beta-thử-nghiệm-1-fastcdc-repo-gateways-gftenc02-asyncgofile--tui)
+28. [Lịch sử phát triển 0.2.3–0.2.4](#28-lịch-sử-phát-triển-023024)
 
 ---
 
@@ -710,8 +710,14 @@ CI check tính đồng bộ). Quy trình phát hành (tóm tắt):
 1. Version chưa từng upload (PEP 440); CHANGELOG cập nhật đầy đủ.
 2. `pytest` + coverage 100% + ruff + `twine check` + clean-install wheel trong venv mới.
 3. Artefact không chứa token/journal/cache dữ liệu thử.
-4. Upload TestPyPI → verify → PyPI; **không thể upload đè version đã tồn tại** —
-   bản fix là version mới (ví dụ `0.2.0` → `0.2.1`), yanked chứ không xóa bản cũ.
+4. Tạo GitHub Release cho tag `vX.Y.Z`: workflow `Release` (`.github/workflows/release.yml`)
+   chạy lại toàn bộ kiểm tra, build, đính kèm wheel/sdist/SBOM/`PROVENANCE.json`/`SHA256SUMS`
+   vào Release và upload lên PyPI bằng **Trusted Publishing** (OIDC, không lưu token) kèm
+   attestation provenance; **không thể upload đè version đã tồn tại** — bản fix là version mới
+   (ví dụ `0.2.0` → `0.2.1`), yanked chứ không xóa bản cũ.
+
+Trusted Publishing cần khai báo một lần trên PyPI (Manage → Publishing → GitHub: owner
+`ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`).
 
 Trước khi upload: chạy đủ 5 kiểm tra ở mục 17 và các lệnh trên; sau khi đăng,
 chạy smoke `gft --version` từ bản cài mới; chỉ yank release cũ khi có lý do
@@ -755,7 +761,7 @@ Không gửi token, password, URL riêng tư hay journal chưa xem xét.
 - [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation_contract.md) · [Giới hạn runtime](docs/reference/limits.md)
 - [Migration](docs/guides/migration.md) · [MCP guide](docs/guides/mcp.vi.md)
 - [Architecture](docs/development/architecture.md) · [Testing](docs/development/testing.md)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
 Giấy phép [Apache License 2.0](LICENSE). Thông báo MIT của phần code gốc được giữ
 tại [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt); xem [NOTICE](NOTICE).
@@ -1113,7 +1119,7 @@ gft skill show --json
 gft skill install -o ~/.claude/skills --json
 ```
 
-## 28. Kiến trúc thế hệ mới `0.2.3 beta thử nghiệm 1`: FastCDC Repo, Gateways, `GFTENC02`, `AsyncGofile` & TUI
+## 28. Lịch sử phát triển `0.2.3`–`0.2.4`
 
 Phiên bản `0.2.3 beta thử nghiệm 1` mở rộng hệ sinh thái truyền tải và tích hợp với **5 core dependencies**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
 

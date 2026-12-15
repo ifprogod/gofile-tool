@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ifprogod/gofile-tool/security/advisories/new
+    about: Report privately. Never open a public issue for a vulnerability or paste tokens.
+  - name: Documentation
+    url: https://github.com/ifprogod/gofile-tool/blob/main/docs/README.md
+    about: Installation, CLI, SDK, MCP and troubleshooting guides.

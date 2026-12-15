@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a capability or a change for gofile-tool
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem and the outcome you want. Never paste tokens, passwords,
+        private keys, proxy URLs with credentials, or private content IDs.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The command, flag, SDK method or behaviour you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and trade-offs
+      description: Other ways you have considered, and anything the change must not break.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched the open issues for an existing request.
+          required: false
+        - label: This request does not ask the tool to bypass access, password, Premium or quota restrictions.
+          required: true

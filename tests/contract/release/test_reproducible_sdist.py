@@ -85,7 +85,7 @@ def test_release_workflow_uses_independent_source_archives():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[3]
-    workflow = (root / ".github/workflows/release-check.yml").read_text(encoding="utf-8")
+    workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert 'git archive HEAD | tar -x -C ".cache/source-$run"' in workflow
     assert 'cd ".cache/source-$run"' in workflow
     assert "diff -qr .cache/release-first .cache/release-second" in workflow

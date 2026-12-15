@@ -44,7 +44,7 @@ see the [release history](https://pypi.org/project/gofile-tool/#history) on PyPI
 24. [Profiles and CLI configuration](#24-profiles-and-cli-configuration)
 25. [Disposable batch download checks](#25-disposable-batch-download-checks)
 26. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#26-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
-27. [Next-generation 0.2.3 beta thử nghiệm 1 engines: FastCDC Repo, Gateways, GFTENC02, AsyncGofile & TUI](#27-next-generation-023-beta-thử-nghiệm-1-engines-fastcdc-repo-gateways-gftenc02-asyncgofile--tui)
+27. [Development history 0.2.3–0.2.4](#27-development-history-023024)
 
 ## 1. Project name and scope
 
@@ -366,9 +366,16 @@ does not imply hash-pinned transitive tool dependencies.
 
 The standalone PyPI long description is generated from `docs/PYPI_OVERVIEW.md`
 (`tools/quality/build_pypi_description.py`, CI-checked). Releases: pick an
-unused PEP 440 version, keep tests at 100%, verify clean installs, then upload
-via TestPyPI first. **PyPI versions are immutable** — fixes ship as a new
-version (e.g. `0.2.0` → `0.2.1`), old releases are yanked, never reused.
+unused PEP 440 version, keep tests at 100%, verify clean installs, then publish
+a GitHub Release for the `vX.Y.Z` tag. The `Release` workflow
+(`.github/workflows/release.yml`) reruns every check, builds, attaches the
+wheel, sdist, SBOM, `PROVENANCE.json` and `SHA256SUMS` to the release, and
+uploads to PyPI through **Trusted Publishing** (OIDC, no stored token) with
+attestation provenance. Trusted Publishing needs a one-time publisher on PyPI
+(Manage → Publishing → GitHub: owner `ifprogod`, repository `gofile-tool`,
+workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** —
+fixes ship as a new version (e.g. `0.2.0` → `0.2.1`), old releases are yanked,
+never reused.
 
 ## 19. Troubleshooting
 
@@ -396,7 +403,9 @@ lists every numeric cap and range bound with the module that defines it.
 
 Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are
 preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
-[NOTICE](NOTICE). This project is not an official Gofile client.
+[NOTICE](NOTICE). This project is not an official Gofile client. Participation
+is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); security reports go
+through the private channel described in [SECURITY.md](SECURITY.md).
 
 ## 21. Terminal presentation and performance
 
@@ -646,7 +655,7 @@ gft skill check --json
 gft skill install -o ~/.claude/skills --json
 ```
 
-## 27. Next-generation `0.2.3 beta thử nghiệm 1` engines: FastCDC Repo, Gateways, `GFTENC02`, `AsyncGofile` & TUI
+## 27. Development history `0.2.3`–`0.2.4`
 
 Version `0.2.3 beta thử nghiệm 1` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
 
