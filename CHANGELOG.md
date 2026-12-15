@@ -34,6 +34,8 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   private vulnerability reporting instead of an unspecified channel.
 - **Community files.** `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) and GitHub issue forms
   for bug reports and feature requests replace the Markdown bug template.
+- **New maintainer commits are signed.** They carry an SSH signature registered on GitHub and
+  show as Verified; already-pushed history stays unsigned and is not rewritten.
 
 ## 0.2.4 — 2026-12-14
 

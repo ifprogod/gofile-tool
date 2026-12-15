@@ -42,3 +42,15 @@ Whenever CLI flags, commands, limits, SDK methods, MCP tools, or Agent Skill fil
 ## 3. Licensing & Provenance
 
 Compatibility target: Python `3.9–3.14` (`>=3.10` for `mcp`). Preserve `LICENSE` (Apache-2.0), `NOTICE`, and `LICENSES/MIT-original.txt`. Submit only contributions you are authorized to license under Apache-2.0. See [workflow](docs/development/workflow.md), [releasing](docs/development/releasing.md), and [verification](docs/development/verification.md).
+
+## 4. Signed commits
+
+New maintainer commits are signed with an SSH key and show as **Verified** on GitHub. Contributors are not required to sign, but signed commits are welcome:
+
+```bash
+git config gpg.format ssh
+git config user.signingkey "$HOME/.ssh/id_ed25519.pub"
+git commit -S -m "Describe the change"
+```
+
+Register the public key on GitHub under Settings → SSH and GPG keys with key type **Signing Key**. Commits that were pushed before signing was enabled stay unsigned; history is never rewritten to add signatures.
