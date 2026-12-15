@@ -198,6 +198,11 @@ class UploadMixin:
             verified_remote=verified,
             ok=True,
             file_id=d["id"],
+            folder_id=(
+                d.get("parentFolder")
+                if isinstance(d.get("parentFolder"), str) and d.get("parentFolder")
+                else None
+            ),
             name=d.get("name"),
             size=d.get("size"),
             md5=d.get("md5"),

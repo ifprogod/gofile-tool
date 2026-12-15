@@ -11,8 +11,9 @@ from gofile_tool.authentication.browser import run
 
 @pytest.mark.parametrize("sandbox", [True, False])
 @pytest.mark.parametrize("proxy", [None, "socks5h://127.0.0.1:9050", "http://u:p@[::1]:8888"])
+@pytest.mark.parametrize("proxy_prefix", [None, "https://proxy.example/gofile"])
 @pytest.mark.parametrize("script_status", [200, 404])
-def test_browser_route_policy_and_options(monkeypatch, sandbox, proxy, script_status):
+def test_browser_route_policy_and_options(monkeypatch, sandbox, proxy, proxy_prefix, script_status):
     script = Mock(status=script_status)
     script.body.return_value = b"official-fixture"
     context = Mock()
@@ -55,6 +56,7 @@ def test_browser_route_policy_and_options(monkeypatch, sandbox, proxy, script_st
             "sandbox": sandbox,
             "timeout_ms": 1000,
             "proxy": proxy,
+            "proxy_prefix": proxy_prefix,
         }
     )
     assert result["wt"] == "signature"
@@ -63,11 +65,19 @@ def test_browser_route_policy_and_options(monkeypatch, sandbox, proxy, script_st
     else:
         observed[1][1].abort.assert_called_once()
     assert pw.chromium.launch.call_args.kwargs["chromium_sandbox"] is sandbox
+    page.goto.assert_called_once_with("https://gofile.io/", wait_until="load")
+    if proxy_prefix:
+        body = observed[0][1].fulfill.call_args.kwargs["body"]
+        assert "https://gofile.io/js/wt.obf.js" in body
+        observed[1][1].fetch.assert_called_once_with(
+            url=proxy_prefix + "/https://gofile.io/js/wt.obf.js", max_redirects=0
+        )
     if proxy and "u:p" in proxy:
         assert pw.chromium.launch.call_args.kwargs["proxy"]["username"] == "u"
     for _, route in observed[2:]:
         route.abort.assert_called_once()
-    observed[1][1].fetch.assert_called_once_with(max_redirects=0)
+    if not proxy_prefix:
+        observed[1][1].fetch.assert_called_once_with(max_redirects=0)
     browser.close.assert_called_once()
 
 

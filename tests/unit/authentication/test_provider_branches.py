@@ -108,6 +108,26 @@ def test_quickjs_provider_all_error_and_redaction_branches(
     assert p_bad_proxy.script_sha256 is None
 
 
+def test_auto_provider_does_not_change_ca_trust_on_browser_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auto = AutoTokenProvider(ca_bundle="/trusted/private-ca.pem")
+    monkeypatch.setattr(
+        auto.quickjs,
+        "get",
+        lambda token, timeout=15: (_ for _ in ()).throw(
+            GofileError("WEBSITE_TOKEN_UNAVAILABLE", "quickjs unavailable")
+        ),
+    )
+    browser_calls: list[str] = []
+    monkeypatch.setattr(
+        auto.browser, "get", lambda token, timeout=45: browser_calls.append(token)
+    )
+    with pytest.raises(GofileError, match="quickjs unavailable"):
+        auto.get("fixture-token")
+    assert browser_calls == []
+
+
 def test_token_pool_all_validation_and_rotation_branches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

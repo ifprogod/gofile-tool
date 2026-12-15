@@ -128,7 +128,9 @@ The runtime reads only these variables. Names passed to `--key-env`, `--password
 | Variable | Read by | Effect |
 |---|---|---|
 | `GOFILE_TOKEN` | CLI, SDK (`resolve_token`), queue, `gft-mcp` | Account token used when no `--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, or explicit SDK `token` is supplied. |
-| `GOFILE_PROXY` | SDK transport | Exclusive proxy URL when `--proxy` / `proxy=` is absent; must name a scheme (`http`, `https`, `socks5`, `socks5h`), host, and port. |
+| `GOFILE_PROXY` | SDK transport | Exclusive forward-proxy URL when `--proxy` / `proxy=` is absent; must name a scheme (`http`, `https`, `socks5`, `socks5h`), host, and port. |
+| `GOFILE_PROXY_PREFIX` | SDK/CLI transport | Explicit HTTPS reverse-proxy prefix. The trusted proxy receives full Gofile URLs and authorization headers. |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Requests transport | Optional readable CA-bundle file; TLS verification remains enabled. The browser token provider does not support a custom bundle. |
 | `GFT_LANG` | CLI, SDK (`i18n`) | Message language (`en` or `vi`) when `--lang` is absent. Codes, exit codes, and data keys are never localized. |
 | `NO_COLOR` | CLI output | Disables ANSI color in Rich output; JSON is unaffected. |
 | `GOFILE_PASSWORD` | `gft-mcp` | Plaintext folder password used by every remote MCP tool; hashed per Gofile's protocol before use. |

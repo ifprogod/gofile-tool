@@ -137,12 +137,31 @@ def archive_upload(
         }
         if index_doc is not None:
             parent_id = folder_id or res.get("folder_id")
+            if not isinstance(parent_id, str) or not parent_id.strip():
+                raise GofileError(
+                    "PARTIAL_FAILURE",
+                    "Archive upload completed (file id "
+                    + str(res.get("file_id", "unknown"))
+                    + "), but its parent folder was absent from the upload response; "
+                    "the index was not uploaded. Check the remote folder before retrying.",
+                )
             idx_bytes = json.dumps(index_doc, indent=2).encode("utf-8")
             idx_name = f"{stem}{INDEX_SUFFIX}"
             end = time.monotonic() + float(getattr(client, "deadline", 600))
-            idx_res = _upload_raw_buffer(
-                client, idx_bytes, idx_name, str(parent_id), end, _can_stream_directly(client)
-            )
+            try:
+                idx_res = _upload_raw_buffer(
+                    client, idx_bytes, idx_name, parent_id, end, _can_stream_directly(client)
+                )
+            except (GofileError, OSError) as exc:
+                reason = exc.code if isinstance(exc, GofileError) else "FILESYSTEM_ERROR"
+                raise GofileError(
+                    "PARTIAL_FAILURE",
+                    "Archive upload completed (file id "
+                    + str(res.get("file_id", "unknown"))
+                    + "), but index upload failed ("
+                    + reason
+                    + "). The archive may be orphaned; inspect the remote folder before retrying.",
+                ) from None
             out["index_file_id"] = idx_res["file_id"]
             out["indexed_members"] = index_doc["member_count"]
         return out

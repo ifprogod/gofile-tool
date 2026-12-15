@@ -1,8 +1,9 @@
 """Asyncio Gofile client (`AsyncGofile`) with optional HTTP/2 multiplexing.
 
-API calls use `httpx.AsyncClient(http2=True)` when `gofile-tool[http2]` is installed, and the
-synchronous `Gofile` transport otherwise. Disk and streaming engines run through
-`asyncio.to_thread`.
+API calls use `httpx.AsyncClient(http2=True)` when `gofile-tool[http2]` is installed and no
+custom proxy or CA bundle is configured; otherwise they use the synchronous `Gofile` transport
+through `asyncio.to_thread` so its routing and certificate policy are preserved. Disk and streaming
+engines also run through `asyncio.to_thread`.
 """
 
 import asyncio
@@ -68,7 +69,10 @@ class AsyncGofile:
         return self._sync.token
 
     async def __aenter__(self) -> "AsyncGofile":
-        httpx_mod = _load_httpx() if self._want_http2 else None
+        custom_transport = any(
+            getattr(self._sync, name, None) for name in ("proxy", "proxy_prefix", "ca_bundle")
+        )
+        httpx_mod = _load_httpx() if self._want_http2 and not custom_transport else None
         if httpx_mod is not None:
             try:
                 self._httpx_client = httpx_mod.AsyncClient(

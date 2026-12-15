@@ -54,6 +54,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_local_benchmark.py",
         "test_management_wire.py",
         "test_mcp.py",
+        "test_proxy_prefix_e2e.py",
         "test_sigterm_cleanup.py",
         "test_simulator.py",
         "test_streaming_benchmark.py",
@@ -102,6 +103,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_transport_replay_policy.py",
         "test_transport_retry_jitter.py",
         "test_transport_session_lease.py",
+        "test_transport_proxy_config.py",
     ),
     "unit/authentication": (
         "test_auth.py",

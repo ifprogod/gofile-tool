@@ -12,6 +12,7 @@ from gofile_tool.errors import GofileError
 
 def test_controlplane_rbac_and_audit(tmp_path: Path) -> None:
     audit_path = tmp_path / "audit.jsonl"
+    audit_path.touch()
     log = AuditLog(audit_path)
     assert log.verify() == {"ok": True, "records": 0, "head": "0" * 64}
     assert log.tail() == []

@@ -51,7 +51,8 @@ def _configure_content_help(
     elif canonical == "quota":
         allowed.update(_NETWORK_HELP_DESTS)
     elif canonical == "clean-locks":
-        usage_args.append("[DIRECTORY]")
+        usage_args.extend(("[DIRECTORY]", "[--apply]"))
+        allowed.add("apply")
         return True, "DIRECTORY"
     return False, None
 

@@ -175,7 +175,7 @@ gft webui --once --json
 
 ## 9. Quick reference
 
-- **Environment**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Every other secret is passed by variable name: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` and `GFT_SIGN_KEY` are caller-chosen example names only.
+- **Environment**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GOFILE_PROXY_PREFIX`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Reverse-proxy prefixes route only through an operator-trusted HTTPS endpoint; TLS verification remains enabled. Every other secret is passed by variable name: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` and `GFT_SIGN_KEY` are caller-chosen example names only.
 - **Exit codes**: `0` success; `2` `INVALID_INPUT` / `UNSAFE_PATH` / `COLLISION`; `3` `AUTH_REQUIRED` / `ACCESS_DENIED` / `NOT_FOUND` / `PREMIUM_REQUIRED` / `PASSWORD_REQUIRED` / `CONTENT_EXPIRED` / `CONTENT_FROZEN`; `4` `NETWORK_ERROR` / `RATE_LIMIT` / `DEADLINE` / `BUSY`; `5` `PARTIAL_FAILURE` / `INTEGRITY_ERROR`; `130` `CANCELLED`; `6` for every other code.
 - **Retries**: GET requests, uploads rejected with `429`/`5xx` or never sent, and guest creation with `--retry-guest`. An ambiguous mutation is never replayed.
 - Full details: [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md).

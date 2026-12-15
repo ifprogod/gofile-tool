@@ -27,10 +27,14 @@ class QuickJSTokenProvider:
         self,
         proxy: Optional[str] = None,
         *,
+        proxy_prefix: Optional[str] = None,
+        ca_bundle: Optional[str] = None,
         ua: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         language: str = "en-US",
     ) -> None:
         self.proxy = proxy
+        self.proxy_prefix = proxy_prefix
+        self.ca_bundle = ca_bundle
         self.ua = ua
         self.language = language
         self.script_sha256: Optional[str] = None
@@ -38,12 +42,18 @@ class QuickJSTokenProvider:
 
     def _fetch_script(self, timeout: float) -> bytes:
         with requests.Session() as session:
-            if self.proxy:
+            if self.proxy or self.proxy_prefix:
                 session.trust_env = False
+            if self.proxy:
                 session.proxies = {"http": self.proxy, "https": self.proxy}
+            if self.ca_bundle:
+                session.verify = self.ca_bundle
             session.headers.update({"User-Agent": self.ua, "Accept-Language": "en-US,en;q=0.9"})
+            target_url = (
+                self.proxy_prefix + WT_SCRIPT_URL if self.proxy_prefix else WT_SCRIPT_URL
+            )
             with session.get(
-                WT_SCRIPT_URL,
+                target_url,
                 stream=True,
                 timeout=max(0.5, timeout),
                 allow_redirects=False,

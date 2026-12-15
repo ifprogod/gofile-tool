@@ -23,8 +23,14 @@ class BrowserTokenProvider:
     authoritative.
     """
 
-    def __init__(self, proxy: Optional[str] = None, sandbox: bool = True) -> None:
+    def __init__(
+        self,
+        proxy: Optional[str] = None,
+        sandbox: bool = True,
+        proxy_prefix: Optional[str] = None,
+    ) -> None:
         self.proxy = proxy
+        self.proxy_prefix = proxy_prefix
         self.sandbox = sandbox
         self.script_sha256: Optional[str] = None
         self.cache: Optional[tuple[tuple[str, int], float, str]] = None
@@ -42,6 +48,7 @@ class BrowserTokenProvider:
                     dict(
                         token=token,
                         proxy=self.proxy,
+                        proxy_prefix=self.proxy_prefix,
                         ua=UA,
                         language=LANG,
                         sandbox=self.sandbox,
@@ -105,11 +112,26 @@ class BrowserTokenProvider:
 class AutoTokenProvider:
     """Try QuickJS first (no browser dependencies), then fall back to Chromium."""
 
-    def __init__(self, proxy: Optional[str] = None, sandbox: bool = True) -> None:
+    def __init__(
+        self,
+        proxy: Optional[str] = None,
+        sandbox: bool = True,
+        proxy_prefix: Optional[str] = None,
+        ca_bundle: Optional[str] = None,
+    ) -> None:
         from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
 
-        self.quickjs = QuickJSTokenProvider(proxy=proxy, ua=UA, language=LANG)
-        self.browser = BrowserTokenProvider(proxy=proxy, sandbox=sandbox)
+        self.ca_bundle = ca_bundle
+        self.quickjs = QuickJSTokenProvider(
+            proxy=proxy,
+            proxy_prefix=proxy_prefix,
+            ca_bundle=ca_bundle,
+            ua=UA,
+            language=LANG,
+        )
+        self.browser = BrowserTokenProvider(
+            proxy=proxy, sandbox=sandbox, proxy_prefix=proxy_prefix
+        )
         self.script_sha256: Optional[str] = None
         self.backend: Optional[str] = None
 
@@ -121,6 +143,10 @@ class AutoTokenProvider:
             self.backend = "quickjs"
             return wt
         except GofileError:
+            if self.ca_bundle:
+                # Chromium does not honor the explicit Requests CA bundle; failing closed is
+                # preferable to silently using a different trust store.
+                raise
             wt = self.browser.get(token, timeout=timeout)
             self.script_sha256 = self.browser.script_sha256
             self.backend = "browser"
@@ -132,12 +158,35 @@ class AutoTokenProvider:
         self.browser.invalidate()
 
 
-def build_token_provider(auth_mode: str, proxy: Optional[str] = None, sandbox: bool = True) -> Any:
+def build_token_provider(
+    auth_mode: str,
+    proxy: Optional[str] = None,
+    sandbox: bool = True,
+    *,
+    proxy_prefix: Optional[str] = None,
+    ca_bundle: Optional[str] = None,
+) -> Any:
     """Return the provider for `auth_mode`: `quickjs`, `auto`, or the browser."""
     if auth_mode == "quickjs":
         from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
 
-        return QuickJSTokenProvider(proxy=proxy, ua=UA, language=LANG)
+        return QuickJSTokenProvider(
+            proxy=proxy,
+            proxy_prefix=proxy_prefix,
+            ca_bundle=ca_bundle,
+            ua=UA,
+            language=LANG,
+        )
     if auth_mode == "auto":
-        return AutoTokenProvider(proxy=proxy, sandbox=sandbox)
-    return BrowserTokenProvider(proxy=proxy, sandbox=sandbox)
+        return AutoTokenProvider(
+            proxy=proxy,
+            sandbox=sandbox,
+            proxy_prefix=proxy_prefix,
+            ca_bundle=ca_bundle,
+        )
+    if auth_mode == "browser" and ca_bundle is not None:
+        raise GofileError(
+            "INVALID_INPUT",
+            "The browser token provider does not support a custom CA bundle; use --auth-mode quickjs or api",
+        )
+    return BrowserTokenProvider(proxy=proxy, sandbox=sandbox, proxy_prefix=proxy_prefix)

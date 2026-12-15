@@ -59,7 +59,7 @@ def test_quota_sdk_v2_batch_stdin_verify_and_queue_drain(
         client.update_direct_link("item1", "lnk1", {"expireTime": 0})
         client.delete_direct_link("item1", "lnk1")
 
-    # Verify tri-state matched=None when --sha256 omitted, True when matched
+    # A bare digest calculation is supported; an expected value adds a tri-state comparison.
     f = tmp_path / "sample.bin"
     f.write_bytes(b"hello")
     sha = hashlib.sha256(b"hello").hexdigest()
@@ -67,6 +67,8 @@ def test_quota_sdk_v2_batch_stdin_verify_and_queue_drain(
     assert c1 == 0 and e1["data"]["matched"] is None
     e2, c2, _ = cli_run(["verify", str(f), "--sha256", sha, "--json"])
     assert c2 == 0 and e2["data"]["matched"] is True
+    e3, c3, _ = cli_run(["verify", str(f), "--sha256", "not-a-digest", "--json"])
+    assert c3 == 5 and e3["error"]["code"] == "INTEGRITY_ERROR"
 
     # Batch `-` stdin support
     monkeypatch.setattr("sys.stdin", io.StringIO("codeA\ncodeB\n"))

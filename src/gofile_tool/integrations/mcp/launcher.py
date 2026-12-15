@@ -5,6 +5,7 @@ import os
 import sys
 from typing import TYPE_CHECKING, Callable, Optional, Sequence, cast
 
+from gofile_tool import __version__
 from gofile_tool.cli.units import byte_rate, byte_size, duration
 from gofile_tool.errors import GofileError
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse launcher options, start the MCP server, and return the exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"gft-mcp {__version__}")
     parser.add_argument(
         "--read-root", required=True, help="dedicated existing local read directory"
     )

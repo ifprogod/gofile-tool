@@ -79,7 +79,7 @@ def test_audit_constructor_tolerates_only_an_in_flight_fragment(tmp_path: Path) 
     assert refused.value.code == "SCHEMA_ERROR"
 
 
-def test_audit_read_tolerates_a_log_removed_between_the_check_and_the_open(
+def test_audit_verify_fails_closed_if_log_disappears_before_open(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "audit.jsonl"
@@ -92,7 +92,9 @@ def test_audit_read_tolerates_a_log_removed_between_the_check_and_the_open(
         return real_open(file, *args, **kwargs)
 
     monkeypatch.setattr(controlplane.audit, "open", vanishing, raising=False)
-    assert AuditLog(path).verify() == {"ok": True, "records": 0, "head": "0" * 64}
+    with pytest.raises(GofileError) as error:
+        AuditLog(path).verify()
+    assert error.value.code == "NOT_FOUND"
 
 
 def test_audit_filesystem_failures_are_reported_as_gofile_errors(
@@ -223,6 +225,7 @@ def _finish(processes: list[subprocess.Popen[str]]) -> list[dict[str, Any]]:
 def test_audit_append_keeps_one_chain_across_real_processes(tmp_path: Path) -> None:
     """Four writers and a concurrent reader: one unbroken chain, no lost or duplicated record."""
     path = tmp_path / "audit.jsonl"
+    path.touch()
     writers = [_spawn("append", path, f"writer{index}", "25") for index in range(4)]
 
     reader_errors: list[BaseException] = []

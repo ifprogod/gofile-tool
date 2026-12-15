@@ -174,6 +174,8 @@ gft webui --once --json
 |---|---|---|
 | `GOFILE_TOKEN` | every command, SDK, `gft queue`, `gft-mcp` | Account token when no `--token-file`, `--token-pool`, `--token-keyring`, or `--token-stdin` is given. |
 | `GOFILE_PROXY` | transport | Proxy URL when `--proxy` is absent; scheme, host, and port are required. |
+| `GOFILE_PROXY_PREFIX` | transport | Explicit HTTPS reverse-proxy prefix; the trusted proxy receives full Gofile URLs and authorization headers. |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Requests transport | Optional readable CA-bundle file; TLS verification stays enabled. The `browser` token provider does not support a custom bundle. |
 | `GFT_LANG` | CLI, SDK | Message language (`en`, `vi`) when `--lang` is absent. |
 | `NO_COLOR` | CLI output | Disables ANSI color; JSON is unchanged. |
 | `GOFILE_PASSWORD` | `gft-mcp` | Folder password for every remote MCP tool. |

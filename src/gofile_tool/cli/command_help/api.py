@@ -140,7 +140,7 @@ def _help_example(command: str) -> str:
         "job-status": "gft job-status --job-dir ./jobs",
         "job-reconcile": "gft job-reconcile --job-dir ./jobs --apply --token-file ./account.token",
         "quota": "gft quota --token-file ./account.token --json",
-        "clean-locks": "gft clean-locks ./downloads --json",
+        "clean-locks": "gft clean-locks ./downloads --apply --json",
         "sync": "gft sync ./dataset --folder-id FOLDER_ID --token-file ./account.token",
         "pack-upload": "gft pack-upload ./huge.iso --chunk-size 64MiB --token-file ./account.token",
         "pack-download": "gft pack-download CONTENT_ID -o ./restored --auth-mode quickjs",

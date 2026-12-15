@@ -19,6 +19,9 @@ class FakeSyncClient:
     def __init__(self, **kw: Any) -> None:
         self.kw = kw
         self.token: str | None = kw.get("token")
+        self.proxy = kw.get("proxy")
+        self.proxy_prefix = kw.get("proxy_prefix")
+        self.ca_bundle = kw.get("ca_bundle")
         self.calls: list[tuple[Any, ...]] = []
         self.closed = False
 
@@ -119,6 +122,43 @@ def test_async_client_bridges_to_sync_transport(monkeypatch: pytest.MonkeyPatch)
 
     result = asyncio.run(scenario())
     assert result["ok"] is True
+
+
+@pytest.mark.parametrize(
+    "transport_options",
+    [
+        {"proxy": "http://127.0.0.1:8080"},
+        {"proxy_prefix": "https://proxy.example/gofile/"},
+        {"ca_bundle": "/etc/ssl/custom-ca.pem"},
+    ],
+)
+def test_async_client_uses_sync_transport_for_custom_routing_or_trust(
+    monkeypatch: pytest.MonkeyPatch, transport_options: dict[str, str]
+) -> None:
+    created: list[dict[str, Any]] = []
+
+    class FakeAsyncClient:
+        def __init__(self, **kw: Any) -> None:
+            created.append(kw)
+
+        async def aclose(self) -> None:
+            return None
+
+    monkeypatch.setattr(
+        async_mod, "_load_httpx", lambda: type("H", (), {"AsyncClient": FakeAsyncClient})
+    )
+    monkeypatch.setattr(async_mod, "Gofile", FakeSyncClient)
+
+    async def scenario() -> None:
+        async with async_mod.AsyncGofile(token="tok", **transport_options) as client:
+            assert client.http2_enabled is False
+            assert client._httpx_client is None
+            result = await client.request("GET", "/accounts/getid")
+            assert result["status"] == "ok"
+            assert client.sync_client.calls[0][:2] == ("GET", "/accounts/getid")
+
+    asyncio.run(scenario())
+    assert created == []
 
 
 def test_async_client_falls_back_without_httpx(monkeypatch: pytest.MonkeyPatch) -> None:

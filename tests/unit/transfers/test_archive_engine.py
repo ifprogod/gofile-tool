@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from gofile_tool import Gofile
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers import archive, crypto
 from tests.support.repo_client import FakeResp, InMemoryGofileRepoClient
@@ -41,6 +42,44 @@ def _upload_indexed_archive(client: Any, tmp_path: Path, *, empty_member: bool =
     return archive.archive_upload(
         client, src, folder_id="root1", compression="none", with_index=True
     )
+
+
+def test_index_upload_uses_parent_folder_returned_by_upload_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+    client = Gofile(token="owner-token", auth_mode="api")
+    uploaded_parents: list[Any] = []
+
+    class Session:
+        def __enter__(self) -> "Session":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def post(self, url: str, **kwargs: Any) -> FakeResp:
+            fields = getattr(kwargs["data"], "fields", {})
+            uploaded_parents.append(fields.get("folderId"))
+            upload_number = len(uploaded_parents)
+            return FakeResp(
+                200,
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "data": {"id": f"uploaded-{upload_number}", "parentFolder": "server-root"},
+                    }
+                ).encode("utf-8"),
+                {},
+            )
+
+    monkeypatch.setattr(client, "session", lambda: Session())
+    result = archive.archive_upload(client, src, compression="none", with_index=True)
+    assert uploaded_parents == [None, "server-root"]
+    assert result["index_file_id"] == "uploaded-2"
+    client.close()
 
 
 def test_archive_zstd_xz_seekable_index_and_x25519(

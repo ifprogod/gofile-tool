@@ -366,6 +366,14 @@ metadata protocol của dịch vụ, không phải mã hóa phía client.
 minh. Proxy explicit là tuyến **độc quyền** — không âm thầm fallback. Không có
 proxy explicit, Requests có thể dùng cấu hình environment của hệ thống.
 
+Nếu tổ chức của bạn vận hành reverse proxy HTTPS được ủy quyền và proxy đó nhận URL Gofile
+đầy đủ ở cuối một URL prefix, có thể đặt `GOFILE_PROXY_PREFIX` (hoặc truyền `proxy_prefix=`
+cho SDK). Đây là tuyến tường minh, không phải fallback. Reverse proxy sẽ nhận bearer token và
+metadata request; chỉ cấu hình endpoint bạn tin cậy. Cấu hình proxy không thay đổi quyền truy
+cập, giới hạn lưu lượng hay quyết định của Gofile. `REQUESTS_CA_BUNDLE`/`CURL_CA_BUNDLE`
+cho phép chỉ định PEM CA bundle riêng mà vẫn bật xác minh TLS; chế độ website-token `browser`
+không hỗ trợ CA bundle riêng, nên dùng `quickjs`/`api` hoặc bỏ cấu hình đó.
+
 ### Chẩn đoán mạng trong agent/container
 
 * `curl -I --connect-timeout 10 https://gofile.io/` và tương tự với

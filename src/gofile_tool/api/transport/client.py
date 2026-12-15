@@ -5,7 +5,7 @@ import os
 import secrets
 import threading
 import time
-from typing import Any, Callable, Iterable, Optional, cast
+from typing import Any, Callable, Iterable, Optional, Union, cast
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -14,7 +14,14 @@ from gofile_tool.authentication.provider import LANG, UA
 from gofile_tool.authentication.token_pool import TokenPool
 from gofile_tool.errors import GofileError
 
-from .config import build_provider, resolve_token, validate_transport_options, validated_proxy
+from .config import (
+    build_provider,
+    resolve_token,
+    validate_transport_options,
+    validated_ca_bundle,
+    validated_proxy,
+    validated_proxy_prefix,
+)
 from .response import (
     _REAL_REQUESTS_SESSION,
     _CancelSignal,
@@ -30,6 +37,22 @@ def _api_base() -> str:
     from gofile_tool.api.transport import API
 
     return API
+
+
+class _PrefixRoutingSession(requests.Session):
+    """Route every absolute Gofile HTTP request through an HTTPS URL-prefix proxy."""
+
+    def __init__(self, prefix: str) -> None:
+        super().__init__()
+        self._prefix = prefix
+
+    def send(self, request: requests.PreparedRequest, **kwargs: Any) -> requests.Response:
+        """Rewrite only the prepared destination URL; keep the original path in the proxy URL."""
+        url = request.url
+        if isinstance(url, str) and url.startswith(("http://", "https://")):
+            if not url.startswith(self._prefix):
+                request.url = self._prefix + url
+        return super().send(request, **kwargs)
 
 
 class Transport:
@@ -57,6 +80,9 @@ class Transport:
         keyring_account: Optional[str] = None,
         retry_guest: bool = False,
         strict_names: bool = False,
+        *,
+        proxy_prefix: Optional[str] = None,
+        ca_bundle: Optional[Union[str, os.PathLike[str]]] = None,
     ) -> None:
         validate_transport_options(
             upload_region=upload_region,
@@ -74,12 +100,24 @@ class Transport:
         )
         self.token = resolve_token(token, self.token_pool, keyring_account)
         self.proxy = validated_proxy(proxy or os.environ.get("GOFILE_PROXY"))
+        self.proxy_prefix = validated_proxy_prefix(
+            proxy_prefix or os.environ.get("GOFILE_PROXY_PREFIX")
+        )
+        environment_ca = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
+        self.ca_bundle = validated_ca_bundle(ca_bundle if ca_bundle is not None else environment_ca)
         self.timeout, self.retries, self.deadline = timeout, retries, deadline
         self.retry_guest = bool(retry_guest)
         self.strict_names = bool(strict_names)
         self.warnings: list[str] = []
         self.auth_mode = auth_mode
-        self.provider = build_provider(provider, auth_mode, self.proxy, browser_sandbox)
+        self.provider = build_provider(
+            provider,
+            auth_mode,
+            self.proxy,
+            browser_sandbox,
+            proxy_prefix=self.proxy_prefix,
+            ca_bundle=self.ca_bundle,
+        )
         self.token_callback = token_callback
         self.root: Any = None
         self._resolved_upload_url: Optional[str] = None
@@ -123,14 +161,21 @@ class Transport:
             return self.transfer_aimd
 
     def _build_raw_session(self) -> Any:
-        s = requests.Session()
+        s = (
+            _PrefixRoutingSession(self.proxy_prefix)
+            if self.proxy_prefix
+            else requests.Session()
+        )
         if isinstance(s, _REAL_REQUESTS_SESSION):
             adapter = HTTPAdapter(pool_connections=64, pool_maxsize=1024)
             s.mount("https://", adapter)
             s.mount("http://", adapter)
-        if self.proxy:
+        if self.proxy or self.proxy_prefix:
             s.trust_env = False
+        if self.proxy:
             s.proxies = {"http": self.proxy, "https": self.proxy}
+        if self.ca_bundle:
+            s.verify = self.ca_bundle
         s.headers.update({"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
         return s
 

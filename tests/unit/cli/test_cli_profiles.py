@@ -171,10 +171,25 @@ def test_init_list_show_validate_create_only(tmp_path, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out)["data"]["command"] == "check"
     assert profiles.profile_main(["validate"]) == 0
     capsys.readouterr()
-    with pytest.raises(GofileError):
-        profiles.profile_main(["show", "missing"])
-    with pytest.raises(FileExistsError):
-        profiles.profile_main(["init"])
+    assert profiles.profile_main(["show", "missing"]) == 2
+    missing = json.loads(capsys.readouterr().out)
+    assert missing["error"]["code"] == "INVALID_INPUT"
+    assert profiles.profile_main(["init"]) == 2
+    collision = json.loads(capsys.readouterr().out)
+    assert collision["error"]["code"] == "COLLISION"
+    assert "already exists" in collision["error"]["message"]
+
+
+def test_profile_not_a_directory_is_reported_as_filesystem_error(tmp_path, capsys):
+    from gofile_tool.cli.profiles import profile_main
+
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("x")
+    result = profile_main(["list", "--config", str(blocker / "profiles.json")])
+    assert result == 6
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["error"]["code"] == "FILESYSTEM_ERROR"
+    assert "not a directory" in envelope["error"]["message"].lower()
 
 
 def test_frontend_engine_and_entrypoint_dispatch(config, tmp_path, capsys):

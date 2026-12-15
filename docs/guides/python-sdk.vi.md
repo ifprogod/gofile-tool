@@ -61,6 +61,8 @@ except GofileError as error:
 | `use_tor` | `False` | Chỉ giữ cho tương thích: `True` luôn bị từ chối bằng `INVALID_INPUT` (quản lý Tor tự động đã bị gỡ; hãy dùng `proxy`). |
 | `verbose` | `False` | Được lưu trên client; không thay đổi đầu ra. |
 | `proxy` | `None` | Proxy độc quyền cho cả control và data; khi `None` thì đọc `GOFILE_PROXY`. Phải có scheme (`http`, `https`, `socks5`, `socks5h`), host và port tường minh. |
+| `proxy_prefix` | `None` | URL prefix HTTPS của reverse proxy tin cậy; khi `None` thì đọc `GOFILE_PROXY_PREFIX`. Prefix nhận URL Gofile đầy đủ nối sau path; proxy thấy request và bearer token. |
+| `ca_bundle` | `None` | Đường dẫn PEM CA bundle riêng; khi `None` thì đọc `REQUESTS_CA_BUNDLE` rồi `CURL_CA_BUNDLE`. TLS verification vẫn bật; auth mode `browser` không hỗ trợ bundle riêng. |
 | `timeout` | `30` | Timeout mỗi HTTP request (giây); phải là số hữu hạn dương. |
 | `retries` | `2` | Số lần thử lại `0..100`; chỉ áp dụng cho GET và — khi `retry_guest=True` — cho `POST /accounts`. |
 | `deadline` | `300` | Ngân sách thời gian của toàn bộ thao tác (giây); phải dương và hữu hạn. |
@@ -219,7 +221,7 @@ asyncio.run(run())
 ```
 
 - **Khởi tạo**: `AsyncGofile(*, token=None, timeout=30.0, deadline=600.0, retries=3, auth_mode="auto", http2=True, **client_kwargs)`. Mọi `client_kwargs` được chuyển cho `Gofile` bên dưới.
-- **Vòng đời**: `async with` tạo `httpx.AsyncClient(base_url=API, http2=True, timeout=timeout)` khi `httpx` được cài và `http2=True` (tự hạ về HTTP/1.1 nếu khởi tạo HTTP/2 thất bại) và đặt `http2_enabled`; `aclose()` đóng pool async và pool đồng bộ.
+- **Vòng đời**: `async with` tạo `httpx.AsyncClient(base_url=API, http2=True, timeout=timeout)` khi `httpx` được cài, `http2=True` và không có `proxy`, `proxy_prefix` hoặc CA bundle riêng (tự hạ về HTTP/1.1 nếu khởi tạo HTTP/2 thất bại). Khi có cấu hình transport riêng, API dùng `Gofile.request` trong thread để giữ nguyên proxy/TLS; `http2_enabled` sẽ là `False`. `aclose()` đóng pool async và pool đồng bộ.
 - **Thuộc tính**: `sync_client` (client đồng bộ thực hiện mọi truyền tải), `token`, `http2_enabled`.
 - **`request(method, path, *, website=False, params=None, json_body=None)`**: dùng đường HTTP/2 khi pool đang hoạt động và `website=False`; nếu không thì chạy `Gofile.request` trong `asyncio.to_thread`. Chỉ GET mới được thử lại (cùng ngân sách `retries`, backoff và deadline); mutation không bao giờ được gửi hai lần. Lỗi `httpx.HTTPError` được ánh xạ thành `NETWORK_ERROR` (`retryable=True`).
 - **Phương thức**: `account()`, `servers()`, `mkdir(parent_folder_id, name)`, `delete(content_ids)` đi qua đường HTTP/2; `quota()`, `info(code, *, page=1, page_size=100, password=None)`, `download(code, outdir=".", **kwargs)`, `upload(path, **kwargs)`, `pack_upload(source_path, **kwargs)`, `pack_download(code, outdir=".", **kwargs)`, `sync_push(source_dir, folder_id, **kwargs)`, `sync_pull(remote_code, local_dir, **kwargs)`, `deduplicate(folder_id, **kwargs)` chạy engine đồng bộ trong thread.

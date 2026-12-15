@@ -64,7 +64,15 @@ def _open_token_export(args: Namespace, warnings: list[str]) -> tuple[Optional[i
             parent = os.path.dirname(os.path.abspath(args.export_token))
             token_fd, token_temp = tempfile.mkstemp(prefix=".gft-token-", dir=parent)
         else:
-            token_fd = os.open(args.export_token, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                token_fd = os.open(args.export_token, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                raise GofileError(
+                    "COLLISION",
+                    "Existing create-only --export-token target "
+                    + str(args.export_token)
+                    + " was not changed. Remove it, choose a different path, or pass --force to replace it.",
+                ) from None
     return token_fd, token_temp
 
 

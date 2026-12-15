@@ -82,6 +82,10 @@ def entrypoint() -> NoReturn:
         if not isfinite(args.deadline):
             raise GofileError("INVALID_INPUT", "deadline must be finite")
         envelope["command"] = ALIASES.get(args.cmd, args.cmd)
+        if envelope["command"] == "completion":
+            from gofile_tool.cli.engine import main as engine_main
+
+            sys.exit(engine_main(argv))
         if envelope["command"] in (
             "stream-upload",
             "stream-download",
@@ -116,13 +120,16 @@ def entrypoint() -> NoReturn:
         worker_request: object = worker_argv
         if worker_token is not None:
             worker_request = {"argv": worker_argv, "token": worker_token}
-        with context:
-            stdout, stderr, code = watch(
-                [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
-                json.dumps(worker_request),
-                args.deadline,
-                env=worker_env,
-            )
+        try:
+            with context:
+                stdout, stderr, code = watch(
+                    [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
+                    json.dumps(worker_request),
+                    args.deadline,
+                    env=worker_env,
+                )
+        except OSError:
+            raise GofileError("WORKER_ERROR", "Unable to start command worker") from None
         envelope, code = _process_worker_result(stdout, stderr, code, envelope)
     except GofileError as e:
         envelope["error"] = e.as_dict()
@@ -144,9 +151,12 @@ def entrypoint() -> NoReturn:
             "CANCELLED", "Cancelled; process-tree termination may be incomplete"
         ).as_dict()
         code = 130
-    except OSError:
-        envelope["error"] = GofileError("WORKER_ERROR", "Unable to start command worker").as_dict()
-        code = 6
+    except OSError as cause:
+        from gofile_tool.cli.engine.runner import _map_exception
+
+        error = _map_exception(cause)
+        envelope["error"] = error.as_dict()
+        code = error.exit_code
     from gofile_tool.cli.presentation import display_options
 
     emit(

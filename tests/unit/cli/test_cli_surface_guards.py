@@ -30,6 +30,21 @@ def _write_audit_log(path: Path) -> None:
     log.append("bob", "run:restore", job="nightly")
 
 
+def test_completion_prints_a_sourceable_script_unless_json_is_requested(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from gofile_tool.cli.engine import main
+
+    assert main(["completion", "bash"]) == 0
+    script = capsys.readouterr().out
+    assert script.startswith("complete -W '")
+
+    assert main(["completion", "bash", "--json"]) == 0
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["ok"] is True
+    assert envelope["data"]["script"].startswith("complete -W '")
+
+
 def test_audit_verify_exits_nonzero_on_a_broken_chain(tmp_path: Path) -> None:
     audit = tmp_path / "audit.jsonl"
     _write_audit_log(audit)
@@ -52,6 +67,13 @@ def test_audit_verify_exits_nonzero_on_a_broken_chain(tmp_path: Path) -> None:
     assert envelope["error"]["code"] == "INTEGRITY_ERROR"
     assert "broken at record 1" in envelope["error"]["message"]
     assert "hash mismatch" in envelope["error"]["message"]
+
+
+def test_audit_verify_missing_log_fails_closed(tmp_path: Path) -> None:
+    envelope, code, _ = run(["audit-verify", str(tmp_path / "missing.jsonl"), "--json"])
+    assert code == 3
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "NOT_FOUND"
 
 
 def test_sign_output_refuses_to_clobber_without_force(

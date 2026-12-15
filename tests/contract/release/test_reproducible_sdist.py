@@ -1,8 +1,11 @@
 """Canonical release sdist keeps payloads while normalizing archive metadata."""
 
+import errno
 import gzip
 import io
+import os
 import tarfile
+from pathlib import Path
 
 import pytest
 
@@ -38,6 +41,57 @@ def test_normalize_is_reproducible_and_preserves_payload(tmp_path):
         item = archive.getmember("package/file.txt")
         assert archive.extractfile(item).read() == b"content"
         assert item.mode == 0o644 and item.mtime == 42
+
+
+def test_normalize_falls_back_when_hard_links_are_unsupported(tmp_path, monkeypatch):
+    source, output = tmp_path / "source.tar.gz", tmp_path / "portable.tar.gz"
+    _archive(source, 100, payload=b"portable payload")
+
+    def no_hard_links(*args, **kwargs):
+        raise OSError(errno.EPERM, "hard links are disabled")
+
+    monkeypatch.setattr(os, "link", no_hard_links)
+    normalize_sdist(source, output, 42)
+    with tarfile.open(output, "r:gz") as archive:
+        assert archive.extractfile("package/file.txt").read() == b"portable payload"
+
+
+def test_normalize_falls_back_when_os_has_no_link_api(tmp_path, monkeypatch):
+    source, output = tmp_path / "source.tar.gz", tmp_path / "portable.tar.gz"
+    _archive(source, 100)
+    monkeypatch.delattr(os, "link")
+    normalize_sdist(source, output, 42)
+    assert output.is_file()
+
+
+def test_fallback_copy_failure_removes_only_its_partial_output(tmp_path, monkeypatch):
+    source, output = tmp_path / "source.tar.gz", tmp_path / "partial.tar.gz"
+    _archive(source, 100)
+    monkeypatch.setattr(os, "link", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EPERM, "no links")))
+
+    def partial_copy(source_file, destination_file, length=0):
+        destination_file.write(b"partial")
+        raise OSError("copy failed")
+
+    monkeypatch.setattr("tools.quality.reproducible_sdist.shutil.copyfileobj", partial_copy)
+    with pytest.raises(OSError, match="copy failed"):
+        normalize_sdist(source, output, 42)
+    assert not output.exists()
+    assert not list(tmp_path.glob(".sdist-*.tmp"))
+
+
+def test_link_race_collision_is_not_overwritten(tmp_path, monkeypatch):
+    source, output = tmp_path / "source.tar.gz", tmp_path / "raced.tar.gz"
+    _archive(source, 100)
+
+    def raced_link(src, dst):
+        Path(dst).write_bytes(b"another process won")
+        raise FileExistsError(dst)
+
+    monkeypatch.setattr(os, "link", raced_link)
+    with pytest.raises(FileExistsError):
+        normalize_sdist(source, output, 42)
+    assert output.read_bytes() == b"another process won"
 
 
 def test_refuses_existing_output_without_modification(tmp_path):

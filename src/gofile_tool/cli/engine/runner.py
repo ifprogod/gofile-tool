@@ -113,10 +113,7 @@ def _map_exception(cause: Exception) -> GofileError:
     if isinstance(cause, FileExistsError):
         return GofileError(
             "COLLISION",
-            "Refusing to overwrite existing file: "
-            + str(cause.filename or cause)
-            + ". --export-token files are create-only; remove it, choose another path,"
-            " or pass --force to overwrite",
+            "Destination already exists: " + str(cause.filename or cause),
         )
     if isinstance(cause, FileNotFoundError):
         return GofileError(
@@ -127,6 +124,11 @@ def _map_exception(cause: Exception) -> GofileError:
         return GofileError(
             "INVALID_INPUT",
             "Permission denied: " + str(cause.filename or cause),
+        )
+    if isinstance(cause, NotADirectoryError):
+        return GofileError(
+            "FILESYSTEM_ERROR",
+            "Path component is not a directory: " + str(cause.filename or cause),
         )
     if isinstance(cause, IsADirectoryError):
         return GofileError(
@@ -289,6 +291,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         emit(envelope, "json", False)
         return 2
     envelope, code, args = run(expanded)
+    if (
+        args is not None
+        and args.cmd == "completion"
+        and envelope["ok"]
+        and not args.json
+        and args.format != "json"
+    ):
+        sys.stdout.write(str(envelope["data"]["script"]))
+        return code
     if args is not None and (
         (args.cmd == "stream-download" and args.out in (".", "-"))
         or (args.cmd == "git-lfs" and getattr(args, "lfs_mode", "config") == "transfer")

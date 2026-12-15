@@ -29,7 +29,7 @@ def execute_extended(
     if args.cmd == "verify":
         return _verify_file(args)
     if args.cmd == "clean-locks":
-        return clean_idle_locks(args.target)
+        return clean_idle_locks(args.target, apply=bool(getattr(args, "apply", False)))
     if args.cmd in ("encrypt", "decrypt"):
         return _run_crypto(args)
     from gofile_tool.cli.expansion_handlers import dispatch_network
