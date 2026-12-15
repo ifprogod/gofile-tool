@@ -18,17 +18,20 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 | Việc | Trạng thái | Ghi chú |
 |---|---|---|
-| Phát hành qua PyPI Trusted Publishing kèm provenance | Đang chờ | Cần đăng ký publisher trên PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi` |
-| Commit của maintainer hiển thị **Verified** | Đang chờ | Cần thêm khóa SSH công khai dưới dạng **Signing Key** trên GitHub |
+| Phát hành qua PyPI Trusted Publishing kèm provenance | Đã đăng ký (2026-12-15) | Publisher trên PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`. Bản phát hành kế tiếp sẽ qua OIDC, không dùng API token |
+| Commit của maintainer hiển thị **Verified** | Xong (2026-12-15) | Khóa SSH đã được thêm dưới dạng **Signing Key**; các commit `6810fd0`, `18f5a06` và `4d9d899` hiện Verified |
 | Xác nhận hiển thị của issue forms khi đăng nhập | Đang chờ | Schema đã hợp lệ; cần kiểm tra trên trình duyệt |
 | Sửa lỗi upload dưới symlink hệ thống trên macOS | Đã sửa | Sẽ có trong bản phát hành kế tiếp |
-| `gft-mcp --version` | Đang mở | Hiện `gft-mcp` chưa có cờ phiên bản; đây là "good first issue" |
-| `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Đang mở | Công cụ vẫn gọi `os.link`; đây là "good first issue" |
+| Bản phát hành kế tiếp (`0.2.5`) | Chưa phát hành | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
+| `gft-mcp --version` | Đang mở — [#1](https://github.com/ifprogod/gofile-tool/issues/1) | Hiện `gft-mcp` chưa có cờ phiên bản; đây là "good first issue" |
+| `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Đang mở — [#2](https://github.com/ifprogod/gofile-tool/issues/2) | Công cụ vẫn gọi `os.link`; đây là "good first issue" |
 
 ## Ưu tiên 2 — Tài liệu và cộng đồng
 
-- **Bản dịch tiếng Anh cho năm hướng dẫn chỉ có tiếng Việt:** `installation`, `mcp`, `python-sdk`, `troubleshooting`
-  và `gofile-api-compatibility`. Mỗi hướng dẫn là một "good first issue" độc lập.
+- **Bản dịch tiếng Anh cho năm hướng dẫn chỉ có tiếng Việt:** `installation`
+  ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
+  ([#4](https://github.com/ifprogod/gofile-tool/issues/4)), `mcp`, `python-sdk` và `gofile-api-compatibility`.
+  Mỗi hướng dẫn là một "good first issue" độc lập.
 - **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](../CONTRIBUTING.md).
 - **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.md) khi có thay đổi lớn.
 
