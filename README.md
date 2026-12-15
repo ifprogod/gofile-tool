@@ -672,7 +672,7 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline (`2,612` test được thu thập trong `292` module) không cần
+- Suite offline (`2,613` test được thu thập trong `292` module) không cần
   token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
   code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
   trường và lệnh chạy.
@@ -730,6 +730,7 @@ Tham khảo [quy trình phát hành](docs/development/releasing.md) để đóng
 | `gft` không có trong PATH | Kiểm tra environment đã kích hoạt; thử `python -m gofile_tool --help` |
 | `COLLISION` với `--export-token` | File token đã tồn tại: giữ bản cũ an toàn, dùng đường dẫn mới; chỉ `--force` khi cố ý thay thế |
 | `File or directory not found` | Sai đường dẫn file/thư mục — thông báo nêu rõ đích bị thiếu |
+| `Cannot safely open upload source` / `Source symlinks are not allowed` trên macOS | `/tmp`, `/var`, `/etc` là symlink hệ thống; nguồn nằm trực tiếp trong thư mục symlink bị từ chối — dùng đường dẫn thật (`/private/tmp/...`) |
 | `WEBSITE_TOKEN_UNAVAILABLE` | Cài `gofile-tool[browser]` + `python -m playwright install chromium`; `gft doctor` báo trạng thái chi tiết |
 | `ACCESS_DENIED` | Kiểm tra token, quyền và mã nội dung; HTTP 401/403 không chứng minh content ID tồn tại hay Premium là nguyên nhân |
 | `PREMIUM_REQUIRED` | Dịch vụ báo rõ thao tác cần cấp tài khoản khác; không thử vượt hạn chế |

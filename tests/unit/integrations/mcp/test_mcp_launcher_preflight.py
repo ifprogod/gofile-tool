@@ -29,6 +29,22 @@ def _free_port() -> int:
         return int(probe.getsockname()[1])
 
 
+def _second_loopback(port: int) -> tuple[int, tuple[str, int]]:
+    """Return a second loopback address this host can bind (macOS has no `127.0.0.2`)."""
+    for family, host in ((socket.AF_INET, "127.0.0.2"), (socket.AF_INET6, "::1")):
+        try:
+            probe = socket.socket(family, socket.SOCK_STREAM)
+        except OSError:
+            continue
+        with probe:
+            try:
+                probe.bind((host, port))
+            except OSError:
+                continue
+        return family, (host, port)
+    pytest.skip("no second loopback address on this host")
+
+
 def _fake_server(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     captured: dict[str, Any] = {}
 
@@ -175,9 +191,10 @@ def test_launcher_preflight_accepts_the_second_resolved_address(
     try:
 
         def two_addresses(*args: Any, **kwargs: Any) -> Any:
+            family, address = _second_loopback(port)
             return [
                 (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
-                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.2", port)),
+                (family, socket.SOCK_STREAM, 6, "", address),
             ]
 
         monkeypatch.setattr(launcher_policy.socket, "getaddrinfo", two_addresses)

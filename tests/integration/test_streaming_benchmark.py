@@ -5,6 +5,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    sys.platform != "linux",
+    reason="loopback benchmark harness and its timeouts are validated on Linux only",
+)
+
 
 def test_streaming_benchmark_uses_separate_fixture_and_verifies(tmp_path):
     root = Path(__file__).resolve().parents[2]

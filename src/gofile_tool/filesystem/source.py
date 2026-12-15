@@ -26,22 +26,29 @@ def identity(stream: BinaryIO) -> dict[str, int]:
 
 @contextmanager
 def open_source(path: Union[str, os.PathLike[str]]) -> Iterator[BinaryIO]:
-    """Never truncate a source; portable fallback is weaker than POSIX dirfd."""
+    """Never truncate a source; portable fallback is weaker than POSIX dirfd.
+
+    The source and its parent directory are opened without following symlinks. Ancestors
+    above the parent directory are resolved once, because system layouts put symlinks
+    there (macOS `/var` and `/tmp`); every component of the resolved prefix is still
+    opened without following, so a later swap fails instead of redirecting the open.
+    """
     path = Path(path).absolute()
     with ExitStack() as stack:
         try:
             flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
             if ANCHORED:
+                prefix = Path(os.path.realpath(path.parent.parent))
                 parent = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
                 stack.callback(os.close, parent)
-                for part in path.parts[1:-1]:
+                for part in (*prefix.parts[1:], path.parent.name or "."):
                     parent = os.open(
                         part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent
                     )
                     stack.callback(os.close, parent)
                 fd = os.open(path.name, flags, dir_fd=parent)
             else:
-                if any(p.is_symlink() for p in (path, *path.parents)):
+                if path.is_symlink() or path.parent.is_symlink():
                     raise GofileError("UNSAFE_PATH", "Source symlinks are not allowed")
                 fd = os.open(path, flags)
             stack.callback(os.close, fd)

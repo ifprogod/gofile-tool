@@ -334,7 +334,7 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite (`2,612` collected tests in `292` modules) requires no token or network. The quality gate requires 100%
+The offline suite (`2,613` collected tests in `292` modules) requires no token or network. The quality gate requires 100%
 statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
@@ -374,6 +374,7 @@ version (e.g. `0.2.0` → `0.2.1`), old releases are yanked, never reused.
 |---|---|
 | `gft` not found | Activate the right environment; try `python -m gofile_tool --help` |
 | `COLLISION` with `--export-token` | Preserve the existing token; choose a new path, or use --force only for a deliberate replacement |
+| `Cannot safely open upload source` / `Source symlinks are not allowed` on macOS | `/tmp`, `/var`, `/etc` are system symlinks; a source directly inside a symlinked directory is refused — pass the real path (`/private/tmp/...`) |
 | `WEBSITE_TOKEN_UNAVAILABLE` | Install `gofile-tool[browser]` + `playwright install chromium`; `gft doctor` explains |
 | `ACCESS_DENIED` | Check token, permissions and content ID; HTTP 401/403 does not prove the ID exists or Premium is the cause |
 | `PREMIUM_REQUIRED` | The service clearly reports a tier gate for that operation; do not try to bypass it |

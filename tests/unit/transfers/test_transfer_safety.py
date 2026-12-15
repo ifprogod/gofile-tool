@@ -83,6 +83,24 @@ def test_source_guard(tmp_path, monkeypatch):
             pass
 
 
+def test_source_guard_resolves_a_symlinked_ancestor(tmp_path, monkeypatch):
+    """A system symlink above the parent directory (macOS `/var`, `/tmp`) is resolved once."""
+    real = tmp_path / "real"
+    (real / "dir").mkdir(parents=True)
+    (real / "dir" / "file").write_bytes(b"abc")
+    (real / "file").write_bytes(b"def")
+    alias = tmp_path / "alias"
+    alias.symlink_to(real, target_is_directory=True)
+    for anchored in [source.ANCHORED, False]:
+        monkeypatch.setattr(source, "ANCHORED", anchored)
+        with source.open_source(alias / "dir" / "file") as stream:
+            assert stream.read() == b"abc"
+        # The parent directory itself must still be a real directory.
+        with pytest.raises(GofileError):
+            with source.open_source(alias / "file"):
+                pass
+
+
 def test_guarded_encoder_reads(tmp_path, g):
     path = tmp_path / "file"
     path.write_bytes(b"abc")

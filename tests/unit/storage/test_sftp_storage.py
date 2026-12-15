@@ -267,7 +267,7 @@ def test_sftp_download_is_symlink_safe(tmp_path: Path) -> None:
     out = tmp_path / "out.bin"
     assert storage.download("obj.bin", out)["ok"] is True
     assert out.read_bytes() == b"payload"
-    assert [item.name for item in tmp_path.iterdir()] == ["out.bin", "src.bin"]
+    assert sorted(item.name for item in tmp_path.iterdir()) == ["out.bin", "src.bin"]
 
     victim = tmp_path / "victim.txt"
     victim.write_bytes(b"original")

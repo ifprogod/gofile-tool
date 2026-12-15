@@ -17,7 +17,7 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-The default offline suite (`2,612` collected tests) requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the same gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; the coverage gate fails below `100%` statement + branch coverage.
+The default offline suite (`2,613` collected tests) requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the same gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; the coverage gate fails below `100%` statement + branch coverage.
 
 `typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `244` runtime modules; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately.
 
