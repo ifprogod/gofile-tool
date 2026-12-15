@@ -176,21 +176,17 @@ def test_hash_tree_fails_when_a_miss_changes_before_it_is_hashed(
     src = tmp_path / "tree"
     files = _tree(src, 6)
     cache = LocalHashCache(tmp_path / "hashes.sqlite3")
-    real_hashes = module.hashes
-    lock = threading.Lock()
-    calls: list[int] = []
+    real_windowed_map = module.windowed_map
 
-    def swapping_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
-        with lock:
-            first = not calls
-            calls.append(1)
-        if first:
-            # Replace a later miss while the pool is hashing the first one.
-            (src / "replacement.tmp").write_bytes(b"replacement")
-            os.replace(src / "replacement.tmp", src / files[5]["path"])
-        return real_hashes(fh, end, remaining_fn)
+    def swapping_windowed_map(pool, fn, items, workers):
+        # Every lookup is done and the pool has not reopened anything yet. Replacing a later
+        # miss here is the race the revalidation exists for; doing it from the first hash
+        # call would race the pool, because a worker can open that file before the swap.
+        (src / "replacement.tmp").write_bytes(b"replacement")
+        os.replace(src / "replacement.tmp", src / files[5]["path"])
+        return real_windowed_map(pool, fn, items, workers)
 
-    monkeypatch.setattr(module, "hashes", swapping_hashes)
+    monkeypatch.setattr(module, "windowed_map", swapping_windowed_map)
     with pytest.raises(GofileError, match="File changed after it was looked up: f0005.txt"):
         cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
     with contextlib.closing(sqlite3.connect(str(tmp_path / "hashes.sqlite3"))) as conn:
@@ -206,19 +202,14 @@ def test_hash_tree_skips_a_miss_that_vanishes_before_it_is_hashed(
     src = tmp_path / "tree"
     files = _tree(src, 6)
     cache = LocalHashCache(tmp_path / "hashes.sqlite3")
-    real_hashes = module.hashes
-    lock = threading.Lock()
-    calls: list[int] = []
+    real_windowed_map = module.windowed_map
 
-    def removing_hashes(fh, end: float, remaining_fn) -> dict[str, str]:
-        with lock:
-            first = not calls
-            calls.append(1)
-        if first:
-            (src / files[5]["path"]).unlink()
-        return real_hashes(fh, end, remaining_fn)
+    def removing_windowed_map(pool, fn, items, workers):
+        # Every lookup is done; the file disappears before the pool reopens it.
+        (src / files[5]["path"]).unlink()
+        return real_windowed_map(pool, fn, items, workers)
 
-    monkeypatch.setattr(module, "hashes", removing_hashes)
+    monkeypatch.setattr(module, "windowed_map", removing_windowed_map)
     resolved, stats = cache.hash_tree(src, files, time.monotonic() + 30, lambda e: 30.0, workers=4)
     assert sorted(resolved) == [item["path"] for item in files[:5]]
     assert stats == {"cache_hits": 0, "cache_misses": 5, "vanished": 1, "pruned": 0}
