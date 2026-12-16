@@ -23,6 +23,7 @@ ROOT_FILES = (
     "README.en.md",
     "README.md",
     "SECURITY.md",
+    "mkdocs.yml",
     "pyproject.toml",
     "setup.cfg",
 )
@@ -57,6 +58,7 @@ IGNORED_ROOT = {
     "htmlcov",
     "release",
     "reports",
+    "site",
 }
 
 # Anchored tooling: the quality gate, docs gate, and smoke harnesses never move.
@@ -114,12 +116,14 @@ DOCS = (
     "docs/guides/python-sdk.en.md",
     "docs/guides/python-sdk.vi.md",
     "docs/guides/troubleshooting.vi.md",
+    "docs/llms.txt",
     "docs/reference/automation_contract.md",
     "docs/reference/cli-options.md",
     "docs/reference/cli.md",
     "docs/reference/gofile_api_audit.vi.md",
     "docs/reference/gofile_api_inventory.vi.md",
     "docs/reference/limits.md",
+    "docs/robots.txt",
 )
 
 
