@@ -1031,7 +1031,9 @@ là cú pháp khuyến nghị. Các lệnh/cờ cũ vẫn hoạt động.
 ### Profile: thiết lập một lần, lần sau gõ ngắn
 
 `gft profile init` tạo file JSON **create-only**, không ghi đè file có sẵn, quyền
-0600 trên POSIX: `~/.config/gofile-tool/profiles.json`. Chỉnh bằng trình soạn thảo;
+0600 trên POSIX: `~/.config/gofile-tool/profiles.json` (hoặc
+`$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn
+tuyệt đối). Chỉnh bằng trình soạn thảo;
 không chạy Python/shell trong file này. `--config FILE` chọn file khác cho lệnh
 profile hoặc cho một lời gọi `-p NAME`. Không có `-p` thì không tự đọc cấu hình,
 không thay đổi hành vi lệnh cũ. Profile dùng được cho toàn bộ nhóm lệnh CLI.

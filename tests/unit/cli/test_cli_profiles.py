@@ -260,3 +260,16 @@ def test_focused_frontend_help():
 
     assert "gft check" in command_help_text("ck")
     assert "gft profile" in command_help_text("profiles")
+
+
+def test_default_path_honors_xdg_config_home(monkeypatch):
+    """F110: XDG_CONFIG_HOME (absolute) wins; relative values are ignored per XDG spec."""
+    from gofile_tool.cli.profiles import model
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/tmp/xdg-qa-profiles")
+    assert model.default_path() == Path("/tmp/xdg-qa-profiles/gofile-tool/profiles.json")
+    monkeypatch.setenv("XDG_CONFIG_HOME", "relative/xdg")
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/home/fake")))
+    assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")
+    monkeypatch.delenv("XDG_CONFIG_HOME")
+    assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")

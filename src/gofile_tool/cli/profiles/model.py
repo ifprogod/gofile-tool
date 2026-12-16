@@ -38,8 +38,14 @@ def _invalid() -> GofileError:
 
 
 def default_path() -> Path:
-    """Return the default profile configuration path."""
-    return Path.home() / ".config/gofile-tool/profiles.json"
+    """Return the default profile configuration path.
+
+    Honors ``XDG_CONFIG_HOME`` when it is set to an absolute path (XDG Base
+    Directory spec); otherwise falls back to ``~/.config``.
+    """
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".config"
+    return base / "gofile-tool" / "profiles.json"
 
 
 def load(path: Path) -> dict[str, Any]:

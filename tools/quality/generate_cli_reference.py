@@ -1,6 +1,9 @@
 """Generate the CLI option reference from runtime parsers, without network access."""
 
 import argparse
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional, Sequence
 
@@ -15,6 +18,21 @@ from gofile_tool.jobs.temp_downloads import _parser
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@contextmanager
+def _stable_xdg_env() -> Iterator[None]:
+    """Render docs independent of the operator's ``XDG_*`` settings.
+
+    Parser defaults honor ``XDG_CONFIG_HOME`` / ``XDG_CACHE_HOME`` (F110);
+    the committed reference must not drift when the generator runs in an
+    environment that sets them.
+    """
+    saved = {k: os.environ.pop(k) for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME") if k in os.environ}
+    try:
+        yield
+    finally:
+        os.environ.update(saved)
+
+
 def render() -> str:
     lines = [
         f"# CLI option catalog — {__version__}",
@@ -27,14 +45,16 @@ def render() -> str:
         "MCP uses a dedicated `gft-mcp` parser documented in the MCP guide.",
         "",
     ]
-    for title, parser in (
-        ("Shared transfer, inspect and management CLI", build_parser()),
-        ("Disposable checks: gft check / ck", _parser()),
-        ("Persistent download queue: gft queue / q", queue_parser()),
-        ("Profiles: gft profile / pf / config", profile_parser()),
-        ("Bundled Agent Skill: gft skill / sk", skill_parser()),
-        ("Discovery: gft commands / examples", catalog_parser("commands")),
-    ):
+    with _stable_xdg_env():
+        parsers = (
+            ("Shared transfer, inspect and management CLI", build_parser()),
+            ("Disposable checks: gft check / ck", _parser()),
+            ("Persistent download queue: gft queue / q", queue_parser()),
+            ("Profiles: gft profile / pf / config", profile_parser()),
+            ("Bundled Agent Skill: gft skill / sk", skill_parser()),
+            ("Discovery: gft commands / examples", catalog_parser("commands")),
+        )
+    for title, parser in parsers:
         lines.extend(["## " + title, "", "```text", parser.format_usage().strip(), "```", ""])
         for group in parser._action_groups:
             visible = [

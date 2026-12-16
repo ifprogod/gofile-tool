@@ -17,7 +17,11 @@ def profile_parser() -> argparse.ArgumentParser:
     parser = FrontendParser(
         prog="gft profile",
         description="Local JSON profiles; CLI flags override options. No inline credentials or saved execution consent.",
-        epilog="Usage: gft profile init; edit the JSON; gft ck -p weekly -x. Config: ~/.config/gofile-tool/profiles.json",
+        epilog=(
+            "Usage: gft profile init; edit the JSON; gft ck -p weekly -x. "
+            "Config: ~/.config/gofile-tool/profiles.json "
+            "(or $XDG_CONFIG_HOME/gofile-tool/profiles.json when set)"
+        ),
     )
     parser.add_argument("action", choices=("init", "list", "show", "validate", "path", "resolve"))
     parser.add_argument("name", nargs="?")

@@ -602,7 +602,9 @@ Use `gft check` / **`gft ck`**, not the long standalone executable. The legacy
 `d`/`dl` mean download, `u`/`up` mean upload; `gf` is an executable alias.
 
 - `gft profile init`: create-only editable JSON, POSIX 0600, at
-  `~/.config/gofile-tool/profiles.json`; no overwrite.
+  `~/.config/gofile-tool/profiles.json` (or
+  `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable holds an
+  absolute path); no overwrite.
 - `gft profile list`, `gft profile show weekly`, `gft profile validate`.
 - `gft ck -p weekly`: offline check preview; **`gft ck -p weekly -x`** executes.
 - `gft dl CODE -p fast`: shared profiles also work with other CLI commands.

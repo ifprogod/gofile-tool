@@ -218,7 +218,7 @@ gft doctor --local --json
 ```
 
 - `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng bảng Rich; `--json` luôn giữ trọn vẹn kết quả), `--theme cyan|violet|ocean|mono`, `--compact`, `--no-color` / `NO_COLOR`, `--lang en|vi` / `GFT_LANG`.
-- File cấu hình `~/.config/gofile-tool/profiles.json` (đổi bằng `--config`) có dạng `{"version": 1, "profiles": {name: {command, target?, options}}}`; tối đa `16 MiB`, phải là file thường không phải symlink. Tên profile khớp `[A-Za-z0-9_-]{1,64}`; khóa `options` phải là cờ thật của lệnh đó.
+- File cấu hình `~/.config/gofile-tool/profiles.json` (hoặc `$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn tuyệt đối; đổi bằng `--config`) có dạng `{"version": 1, "profiles": {name: {command, target?, options}}}`; tối đa `16 MiB`, phải là file thường không phải symlink. Tên profile khớp `[A-Za-z0-9_-]{1,64}`; khóa `options` phải là cờ thật của lệnh đó.
 - Profile **không bao giờ** lưu credential hay quyền thực thi: các khóa `token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` bị từ chối. `gft profile init` tạo file `0600` với hai profile mẫu `weekly` và `fast`.
 - Dùng profile bằng `-p NAME` / `--profile NAME` cho **mọi** lệnh; cờ gõ trực tiếp ghi đè cờ của profile, và lệnh gõ trực tiếp phải trùng với `command` của profile. `gft profile resolve NAME` in các tham số sau khi mở rộng cùng `execution_consent_saved: false`.
 - `gft skill` gồm `show`, `path`, `check`, `install -o DIR [--force]` (mặc định `./.agents/skills`) cho Agent Skill chính thức đi kèm gói.
