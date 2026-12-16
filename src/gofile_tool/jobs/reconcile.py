@@ -86,6 +86,150 @@ def _backup_sqlite(journal: SQLiteJournal, destination: Path) -> None:
     os.chmod(destination, 0o600)
 
 
+def _read_reconcile_state(
+    journal: Any,
+) -> Optional[tuple[dict[str, Any], list[Any], dict[str, Any], dict[str, Any]]]:
+    """Load the journal in bounded steps; return `(state, entries, directories, files)`.
+
+    Returns `None` when no inflight mutations are present. The SQLite backend is read in two
+    bounded steps (markers first, then the rows they name) so reconciling a ten-million-file
+    journal never loads the whole ledger; the JSON backend has no partial read and is decoded
+    as one document.
+    """
+    if isinstance(journal, SQLiteJournal):
+        state = journal.read(file_paths=())
+    else:
+        state = journal.read()
+    if state is None:
+        raise GofileError("NOT_FOUND", "No job journal found")
+    raw_inflight = state.get("inflight")
+    if not raw_inflight:
+        return None
+    entries = raw_inflight if isinstance(raw_inflight, list) else [raw_inflight]
+    if isinstance(journal, SQLiteJournal):
+        wanted = {
+            str(entry["path"])
+            for entry in entries
+            if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+        }
+        # The journal is locked and was readable a moment ago, so this read cannot be empty.
+        state = cast(dict[str, Any], journal.read(file_paths=wanted))
+    directories = state.get("directories")
+    files = state.get("files")
+    if not isinstance(directories, dict) or not isinstance(files, dict):
+        # A hand-edited or foreign journal must be reported, not crash the
+        # reconciler with an AttributeError on a non-mapping.
+        raise GofileError("SCHEMA_ERROR", "Job journal has malformed directory or file maps")
+    return state, entries, directories, files
+
+
+def _entry_context(
+    entry: Any,
+    directories: dict[str, Any],
+    client: Any,
+    folder_cache: dict[str, list[dict[str, Any]]],
+    end: float,
+) -> tuple[Any, str, str, str]:
+    """Validate one inflight record and resolve `(kind, rel_path, parent_id, leaf)`."""
+    if not isinstance(entry, dict):
+        raise GofileError("INVALID_INPUT", "Malformed inflight record in journal")
+    kind = entry.get("kind")
+    rel_path = entry.get("path")
+    if not isinstance(rel_path, str) or not rel_path:
+        raise GofileError("INVALID_INPUT", "Malformed inflight path in journal")
+    parent_rel = str(PurePosixPath(rel_path).parent)
+    if parent_rel == ".":
+        parent_rel = ""
+    leaf = PurePosixPath(rel_path).name
+    parent_id = directories.get(parent_rel)
+    if not isinstance(parent_id, str) or not parent_id:
+        raise GofileError(
+            "PARTIAL_FAILURE",
+            f"Parent directory '{parent_rel}' has no recorded remote ID",
+        )
+    if parent_id not in folder_cache:
+        folder_cache[parent_id] = _list_folder_children(client, parent_id, end)
+    return kind, rel_path, parent_id, leaf
+
+
+def _resolve_upload_entry(
+    rel_path: str,
+    files: dict[str, Any],
+    siblings: list[dict[str, Any]],
+    leaf: str,
+    apply: bool,
+) -> dict[str, Any]:
+    """Resolve one upload marker against its remote siblings and apply the state change."""
+    fmeta = files.get(rel_path)
+    if not isinstance(fmeta, dict):
+        raise GofileError("INVALID_INPUT", f"Missing file record for '{rel_path}'")
+    matches = [
+        c
+        for c in siblings
+        if c.get("type") == "file"
+        and c.get("name") == leaf
+        and c.get("size") == fmeta.get("size")
+        and (c.get("md5") or "").lower() == (fmeta.get("md5") or "").lower()
+    ]
+    if len(matches) == 1:
+        remote_id = normalize_code(matches[0]["id"])
+        if apply:
+            files[rel_path]["state"] = "done"
+            files[rel_path]["id"] = remote_id
+        return {
+            "kind": "upload",
+            "path": rel_path,
+            "resolution": "confirmed_done",
+            "id": remote_id,
+        }
+    if len(matches) == 0:
+        if apply:
+            files[rel_path]["state"] = "pending"
+            files[rel_path].pop("id", None)
+        return {
+            "kind": "upload",
+            "path": rel_path,
+            "resolution": "absent_reset_pending",
+            "id": None,
+        }
+    raise GofileError(
+        "PARTIAL_FAILURE",
+        f"Ambiguous remote state: {len(matches)} matching files found for '{rel_path}'",
+    )
+
+
+def _resolve_mkdir_entry(
+    rel_path: str,
+    directories: dict[str, Any],
+    siblings: list[dict[str, Any]],
+    leaf: str,
+    apply: bool,
+) -> dict[str, Any]:
+    """Resolve one mkdir marker against its remote siblings and record the folder id."""
+    matches = [c for c in siblings if c.get("type") == "folder" and c.get("name") == leaf]
+    if len(matches) == 1:
+        remote_id = normalize_code(matches[0]["id"])
+        if apply:
+            directories[rel_path] = remote_id
+        return {
+            "kind": "mkdir",
+            "path": rel_path,
+            "resolution": "confirmed_folder",
+            "id": remote_id,
+        }
+    if len(matches) == 0:
+        return {
+            "kind": "mkdir",
+            "path": rel_path,
+            "resolution": "absent_folder",
+            "id": None,
+        }
+    raise GofileError(
+        "PARTIAL_FAILURE",
+        f"Ambiguous remote state: {len(matches)} folders named '{leaf}'",
+    )
+
+
 def reconcile_upload_job(
     client: _ReconcileClient,
     job_dir: Optional[Union[str, os.PathLike[str]]],
@@ -103,134 +247,28 @@ def reconcile_upload_job(
     end = _end if _end is not None else time.monotonic() + client.deadline
 
     with open_journal(root) as journal:
-        # The SQLite backend is read in two bounded steps (markers first, then the rows they
-        # name) so reconciling a ten-million-file journal never loads the whole ledger; the JSON
-        # backend has no partial read and is decoded as one document.
-        if isinstance(journal, SQLiteJournal):
-            state = journal.read(file_paths=())
-        else:
-            state = journal.read()
-        if state is None:
-            raise GofileError("NOT_FOUND", "No job journal found")
-        raw_inflight = state.get("inflight")
-        if not raw_inflight:
+        read = _read_reconcile_state(journal)
+        if read is None:
             return {
                 "reconciled": True,
                 "applied": False,
                 "actions": [],
                 "reason": "No inflight mutations present",
             }
-        entries = raw_inflight if isinstance(raw_inflight, list) else [raw_inflight]
-        if isinstance(journal, SQLiteJournal):
-            wanted = {
-                str(entry["path"])
-                for entry in entries
-                if isinstance(entry, dict) and isinstance(entry.get("path"), str)
-            }
-            # The journal is locked and was readable a moment ago, so this read cannot be empty.
-            state = cast(dict[str, Any], journal.read(file_paths=wanted))
-        directories = state.get("directories")
-        files = state.get("files")
-        if not isinstance(directories, dict) or not isinstance(files, dict):
-            # A hand-edited or foreign journal must be reported, not crash the
-            # reconciler with an AttributeError on a non-mapping.
-            raise GofileError("SCHEMA_ERROR", "Job journal has malformed directory or file maps")
+        state, entries, directories, files = read
         folder_cache: dict[str, list[dict[str, Any]]] = {}
         actions: list[dict[str, Any]] = []
 
         for entry in entries:
-            if not isinstance(entry, dict):
-                raise GofileError("INVALID_INPUT", "Malformed inflight record in journal")
-            kind = entry.get("kind")
-            rel_path = entry.get("path")
-            if not isinstance(rel_path, str) or not rel_path:
-                raise GofileError("INVALID_INPUT", "Malformed inflight path in journal")
-            parent_rel = str(PurePosixPath(rel_path).parent)
-            if parent_rel == ".":
-                parent_rel = ""
-            leaf = PurePosixPath(rel_path).name
-            parent_id = directories.get(parent_rel)
-            if not isinstance(parent_id, str) or not parent_id:
-                raise GofileError(
-                    "PARTIAL_FAILURE",
-                    f"Parent directory '{parent_rel}' has no recorded remote ID",
-                )
-            if parent_id not in folder_cache:
-                folder_cache[parent_id] = _list_folder_children(client, parent_id, end)
+            kind, rel_path, parent_id, leaf = _entry_context(
+                entry, directories, client, folder_cache, end
+            )
             siblings = folder_cache[parent_id]
 
             if kind == "upload":
-                fmeta = files.get(rel_path)
-                if not isinstance(fmeta, dict):
-                    raise GofileError("INVALID_INPUT", f"Missing file record for '{rel_path}'")
-                matches = [
-                    c
-                    for c in siblings
-                    if c.get("type") == "file"
-                    and c.get("name") == leaf
-                    and c.get("size") == fmeta.get("size")
-                    and (c.get("md5") or "").lower() == (fmeta.get("md5") or "").lower()
-                ]
-                if len(matches) == 1:
-                    remote_id = normalize_code(matches[0]["id"])
-                    actions.append(
-                        {
-                            "kind": "upload",
-                            "path": rel_path,
-                            "resolution": "confirmed_done",
-                            "id": remote_id,
-                        }
-                    )
-                    if apply:
-                        files[rel_path]["state"] = "done"
-                        files[rel_path]["id"] = remote_id
-                elif len(matches) == 0:
-                    actions.append(
-                        {
-                            "kind": "upload",
-                            "path": rel_path,
-                            "resolution": "absent_reset_pending",
-                            "id": None,
-                        }
-                    )
-                    if apply:
-                        files[rel_path]["state"] = "pending"
-                        files[rel_path].pop("id", None)
-                else:
-                    raise GofileError(
-                        "PARTIAL_FAILURE",
-                        f"Ambiguous remote state: {len(matches)} matching files found for '{rel_path}'",
-                    )
+                actions.append(_resolve_upload_entry(rel_path, files, siblings, leaf, apply))
             elif kind == "mkdir":
-                matches = [
-                    c for c in siblings if c.get("type") == "folder" and c.get("name") == leaf
-                ]
-                if len(matches) == 1:
-                    remote_id = normalize_code(matches[0]["id"])
-                    actions.append(
-                        {
-                            "kind": "mkdir",
-                            "path": rel_path,
-                            "resolution": "confirmed_folder",
-                            "id": remote_id,
-                        }
-                    )
-                    if apply:
-                        directories[rel_path] = remote_id
-                elif len(matches) == 0:
-                    actions.append(
-                        {
-                            "kind": "mkdir",
-                            "path": rel_path,
-                            "resolution": "absent_folder",
-                            "id": None,
-                        }
-                    )
-                else:
-                    raise GofileError(
-                        "PARTIAL_FAILURE",
-                        f"Ambiguous remote state: {len(matches)} folders named '{leaf}'",
-                    )
+                actions.append(_resolve_mkdir_entry(rel_path, directories, siblings, leaf, apply))
             else:
                 raise GofileError("INVALID_INPUT", f"Unsupported inflight kind: {kind!r}")
 
