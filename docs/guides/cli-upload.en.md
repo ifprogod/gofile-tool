@@ -2,7 +2,6 @@
 
 `gft upload` is the non-interactive way to push files and folders to [gofile.io](https://gofile.io) from a shell, a cron job, or a CI pipeline: stable JSON on stdout, documented exit codes, resumable journals, and no browser required.
 
-- Read the Vietnamese version: [Tải lên Gofile từ dòng lệnh](cli-upload.vi.md).
 - Full flag catalogue: [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md).
 - This guide covers version **`0.2.4`**. No example passes a raw token on the command line.
 
@@ -20,7 +19,7 @@ Authentication for uploads needs an owner or guest token. Export one once, then 
 gft guest --export-token ./acc1.token --json
 ```
 
-`--auth-mode quickjs` (extra `[quickjs]`) mints the website token inside the process in about 80 ms without a browser; `--auth-mode api` skips website tokens entirely. See the [troubleshooting guide](troubleshooting.vi.md) for `AUTH_REQUIRED` details.
+`--auth-mode quickjs` (extra `[quickjs]`) mints the website token inside the process in about 80 ms without a browser; `--auth-mode api` skips website tokens entirely. See the [troubleshooting guide](troubleshooting.md) for `AUTH_REQUIRED` details.
 
 ## 2. First upload: one file, JSON out
 
@@ -97,8 +96,8 @@ gft info CONTENT_ID --json
 
 ## 8. Related reading
 
-- [Python SDK: `upload()` and friends](python-sdk.en.md)
-- [MCP server for Claude / Cursor](mcp.en.md)
-- [Frequently asked questions](faq.en.md)
-- [Gofile website token rotation and why downloaders break](gofile-token-rotation.en.md)
-- [Troubleshooting and error codes](troubleshooting.vi.md) · [CLI workflows](cli-workflows.en.md)
+- [Python SDK: `upload()` and friends](python-sdk.md)
+- [MCP server for Claude / Cursor](mcp.md)
+- [Frequently asked questions](faq.md)
+- [Gofile website token rotation and why downloaders break](gofile-token-rotation.md)
+- [Troubleshooting and error codes](troubleshooting.md) · [CLI workflows](cli-workflows.md)

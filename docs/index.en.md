@@ -30,21 +30,21 @@ hide:
 
 - :language-python: **Python SDK v3**
 
-  `Gofile` + `AsyncGofile`, typed,100 % coverage, `py.typed`.
+  `Gofile` + `AsyncGofile`, typed, 100 % coverage, `py.typed`.
 
-  [SDK guide](guides/python-sdk.en.md)
+  [SDK guide](guides/python-sdk.md)
 
 - :material-server: **MCP server — `gft-mcp`**
 
   Up to 10 scoped tools + 1 resource for Claude, Cursor, any MCP host.
 
-  [MCP guide](guides/mcp.en.md)
+  [MCP guide](guides/mcp.md)
 
 - :material-shield-check: **No browser needed**
 
   Website tokens minted by embedded QuickJS in ~80 ms — no Chromium, no X11.
 
-  [How token minting works](guides/gofile-token-rotation.en.md)
+  [How token minting works](guides/gofile-token-rotation.md)
 
 - :material-flash: **Machine-friendly by design**
 
@@ -52,11 +52,11 @@ hide:
 
   [Automation contract](reference/automation_contract.md)
 
-- :material-database: **Scales to10 M files**
+- :material-database: **Scales to 10 M files**
 
   Durable journals (JSON/SQLite WAL), `1..256` workers, FastCDC backup repos.
 
-  [Operations & queue](guides/operations-and-queue.en.md)
+  [Operations & queue](guides/operations-and-queue.md)
 
 </div>
 
@@ -81,25 +81,25 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
   Python 3.9+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, Termux notes.
 
-  [Installation (VI)](guides/installation.vi.md)
+  [Installation](guides/installation.md)
 
 - :material-rocket-launch: **Upload from the command line**
 
   Auth modes, resume/journal, verification, CI patterns.
 
-  [CLI upload guide](guides/cli-upload.en.md)
+  [CLI upload guide](guides/cli-upload.md)
 
 - :material-frequently-asked-questions: **FAQ**
 
  14 short answers: tokens, exit codes, MCP, Windows, recovery.
 
-  [FAQ](guides/faq.en.md)
+  [FAQ](guides/faq.md)
 
 - :material-robot: **For AI agents**
 
   Agent Skill (`gft skill`), MCP tools, `llms.txt` full-text dump.
 
-  [MCP guide](guides/mcp.en.md)
+  [MCP guide](guides/mcp.md)
 
 </div>
 
@@ -109,7 +109,8 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
     replace them with resources you own or are allowed to access.
 
 !!! success "Documentation is bilingual"
-    Pages exist in English and Vietnamese where marked **EN** / **VI** in the navigation.
+    Use the **language switcher** (top-right) to jump between English and Vietnamese
+    on any page — one site, one switcher, no separate "English site"/"Vietnamese site".
     Machine consumers: [`llms.txt`](llms.txt) ·
     [full dump `llms-full.txt`](https://ifprogod.github.io/gofile-tool/llms-full.txt) ·
     [sitemap](https://ifprogod.github.io/gofile-tool/sitemap.xml).

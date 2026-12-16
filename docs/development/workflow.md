@@ -54,7 +54,7 @@ python tools/dev.py check --dry-run
 
 - `docs/PYPI_DESCRIPTION.md` and `docs/reference/cli-options.md` are generated; never hand-edit them. Edit `docs/PYPI_OVERVIEW.md` or the CLI parser/help tables, then run `python tools/dev.py docs-generate`.
 - `tools/quality/check_docs.py` verifies that local links exist and stay inside the repository, that Markdown fragments match headings, that `python`/`json` fences parse, that `bash`/`sh`/`shell` fences pass `bash -n`, and that every `gft …` line passes the CLI grammar.
-- Documentation contracts in `tests/contract/docs/` pin specific strings: every `_SAFE_API_STATUSES` value in `automation_contract.md`, forbidden stale phrases in `cli.md`, `mcp.vi.md`, and `migration.md`, and the type-scope wording in `testing.md`.
+- Documentation contracts in `tests/contract/docs/` pin specific strings: every `_SAFE_API_STATUSES` value in `automation_contract.md`, forbidden stale phrases in `cli.md`, `mcp.md`, and `migration.md`, and the type-scope wording in `testing.md`.
 - The README table of contents must match the numbered `## N. ` headings in both READMEs.
 
 ## 4. Change checklist

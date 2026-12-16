@@ -2,7 +2,6 @@
 
 `gft upload` là cách không tương tác để đẩy file và thư mục lên [gofile.io](https://gofile.io) từ shell, cron job hay CI pipeline: JSON ổn định trên stdout, mã thoát có tài liệu, journal chống đứt quãng, và không cần trình duyệt.
 
-- Bản tiếng Anh: [Upload files to Gofile from the command line](cli-upload.en.md).
 - Danh mục cờ đầy đủ: [Tham chiếu CLI](../reference/cli.md) · [Catalog cờ sinh tự động](../reference/cli-options.md).
 - Hướng dẫn này mô tả phiên bản **`0.2.4`**. Không ví dụ nào truyền token thô trên dòng lệnh.
 
@@ -20,7 +19,7 @@ Upload cần token owner hoặc guest. Export một lần rồi dùng lại file
 gft guest --export-token ./acc1.token --json
 ```
 
-`--auth-mode quickjs` (extra `[quickjs]`) sinh website token ngay trong tiến trình khoảng `80 ms` không cần trình duyệt; `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết `AUTH_REQUIRED` nằm trong [hướng dẫn xử lý sự cố](troubleshooting.vi.md).
+`--auth-mode quickjs` (extra `[quickjs]`) sinh website token ngay trong tiến trình khoảng `80 ms` không cần trình duyệt; `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết `AUTH_REQUIRED` nằm trong [hướng dẫn xử lý sự cố](troubleshooting.md).
 
 ## 2. Upload đầu tiên: một file, JSON ra stdout
 
@@ -97,8 +96,8 @@ gft info CONTENT_ID --json
 
 ## 8. Đọc tiếp
 
-- [Python SDK: `upload()` và các bạn](python-sdk.vi.md)
-- [MCP server cho Claude / Cursor](mcp.vi.md)
-- [Câu hỏi thường gặp](faq.vi.md)
-- [Website token của Gofile đổi khi nào và vì sao tool tải vỡ](gofile-token-rotation.vi.md)
-- [Xử lý sự cố và mã lỗi](troubleshooting.vi.md) · [Workflow CLI](cli-workflows.vi.md)
+- [Python SDK: `upload()` và các bạn](python-sdk.md)
+- [MCP server cho Claude / Cursor](mcp.md)
+- [Câu hỏi thường gặp](faq.md)
+- [Website token của Gofile đổi khi nào và vì sao tool tải vỡ](gofile-token-rotation.md)
+- [Xử lý sự cố và mã lỗi](troubleshooting.md) · [Workflow CLI](cli-workflows.md)

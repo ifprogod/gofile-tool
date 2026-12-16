@@ -1,6 +1,6 @@
 # CLI workflows: hiệu năng cao, đồng bộ, streaming, mã hóa, sao lưu và vận hành (`0.2.4`)
 
-Hướng dẫn sử dụng CLI cho phiên bản **`0.2.4`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [English workflows](cli-workflows.en.md) · [Automation contract](../reference/automation_contract.md).
+Hướng dẫn sử dụng CLI cho phiên bản **`0.2.4`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
 
 Mọi ví dụ dùng `--json` khi cần kết quả máy đọc được; bỏ `--json` để xem bảng Rich trên terminal. Không có ví dụ nào truyền token thô trên dòng lệnh.
 
@@ -229,4 +229,4 @@ gft doctor --local --json
 - **Biến môi trường**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GOFILE_PROXY_PREFIX`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Reverse-proxy prefix chỉ định tuyến qua HTTPS endpoint do operator tin cậy; xác minh TLS vẫn bật. Mọi bí mật khác đi qua **tên biến**: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` và `GFT_SIGN_KEY` trong tài liệu chỉ là tên ví dụ do người gọi chọn.
 - **Mã thoát**: `0` thành công; `2` `INVALID_INPUT` / `UNSAFE_PATH` / `COLLISION`; `3` `AUTH_REQUIRED` / `ACCESS_DENIED` / `NOT_FOUND` / `PREMIUM_REQUIRED` / `PASSWORD_REQUIRED` / `CONTENT_EXPIRED` / `CONTENT_FROZEN`; `4` `NETWORK_ERROR` / `RATE_LIMIT` / `DEADLINE` / `BUSY`; `5` `PARTIAL_FAILURE` / `INTEGRITY_ERROR`; `130` `CANCELLED`; `6` cho mọi mã còn lại.
 - **Thử lại**: chỉ GET, upload bị từ chối bằng `429`/`5xx` hoặc chưa gửi byte nào, và tạo guest với `--retry-guest`. Mutation có kết quả không rõ không bao giờ được tự động gửi lại.
-- Chi tiết đầy đủ: [Automation contract](../reference/automation_contract.md) · [Giới hạn runtime](../reference/limits.md) · [Xử lý sự cố](troubleshooting.vi.md).
+- Chi tiết đầy đủ: [Automation contract](../reference/automation_contract.md) · [Giới hạn runtime](../reference/limits.md) · [Xử lý sự cố](troubleshooting.md).
