@@ -9,6 +9,32 @@ from gofile_tool.cli.vocabulary import frontend_command
 from .model import _invalid, _parser_for, default_path, load, profile_arguments
 
 
+def _overridden_dests(parser: argparse.ArgumentParser, rest: list[str]) -> tuple[set[str], bool]:
+    """Scan explicit CLI options; return overridden dests and whether a positional appeared."""
+    overridden: set[str] = set()
+    positional = False
+    skip = False
+    for item in rest:
+        if skip:
+            skip = False
+            continue
+        option = item.split("=", 1)[0]
+        action = parser._option_string_actions.get(option)
+        attached = False
+        if action is None and len(option) > 2 and not option.startswith("--"):
+            action = parser._option_string_actions.get(option[:2])
+            attached = action is not None
+        if action:
+            overridden.add(action.dest)
+            skip = action.nargs != 0 and "=" not in item and not attached
+            for group in parser._mutually_exclusive_groups:
+                if action in group._group_actions:
+                    overridden.update(member.dest for member in group._group_actions)
+        elif not item.startswith("-"):
+            positional = True
+    return overridden, positional
+
+
 def expand(argv: Sequence[str]) -> list[str]:
     """Explicit CLI options replace profile options, including mutually exclusive pairs."""
     if argv and frontend_command(argv[0]) == "profile":
@@ -41,27 +67,7 @@ def expand(argv: Sequence[str]) -> list[str]:
             raise _invalid()
         rest = rest[1:]
     parser = _parser_for(command)
-    overridden = set()
-    positional = False
-    skip = False
-    for item in rest:
-        if skip:
-            skip = False
-            continue
-        option = item.split("=", 1)[0]
-        action = parser._option_string_actions.get(option)
-        attached = False
-        if action is None and len(option) > 2 and not option.startswith("--"):
-            action = parser._option_string_actions.get(option[:2])
-            attached = action is not None
-        if action:
-            overridden.add(action.dest)
-            skip = action.nargs != 0 and "=" not in item and not attached
-            for group in parser._mutually_exclusive_groups:
-                if action in group._group_actions:
-                    overridden.update(member.dest for member in group._group_actions)
-        elif not item.startswith("-"):
-            positional = True
+    overridden, positional = _overridden_dests(parser, rest)
     prefix = [canonical]
     if target is not None and not positional:
         prefix.append(target)

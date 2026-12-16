@@ -16,28 +16,43 @@ MAX_LISTING_DEPTH = 16
 SORT_FIELDS = ("createTime", "name", "size", "downloads", "mimetype")
 
 
-def validate_listing_options(
+def _validate_listing_scope(
     command: str,
-    *,
-    page: Optional[int] = None,
-    page_size: Optional[int] = None,
-    sort_field: Optional[str] = None,
-    sort_direction: Optional[int] = None,
-    content_filter: Optional[str] = None,
-    max_depth: Optional[int] = None,
+    page: Optional[int],
+    page_size: Optional[int],
+    sort_field: Optional[str],
+    sort_direction: Optional[int],
+    content_filter: Optional[str],
+    max_depth: Optional[int],
 ) -> None:
-    """Reject invalid or mis-scoped API listing options before side effects."""
+    """Reject listing options on commands that do not accept them."""
     if command != "info" and any(
         option is not None
         for option in (page, page_size, sort_field, sort_direction, content_filter, max_depth)
     ):
         raise GofileError("INVALID_INPUT", "Listing options require info")
+
+
+def _validate_listing_pagination(page: Optional[int], page_size: Optional[int]) -> None:
+    """Validate page and page_size bounds."""
     if page is not None and (isinstance(page, bool) or not isinstance(page, int) or page < 1):
         raise GofileError("INVALID_INPUT", "Invalid pagination")
     if page_size is not None and (
         isinstance(page_size, bool) or not isinstance(page_size, int) or not 1 <= page_size <= 1000
     ):
         raise GofileError("INVALID_INPUT", "Invalid pagination")
+
+
+def _validate_listing_values(
+    page: Optional[int],
+    page_size: Optional[int],
+    sort_field: Optional[str],
+    sort_direction: Optional[int],
+    content_filter: Optional[str],
+    max_depth: Optional[int],
+) -> None:
+    """Validate each listing option against its own bounds."""
+    _validate_listing_pagination(page, page_size)
     if sort_field is not None and (
         not isinstance(sort_field, str) or sort_field not in SORT_FIELDS
     ):
@@ -60,15 +75,31 @@ def validate_listing_options(
         )
 
 
+def validate_listing_options(
+    command: str,
+    *,
+    page: Optional[int] = None,
+    page_size: Optional[int] = None,
+    sort_field: Optional[str] = None,
+    sort_direction: Optional[int] = None,
+    content_filter: Optional[str] = None,
+    max_depth: Optional[int] = None,
+) -> None:
+    """Reject invalid or mis-scoped API listing options before side effects."""
+    _validate_listing_scope(
+        command, page, page_size, sort_field, sort_direction, content_filter, max_depth
+    )
+    _validate_listing_values(page, page_size, sort_field, sort_direction, content_filter, max_depth)
+
+
 def _invalid_count(value: object) -> bool:
     return value is not None and (
         isinstance(value, bool) or not isinstance(value, int) or value < 0
     )
 
 
-def _pagination_terminal(
-    j: dict[str, Any], d: dict[str, Any], page: int, seen_count: int, child_count: int
-) -> bool:
+def _pagination_metadata(j: dict[str, Any], d: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """Extract and validate pagination metadata; return `(more, total_pages, total)`."""
     metadata = j.get("metadata")
     if metadata is None:
         metadata = {}
@@ -87,6 +118,13 @@ def _pagination_terminal(
         or _invalid_count(total)
     ):
         raise GofileError("SCHEMA_ERROR", "Invalid pagination metadata")
+    return more, total_pages, total
+
+
+def _pagination_terminal(
+    j: dict[str, Any], d: dict[str, Any], page: int, seen_count: int, child_count: int
+) -> bool:
+    more, total_pages, total = _pagination_metadata(j, d)
     if (
         isinstance(total_pages, int)
         and isinstance(total, int)

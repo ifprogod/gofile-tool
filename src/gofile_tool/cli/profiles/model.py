@@ -95,26 +95,11 @@ def _parser_for(command: str) -> argparse.ArgumentParser:
     return build_parser()
 
 
-def profile_arguments(profile: Any) -> tuple[str, Optional[str], list[tuple[str, list[str]]]]:
-    """Validate one profile and return its command, target, and option tokens."""
-    if (
-        not isinstance(profile, dict)
-        or not {"command", "options"} <= set(profile)
-        or set(profile) - {"command", "options", "target"}
-    ):
-        raise _invalid()
-    command, target, options = profile["command"], profile.get("target"), profile["options"]
-    if (
-        not isinstance(command, str)
-        or not isinstance(options, dict)
-        or (
-            target is not None
-            and (not isinstance(target, str) or not target or target.startswith("-"))
-        )
-    ):
-        raise _invalid()
-    parser = _parser_for(command)
-    arguments = []
+def _profile_option_tokens(
+    parser: argparse.ArgumentParser, options: dict[str, Any]
+) -> list[tuple[str, list[str]]]:
+    """Validate one profile's option map against its command parser."""
+    arguments: list[tuple[str, list[str]]] = []
     for key, value in options.items():
         if key in FORBIDDEN or not re.fullmatch(r"[a-z][a-z0-9-]*", key):
             raise _invalid()
@@ -140,6 +125,16 @@ def profile_arguments(profile: Any) -> tuple[str, Optional[str], list[tuple[str,
                 raise _invalid()
             args = ["--" + key + "=" + text]
         arguments.append((action.dest, args))
+    return arguments
+
+
+def _parse_profile_command(
+    parser: argparse.ArgumentParser,
+    command: str,
+    target: Optional[str],
+    arguments: list[tuple[str, list[str]]],
+) -> None:
+    """Replay the profile through the real parser; any rejection is `_invalid()`."""
     from gofile_tool.cli.parser import ALIASES
 
     canonical = frontend_command(ALIASES.get(command, command))
@@ -154,4 +149,27 @@ def profile_arguments(profile: Any) -> tuple[str, Optional[str], list[tuple[str,
             _validate(parsed)
     except GofileError:
         raise _invalid() from None
+
+
+def profile_arguments(profile: Any) -> tuple[str, Optional[str], list[tuple[str, list[str]]]]:
+    """Validate one profile and return its command, target, and option tokens."""
+    if (
+        not isinstance(profile, dict)
+        or not {"command", "options"} <= set(profile)
+        or set(profile) - {"command", "options", "target"}
+    ):
+        raise _invalid()
+    command, target, options = profile["command"], profile.get("target"), profile["options"]
+    if (
+        not isinstance(command, str)
+        or not isinstance(options, dict)
+        or (
+            target is not None
+            and (not isinstance(target, str) or not target or target.startswith("-"))
+        )
+    ):
+        raise _invalid()
+    parser = _parser_for(command)
+    arguments = _profile_option_tokens(parser, options)
+    _parse_profile_command(parser, command, target, arguments)
     return command, target, arguments

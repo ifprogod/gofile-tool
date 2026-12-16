@@ -80,6 +80,68 @@ def validate_search_bounds(
         raise GofileError("INVALID_INPUT", "Creation time range is reversed")
 
 
+def _set_attribute_payload(
+    action: str,
+    attribute: Optional[str],
+    value: Any,
+    recursive: bool,
+    delete_after_expiry: Optional[bool],
+) -> dict[str, Any]:
+    """Build the payload for a rename/set attribute action."""
+    attribute = "name" if action == "rename" else attribute
+    if attribute not in ATTRIBUTES:
+        raise GofileError("INVALID_INPUT", "Unsupported content attribute")
+    if attribute == "name":
+        component(value)
+    payload: dict[str, Any] = dict(attribute=attribute, attributeValue=value, recursive=recursive)
+    if delete_after_expiry is not None:
+        if action != "set" or attribute != "expiry" or type(delete_after_expiry) is not bool:
+            raise GofileError(
+                "INVALID_INPUT",
+                "delete_after_expiry requires a boolean expiry attribute update",
+            )
+        payload["deleteAfterExpiry"] = delete_after_expiry
+    return payload
+
+
+def _action_payload(
+    action: str,
+    *,
+    target: Optional[str],
+    destination: Optional[str],
+    value: Any,
+    attribute: Optional[str],
+    query: Optional[str],
+    recursive: bool,
+    delete_after_expiry: Optional[bool],
+    created_after: Optional[int],
+    created_before: Optional[int],
+) -> dict[str, Any]:
+    """Dispatch one management action to its payload shape."""
+    payload: dict[str, Any] = {}
+    if action == "register":
+        payload = {"email": validate_registration_email(value)}
+    elif action == "mkdir":
+        payload = dict(parentFolderId=target, folderName=component(value), public=False)
+    elif action in ("rename", "set"):
+        payload = _set_attribute_payload(action, attribute, value, recursive, delete_after_expiry)
+    elif action in ("copy", "move"):
+        payload = dict(contentsId=target, folderId=destination)
+    elif action in ("import", "restore"):
+        payload = dict(contentsId=target)
+    elif action == "search":
+        payload = dict(contentId=target, searchedString=query)
+        if created_after is not None:
+            payload["createTimeFrom"] = created_after
+        if created_before is not None:
+            payload["createTimeTo"] = created_before
+    elif action in ("direct-link", "update-link"):
+        if not isinstance(value, dict):
+            raise GofileError("INVALID_INPUT", "Direct-link options must be a JSON object")
+        payload = value
+    return payload
+
+
 def _build_payload(
     action: str,
     *,
@@ -97,39 +159,18 @@ def _build_payload(
     """Build the service payload for a validated management action."""
     if delete_after_expiry is not None and action != "set":
         raise GofileError("INVALID_INPUT", "delete_after_expiry requires the set action")
-    payload: dict[str, Any] = {}
-    if action == "register":
-        payload = {"email": validate_registration_email(value)}
-    elif action == "mkdir":
-        payload = dict(parentFolderId=target, folderName=component(value), public=False)
-    elif action in ("rename", "set"):
-        attribute = "name" if action == "rename" else attribute
-        if attribute not in ATTRIBUTES:
-            raise GofileError("INVALID_INPUT", "Unsupported content attribute")
-        if attribute == "name":
-            component(value)
-        payload = dict(attribute=attribute, attributeValue=value, recursive=recursive)
-        if delete_after_expiry is not None:
-            if action != "set" or attribute != "expiry" or type(delete_after_expiry) is not bool:
-                raise GofileError(
-                    "INVALID_INPUT",
-                    "delete_after_expiry requires a boolean expiry attribute update",
-                )
-            payload["deleteAfterExpiry"] = delete_after_expiry
-    elif action in ("copy", "move"):
-        payload = dict(contentsId=target, folderId=destination)
-    elif action in ("import", "restore"):
-        payload = dict(contentsId=target)
-    elif action == "search":
-        payload = dict(contentId=target, searchedString=query)
-        if created_after is not None:
-            payload["createTimeFrom"] = created_after
-        if created_before is not None:
-            payload["createTimeTo"] = created_before
-    elif action in ("direct-link", "update-link"):
-        if not isinstance(value, dict):
-            raise GofileError("INVALID_INPUT", "Direct-link options must be a JSON object")
-        payload = value
+    payload = _action_payload(
+        action,
+        target=target,
+        destination=destination,
+        value=value,
+        attribute=attribute,
+        query=query,
+        recursive=recursive,
+        delete_after_expiry=delete_after_expiry,
+        created_after=created_after,
+        created_before=created_before,
+    )
     if action in ("copy", "import", "search") and password is not None:
         if not isinstance(password, str):
             raise GofileError("INVALID_INPUT", "Folder password must be a string")

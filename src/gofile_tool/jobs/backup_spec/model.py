@@ -67,8 +67,8 @@ def load_job_spec(path: str | os.PathLike[str]) -> BackupJob:
     return parse_job_spec(data, base_dir=spec_path.parent)
 
 
-def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
-    """Validate one job specification mapping and resolve paths against `base_dir`."""
+def _validate_job_identity(data: Mapping[str, Any]) -> None:
+    """Reject unknown fields and invalid name/source/folder_id/compression."""
     unknown = set(data) - {
         "name",
         "source",
@@ -99,6 +99,10 @@ def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
     compression = str(data.get("compression", "gz"))
     if compression not in ("gz", "zst", "xz", "none"):
         raise GofileError("INVALID_INPUT", f"Unsupported backup compression: {compression!r}")
+
+
+def _validate_job_limits(data: Mapping[str, Any]) -> None:
+    """Reject out-of-range numeric limits, bad verify/storage_options, and bad schedule."""
     retention = data.get("retention", 0)
     max_files = data.get("max_files", 1_000_000)
     min_size = data.get("min_size", 0)
@@ -117,7 +121,6 @@ def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
     verify = data.get("verify", True)
     if not isinstance(verify, bool):
         raise GofileError("INVALID_INPUT", "Backup job verify must be boolean")
-    storage = str(data.get("storage", "gofile"))
     storage_options = data.get("storage_options", {})
     if not isinstance(storage_options, dict):
         raise GofileError("INVALID_INPUT", "Backup job storage_options must be an object")
@@ -129,6 +132,24 @@ def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
     schedule = data.get("schedule")
     if schedule is not None and (not isinstance(schedule, str) or not schedule.strip()):
         raise GofileError("INVALID_INPUT", "Backup job schedule must be a non-empty string")
+
+
+def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
+    """Validate one job specification mapping and resolve paths against `base_dir`."""
+    _validate_job_identity(data)
+    _validate_job_limits(data)
+    name = data["name"]
+    source = data["source"]
+    folder_id = data["folder_id"]
+    compression = str(data.get("compression", "gz"))
+    retention = data.get("retention", 0)
+    max_files = data.get("max_files", 1_000_000)
+    min_size = data.get("min_size", 0)
+    max_size = data.get("max_size")
+    verify = data.get("verify", True)
+    schedule = data.get("schedule")
+    storage = str(data.get("storage", "gofile"))
+    storage_options = data.get("storage_options", {})
     source_path = (base_dir / source).resolve() if not Path(source).is_absolute() else Path(source)
     return BackupJob(
         name=name.strip(),

@@ -1,6 +1,6 @@
 """Response decoding and the fixed labels the transport may expose."""
 
-from typing import Any, Protocol, cast
+from typing import Any, Optional, Protocol, cast
 
 import requests
 
@@ -81,18 +81,8 @@ class _CancelSignal(Protocol):
         ...
 
 
-def decode_response(r: Any) -> dict[str, Any]:
-    """Decode one API response into a payload, or raise the mapped `GofileError`."""
-    try:
-        j = r.json()
-    except (ValueError, requests.exceptions.JSONDecodeError):
-        j = None
-    status = j.get("status") if isinstance(j, dict) else None
-    if not isinstance(status, str) or status not in _SAFE_API_STATUSES:
-        status = None
-    if 200 <= r.status_code < 300 and status == "ok":
-        # Accept only statuses validated against the mapping above.
-        return cast(dict[str, Any], j)
+def _map_error_code(r: Any, status: Optional[str], j: Any) -> tuple[str, bool]:
+    """Map an HTTP status + API status string to `(code, retryable)`."""
     code = "API_ERROR"
     retryable = False
     if status in (
@@ -126,21 +116,41 @@ def decode_response(r: Any) -> dict[str, Any]:
         code = "NOT_FOUND"
     elif j is None:
         code = "SCHEMA_ERROR"
+    return code, retryable
+
+
+def _error_hint(r: Any, status: Optional[str]) -> str:
+    """Return the non-sensitive hint suffix for premium-tier denials."""
+    if status == "error-notPremium" and r.status_code in (401, 403):
+        return (
+            "; access was denied. Check the account token, permissions, and content ID. "
+            "This response does not confirm whether the content ID exists or identify the exact cause"
+        )
+    if status == "error-notPremium":
+        return "; the service reports an account-tier restriction for this operation"
+    return ""
+
+
+def decode_response(r: Any) -> dict[str, Any]:
+    """Decode one API response into a payload, or raise the mapped `GofileError`."""
+    try:
+        j = r.json()
+    except (ValueError, requests.exceptions.JSONDecodeError):
+        j = None
+    status = j.get("status") if isinstance(j, dict) else None
+    if not isinstance(status, str) or status not in _SAFE_API_STATUSES:
+        status = None
+    if 200 <= r.status_code < 300 and status == "ok":
+        # Accept only statuses validated against the mapping above.
+        return cast(dict[str, Any], j)
+    code, retryable = _map_error_code(r, status, j)
     # Do not echo response body: gateways/API messages may contain credentials.
     status_clause = (
         f"status {status}" if status else ("non-JSON" if j is None else "unrecognized status")
     )
-    hint = ""
-    if status == "error-notPremium" and r.status_code in (401, 403):
-        hint = (
-            "; access was denied. Check the account token, permissions, and content ID. "
-            "This response does not confirm whether the content ID exists or identify the exact cause"
-        )
-    elif status == "error-notPremium":
-        hint = "; the service reports an account-tier restriction for this operation"
     raise GofileError(
         code,
-        f"Gofile request failed (HTTP {r.status_code}, {status_clause}){hint}",
+        f"Gofile request failed (HTTP {r.status_code}, {status_clause}){_error_hint(r, status)}",
         retryable=retryable,
         http_status=r.status_code,
         api_status=status,
