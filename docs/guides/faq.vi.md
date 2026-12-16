@@ -1,0 +1,76 @@
+# Câu hỏi thường gặp về `gofile-tool` (`0.2.4`)
+
+Câu trả lời ngắn trước, link sau. Bản tiếng Anh: [Frequently asked questions](faq.en.md).
+
+## `gofile-tool` là gì?
+
+CLI truyền file có kiểm chứng, Python SDK và MCP server **không chính thức** cho gofile.io: upload, download, sync, thư mục mã hóa, sao lưu chống trùng FastCDC, cổng cục bộ HTTP/WebDAV/S3, Git LFS và Agent Skill — tất cả với JSON ổn định và mã thoát có tài liệu để script cùng AI agent điều khiển. Không liên kết với gofile.io.
+
+## Tên lệnh là gì?
+
+`tên phân phối` `gofile-tool` → CLI `gft` (ưu tiên), alias `gofile-tool` và `gf` → Python `import gofile_tool` → MCP server `gft-mcp` → Agent Skill `gft skill`. Một implementation, bốn tên; `gft --help` liệt kê tất cả.
+
+## Cài đặt thế nào?
+
+```bash
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
+gft --version
+```
+
+Core cần Python 3.9+, `[mcp]` cần 3.10+. Extras: `[quickjs]` sinh token không cần trình duyệt (khuyến nghị), `[crypto]` mã hóa/ký, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Ma trận đầy đủ: [cài đặt](installation.vi.md).
+
+## Xác thực không cần trình duyệt thế nào?
+
+Dùng `--auth-mode quickjs` (mặc định `auto` ưu tiên nó): website token sinh bằng sandbox QuickJS nhúng khoảng `80 ms` — không Chromium, không X11. Đo tổng lần đầu ~`209 ms` gồm tải script. Cách khác: `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết: [website token đổi khi nào](gofile-token-rotation.vi.md).
+
+## Token và cấu hình nằm ở đâu?
+
+Token: `--token-file FILE` (chế độ `0600`), `--token-pool FILE`, `--token-keyring service:account`, `GOFILE_TOKEN` hoặc `--token-stdin` — không bao giờ token thô trên `argv`. Cấu hình tôn trọng `XDG_CONFIG_HOME` (profiles) và `XDG_CACHE_HOME` (khóa tải tạm); mặc định `~/.config/gofile-tool/` và `~/.cache/`.
+
+## Tại sao tôi nhận `ACCESS_DENIED` với `error-notPremium`?
+
+Vì Gofile trả mã đó cả cho hạn mức hạng **và** cho nội dung nó không muốn xác nhận là tồn tại. Chỉ `error-notPremium` *không kèm* `401`/`403` mới là `PREMIUM_REQUIRED`. Xem [bảng mã lỗi](troubleshooting.vi.md).
+
+## Upload chết giữa chừng — chạy lại không?
+
+Được, và an toàn — với cùng `--job-dir`:
+
+```bash
+gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --json
+```
+
+Tuyệt đối không xóa journal bằng tay (sẽ nhân bản file phía xa). Luồng phục hồi đầy đủ: [troubleshooting §6](troubleshooting.vi.md).
+
+## Mã thoát nghĩa là gì?
+
+`2` đầu vào sai / đường dẫn không an toàn / đích đã tồn tại · `3` auth, truy cập, không tìm thấy, hạn mức, mật khẩu, hết hạn · `4` mạng, giới hạn tốc độ, deadline, busy · `5` một phần hoặc toàn vẹn · `6` schema, API, filesystem, nội bộ, thiếu token · `130` bị hủy. Bảng đầy đủ: [automation contract](../reference/automation_contract.md).
+
+## Có MCP server cho Claude / Cursor không?
+
+Có: `gft-mcp` với tối đa 10 công cụ theo phạm vi cộng 1 resource, `stdio` hoặc `streamable-http`, read-root đóng sandbox, mặc định không có công cụ xóa. Cài cho Claude Code, Cursor và host MCP khác: [hướng dẫn MCP](mcp.vi.md).
+
+## Hỗ trợ Windows không?
+
+Không. Nền tảng hỗ trợ là Linux và macOS (POSIX; classifier `Operating System :: POSIX` / `MacOS`). Termux/Android chạy được từ `0.2.3` trên bản không có hard link. Cần Windows? Danh sách hệ sinh thái có option GUI/downloader: [hệ sinh thái](../ecosystem/gofile-projects.md).
+
+## Làm sao chứng minh upload/download thực sự khớp?
+
+`gft verify FILE --sha256 EXPECTED --json` cục bộ; transfer đối chiếu kích thước + MD5 với từ xa và báo `verified_remote` / `md5_ok`. Không khớp toàn vẹn exit `5` (`INTEGRITY_ERROR`).
+
+## Tại sao MCP trả `UNSAFE_PATH`?
+
+Tham số đường dẫn của MCP là **tương đối so với read root của operator**; đường dẫn tuyệt đối, `..` và symlink bị từ chối theo thiết kế. Truyền `"source": "."` hoặc subpath tương đối. Chi tiết: [MCP §4.1](mcp.vi.md).
+
+## Đầu vào `gft git-lfs` có được kiểm không?
+
+Có. JSON hỏng exit `2` (`INVALID_INPUT`); giá trị JSON hợp lệ nhưng không phải object cũng bị từ chối tương tự; event gửi trước `init` trả dòng lỗi protocol với exit `0` (semantics custom-transfer của Git LFS).
+
+## Báo lỗi hay đặt câu hỏi ở đâu?
+
+GitHub issues: https://github.com/ifprogod/gofile-tool/issues — kèm `gft --version`, `gft doctor --local --json` và `error.code` thất bại. Không dán token, mật khẩu hay URL trực tiếp.
+
+## Đọc tiếp
+
+- [Upload từ dòng lệnh](cli-upload.vi.md) · [Python SDK](python-sdk.vi.md) · [MCP server](mcp.vi.md)
+- [Xử lý sự cố](troubleshooting.vi.md) · [Workflow CLI](cli-workflows.vi.md) · [Hệ sinh thái](../ecosystem/gofile-projects.md)
