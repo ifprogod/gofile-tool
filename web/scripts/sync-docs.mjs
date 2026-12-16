@@ -201,6 +201,7 @@ async function main() {
 
   // Static assets: site images + favicon + machine files.
   await copyDir(path.join(DOCS, 'assets'), path.join(PUBLIC, 'assets'));
+  await fs.mkdir(path.join(WEB, 'src', 'assets'), { recursive: true });
   await fs.copyFile(path.join(DOCS, 'assets', 'logo.svg'), path.join(WEB, 'src', 'assets', 'logo.svg'));
   await fs.copyFile(path.join(DOCS, 'assets', 'favicon.svg'), path.join(PUBLIC, 'favicon.svg'));
   for (const f of ['llms.txt', 'robots.txt']) {
