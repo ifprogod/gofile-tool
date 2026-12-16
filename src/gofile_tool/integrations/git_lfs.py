@@ -284,6 +284,8 @@ def run_git_lfs_agent(
             if not line:
                 continue
             req = json.loads(line)
+            if not isinstance(req, dict):
+                raise GofileError("INVALID_INPUT", "Git LFS request must be a JSON object")
             event = req.get("event")
             if event == "init":
                 client = _lfs_handle_init(client_factory, out_stream)

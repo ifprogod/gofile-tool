@@ -138,6 +138,14 @@ def test_git_lfs_agent_error_paths(tmp_path: Path) -> None:
     stats6 = git_lfs.run_git_lfs_agent(lambda: client, "root1", io.StringIO("\n\n"), out6)
     assert stats6["errors"] == 0 and stats6["uploads"] == 0
 
+    # F114: valid JSON that is not an object must be INVALID_INPUT, not INTERNAL_ERROR.
+    for scalar_line in ("[1, 2, 3]\n", "null\n", '"a string"\n', "42\n"):
+        with pytest.raises(GofileError) as excinfo:
+            git_lfs.run_git_lfs_agent(
+                lambda: client, "root1", io.StringIO(scalar_line), io.StringIO()
+            )
+        assert excinfo.value.code == "INVALID_INPUT", scalar_line
+
 
 def test_git_lfs_reupload_and_shard_reuse(tmp_path: Path) -> None:
     client = GatewayClient()
