@@ -27,6 +27,7 @@ ROOT_FILES = (
 )
 ROOT_DIRS = (
     ".github",
+    ".ssh",
     "LICENSES",
     "constraints",
     "docker",
