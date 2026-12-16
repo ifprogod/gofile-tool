@@ -14,6 +14,42 @@ from gofile_tool.transfers.download_worker import MAX_SEGMENTS, _DownloadClient
 MAX_DOWNLOAD_WORKERS = 1024
 
 
+def _validate_download_options(workers: int, segments: int) -> None:
+    """Reject worker/segment counts outside their supported bounds."""
+    if (
+        not isinstance(workers, int)
+        or isinstance(workers, bool)
+        or not 1 <= workers <= MAX_DOWNLOAD_WORKERS
+    ):
+        raise GofileError("INVALID_INPUT", f"workers must be between 1 and {MAX_DOWNLOAD_WORKERS}")
+    if (
+        not isinstance(segments, int)
+        or isinstance(segments, bool)
+        or not 1 <= segments <= MAX_SEGMENTS
+    ):
+        raise GofileError("INVALID_INPUT", f"segments must be between 1 and {MAX_SEGMENTS}")
+
+
+def _reserve_download_names(root: Path, files: list[dict[str, Any]]) -> None:
+    """Reject NFC/casefold collisions across destinations and their temp siblings."""
+    reserved: set[str] = set()
+    directories: set[str] = set()
+    for f in files:
+        p = safe_destination(root, f)
+        parent = p.parent
+        while parent != root:
+            key = unicodedata.normalize("NFC", str(parent)).casefold()
+            if key in reserved:
+                raise GofileError("COLLISION", "Download filenames collide")
+            directories.add(key)
+            parent = parent.parent
+        for s in ("", ".part", ".part.json", ".part.gftseg"):
+            key = unicodedata.normalize("NFC", str(p)).casefold() + s
+            if key in reserved or key in directories:
+                raise GofileError("COLLISION", "Download filenames collide")
+            reserved.add(key)
+
+
 class _DownloadPlanner(_DownloadClient, Protocol):
     def info(self, code: str, *, password: Optional[str], _end: float) -> dict[str, Any]:
         """Return one page of the folder listing for `code`."""
@@ -54,20 +90,7 @@ class DownloadMixin:
         **selection: Any,
     ) -> list[dict[str, Any]]:
         """Download a file or folder into `outdir` and return one record per file."""
-        if (
-            not isinstance(workers, int)
-            or isinstance(workers, bool)
-            or not 1 <= workers <= MAX_DOWNLOAD_WORKERS
-        ):
-            raise GofileError(
-                "INVALID_INPUT", f"workers must be between 1 and {MAX_DOWNLOAD_WORKERS}"
-            )
-        if (
-            not isinstance(segments, int)
-            or isinstance(segments, bool)
-            or not 1 <= segments <= MAX_SEGMENTS
-        ):
-            raise GofileError("INVALID_INPUT", f"segments must be between 1 and {MAX_SEGMENTS}")
+        _validate_download_options(workers, segments)
         from gofile_tool.transfers.planning import select_files
 
         select_files([], **selection)
@@ -76,22 +99,7 @@ class DownloadMixin:
         files = select_files(files, **selection)
         root = Path(outdir).resolve()
 
-        reserved = set()
-        directories = set()
-        for f in files:
-            p = safe_destination(root, f)
-            parent = p.parent
-            while parent != root:
-                key = unicodedata.normalize("NFC", str(parent)).casefold()
-                if key in reserved:
-                    raise GofileError("COLLISION", "Download filenames collide")
-                directories.add(key)
-                parent = parent.parent
-            for s in ("", ".part", ".part.json", ".part.gftseg"):
-                key = unicodedata.normalize("NFC", str(p)).casefold() + s
-                if key in reserved or key in directories:
-                    raise GofileError("COLLISION", "Download filenames collide")
-                reserved.add(key)
+        _reserve_download_names(root, files)
         if dry_run:
             if any("size" not in f for f in files):
                 raise GofileError("SCHEMA_ERROR", "Missing or invalid file size")
