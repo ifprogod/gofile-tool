@@ -85,3 +85,12 @@ def test_quota_sdk_v2_batch_stdin_verify_and_queue_drain(
     runner.download = lambda *a, **kw: [{"ok": True}]  # type: ignore[method-assign]
     summary = dq.drain(runner)
     assert summary["total"] == 2 and summary["completed"] == 2 and summary["failed"] == 0
+
+
+def test_verify_rejects_explicitly_empty_sha256(tmp_path):
+    """F111: `--sha256 ""` is an explicit check request and must fail closed, not skip."""
+    target = tmp_path / "empty-digest.bin"
+    target.write_bytes(b"payload")
+    envelope, code, _ = cli_run(["verify", str(target), "--sha256", "", "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"

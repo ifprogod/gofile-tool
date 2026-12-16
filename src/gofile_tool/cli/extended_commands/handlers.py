@@ -20,6 +20,8 @@ def _verify_file(args: Namespace) -> dict[str, Any]:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     actual = digest.hexdigest()
+    if args.sha256 is not None and not args.sha256:
+        raise GofileError("INVALID_INPUT", "--sha256 requires a non-empty value")
     if args.sha256 and actual.lower() != args.sha256.lower():
         raise GofileError("INTEGRITY_ERROR", "SHA-256 does not match")
     return {
