@@ -92,6 +92,7 @@ DOCS = (
     "docs/assets/cli-preview.svg",
     "docs/assets/favicon.svg",
     "docs/assets/logo.svg",
+    "docs/assets/og.png",
     "docs/assets/quickstart.gif",
     "docs/development/architecture.md",
     "docs/development/layout-map.md",
