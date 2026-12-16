@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gofile-tool"
 version = "0.2.4"
-description = "CLI, Python SDK và MCP server cho Gofile với truyền file có kiểm chứng"
+description = "Verified file-transfer CLI, Python SDK and MCP server for Gofile.io"
 readme = {file = "docs/PYPI_DESCRIPTION.md", content-type = "text/markdown"}
 requires-python = ">=3.9"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "LICENSES/MIT-original.txt"]
-authors = [{name = "hieu"}]
+authors = [{name = "ifprogod (hieu)"}]
 keywords = [
     "gofile",
     "cli",
@@ -54,6 +54,8 @@ classifiers = [
 "Issues" = "https://github.com/ifprogod/gofile-tool/issues"
 "Changelog" = "https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md"
 "Security" = "https://github.com/ifprogod/gofile-tool/security/policy"
+"Documentation" = "https://ifprogod.github.io/gofile-tool/"
+"Author" = "https://github.com/ifprogod"
 "Package index" = "https://pypi.org/project/gofile-tool/"
 "Release history" = "https://pypi.org/project/gofile-tool/#history"
 

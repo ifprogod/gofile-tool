@@ -13,6 +13,7 @@ ROOT_FILES = (
     ".gitignore",
     ".mailmap",
     "CHANGELOG.md",
+    "CITATION.cff",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "Dockerfile",

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "gofile-tool"
+version: "0.2.4"
+date-released: "2026-12-14"
+url: "https://github.com/ifprogod/gofile-tool"
+repository-code: "https://github.com/ifprogod/gofile-tool"
+license: "Apache-2.0"
+authors:
+  - name: "ifprogod (hieu)"
+    alias: "ifprogod"
+abstract: >-
+  Verified file-transfer CLI, Python SDK and MCP server for Gofile.io:
+  stable JSON output and exit codes for scripts and AI agents, resumable
+  journals, encrypted archives, FastCDC deduplicated backups, and a local
+  HTTP/WebDAV/S3 gateway.
+keywords:
+  - gofile
+  - cli
+  - sdk
+  - mcp
+  - file-transfer
