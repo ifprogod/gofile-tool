@@ -2,15 +2,19 @@
 import Default from '@astrojs/starlight/components/Head.astro';
 import version from '../version.json';
 
-// Social preview + JSON-LD + per-page canonical, appended after Starlight's
-// default head (mirrors the old MkDocs hooks).
+// Social preview image + JSON-LD + canonical, appended after Starlight's own
+// head. Starlight core already emits og:title/og:description/og:type/og:url/
+// twitter:card from route data (read via Astro.locals.starlightRoute), so we
+// only add what core does not: og:image, twitter:title/description/image and
+// the SoftwareApplication JSON-LD (mirrors the old MkDocs hooks).
 const SITE = 'https://ifprogod.github.io';
 const BASE = '/gofile-tool';
 const ogImage = `${SITE}${BASE}/assets/og.png`;
-const pageUrl = `${SITE}${Astro.url.pathname}`;
-const title: string = Astro.props.data?.title ?? 'gofile-tool';
+const route = Astro.locals.starlightRoute;
+const title: string =
+  route?.entry?.data?.title ?? route?.headTitle ?? 'gofile-tool';
 const description: string =
-  Astro.props.data?.description ??
+  route?.entry?.data?.description ??
   'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.';
 
 const jsonld = {
@@ -35,13 +39,7 @@ const jsonld = {
 ---
 
 <Default {...Astro.props} />
-<link rel="canonical" href={pageUrl} />
-<meta property="og:type" content="website" />
-<meta property="og:title" content={title} />
-<meta property="og:description" content={description} />
-<meta property="og:url" content={pageUrl} />
 <meta property="og:image" content={ogImage} />
-<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImage} />
