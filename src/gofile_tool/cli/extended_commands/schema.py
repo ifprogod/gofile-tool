@@ -59,6 +59,7 @@ NO_TARGET = {
     "schema",
     "account",
     "servers",
+    "register",
     "empty-recycle",
     "quota",
     "job-reconcile",
@@ -130,6 +131,7 @@ class _ExtendedClient(Protocol):
         password: Optional[str] = None,
         created_after: Optional[int] = None,
         created_before: Optional[int] = None,
+        delete_after_expiry: Optional[bool] = None,
     ) -> dict[str, Any]:
         """Run one management operation by name, validating its required arguments."""
         ...

@@ -42,6 +42,7 @@ python tools/quality/check_release_artifacts.py --artifacts "$release_tmp/artifa
 
 - `tools/quality/check_release_artifacts.py` rejects unsafe or polluted archives and missing runtime/license resources; the default size ceiling is `--max-mib 20`.
 - `tools/quality/reproducible_sdist.py SOURCE --epoch SOURCE_DATE_EPOCH --output DEST` normalizes sdist tar/gzip metadata under a fixed epoch without changing file contents or modes, and never overwrites an existing output.
+- A bare `python -m build` produces an sdist whose tar/gzip metadata embeds directory mtimes, so two builds of identical content differ byte-for-byte; reproducible sdist hashes are therefore only guaranteed after `reproducible_sdist.py` canonicalization (or the CI double-build in `release.yml`). The wheel is already reproducible with `SOURCE_DATE_EPOCH` alone.
 - `.github/workflows/release.yml` builds from two independent `git archive HEAD` trees, canonicalizes both sdists with `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)`, and requires `diff -qr` parity for wheel and sdist. It then runs `check_release_artifacts.py`, `twine check --strict`, a CycloneDX SBOM from an isolated wheel install, and provenance generation plus verification.
 - Install the built wheel in a clean virtualenv outside the checkout and smoke-test `gft --version`, `gft doctor --local --json`, `gft commands --json`, and `gft skill check --json`.
 

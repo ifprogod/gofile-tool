@@ -13,6 +13,7 @@ ROOT_FILES = (
     ".gitignore",
     ".mailmap",
     "CHANGELOG.md",
+    "CITATION.cff",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "Dockerfile",
@@ -22,11 +23,13 @@ ROOT_FILES = (
     "README.en.md",
     "README.md",
     "SECURITY.md",
+    "mkdocs.yml",
     "pyproject.toml",
     "setup.cfg",
 )
 ROOT_DIRS = (
     ".github",
+    ".ssh",
     "LICENSES",
     "constraints",
     "docker",
@@ -55,6 +58,7 @@ IGNORED_ROOT = {
     "htmlcov",
     "release",
     "reports",
+    "site",
 }
 
 # Anchored tooling: the quality gate, docs gate, and smoke harnesses never move.
@@ -95,20 +99,31 @@ DOCS = (
     "docs/development/workflow.md",
     "docs/development/workspace.md",
     "docs/ecosystem/gofile-projects.md",
+    "docs/guides/cli-upload.en.md",
+    "docs/guides/cli-upload.vi.md",
     "docs/guides/cli-workflows.en.md",
     "docs/guides/cli-workflows.vi.md",
+    "docs/guides/faq.en.md",
+    "docs/guides/faq.vi.md",
     "docs/guides/gofile-api-compatibility.vi.md",
+    "docs/guides/gofile-token-rotation.en.md",
+    "docs/guides/gofile-token-rotation.vi.md",
     "docs/guides/installation.vi.md",
+    "docs/guides/mcp.en.md",
     "docs/guides/mcp.vi.md",
     "docs/guides/migration.md",
     "docs/guides/operations-and-queue.en.md",
+    "docs/guides/python-sdk.en.md",
     "docs/guides/python-sdk.vi.md",
     "docs/guides/troubleshooting.vi.md",
+    "docs/llms.txt",
     "docs/reference/automation_contract.md",
     "docs/reference/cli-options.md",
     "docs/reference/cli.md",
+    "docs/reference/gofile_api_audit.vi.md",
     "docs/reference/gofile_api_inventory.vi.md",
     "docs/reference/limits.md",
+    "docs/robots.txt",
 )
 
 

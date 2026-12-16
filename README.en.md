@@ -126,29 +126,29 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 
 ## 4. Comparison with other tools
 
-The table below compares `gofile-tool` with the most popular Gofile tools I could find. **Figures are a snapshot from 2026-12-15** (stars, licence, last commit); every project belongs to its own authors. The full list of `353` verified projects — with the collection method and exclusion criteria — is in the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md).
+The table below compares `gofile-tool` with the most popular Gofile tools I could find, **by capability only** — deliberately no star counts or dates, so nothing here goes stale. Details of third-party projects are not audit-verified; before treating any figure as current, check the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md), which records snapshot dates and collection criteria. Every third-party project belongs to its own authors.
 
-| Project | ★ | Language · Licence | What it does | Strengths | When to choose it |
-|---|---:|---|---|---|---|
-| **gofile-tool** (this project) | 1 | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, encryption, local gateways | Stable JSON, exit codes, non-interactive, journal/resume, verification, QuickJS without a browser | When an agent or script must automate both directions |
-| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | 61,700 | Go · MIT | Sync, copy and mount across 70+ backends, Gofile included | Mature sync ecosystem: `rclone mount`, `crypt`, `bisync` | When you need to sync Gofile with other services or mount it as a drive |
-| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | 410 | Python · GPL-3.0 | Downloads one link or a file of URLs, with password | A single script run with `uv run`, nothing to install | When you only need a quick download of a public link and want no package |
-| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | 160 | Python · MIT | Downloads whole folders, batch, custom destination | Small (417 lines), regression tests, clear legal boundary | When you want a small downloader you can audit yourself |
-| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | 139 | Python · GPL-3.0 | Downloads public and password-protected albums, concurrently, in batch | Progress bar, recreates the folder tree, logs failed URLs | When you want to download a password-protected album with visual progress |
-| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | 48 | Python · MIT | CLI + web app + Docker for folder downloads | Web interface, task management, pause/resume, sync mode | When you want a web UI to manage downloads |
-| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | 69 | Bash · no licence | Uploads a single file | 27 lines, needs only `curl` and `jq` | When the server is minimal and you only need to upload one file |
-| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | 36 | C# · no licence | Menu-driven download of password-protected albums | A Windows `.exe`, no Python needed | When you need a GUI on Windows (gofile-tool does not support Windows yet) |
-| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | 34 | Python · MIT per PyPI | Upload wrapper and CLI | `pip install gofilepy`, one `gofile <path>` command | When you only need uploads from Python or a CLI |
-| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | 31 | Python · MIT | Asynchronous API wrapper | Clean API (`async with Gofile()`), states the Premium requirement | When you need a minimal asynchronous Python library |
-| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | 25 | Python · MIT | Asynchronous wrapper | Simple API, `pip install pygofile` | When you accept an unmaintained project (last commit 2021) |
-| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | 21 | Python · Apache-2.0 | Extracts file metadata from many services (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Multi-service, separates metadata from transfer | When you need direct links from several different services |
-| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | 10 | Python · MIT | REST API wrapper | Ships a complete API reference | When you need a synchronous Python library with docs |
-| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | 7 | Go · MIT | Upload library and `gofilego-upload` binary | Small, easy to embed in Go programs | When a Go application only needs uploads |
-| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | 9 | Python · MIT | Parallel uploader written with `asyncio` | Clear configuration, retries | Reference only: its README says **BROKEN** since 03/2026 after Gofile changed the website token |
-| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | 0 | Rust · MIT | CLI and web downloader | Single binary, `#![forbid(unsafe_code)]` | When you do not want to install Python |
-| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | 3 | Bash · MIT | Bash CLI: upload, download, folder management, search, direct links | No Python, many management commands | When you want a pure-Bash CLI on a server |
-| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | 1 | Python · MIT | Library and CLI | Streaming uploads for very large files, JSON output | When you need a Python library with JSON output |
-| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | 0 | Python/Bash · MIT | Agent skill: guest token, upload, quota, REST reference | Ready-made for agents, simple shell scripts | When an agent only needs guest uploads and quota checks |
+| Project | Language · Licence | What it does | Strengths | When to choose it |
+|---|---|---|---|---|
+| **gofile-tool** (this project) | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, encryption, local gateways | Stable JSON, exit codes, non-interactive, journal/resume, verification, QuickJS without a browser | When an agent or script must automate both directions |
+| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | Go · MIT | Sync, copy and mount across 70+ backends, Gofile included | Mature sync ecosystem: `rclone mount`, `crypt`, `bisync` | When you need to sync Gofile with other services or mount it as a drive |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | Python · GPL-3.0 | Downloads one link or a file of URLs, with password | A single script run with `uv run`, nothing to install | When you only need a quick download of a public link and want no package |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | Python · MIT | Downloads whole folders, batch, custom destination | Small (417 lines), regression tests, clear legal boundary | When you want a small downloader you can audit yourself |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Python · GPL-3.0 | Downloads public and password-protected albums, concurrently, in batch | Progress bar, recreates the folder tree, logs failed URLs | When you want to download a password-protected album with visual progress |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Python · MIT | CLI + web app + Docker for folder downloads | Web interface, task management, pause/resume, sync mode | When you want a web UI to manage downloads |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Bash · no licence | Uploads a single file | 27 lines, needs only `curl` and `jq` | When the server is minimal and you only need to upload one file |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | C# · no licence | Menu-driven download of password-protected albums | A Windows `.exe`, no Python needed | When you need a GUI on Windows (gofile-tool does not support Windows yet) |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Python · MIT per PyPI | Upload wrapper and CLI | `pip install gofilepy`, one `gofile <path>` command | When you only need uploads from Python or a CLI |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Python · MIT | Asynchronous API wrapper | Clean API (`async with Gofile()`), states the Premium requirement | When you need a minimal asynchronous Python library |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Python · MIT | Asynchronous wrapper | Simple API, `pip install pygofile` | When you accept an unmaintained project (last commit 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | Python · Apache-2.0 | Extracts file metadata from many services (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Multi-service, separates metadata from transfer | When you need direct links from several different services |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | Python · MIT | REST API wrapper | Ships a complete API reference | When you need a synchronous Python library with docs |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Go · MIT | Upload library and `gofilego-upload` binary | Small, easy to embed in Go programs | When a Go application only needs uploads |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Parallel uploader written with `asyncio` | Clear configuration, retries | Reference only: its README says **BROKEN** since 03/2026 after Gofile changed the website token |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | Rust · MIT | CLI and web downloader | Single binary, `#![forbid(unsafe_code)]` | When you do not want to install Python |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Bash · MIT | Bash CLI: upload, download, folder management, search, direct links | No Python, many management commands | When you want a pure-Bash CLI on a server |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Library and CLI | Streaming uploads for very large files, JSON output | When you need a Python library with JSON output |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Python/Bash · MIT | Agent skill: guest token, upload, quota, REST reference | Ready-made for agents, simple shell scripts | When an agent only needs guest uploads and quota checks |
 
 ### When to use gofile-tool — and when not to
 
@@ -602,7 +602,9 @@ Use `gft check` / **`gft ck`**, not the long standalone executable. The legacy
 `d`/`dl` mean download, `u`/`up` mean upload; `gf` is an executable alias.
 
 - `gft profile init`: create-only editable JSON, POSIX 0600, at
-  `~/.config/gofile-tool/profiles.json`; no overwrite.
+  `~/.config/gofile-tool/profiles.json` (or
+  `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable holds an
+  absolute path); no overwrite.
 - `gft profile list`, `gft profile show weekly`, `gft profile validate`.
 - `gft ck -p weekly`: offline check preview; **`gft ck -p weekly -x`** executes.
 - `gft dl CODE -p fast`: shared profiles also work with other CLI commands.

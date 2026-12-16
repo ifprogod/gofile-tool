@@ -53,21 +53,10 @@ def _prepare_shard_targets(
     return targets
 
 
-def pack_upload(
-    client: Any,
-    source_path: Union[str, os.PathLike[str]],
-    *,
-    folder_id: Optional[str] = None,
-    chunk_size: int = DEFAULT_CHUNK_BYTES,
-    workers: int = 4,
-    public: bool = False,
-    parity_shards: int = 0,
-    single_pass: bool = False,
-    sign_private_key: Optional[str] = None,
-    shard_clients: Optional[Sequence[Any]] = None,
-    progress_callback: Optional[Callable[[int, Optional[int]], None]] = None,
-) -> dict[str, Any]:
-    """Split `source_path` into verified parts (+ optional RS parity & signature) and upload."""
+def _validate_pack_upload(
+    chunk_size: Any, workers: Any, parity_shards: Any, source_path: Union[str, os.PathLike[str]]
+) -> Path:
+    """Validate pack bounds and return the resolved source file."""
     if (
         not isinstance(chunk_size, int)
         or isinstance(chunk_size, bool)
@@ -85,21 +74,34 @@ def pack_upload(
     src = Path(source_path).resolve()
     if not src.is_file() or src.is_symlink():
         raise GofileError("INVALID_INPUT", "Pack upload source must be a regular file")
-    base_name = component(src.name)
+    return src
 
+
+def _ensure_pack_parent(client: Any, folder_id: Optional[str], base_name: str) -> tuple[str, str]:
+    """Resolve the parent folder (account root when needed) and create the pack folder."""
     if not client.token:
         client.new_account()
     parent_folder = normalize_code(folder_id) if folder_id else None
     if not parent_folder:
         acc = client.manage("account")
         parent_folder = normalize_code(acc["data"]["rootFolder"])
-
     pack_folder_resp = client.manage("mkdir", parent_folder, value=f"{base_name}.gftpack")
-    pack_folder_id = normalize_code(pack_folder_resp["data"]["id"])
+    return parent_folder, normalize_code(pack_folder_resp["data"]["id"])
 
-    with open_source(src) as stat_fh:
-        total_size = os.fstat(stat_fh.fileno()).st_size
 
+def _plan_pack_parts(
+    src: Path,
+    total_size: int,
+    chunk_size: int,
+    parity_shards: int,
+    single_pass: bool,
+) -> tuple[list[tuple[int, int, int]], int, Optional[str], list[str]]:
+    """Compute the full-file digest and the part specs, raising chunk size for parity limits.
+
+    Reed-Solomon parity needs at most MAX_DATA_SHARDS data shards: the chunk size is raised
+    to the smallest whole MiB that keeps the pack within the limit instead of refusing the
+    upload; every part records its own offset and size.
+    """
     warnings: list[str] = []
     full_sha256: Optional[str] = None
     if not single_pass:
@@ -114,9 +116,6 @@ def pack_upload(
     else:
         count = (total_size + chunk_size - 1) // chunk_size
         if parity_shards > 0 and count > MAX_DATA_SHARDS:
-            # Reed-Solomon parity needs at most MAX_DATA_SHARDS data shards. Raise the chunk size to
-            # the smallest whole MiB that keeps the pack within the limit instead of refusing the
-            # upload; every part records its own offset and size.
             needed = -(-total_size // MAX_DATA_SHARDS)
             chunk_size = -(-needed // MIN_CHUNK_BYTES) * MIN_CHUNK_BYTES
             count = (total_size + chunk_size - 1) // chunk_size
@@ -128,6 +127,127 @@ def pack_upload(
             (idx, idx * chunk_size, min(chunk_size, total_size - idx * chunk_size))
             for idx in range(count)
         ]
+    return part_specs, chunk_size, full_sha256, warnings
+
+
+def _build_parity_entries(
+    src: Path,
+    part_specs: list[tuple[int, int, int]],
+    shard_unit: int,
+    parity_shards: int,
+    base_name: str,
+    shard_targets: list[Any],
+    end: float,
+) -> list[dict[str, Any]]:
+    """Encode Reed-Solomon parity shards and upload them to their target folders."""
+    parity_entries: list[dict[str, Any]] = []
+    if parity_shards <= 0 or shard_unit <= 0:
+        return parity_entries
+    padded_blocks: list[bytes] = []
+    with open_source(src) as pfh:
+        for _, offset, length in part_specs:
+            pfh.seek(offset)
+            raw = pfh.read(length)
+            if len(raw) < shard_unit:
+                raw = raw + bytes(shard_unit - len(raw))
+            padded_blocks.append(raw)
+    parity_blocks = rs_encode(padded_blocks, parity_shards)
+    for p_idx, p_bytes in enumerate(parity_blocks):
+        pname = f"{base_name}.parity.{p_idx:06d}"
+        p_client, p_folder, p_code = shard_targets[(len(part_specs) + p_idx) % len(shard_targets)]
+        pres = _upload_raw_buffer(
+            p_client, p_bytes, pname, p_folder, end, _can_stream_directly(p_client)
+        )
+        p_entry: dict[str, Any] = {
+            "index": p_idx,
+            "name": pname,
+            "size": len(p_bytes),
+            "sha256": pres["sha256"],
+            "md5": pres["md5"],
+            "file_id": pres["file_id"],
+        }
+        if p_code is not None:
+            p_entry["shard_code"] = p_code
+        parity_entries.append(p_entry)
+    return parity_entries
+
+
+def _pack_manifest(
+    parity_shards: int,
+    single_pass: bool,
+    sign_private_key: Optional[str],
+    shard_clients: Optional[Sequence[Any]],
+    base_name: str,
+    total_size: int,
+    full_sha256: Optional[str],
+    merkle_hex: str,
+    chunk_size: int,
+    ordered_parts: list[dict[str, Any]],
+    shard_unit: int,
+    parity_entries: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Assemble the pack manifest document (unsigned)."""
+    use_v2 = bool(parity_shards > 0 or single_pass or sign_private_key or shard_clients)
+    manifest: dict[str, Any] = {
+        "pack_version": 2 if use_v2 else 1,
+        "original_name": base_name,
+        "total_size": total_size,
+        "sha256": full_sha256,
+        "merkle_sha256": merkle_hex,
+        "chunk_size": chunk_size,
+        "part_count": len(ordered_parts),
+        "parts": ordered_parts,
+    }
+    if parity_shards > 0:
+        manifest["parity_shards"] = parity_shards
+        manifest["shard_unit"] = shard_unit
+        manifest["parity"] = parity_entries
+    return manifest
+
+
+def _upload_pack_manifest(
+    client: Any, manifest: dict[str, Any], base_name: str, pack_folder_id: str, end: float
+) -> dict[str, Any]:
+    """Serialize and upload the manifest to the pack folder, returning its upload record."""
+    manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
+    manifest_filename = base_name + MANIFEST_SUFFIX
+    if _can_stream_directly(client):
+        return _upload_bytes_zero_disk(
+            client, manifest_bytes, manifest_filename, pack_folder_id, end
+        )
+    with tempfile.TemporaryDirectory(prefix="gft-pack-manifest-") as mdir:
+        mpath = Path(mdir) / manifest_filename
+        mpath.write_bytes(manifest_bytes)
+        res: dict[str, Any] = client.upload(mpath, folder_id=pack_folder_id, public=False)
+        return res
+
+
+def pack_upload(
+    client: Any,
+    source_path: Union[str, os.PathLike[str]],
+    *,
+    folder_id: Optional[str] = None,
+    chunk_size: int = DEFAULT_CHUNK_BYTES,
+    workers: int = 4,
+    public: bool = False,
+    parity_shards: int = 0,
+    single_pass: bool = False,
+    sign_private_key: Optional[str] = None,
+    shard_clients: Optional[Sequence[Any]] = None,
+    progress_callback: Optional[Callable[[int, Optional[int]], None]] = None,
+) -> dict[str, Any]:
+    """Split `source_path` into verified parts (+ optional RS parity & signature) and upload."""
+    src = _validate_pack_upload(chunk_size, workers, parity_shards, source_path)
+    base_name = component(src.name)
+
+    parent_folder, pack_folder_id = _ensure_pack_parent(client, folder_id, base_name)
+
+    with open_source(src) as stat_fh:
+        total_size = os.fstat(stat_fh.fileno()).st_size
+
+    part_specs, chunk_size, full_sha256, warnings = _plan_pack_parts(
+        src, total_size, chunk_size, parity_shards, single_pass
+    )
 
     shard_targets = _prepare_shard_targets(client, shard_clients, base_name, pack_folder_id)
     end = time.monotonic() + float(getattr(client, "deadline", 3600))
@@ -210,67 +330,29 @@ def pack_upload(
     ordered_parts = [parts_meta[i] for i in range(len(part_specs))]
     merkle_hex = _merkle_root([p["sha256"] for p in ordered_parts])
 
-    parity_entries: list[dict[str, Any]] = []
     shard_unit = chunk_size if total_size > 0 else 0
-    if parity_shards > 0 and shard_unit > 0:
-        padded_blocks: list[bytes] = []
-        with open_source(src) as pfh:
-            for _, offset, length in part_specs:
-                pfh.seek(offset)
-                raw = pfh.read(length)
-                if len(raw) < shard_unit:
-                    raw = raw + bytes(shard_unit - len(raw))
-                padded_blocks.append(raw)
-        parity_blocks = rs_encode(padded_blocks, parity_shards)
-        for p_idx, p_bytes in enumerate(parity_blocks):
-            pname = f"{base_name}.parity.{p_idx:06d}"
-            p_client, p_folder, p_code = shard_targets[
-                (len(part_specs) + p_idx) % len(shard_targets)
-            ]
-            pres = _upload_raw_buffer(
-                p_client, p_bytes, pname, p_folder, end, _can_stream_directly(p_client)
-            )
-            p_entry: dict[str, Any] = {
-                "index": p_idx,
-                "name": pname,
-                "size": len(p_bytes),
-                "sha256": pres["sha256"],
-                "md5": pres["md5"],
-                "file_id": pres["file_id"],
-            }
-            if p_code is not None:
-                p_entry["shard_code"] = p_code
-            parity_entries.append(p_entry)
+    parity_entries = _build_parity_entries(
+        src, part_specs, shard_unit, parity_shards, base_name, shard_targets, end
+    )
 
-    use_v2 = bool(parity_shards > 0 or single_pass or sign_private_key or shard_clients)
-    manifest: dict[str, Any] = {
-        "pack_version": 2 if use_v2 else 1,
-        "original_name": base_name,
-        "total_size": total_size,
-        "sha256": full_sha256,
-        "merkle_sha256": merkle_hex,
-        "chunk_size": chunk_size,
-        "part_count": len(ordered_parts),
-        "parts": ordered_parts,
-    }
-    if parity_shards > 0:
-        manifest["parity_shards"] = parity_shards
-        manifest["shard_unit"] = shard_unit
-        manifest["parity"] = parity_entries
+    manifest = _pack_manifest(
+        parity_shards,
+        single_pass,
+        sign_private_key,
+        shard_clients,
+        base_name,
+        total_size,
+        full_sha256,
+        merkle_hex,
+        chunk_size,
+        ordered_parts,
+        shard_unit,
+        parity_entries,
+    )
     if sign_private_key:
         manifest = sign_manifest(manifest, sign_private_key)
 
-    manifest_bytes = json.dumps(manifest, indent=2).encode("utf-8")
-    manifest_filename = base_name + MANIFEST_SUFFIX
-    if _can_stream_directly(client):
-        mres = _upload_bytes_zero_disk(
-            client, manifest_bytes, manifest_filename, pack_folder_id, end
-        )
-    else:
-        with tempfile.TemporaryDirectory(prefix="gft-pack-manifest-") as mdir:
-            mpath = Path(mdir) / manifest_filename
-            mpath.write_bytes(manifest_bytes)
-            mres = client.upload(mpath, folder_id=pack_folder_id, public=False)
+    mres = _upload_pack_manifest(client, manifest, base_name, pack_folder_id, end)
 
     share_link: Optional[str] = mres.get("link") or mres.get("page")
     if public:

@@ -1,0 +1,25 @@
+# gofile-tool documentation site — crawler policy
+# Decision (not default): search indexing AND AI-training crawlers are ALLOWED.
+# This project wants to be found by people and cited by AI assistants, so
+# Google-Extended (Gemini training), GPTBot (OpenAI) and ClaudeBot (Anthropic)
+# are explicitly permitted below. Revisit here if that policy ever changes.
+
+User-agent: *
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://ifprogod.github.io/gofile-tool/sitemap.xml

@@ -125,10 +125,14 @@ def _configure_management_help(
     """Configure required arguments and options for owner-scoped operations."""
     _, _, required = OPERATIONS[canonical]
     allowed.update(_NETWORK_HELP_DESTS)
+    if canonical == "register":
+        allowed.add("email")
+        usage_args.append("--email ADDRESS")
+        return None
     if canonical in {"mkdir", "rename", "set", "direct-link", "update-link"}:
         allowed.update({"value", "value_file"})
     if canonical == "set":
-        allowed.add("attribute")
+        allowed.update({"attribute", "delete_after_expiry"})
     if canonical in {"copy", "move"}:
         allowed.add("destination")
     if canonical in {"update-link", "delete-link"}:

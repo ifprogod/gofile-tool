@@ -1,6 +1,7 @@
 """Run the short-lived internal provider. Never print account tokens or script output."""
 
 import hashlib
+import html
 import json
 import sys
 from typing import TYPE_CHECKING, Any, Optional, cast
@@ -39,16 +40,33 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
             )
             script_hash: list[Optional[str]] = [None]
 
+            proxy_prefix = data.get("proxy_prefix") or ""
+            if proxy_prefix:
+                from gofile_tool.api.transport.config import validated_proxy_prefix
+
+                proxy_prefix = validated_proxy_prefix(proxy_prefix) or ""
+            origin_url = "https://gofile.io/"
+            script_url = "https://gofile.io/js/wt.obf.js"
+            fetch_script_url = proxy_prefix + script_url if proxy_prefix else script_url
+
             def route(r: "Route") -> None:
                 """Serve only the Gofile page and its token script; abort every other request."""
-                if r.request.url == "https://gofile.io/":
+                if r.request.url == origin_url:
                     r.fulfill(
                         status=200,
                         content_type="text/html",
-                        body='<!doctype html><script src="https://gofile.io/js/wt.obf.js"></script>',
+                        body=(
+                            '<!doctype html><script src="'
+                            + html.escape(script_url, quote=True)
+                            + '"></script>'
+                        ),
                     )
-                elif r.request.url == "https://gofile.io/js/wt.obf.js":
-                    response = r.fetch(max_redirects=0)
+                elif r.request.url == script_url:
+                    response = (
+                        r.fetch(url=fetch_script_url, max_redirects=0)
+                        if proxy_prefix
+                        else r.fetch(max_redirects=0)
+                    )
                     body = response.body()
                     if response.status != 200 or len(body) > 8 * 1024 * 1024:
                         r.abort()
@@ -61,7 +79,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
             context.route("**/*", route)
             page = context.new_page()
             page.set_default_timeout(data["timeout_ms"])
-            page.goto("https://gofile.io/", wait_until="load")
+            page.goto(origin_url, wait_until="load")
             page.wait_for_function("typeof globalThis.generateWT === 'function'")
             wt = page.evaluate("(token) => globalThis.generateWT(token)", data["token"])
             return {"wt": wt, "script_sha256": script_hash[0]}

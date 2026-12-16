@@ -327,3 +327,16 @@ def test_check_output_and_explicit_preview_are_consistent(invocation, capsys):
     assert output(capsys)["data"]["preview"] is True
     assert td.main(invocation + ["--format", "auto"]) == 0
     assert output(capsys)["ok"] is True
+
+
+def test_lock_dir_default_honors_xdg_cache_home(monkeypatch):
+    """F110: XDG_CACHE_HOME (absolute) wins for --lock-dir default; relative ignored."""
+    from gofile_tool.jobs.temp_downloads import parser as td_parser
+
+    monkeypatch.setenv("XDG_CACHE_HOME", "/tmp/xdg-qa-cache")
+    assert td_parser._default_lock_dir() == Path("/tmp/xdg-qa-cache/gofile-tool/download-checks")
+    monkeypatch.setenv("XDG_CACHE_HOME", "relative/cache")
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/home/fake")))
+    assert td_parser._default_lock_dir() == Path("/home/fake/.cache/gofile-tool/download-checks")
+    monkeypatch.delenv("XDG_CACHE_HOME")
+    assert td_parser._default_lock_dir() == Path("/home/fake/.cache/gofile-tool/download-checks")

@@ -64,11 +64,11 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 | Code | Exit | `retryable` | Raised when |
 |---|---:|---|---|
-| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors and MCP startup policy), or an unsafe tar member is rejected during local extraction. |
+| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors, MCP startup policy, and Gofile `error-field` / `error-contentsId` / `error-tags` responses), or an unsafe tar member is rejected during local extraction. |
 | `UNSAFE_PATH` | 2 | false | A symlink, traversal component, device node, wrong owner/permission, or — with `--strict` — an unsafe remote name is encountered. |
 | `COLLISION` | 2 | false | The destination file, token export, skill directory, scheduled job, or control-plane principal already exists. |
 | `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
-| `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
+| `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
 | `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`). |
 | `PASSWORD_REQUIRED` | 3 | false | The folder needs a password; supply it through `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Unambiguous account-tier gate (`error-notPremium` without `401`/`403`). |
@@ -103,7 +103,8 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 | Condition | Code | `retryable` |
 |---|---|---:|
-| `error-owner`, `error-notOwner`, `error-limits` | `ACCESS_DENIED` | false |
+| `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder` | `ACCESS_DENIED` | false |
+| `error-field`, `error-contentsId`, `error-tags` | `INVALID_INPUT` | false |
 | HTTP `429` or `error-rateLimit` | `RATE_LIMIT` | true |
 | HTTP `>= 500` | `NETWORK_ERROR` | true |
 | `error-notPremium` with HTTP `401`/`403` | `ACCESS_DENIED` | false |
@@ -117,7 +118,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 To prevent reflecting untrusted or secret-bearing proxy/server strings in error envelopes, `decode_response` preserves `api_status` **only** for this verified allowlist:
 
-`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`.
+`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`, `error-field`, `error-contentsId`, `error-tags`, `error-rootFolder`, `error-protectedFolder`.
 
 Any unrecognized status string sets `api_status` to `null`. HTTP `401`/`403` with `error-notPremium` maps to `ACCESS_DENIED` because Gofile may return it for nonexistent or unauthorized IDs; `PREMIUM_REQUIRED` is reserved for unambiguous tier gates.
 
@@ -128,12 +129,16 @@ The runtime reads only these variables. Names passed to `--key-env`, `--password
 | Variable | Read by | Effect |
 |---|---|---|
 | `GOFILE_TOKEN` | CLI, SDK (`resolve_token`), queue, `gft-mcp` | Account token used when no `--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, or explicit SDK `token` is supplied. |
-| `GOFILE_PROXY` | SDK transport | Exclusive proxy URL when `--proxy` / `proxy=` is absent; must name a scheme (`http`, `https`, `socks5`, `socks5h`), host, and port. |
+| `GOFILE_PROXY` | SDK transport | Exclusive forward-proxy URL when `--proxy` / `proxy=` is absent; must name a scheme (`http`, `https`, `socks5`, `socks5h`), host, and port. |
+| `GOFILE_PROXY_PREFIX` | SDK/CLI transport | Explicit HTTPS reverse-proxy prefix. The trusted proxy receives full Gofile URLs and authorization headers. |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Requests transport | Optional readable CA-bundle file; TLS verification remains enabled. The browser token provider does not support a custom bundle. |
 | `GFT_LANG` | CLI, SDK (`i18n`) | Message language (`en` or `vi`) when `--lang` is absent. Codes, exit codes, and data keys are never localized. |
 | `NO_COLOR` | CLI output | Disables ANSI color in Rich output; JSON is unaffected. |
 | `GOFILE_PASSWORD` | `gft-mcp` | Plaintext folder password used by every remote MCP tool; hashed per Gofile's protocol before use. |
 | `GFT_WEB_TOKEN` | `gft webui` | Access token of the local web console (`>= 32` characters and `>= 12` distinct characters). A random per-process token is generated when it is unset. |
 | `GFT_TEST_GIT_LFS` | Test suite only | Path to a `git-lfs` binary for the optional real-agent integration tests. |
+| `XDG_CONFIG_HOME` | CLI (`gft profile`) | Absolute base directory for the profile config file; unset or relative falls back to `~/.config`. |
+| `XDG_CACHE_HOME` | CLI (`gft check` temp-download) | Absolute base directory for the `--lock-dir` default; unset or relative falls back to `~/.cache`. |
 
 Token resolution order in the SDK is explicit `token`, then `token_pool.current()`, then `GOFILE_TOKEN`, then the OS keyring entry named by `keyring_account`. The CLI does not chain those sources: it accepts only one of `--token-file`, `--token-pool`, and `--token-keyring` (more than one is `INVALID_INPUT`), rejects `--token-stdin` together with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`, and falls back to `GOFILE_TOKEN` only when no explicit source is given.
 

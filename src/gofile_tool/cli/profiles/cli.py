@@ -17,7 +17,11 @@ def profile_parser() -> argparse.ArgumentParser:
     parser = FrontendParser(
         prog="gft profile",
         description="Local JSON profiles; CLI flags override options. No inline credentials or saved execution consent.",
-        epilog="Usage: gft profile init; edit the JSON; gft ck -p weekly -x. Config: ~/.config/gofile-tool/profiles.json",
+        epilog=(
+            "Usage: gft profile init; edit the JSON; gft ck -p weekly -x. "
+            "Config: ~/.config/gofile-tool/profiles.json "
+            "(or $XDG_CONFIG_HOME/gofile-tool/profiles.json when set)"
+        ),
     )
     parser.add_argument("action", choices=("init", "list", "show", "validate", "path", "resolve"))
     parser.add_argument("name", nargs="?")
@@ -36,48 +40,59 @@ def profile_main(argv: Sequence[str]) -> int:
     args = profile_parser().parse_args(argv)
     envelope = empty_envelope()
     envelope["command"] = "profile"
-    if args.action == "path":
-        data: Any = {"path": str(args.config.absolute()), "exists": args.config.exists()}
-    elif args.action == "init":
-        args.config.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        content: dict[str, Any] = {
-            "version": 1,
-            "profiles": {
-                "weekly": {
-                    "command": "check",
-                    "target": "links.txt",
-                    "options": {"unlimited": True, "jobs": 1, "workers": 4},
+    exit_code = 0
+    try:
+        if args.action == "path":
+            data: Any = {"path": str(args.config.absolute()), "exists": args.config.exists()}
+        elif args.action == "init":
+            args.config.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            content: dict[str, Any] = {
+                "version": 1,
+                "profiles": {
+                    "weekly": {
+                        "command": "check",
+                        "target": "links.txt",
+                        "options": {"unlimited": True, "jobs": 1, "workers": 4},
+                    },
+                    "fast": {
+                        "command": "download",
+                        "options": {"workers": 8, "limit-rate": "10MiB/s"},
+                    },
                 },
-                "fast": {"command": "download", "options": {"workers": 8, "limit-rate": "10MiB/s"}},
-            },
-        }
-        fd = os.open(args.config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(content, stream, indent=2)
-            stream.write("\n")
-        data = {"created": str(args.config)}
-    else:
-        content = load(args.config)
-        data = {"profiles": sorted(content["profiles"])}
-        if args.action in ("show", "resolve"):
-            if args.name not in content["profiles"]:
-                raise _invalid()
-            data = content["profiles"][args.name]
-            if args.action == "resolve":
-                command, target, arguments = profile_arguments(data)
-                data = dict(
-                    command=command,
-                    target=target,
-                    options=[value for _, values in arguments for value in values],
-                    execution_consent_saved=False,
-                    network_access=False,
-                )
-    envelope.update(ok=True, data=data)
+            }
+            fd = os.open(args.config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(content, stream, indent=2)
+                stream.write("\n")
+            data = {"created": str(args.config)}
+        else:
+            content = load(args.config)
+            data = {"profiles": sorted(content["profiles"])}
+            if args.action in ("show", "resolve"):
+                if args.name not in content["profiles"]:
+                    raise _invalid()
+                data = content["profiles"][args.name]
+                if args.action == "resolve":
+                    command, target, arguments = profile_arguments(data)
+                    data = dict(
+                        command=command,
+                        target=target,
+                        options=[value for _, values in arguments for value in values],
+                        execution_consent_saved=False,
+                        network_access=False,
+                    )
+        envelope.update(ok=True, data=data)
+    except Exception as cause:
+        from gofile_tool.cli.engine.runner import _map_exception
+
+        error = _map_exception(cause)
+        envelope["error"] = error.as_dict()
+        exit_code = error.exit_code
     from gofile_tool.cli.output import output_mode
     from gofile_tool.cli.presentation import display_options
 
     emit(envelope, output_mode(args), args.no_color, **display_options(args))
-    return 0
+    return exit_code
 
 
 def dispatch(argv: Sequence[str]) -> Optional[int]:

@@ -54,6 +54,7 @@ COMMANDS = [
     "job-status",
     "guest",
     "login",
+    "register",
 ]
 
 

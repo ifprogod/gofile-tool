@@ -4,8 +4,9 @@ import json
 import os
 import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess
 import sys
+from argparse import Namespace
 from contextlib import nullcontext
-from typing import ContextManager, NoReturn, Optional, Sequence, cast
+from typing import Any, ContextManager, NoReturn, Optional, Sequence, cast
 
 from gofile_tool import i18n
 from gofile_tool.cli.output import emit, empty_envelope, output_mode, write_help
@@ -54,6 +55,51 @@ def watch(
             raise
 
 
+def _validate_cli_deadline(args: Namespace) -> None:
+    """Reject a non-positive or non-finite configured deadline."""
+    if args.deadline <= 0:
+        raise GofileError("INVALID_INPUT", "deadline must be positive")
+    from math import isfinite
+
+    if not isfinite(args.deadline):
+        raise GofileError("INVALID_INPUT", "deadline must be finite")
+
+
+def _supervise_worker(
+    args: Namespace, argv: list[str], envelope: dict[str, Any]
+) -> tuple[dict[str, Any], int]:
+    """Build the worker request, run it under the spinner context, and map its result."""
+    worker_env = os.environ.copy()
+    worker_argv, worker_token = _build_worker_request(args, argv, worker_env)
+    mode = output_mode(args)
+    context: ContextManager[object] = nullcontext()
+    if (
+        mode == "rich"
+        and sys.stderr.isatty()
+        and not args.no_color
+        and not os.environ.get("NO_COLOR")
+    ):
+        from rich.console import Console
+
+        context = Console(stderr=True, no_color=False).status(
+            "GFT · " + envelope["command"], spinner="dots"
+        )
+    worker_request: object = worker_argv
+    if worker_token is not None:
+        worker_request = {"argv": worker_argv, "token": worker_token}
+    try:
+        with context:
+            stdout, stderr, code = watch(
+                [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
+                json.dumps(worker_request),
+                args.deadline,
+                env=worker_env,
+            )
+    except OSError:
+        raise GofileError("WORKER_ERROR", "Unable to start command worker") from None
+    return _process_worker_result(stdout, stderr, code, envelope)
+
+
 def entrypoint() -> NoReturn:
     """Supervise one `gft` invocation under its deadline and exit with its status."""
     argv = sys.argv[1:]
@@ -75,13 +121,12 @@ def entrypoint() -> NoReturn:
             sys.exit(0)
         args = build_parser().parse_args(argv)
         configure_deadline(args)
-        if args.deadline <= 0:
-            raise GofileError("INVALID_INPUT", "deadline must be positive")
-        from math import isfinite
-
-        if not isfinite(args.deadline):
-            raise GofileError("INVALID_INPUT", "deadline must be finite")
+        _validate_cli_deadline(args)
         envelope["command"] = ALIASES.get(args.cmd, args.cmd)
+        if envelope["command"] == "completion":
+            from gofile_tool.cli.engine import main as engine_main
+
+            sys.exit(engine_main(argv))
         if envelope["command"] in (
             "stream-upload",
             "stream-download",
@@ -98,32 +143,7 @@ def entrypoint() -> NoReturn:
 
             with termination_guard():
                 sys.exit(engine_main(argv))
-        worker_env = os.environ.copy()
-        worker_argv, worker_token = _build_worker_request(args, argv, worker_env)
-        mode = output_mode(args)
-        context: ContextManager[object] = nullcontext()
-        if (
-            mode == "rich"
-            and sys.stderr.isatty()
-            and not args.no_color
-            and not os.environ.get("NO_COLOR")
-        ):
-            from rich.console import Console
-
-            context = Console(stderr=True, no_color=False).status(
-                "GFT · " + envelope["command"], spinner="dots"
-            )
-        worker_request: object = worker_argv
-        if worker_token is not None:
-            worker_request = {"argv": worker_argv, "token": worker_token}
-        with context:
-            stdout, stderr, code = watch(
-                [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
-                json.dumps(worker_request),
-                args.deadline,
-                env=worker_env,
-            )
-        envelope, code = _process_worker_result(stdout, stderr, code, envelope)
+        envelope, code = _supervise_worker(args, argv, envelope)
     except GofileError as e:
         envelope["error"] = e.as_dict()
         code = e.exit_code
@@ -144,9 +164,12 @@ def entrypoint() -> NoReturn:
             "CANCELLED", "Cancelled; process-tree termination may be incomplete"
         ).as_dict()
         code = 130
-    except OSError:
-        envelope["error"] = GofileError("WORKER_ERROR", "Unable to start command worker").as_dict()
-        code = 6
+    except OSError as cause:
+        from gofile_tool.cli.engine.runner import _map_exception
+
+        error = _map_exception(cause)
+        envelope["error"] = error.as_dict()
+        code = error.exit_code
     from gofile_tool.cli.presentation import display_options
 
     emit(

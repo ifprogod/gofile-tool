@@ -13,6 +13,7 @@ from gofile_tool.filesystem.paths import component, normalize_code
 OPERATIONS = {
     "account": ("GET", "/accounts/getid", ()),
     "servers": ("GET", "/servers", ()),
+    "register": ("POST", "/accounts", ("value",)),
     "mkdir": ("POST", "/contents/createFolder", ("target", "value")),
     "rename": ("PUT", "/contents/{target}/update", ("target", "value")),
     "set": ("PUT", "/contents/{target}/update", ("target", "attribute", "value")),
@@ -32,6 +33,25 @@ OPERATIONS = {
 }
 ATTRIBUTES = {"name", "public", "password", "expiry", "tags", "description", "modTime"}
 SECRET_FIELDS = {"token", "_token", "password", "authorization", "auth", "cookie", "secret"}
+
+
+def validate_registration_email(value: Any) -> str:
+    """Bound and sanity-check an email before requesting a passwordless sign-in link."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > 254
+        or value != value.strip()
+        or "@" not in value
+        or any(
+            character.isspace() or ord(character) < 33 or ord(character) == 127
+            for character in value
+        )
+    ):
+        raise GofileError(
+            "INVALID_INPUT", "A valid email address of at most 254 characters is required"
+        )
+    return value
 
 
 def redact(value: Any) -> Any:
@@ -60,7 +80,31 @@ def validate_search_bounds(
         raise GofileError("INVALID_INPUT", "Creation time range is reversed")
 
 
-def _build_payload(
+def _set_attribute_payload(
+    action: str,
+    attribute: Optional[str],
+    value: Any,
+    recursive: bool,
+    delete_after_expiry: Optional[bool],
+) -> dict[str, Any]:
+    """Build the payload for a rename/set attribute action."""
+    attribute = "name" if action == "rename" else attribute
+    if attribute not in ATTRIBUTES:
+        raise GofileError("INVALID_INPUT", "Unsupported content attribute")
+    if attribute == "name":
+        component(value)
+    payload: dict[str, Any] = dict(attribute=attribute, attributeValue=value, recursive=recursive)
+    if delete_after_expiry is not None:
+        if action != "set" or attribute != "expiry" or type(delete_after_expiry) is not bool:
+            raise GofileError(
+                "INVALID_INPUT",
+                "delete_after_expiry requires a boolean expiry attribute update",
+            )
+        payload["deleteAfterExpiry"] = delete_after_expiry
+    return payload
+
+
+def _action_payload(
     action: str,
     *,
     target: Optional[str],
@@ -69,21 +113,18 @@ def _build_payload(
     attribute: Optional[str],
     query: Optional[str],
     recursive: bool,
-    password: Optional[str],
+    delete_after_expiry: Optional[bool],
     created_after: Optional[int],
     created_before: Optional[int],
 ) -> dict[str, Any]:
-    """Build the service payload for a validated management action."""
+    """Dispatch one management action to its payload shape."""
     payload: dict[str, Any] = {}
-    if action == "mkdir":
+    if action == "register":
+        payload = {"email": validate_registration_email(value)}
+    elif action == "mkdir":
         payload = dict(parentFolderId=target, folderName=component(value), public=False)
     elif action in ("rename", "set"):
-        attribute = "name" if action == "rename" else attribute
-        if attribute not in ATTRIBUTES:
-            raise GofileError("INVALID_INPUT", "Unsupported content attribute")
-        if attribute == "name":
-            component(value)
-        payload = dict(attribute=attribute, attributeValue=value, recursive=recursive)
+        payload = _set_attribute_payload(action, attribute, value, recursive, delete_after_expiry)
     elif action in ("copy", "move"):
         payload = dict(contentsId=target, folderId=destination)
     elif action in ("import", "restore"):
@@ -98,6 +139,38 @@ def _build_payload(
         if not isinstance(value, dict):
             raise GofileError("INVALID_INPUT", "Direct-link options must be a JSON object")
         payload = value
+    return payload
+
+
+def _build_payload(
+    action: str,
+    *,
+    target: Optional[str],
+    destination: Optional[str],
+    value: Any,
+    attribute: Optional[str],
+    query: Optional[str],
+    recursive: bool,
+    password: Optional[str],
+    created_after: Optional[int],
+    created_before: Optional[int],
+    delete_after_expiry: Optional[bool],
+) -> dict[str, Any]:
+    """Build the service payload for a validated management action."""
+    if delete_after_expiry is not None and action != "set":
+        raise GofileError("INVALID_INPUT", "delete_after_expiry requires the set action")
+    payload = _action_payload(
+        action,
+        target=target,
+        destination=destination,
+        value=value,
+        attribute=attribute,
+        query=query,
+        recursive=recursive,
+        delete_after_expiry=delete_after_expiry,
+        created_after=created_after,
+        created_before=created_before,
+    )
     if action in ("copy", "import", "search") and password is not None:
         if not isinstance(password, str):
             raise GofileError("INVALID_INPUT", "Folder password must be a string")
@@ -132,6 +205,7 @@ class ManagementMixin:
         password: Optional[str] = None,
         created_after: Optional[int] = None,
         created_before: Optional[int] = None,
+        delete_after_expiry: Optional[bool] = None,
     ) -> dict[str, Any]:
         """Run one management operation by name, validating its required arguments."""
         if action not in OPERATIONS:
@@ -149,7 +223,7 @@ class ManagementMixin:
         for field in required:
             if arguments[field] is None:
                 raise GofileError("INVALID_INPUT", f"{action} requires {field}")
-        if action != "servers":
+        if action not in {"servers", "register"}:
             self.require_owner()
         if action == "account":
             identity = self.request("GET", path, auth=True).get("data")
@@ -177,9 +251,12 @@ class ManagementMixin:
             password=password,
             created_after=created_after,
             created_before=created_before,
+            delete_after_expiry=delete_after_expiry,
         )
         key = "params" if method == "GET" else "json"
-        result = self.request(method, path, auth=action != "servers", **{key: payload})
+        result = self.request(
+            method, path, auth=action not in {"servers", "register"}, **{key: payload}
+        )
         if method != "GET" and isinstance(result.get("data"), dict):
             for item in result["data"].values():
                 if isinstance(item, dict) and str(item.get("status", "")).startswith("error-"):

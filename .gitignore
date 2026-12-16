@@ -24,3 +24,5 @@ reports/
 
 # Release output of the current version (wheel, sdist, SBOM, provenance).
 /release/
+# MkDocs build output (SEO draft)
+/site/

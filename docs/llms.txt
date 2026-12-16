@@ -1,0 +1,28 @@
+# gofile-tool
+
+> Verified Gofile.io file transfer CLI, Python SDK and MCP server. Unofficial; not affiliated with gofile.io. Version 0.2.4, Apache-2.0, Python 3.9+ (Linux/macOS).
+
+One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases `gofile-tool`, `gf`) · Python package `gofile_tool` · MCP server `gft-mcp`.
+
+## Docs
+
+- [Home / documentation index](https://ifprogod.github.io/gofile-tool/)
+- [Installation and extras](https://ifprogod.github.io/gofile-tool/guides/installation.vi/)
+- [Upload files from the command line](https://ifprogod.github.io/gofile-tool/guides/cli-upload.en/)
+- [FAQ](https://ifprogod.github.io/gofile-tool/guides/faq.en/)
+- [MCP server for Claude / Cursor](https://ifprogod.github.io/gofile-tool/guides/mcp.en/)
+- [Python SDK](https://ifprogod.github.io/gofile-tool/guides/python-sdk.en/)
+- [Gofile website token rotation (why downloaders break)](https://ifprogod.github.io/gofile-tool/guides/gofile-token-rotation.en/)
+- [Troubleshooting and error codes](https://ifprogod.github.io/gofile-tool/guides/troubleshooting.vi/)
+- [CLI reference](https://ifprogod.github.io/gofile-tool/reference/cli.md)
+- [Automation contract (JSON envelope, exit codes)](https://ifprogod.github.io/gofile-tool/reference/automation_contract.md)
+- [Runtime limits](https://ifprogod.github.io/gofile-tool/reference/limits.md)
+
+## Machine-readable
+
+- Full documentation as one file: https://ifprogod.github.io/gofile-tool/llms-full.txt
+- JSON response schema: https://ifprogod.github.io/gofile-tool/reference/automation_contract.md
+- CLI option catalog (generated): https://ifprogod.github.io/gofile-tool/reference/cli-options.md
+- Markdown sources (raw): https://github.com/ifprogod/gofile-tool/tree/main/docs
+- Repository: https://github.com/ifprogod/gofile-tool
+- PyPI: https://pypi.org/project/gofile-tool/

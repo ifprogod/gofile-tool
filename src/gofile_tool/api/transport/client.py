@@ -5,7 +5,7 @@ import os
 import secrets
 import threading
 import time
-from typing import Any, Callable, Iterable, Optional, cast
+from typing import Any, Callable, Iterable, Optional, Union, cast
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -14,7 +14,14 @@ from gofile_tool.authentication.provider import LANG, UA
 from gofile_tool.authentication.token_pool import TokenPool
 from gofile_tool.errors import GofileError
 
-from .config import build_provider, resolve_token, validate_transport_options, validated_proxy
+from .config import (
+    build_provider,
+    resolve_token,
+    validate_transport_options,
+    validated_ca_bundle,
+    validated_proxy,
+    validated_proxy_prefix,
+)
 from .response import (
     _REAL_REQUESTS_SESSION,
     _CancelSignal,
@@ -30,6 +37,77 @@ def _api_base() -> str:
     from gofile_tool.api.transport import API
 
     return API
+
+
+def _prepare_request_headers(
+    client: Any,
+    method: str,
+    path: str,
+    auth: bool,
+    website: bool,
+    kw: dict[str, Any],
+    end: float,
+) -> dict[str, str]:
+    """Build request headers, establishing or rotating credentials as required."""
+    if auth and not client.token:
+        client.new_account(end=end)
+    headers = dict(kw.pop("headers", {}))
+    # Use account creation to establish the token for authenticated calls; the cast is static
+    # only.
+    if auth:
+        headers["Authorization"] = "Bearer " + cast(str, client.token)
+    if website and client.auth_mode != "api":
+        headers["X-Website-Token"] = client.provider.get(
+            cast(str, client.token), timeout=client.remaining(end)
+        )
+        headers["X-BL"] = LANG
+    return headers
+
+
+def _replay_policy(
+    method: str, path: str, kw: dict[str, Any], retry_guest: bool, retries: int
+) -> tuple[bool, bool, int]:
+    """Return `(account_creation, guest_creation, attempts)` for one request.
+
+    Assume account creation can commit before its response is lost. Only anonymous guest
+    creation may opt into retry; replaying an email registration could send duplicate links.
+    """
+    account_creation = method.upper() == "POST" and path == "/accounts"
+    guest_creation = account_creation and not kw.get("json")
+    replayable = method.upper() == "GET" or (guest_creation and retry_guest)
+    attempts = retries + 1 if replayable else 1
+    return account_creation, guest_creation, attempts
+
+
+def _account_creation_failure_message(guest_creation: bool, retry_guest: bool, attempt: int) -> str:
+    """Build the non-retryable account-creation failure message."""
+    if guest_creation:
+        replay_note = (
+            f"{attempt + 1} attempt(s) were made; one or more guest accounts may have been created."
+            if retry_guest
+            else "No automatic replay was attempted."
+        )
+        return "Guest account creation failed; an account may have been created. " + replay_note
+    return (
+        "Account registration failed; a sign-in email may already have been "
+        "sent. No automatic replay was attempted."
+    )
+
+
+class _PrefixRoutingSession(requests.Session):
+    """Route every absolute Gofile HTTP request through an HTTPS URL-prefix proxy."""
+
+    def __init__(self, prefix: str) -> None:
+        super().__init__()
+        self._prefix = prefix
+
+    def send(self, request: requests.PreparedRequest, **kwargs: Any) -> requests.Response:
+        """Rewrite only the prepared destination URL; keep the original path in the proxy URL."""
+        url = request.url
+        if isinstance(url, str) and url.startswith(("http://", "https://")):
+            if not url.startswith(self._prefix):
+                request.url = self._prefix + url
+        return super().send(request, **kwargs)
 
 
 class Transport:
@@ -57,6 +135,9 @@ class Transport:
         keyring_account: Optional[str] = None,
         retry_guest: bool = False,
         strict_names: bool = False,
+        *,
+        proxy_prefix: Optional[str] = None,
+        ca_bundle: Optional[Union[str, os.PathLike[str]]] = None,
     ) -> None:
         validate_transport_options(
             upload_region=upload_region,
@@ -74,12 +155,24 @@ class Transport:
         )
         self.token = resolve_token(token, self.token_pool, keyring_account)
         self.proxy = validated_proxy(proxy or os.environ.get("GOFILE_PROXY"))
+        self.proxy_prefix = validated_proxy_prefix(
+            proxy_prefix or os.environ.get("GOFILE_PROXY_PREFIX")
+        )
+        environment_ca = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
+        self.ca_bundle = validated_ca_bundle(ca_bundle if ca_bundle is not None else environment_ca)
         self.timeout, self.retries, self.deadline = timeout, retries, deadline
         self.retry_guest = bool(retry_guest)
         self.strict_names = bool(strict_names)
         self.warnings: list[str] = []
         self.auth_mode = auth_mode
-        self.provider = build_provider(provider, auth_mode, self.proxy, browser_sandbox)
+        self.provider = build_provider(
+            provider,
+            auth_mode,
+            self.proxy,
+            browser_sandbox,
+            proxy_prefix=self.proxy_prefix,
+            ca_bundle=self.ca_bundle,
+        )
         self.token_callback = token_callback
         self.root: Any = None
         self._resolved_upload_url: Optional[str] = None
@@ -123,14 +216,17 @@ class Transport:
             return self.transfer_aimd
 
     def _build_raw_session(self) -> Any:
-        s = requests.Session()
+        s = _PrefixRoutingSession(self.proxy_prefix) if self.proxy_prefix else requests.Session()
         if isinstance(s, _REAL_REQUESTS_SESSION):
             adapter = HTTPAdapter(pool_connections=64, pool_maxsize=1024)
             s.mount("https://", adapter)
             s.mount("http://", adapter)
-        if self.proxy:
+        if self.proxy or self.proxy_prefix:
             s.trust_env = False
+        if self.proxy:
             s.proxies = {"http": self.proxy, "https": self.proxy}
+        if self.ca_bundle:
+            s.verify = self.ca_bundle
         s.headers.update({"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
         return s
 
@@ -212,23 +308,10 @@ class Transport:
         """Send one API request, retrying only replayable calls, and return the decoded payload."""
         end = end if end is not None else time.monotonic() + self.deadline
         self.remaining(end)
-        if auth and not self.token:
-            self.new_account(end=end)
-        headers = dict(kw.pop("headers", {}))
-        # Use account creation to establish the token for authenticated calls; the cast is static
-        # only.
-        if auth:
-            headers["Authorization"] = "Bearer " + cast(str, self.token)
-        if website and self.auth_mode != "api":
-            headers["X-Website-Token"] = self.provider.get(
-                cast(str, self.token), timeout=self.remaining(end)
-            )
-            headers["X-BL"] = LANG
-        # Assume guest account creation can commit before its response is lost. Never automatically
-        # replay any mutation.
-        account_creation = method.upper() == "POST" and path == "/accounts"
-        replayable = method.upper() == "GET" or (account_creation and self.retry_guest)
-        attempts = self.retries + 1 if replayable else 1
+        headers = _prepare_request_headers(self, method, path, auth, website, kw, end)
+        account_creation, guest_creation, attempts = _replay_policy(
+            method, path, kw, self.retry_guest, self.retries
+        )
         with self.session() as session:
             attempt = 0
             while True:
@@ -263,16 +346,12 @@ class Transport:
                             self.aimd.release_success()
                     error = e
                 if account_creation and error.retryable and attempt == attempts - 1:
-                    replay_note = (
-                        f"{attempt + 1} attempt(s) were made; one or more guest accounts "
-                        "may have been created."
-                        if self.retry_guest
-                        else "No automatic replay was attempted."
+                    message = _account_creation_failure_message(
+                        guest_creation, self.retry_guest, attempt
                     )
                     raise GofileError(
                         error.code,
-                        "Guest account creation failed; an account may have been created. "
-                        + replay_note,
+                        message,
                         retryable=False,
                         http_status=error.http_status,
                         api_status=error.api_status,

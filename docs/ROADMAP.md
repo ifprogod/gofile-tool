@@ -8,9 +8,11 @@ Tài liệu này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`
 thứ tự có thể thay đổi và một số mục có thể bị loại bỏ. Mọi đề xuất đều được xem xét qua
 [issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
 
-## Trạng thái hiện tại — `0.2.4` (2026-12-14)
+> **Caveat ngày tháng (`2026-12-04`):** tài liệu ghi release/state `2026-12-14` và hoạt động `2026-12-15`, tức là ở tương lai so với ngày audit. Những mục này chưa được xác minh và không được xem là release, đăng ký hoặc kiểm chứng đã xảy ra.
 
-- CLI `gft` với `61` lệnh, Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
+## Trạng thái hiện tại — `0.2.4` (ngày ghi trong tài liệu: 2026-12-14; chưa xác minh tại audit)
+
+- CLI `gft` với `62` lệnh, Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Hỗ trợ Linux và macOS; Python `3.9+` (MCP cần `3.10+`).
 - Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
 

@@ -15,13 +15,13 @@ gft help stream-upload
 gft help skill
 ```
 
-Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists `61` commands; `gft examples` prints one runnable example per command.
+Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists `62` commands; `gft examples` prints one runnable example per command.
 
 | Group | Commands in `0.2.4` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
-| `account` | `guest`, `login`, `account`, `servers` |
+| `account` | `guest`, `login`, `register`, `account`, `servers` |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
@@ -34,10 +34,13 @@ The parser also accepts nine expansion commands that the catalogue does not list
 
 ```bash
 gft guest --export-token ./acc1.token --json
+gft register --email you@example.com --json  # sends a sign-in link; no token is exported
 gft login --token-file ./owner.token --export-token ./owner.copy.token --json
 gft quota --token-file ./acc1.token --auth-mode quickjs --json
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
+
+`register` is a mutating request. If its response is ambiguous, the client does not replay it; check the mailbox and avoid blind manual retries to prevent duplicate sign-in emails.
 
 - `--auth-mode quickjs` / `--auth-mode auto` runs `wt.obf.js` inside an embedded QuickJS sandbox (`64 MiB` RAM, `8 MiB` script ceiling; ~80 ms script evaluation, the first call ~210 ms including the `wt.obf.js` download, then cached for up to 10 minutes per process; zero browser or X11/GTK dependencies).
 - `--token-pool FILE` (`0600`, at most `1 MiB` and `10,000` tokens) rotates across Gofile tokens automatically on HTTP `429 RATE_LIMIT`.
@@ -78,7 +81,7 @@ gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./
 
 - `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth, `--adaptive-rate` enables AIMD pacing, `--strict` turns unsafe remote names into `UNSAFE_PATH`, and `--no-verify` degrades to size-only validation.
 - `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
-- `gft public CONTENT_ID` publishes only that item and its children. An anonymous reader can download a file only when its **parent folder** is public as well: run `gft public FOLDER_ID` (recursive) or upload with `--public` (publishes the file and its parent). The parent folder decides access: once it is public, **every** file inside it can be read and downloaded — including a file that was never published or was made private again with `gft public FILE_ID --private` (measured live on 2026-12-13: a folder published with `recursive=false` still let another account download its child). To hide a file, move it out of the public folder or make the parent private.
+- `gft public CONTENT_ID` updates the selected content's public attribute; actual read access remains server-controlled and may depend on folder inheritance. Before relying on privacy for a child inside a public folder, test with a disposable folder and a separate reader account. This audit did not run a live visibility test.
 - `sync --pull` takes the remote code as `TARGET` and the local directory as `-o`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`. A push re-uploads a changed file and then removes the superseded remote copy.
 - `lifecycle` adds `--lifecycle-action audit|keepalive|heal` (`keepalive` requires `--yes`, `heal` requires a local mirror target plus `--folder-id`). `heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files.
 
@@ -152,7 +155,7 @@ gft doctor --local --json
 | `--rows 1..100000` | Rich table row ceiling (default 50); never truncates `--json` or `plain` |
 | `--compact` | One-line status header instead of a panel |
 | `--lang en/vi` or `GFT_LANG` | Localizes `error.message` and `warnings` only |
-| `gft profile` (`pf`, `config`) | `~/.config/gofile-tool/profiles.json` (`--config` to change), `{"version": 1, "profiles": {name: {command, target?, options}}}`, regular non-symlink file up to `16 MiB`; never stores raw secrets or consent (`token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` are rejected) |
+| `gft profile` (`pf`, `config`) | `~/.config/gofile-tool/profiles.json` (or `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable is set to an absolute path; `--config` to change), `{"version": 1, "profiles": {name: {command, target?, options}}}`, regular non-symlink file up to `16 MiB`; never stores raw secrets or consent (`token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` are rejected) |
 | `-p NAME` / `--profile NAME` | Expands a profile for any command; explicit flags override profile options and the typed command must match the profile's `command` |
 | `gft skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` (default `./.agents/skills`) for AI coding agents |
 | `gft doctor --local` | Offline preflight: version, Python, platform, filesystem guard, installed extras, and the `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` checks; `--network-only` probes fixed HTTPS endpoints without creating an account and `--network-strict` exits `4` when one is unreachable |
@@ -175,7 +178,7 @@ gft webui --once --json
 
 ## 9. Quick reference
 
-- **Environment**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Every other secret is passed by variable name: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` and `GFT_SIGN_KEY` are caller-chosen example names only.
+- **Environment**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GOFILE_PROXY_PREFIX`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Reverse-proxy prefixes route only through an operator-trusted HTTPS endpoint; TLS verification remains enabled. Every other secret is passed by variable name: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` and `GFT_SIGN_KEY` are caller-chosen example names only.
 - **Exit codes**: `0` success; `2` `INVALID_INPUT` / `UNSAFE_PATH` / `COLLISION`; `3` `AUTH_REQUIRED` / `ACCESS_DENIED` / `NOT_FOUND` / `PREMIUM_REQUIRED` / `PASSWORD_REQUIRED` / `CONTENT_EXPIRED` / `CONTENT_FROZEN`; `4` `NETWORK_ERROR` / `RATE_LIMIT` / `DEADLINE` / `BUSY`; `5` `PARTIAL_FAILURE` / `INTEGRITY_ERROR`; `130` `CANCELLED`; `6` for every other code.
 - **Retries**: GET requests, uploads rejected with `429`/`5xx` or never sent, and guest creation with `--retry-guest`. An ambiguous mutation is never replayed.
 - Full details: [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md).

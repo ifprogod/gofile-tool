@@ -1,3 +1,10 @@
+# quality-py313-linux.in
+# pip-compile INPUT ONLY. Do NOT pass this file to `pip install -c`: it contains
+# requirement extras (e.g. httpx[http2]) which modern pip rejects in constraints
+# (`ERROR: Constraints cannot have extras`). Install from the compiled .txt instead:
+#   python -m pip install --require-hashes -r constraints/<name>.txt
+# Regenerate the .txt with tools/dev.py or pip-compile --strip-extras.
+#
 # Linux x86_64, Python 3.13 quality toolchain; not a universal consumer lock.
 requests>=2.31,<3
 PySocks>=1.7.1,<2

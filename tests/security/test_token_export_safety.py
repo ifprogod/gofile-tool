@@ -56,6 +56,17 @@ def test_cleanup_failure_is_reported_without_disclosing_path(tmp_path, monkeypat
     assert all(str(tmp_path) not in warning for warning in envelope["warnings"])
 
 
+def test_create_only_token_collision_has_specific_safe_message(tmp_path, monkeypatch):
+    path = tmp_path / "guest.token"
+    path.write_text("fixture-existing-token\n")
+    envelope, code, _ = engine.run(["guest", "--export-token", str(path), "--json"])
+    assert code == 2 and envelope["error"]["code"] == "COLLISION"
+    message = envelope["error"]["message"]
+    assert "--export-token" in message and "--force" in message
+    assert "fixture-existing-token" not in message
+    assert path.read_text() == "fixture-existing-token\n"
+
+
 def test_force_export_mode_is_private_and_complete(tmp_path, monkeypatch):
     monkeypatch.setenv("GOFILE_TOKEN", "fixture-new")
     path = tmp_path / "token"

@@ -2,19 +2,60 @@
 """Canonicalize a built sdist without changing its file contents or modes.
 
 This operates on a trusted local build artifact. It does not extract files.
-The destination is create-only, and a completed temporary file is linked into
-place atomically. Pass the same SOURCE_DATE_EPOCH and build toolchain to obtain
-repeatable results; this cannot compensate for differing source file contents.
+The destination is create-only. Publication prefers an atomic hard link and
+falls back to an exclusive copy on filesystems that do not support hard links.
+Pass the same SOURCE_DATE_EPOCH and build toolchain to obtain repeatable results;
+this cannot compensate for differing source file contents.
 """
 
 import argparse
 import copy
 import gzip
 import os
+import shutil
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Union
+
+
+def _publish_create_only(temp_path: Path, output: Path) -> None:
+    """Publish a completed artifact without replacing an existing destination.
+
+    Prefer an atomic hard-link publication. Filesystems that prohibit hard links use a
+    create-exclusive copy; a failed copy removes only the inode this call created.
+    """
+    link = getattr(os, "link", None)
+    if callable(link):
+        try:
+            link(temp_path, output)
+            return
+        except FileExistsError:
+            raise
+        except OSError:
+            # Some filesystems (and Windows/Termux configurations) disallow hard links while
+            # still permitting ordinary file creation. The O_EXCL fallback retains no-clobber.
+            pass
+
+    fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    identity = os.fstat(fd)
+    try:
+        with os.fdopen(fd, "wb") as destination:
+            fd = -1
+            with open(temp_path, "rb") as source:
+                shutil.copyfileobj(source, destination, length=1 << 20)
+            destination.flush()
+            os.fsync(destination.fileno())
+    except BaseException:
+        if fd >= 0:
+            os.close(fd)
+        try:
+            current = os.stat(output, follow_symlinks=False)
+            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
+                os.unlink(output)
+        except OSError:
+            pass
+        raise
 
 
 def normalize_sdist(
@@ -69,8 +110,7 @@ def normalize_sdist(
                             result.addfile(info, body)
                     else:
                         result.addfile(info)
-            # Link is create-only; unlike replace, it cannot clobber an existing file.
-            os.link(temp_path, output)
+            _publish_create_only(Path(temp_path), output)
         finally:
             os.unlink(temp_path)
     return output

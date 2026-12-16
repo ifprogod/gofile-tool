@@ -31,8 +31,15 @@ def _build_worker_request(
     args: Namespace, argv: Sequence[str], worker_env: dict[str, str]
 ) -> tuple[list[str], Optional[str]]:
     """Prepare worker arguments and route credentials through stdin only."""
-    worker_argv = list(argv)
-    worker_token = None
+    worker_argv, worker_token = _apply_token_stdin(args, list(argv), None)
+    worker_token = _prompt_login_token(args, worker_token, worker_env) or worker_token
+    return worker_argv, worker_token
+
+
+def _apply_token_stdin(
+    args: Namespace, worker_argv: list[str], worker_token: Optional[str]
+) -> tuple[list[str], Optional[str]]:
+    """Consume `--token-stdin` (conflict-checked) and strip it from the worker argv."""
     if args.token_stdin:
         if args.cmd == "guest":
             raise GofileError(
@@ -51,6 +58,13 @@ def _build_worker_request(
             )
         worker_token = _read_token_stdin()
         worker_argv = [item for item in worker_argv if item != "--token-stdin"]
+    return worker_argv, worker_token
+
+
+def _prompt_login_token(
+    args: Namespace, worker_token: Optional[str], worker_env: dict[str, str]
+) -> Optional[str]:
+    """Prompt for a hidden login token when no credential source is configured."""
     if (
         args.cmd == "login"
         and args.export_token
@@ -77,8 +91,8 @@ def _build_worker_request(
         if not token or any(ord(ch) < 33 or ord(ch) > 126 for ch in token):
             raise GofileError("INVALID_INPUT", "Invalid account token")
         # Keep the prompt token out of argv and environment; send it through worker stdin.
-        worker_token = token
-    return worker_argv, worker_token
+        return token
+    return None
 
 
 def _process_worker_result(

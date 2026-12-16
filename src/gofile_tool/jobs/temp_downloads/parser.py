@@ -1,12 +1,20 @@
 """Argument parser for the temporary-download worker."""
 
 import argparse
+import os
 from pathlib import Path
 
 from gofile_tool.cli.units import byte_rate, byte_size, duration
 from gofile_tool.cli.vocabulary import FrontendParser
 
 from .common import MAX_COMBINED_WORKERS, MAX_JOBS, MAX_WORKERS
+
+
+def _default_lock_dir() -> Path:
+    """Lock dir under ``XDG_CACHE_HOME`` when absolute, else ``~/.cache``."""
+    xdg = os.environ.get("XDG_CACHE_HOME", "")
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".cache"
+    return base / "gofile-tool" / "download-checks"
 
 
 def _parser() -> FrontendParser:
@@ -61,7 +69,7 @@ def _parser() -> FrontendParser:
     parser.add_argument(
         "--lock-dir",
         type=Path,
-        default=Path.home() / ".cache/gofile-tool/download-checks",
+        default=_default_lock_dir(),
         help="private persistent directory; same directory prevents overlapping runs",
     )
     parser.add_argument(

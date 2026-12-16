@@ -7,7 +7,7 @@ _HELP_DESCRIPTIONS = {
         "Upload one file or explicitly plan/run a recursive upload job. Guest uploads require "
         "--export-token FILE; recursive uploads require --folder-id and --job-dir."
     ),
-    "public": "Make content you own public, or private again with --private; a file stays reachable while its parent folder is public.",
+    "public": "Change the public attribute on content you own; effective read access is decided by Gofile.",
     "delete": "Delete content you own; confirmation is required.",
     "doctor": "Inspect local configuration, browser readiness or fixed network endpoints.",
     "completion": "Generate shell completion without contacting Gofile.",
@@ -18,10 +18,11 @@ _HELP_DESCRIPTIONS = {
     "tree": "List files recursively without downloading payloads.",
     "links": "List direct links; treat returned URLs as credentials.",
     "batch": "Download a bounded list of content IDs from a UTF-8 file.",
-    "verify": "Calculate SHA-256 for a local file.",
+    "verify": "Calculate a local file's SHA-256 and optionally compare --sha256.",
     "schema": "Print the versioned JSON response schema.",
     "account": "Read account details using an owner token.",
     "servers": "List service servers; no owner token is required.",
+    "register": "Request a passwordless sign-in link for a standard Gofile account.",
     "mkdir": "Create a folder under a folder you own.",
     "rename": "Rename content you own.",
     "set": "Change a supported attribute on content you own.",
@@ -36,7 +37,7 @@ _HELP_DESCRIPTIONS = {
     "empty-recycle": "Empty the recycle bin; this operation is destructive.",
     "quota": "Inspect storage usage and sliding 30-day ipTraffic usage.",
     "job-reconcile": "Reconcile uncertain inflight upload records against remote metadata.",
-    "clean-locks": "Remove idle GFT lockfiles from runtime lock dir and optional target directory.",
+    "clean-locks": "Preview idle GFT lockfiles; remove them only when --apply is specified.",
     "sync": "Incrementally push, --pull, --mirror, or --bidirectional sync by MD5/size diff.",
     "pack-upload": "Split a large file into zero-disk verified chunks and upload with .gftpack.json.",
     "pack-download": "Download and reassemble a .gftpack folder with full-file SHA-256 verification.",
@@ -158,5 +159,7 @@ _MANAGEMENT_HELP_DESTS = {
     "created_after",
     "created_before",
     "recursive",
+    "delete_after_expiry",
+    "email",
     "yes",
 }

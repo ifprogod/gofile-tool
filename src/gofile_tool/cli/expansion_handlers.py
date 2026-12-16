@@ -237,6 +237,10 @@ def run_webui_command(args: Namespace) -> dict[str, Any]:
 
 def dispatch_local(args: Namespace) -> Optional[dict[str, Any]]:
     """Run commands that must not construct a Gofile API client."""
+    if args.cmd == "clean-locks":
+        from gofile_tool.filesystem.store import clean_idle_locks
+
+        return clean_idle_locks(args.target, apply=bool(args.apply))
     if args.cmd == "plugin-list":
         return run_plugin_list_command(args)
     if args.cmd == "controlplane-user-add":

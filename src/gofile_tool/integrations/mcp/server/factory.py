@@ -3,6 +3,7 @@
 import contextlib
 import os
 import threading
+from pathlib import Path
 from typing import Any, Callable, Iterator, Optional, Union
 
 from mcp.server import MCPServer
@@ -27,6 +28,154 @@ from .tools_local import register_local_tools
 from .tools_remote import register_account_tools, register_network_tools, register_tree_tools
 from .tools_repo import register_pack_tools, register_repo_tools
 from .tools_upload import register_output_tools, register_upload_tools
+
+
+def _validate_network_grants(
+    allow_network: bool,
+    allow_account: bool,
+    allow_tree: bool,
+    allow_pack: bool,
+    allow_repo: bool,
+    allow_resources: bool,
+    allow_upload: bool,
+    token: Optional[str],
+    output: Optional[Path],
+) -> None:
+    """Enforce the network/token/download grant invariants at startup."""
+    needs_net = (
+        allow_network
+        or allow_account
+        or allow_tree
+        or allow_pack
+        or allow_repo
+        or allow_resources
+        or allow_upload
+    )
+    if needs_net and not token:
+        raise GofileError("AUTH_REQUIRED", "Network tools require an existing GOFILE_TOKEN")
+    if output and not allow_network:
+        raise GofileError("INVALID_INPUT", "Downloads require explicit network permission")
+    if (
+        allow_account or allow_tree or allow_pack or allow_repo or allow_resources or allow_upload
+    ) and not allow_network:
+        raise GofileError(
+            "INVALID_INPUT", "Extended remote tools/resources require --allow-network"
+        )
+
+
+def _validate_scoped_upload(allow_upload: bool, upload_folder_id: Optional[str]) -> Optional[str]:
+    """Normalize the scoped upload folder id and require it when upload is granted."""
+    scoped_folder = normalize_code(upload_folder_id) if upload_folder_id else None
+    if allow_upload and not scoped_folder:
+        raise GofileError(
+            "INVALID_INPUT", "Scoped MCP upload requires --upload-folder-id FOLDER_ID"
+        )
+    return scoped_folder
+
+
+def _validate_plan_bounds(
+    max_plan_files: int,
+    max_file_bytes: Optional[int],
+    max_result_bytes: Optional[int],
+    request_timeout: float,
+    operation_deadline: float,
+    download_workers: int,
+    download_segments: int,
+    download_rate: float,
+    retries: int,
+) -> None:
+    """Reject unusable numeric policy now instead of failing (or misbehaving) per call.
+
+    The launcher bounds these flags, but `create_server` is also an SDK entry point.
+    """
+    if type(max_plan_files) is not int or not 1 <= max_plan_files <= 10_000_000:
+        raise GofileError("INVALID_INPUT", "max_plan_files must be 1..10000000")
+    _positive("request_timeout", request_timeout)
+    _positive("operation_deadline", operation_deadline)
+    _positive("download_workers", download_workers)
+    _positive("download_segments", download_segments)
+    _non_negative("download_rate", download_rate)
+    _non_negative("retries", retries)
+    if max_file_bytes is not None:
+        _non_negative("max_file_bytes", max_file_bytes)
+    if max_result_bytes is not None:
+        _positive("max_result_bytes", max_result_bytes)
+
+
+def _authorize_scope_policy(
+    scope_policy: Any,
+    allow_network: bool,
+    allow_tree: bool,
+    allow_account: bool,
+    allow_pack: bool,
+    allow_repo: bool,
+    allow_resources: bool,
+    output: Optional[Path],
+    allow_upload: bool,
+) -> None:
+    """Check every enabled tool against the scope policy at startup."""
+    enabled_tools = {"gofile_plan_upload", "gofile_job_status"}
+    if allow_network:
+        enabled_tools.add("gofile_info")
+    if allow_tree:
+        enabled_tools.add("gofile_tree")
+    if allow_account:
+        enabled_tools.update({"gofile_quota", "gofile_dedup"})
+    if allow_pack:
+        enabled_tools.add("gofile_pack_inspect")
+    if allow_repo:
+        enabled_tools.add("gofile_repo_snapshots")
+    if output:
+        enabled_tools.add("gofile_download")
+    if allow_upload:
+        enabled_tools.add("gofile_upload")
+    if allow_resources:
+        enabled_tools.add("gofile_resources")
+    missing = []
+    for tool_name in sorted(enabled_tools):
+        try:
+            scope_policy.authorize(tool_name)
+        except GofileError as error:
+            if error.code != "AUTH_REQUIRED":
+                raise
+            missing.append(f"{tool_name} requires {scope_policy.scope_for(tool_name)}")
+    if missing:
+        raise GofileError(
+            "AUTH_REQUIRED",
+            "MCP scope policy does not cover every enabled tool: " + "; ".join(missing),
+        )
+
+
+def _register_enabled_tools(
+    ctx: Any,
+    allow_network: bool,
+    allow_tree: bool,
+    allow_account: bool,
+    allow_pack: bool,
+    allow_repo: bool,
+    allow_resources: bool,
+    output: Optional[Path],
+    allow_upload: bool,
+    scoped_folder: Optional[str],
+) -> None:
+    """Register exactly the tool groups the startup grants enable."""
+    register_local_tools(ctx)
+    if allow_network:
+        register_network_tools(ctx)
+    if allow_tree:
+        register_tree_tools(ctx)
+    if allow_account:
+        register_account_tools(ctx)
+    if allow_pack:
+        register_pack_tools(ctx)
+    if allow_repo:
+        register_repo_tools(ctx)
+    if allow_resources:
+        register_resources(ctx)
+    if output:
+        register_output_tools(ctx)
+    if allow_upload and scoped_folder:
+        register_upload_tools(ctx)
 
 
 def create_server(
@@ -60,44 +209,29 @@ def create_server(
     """Network, upload, resource, and filesystem grants are startup policy, never tool arguments."""
     root = configured_root(read_root)
     output = configured_root(download_root) if download_root else None
-    needs_net = (
-        allow_network
-        or allow_account
-        or allow_tree
-        or allow_pack
-        or allow_repo
-        or allow_resources
-        or allow_upload
+    _validate_network_grants(
+        allow_network,
+        allow_account,
+        allow_tree,
+        allow_pack,
+        allow_repo,
+        allow_resources,
+        allow_upload,
+        token,
+        output,
     )
-    if needs_net and not token:
-        raise GofileError("AUTH_REQUIRED", "Network tools require an existing GOFILE_TOKEN")
-    if output and not allow_network:
-        raise GofileError("INVALID_INPUT", "Downloads require explicit network permission")
-    if (
-        allow_account or allow_tree or allow_pack or allow_repo or allow_resources or allow_upload
-    ) and not allow_network:
-        raise GofileError(
-            "INVALID_INPUT", "Extended remote tools/resources require --allow-network"
-        )
-    scoped_folder = normalize_code(upload_folder_id) if upload_folder_id else None
-    if allow_upload and not scoped_folder:
-        raise GofileError(
-            "INVALID_INPUT", "Scoped MCP upload requires --upload-folder-id FOLDER_ID"
-        )
-    if type(max_plan_files) is not int or not 1 <= max_plan_files <= 10_000_000:
-        raise GofileError("INVALID_INPUT", "max_plan_files must be 1..10000000")
-    # The launcher bounds these flags, but `create_server` is also an SDK entry point:
-    # reject unusable policy now instead of failing (or silently misbehaving) per call.
-    _positive("request_timeout", request_timeout)
-    _positive("operation_deadline", operation_deadline)
-    _positive("download_workers", download_workers)
-    _positive("download_segments", download_segments)
-    _non_negative("download_rate", download_rate)
-    _non_negative("retries", retries)
-    if max_file_bytes is not None:
-        _non_negative("max_file_bytes", max_file_bytes)
-    if max_result_bytes is not None:
-        _positive("max_result_bytes", max_result_bytes)
+    scoped_folder = _validate_scoped_upload(allow_upload, upload_folder_id)
+    _validate_plan_bounds(
+        max_plan_files,
+        max_file_bytes,
+        max_result_bytes,
+        request_timeout,
+        operation_deadline,
+        download_workers,
+        download_segments,
+        download_rate,
+        retries,
+    )
 
     server = MCPServer(
         "gofile-tool",
@@ -113,36 +247,17 @@ def create_server(
     )
     runner = OperationRunner(max_concurrent=max_concurrent, max_result_bytes=max_result_bytes)
     if scope_policy is not None:
-        enabled_tools = {"gofile_plan_upload", "gofile_job_status"}
-        if allow_network:
-            enabled_tools.add("gofile_info")
-        if allow_tree:
-            enabled_tools.add("gofile_tree")
-        if allow_account:
-            enabled_tools.update({"gofile_quota", "gofile_dedup"})
-        if allow_pack:
-            enabled_tools.add("gofile_pack_inspect")
-        if allow_repo:
-            enabled_tools.add("gofile_repo_snapshots")
-        if output:
-            enabled_tools.add("gofile_download")
-        if allow_upload:
-            enabled_tools.add("gofile_upload")
-        if allow_resources:
-            enabled_tools.add("gofile_resources")
-        missing = []
-        for tool_name in sorted(enabled_tools):
-            try:
-                scope_policy.authorize(tool_name)
-            except GofileError as error:
-                if error.code != "AUTH_REQUIRED":
-                    raise
-                missing.append(f"{tool_name} requires {scope_policy.scope_for(tool_name)}")
-        if missing:
-            raise GofileError(
-                "AUTH_REQUIRED",
-                "MCP scope policy does not cover every enabled tool: " + "; ".join(missing),
-            )
+        _authorize_scope_policy(
+            scope_policy,
+            allow_network,
+            allow_tree,
+            allow_account,
+            allow_pack,
+            allow_repo,
+            allow_resources,
+            output,
+            allow_upload,
+        )
 
     async def run_tool(
         tool_name: str, operation: Callable[[threading.Event], object]
@@ -196,22 +311,17 @@ def create_server(
         run_tool=run_tool,
         client=client,
     )
-    register_local_tools(ctx)
-    if allow_network:
-        register_network_tools(ctx)
-    if allow_tree:
-        register_tree_tools(ctx)
-    if allow_account:
-        register_account_tools(ctx)
-    if allow_pack:
-        register_pack_tools(ctx)
-    if allow_repo:
-        register_repo_tools(ctx)
-    if allow_resources:
-        register_resources(ctx)
-    if output:
-        register_output_tools(ctx)
-    if allow_upload and scoped_folder:
-        register_upload_tools(ctx)
+    _register_enabled_tools(
+        ctx,
+        allow_network,
+        allow_tree,
+        allow_account,
+        allow_pack,
+        allow_repo,
+        allow_resources,
+        output,
+        allow_upload,
+        scoped_folder,
+    )
     configure_argument_validation(server)
     return server

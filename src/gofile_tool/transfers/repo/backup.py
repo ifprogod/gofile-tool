@@ -18,7 +18,7 @@ from gofile_tool.transfers.aimd import gated, transfer_window
 from gofile_tool.transfers.crypto import encrypt_stream
 from gofile_tool.transfers.pack import _can_stream_directly, _upload_raw_buffer
 from gofile_tool.transfers.signing import SIGNATURE_FIELD, sign_manifest
-from gofile_tool.transfers.upload_plan import plan_upload
+from gofile_tool.transfers.upload_plan import UploadPlan, plan_upload
 
 from .common import (
     CHUNK_SUFFIX,
@@ -82,43 +82,21 @@ def repo_init(
     }
 
 
-def repo_backup(
-    client: Any,
-    source_dir: Union[str, os.PathLike[str]],
-    folder_id: str,
-    *,
-    tag: str = "",
-    passphrase: Optional[str] = None,
-    sign_private_key: Optional[str] = None,
-    workers: int = 8,
-    min_chunk: int = DEFAULT_MIN_CHUNK,
-    avg_chunk: int = DEFAULT_AVG_CHUNK,
-    max_chunk: int = DEFAULT_MAX_CHUNK,
-    **selection: Any,
-) -> dict[str, Any]:
-    """Chunk `source_dir` via FastCDC, upload only unseen chunks, and publish a snapshot."""
-    if type(workers) is not int or not 1 <= workers <= MAX_REPO_WORKERS:
-        raise GofileError("INVALID_INPUT", f"workers must be 1..{MAX_REPO_WORKERS}")
-    src_root = Path(source_dir).resolve()
-    if not src_root.is_dir() or src_root.is_symlink():
-        raise GofileError("INVALID_INPUT", "Backup source must be an existing directory")
-    client.require_owner()
-    root_id = normalize_code(folder_id)
-    end = time.monotonic() + float(getattr(client, "deadline", 3600))
+def _chunk_source_files(
+    src_root: Path,
+    plan: UploadPlan,
+    known_chunks: set[str],
+    repo_encrypted: bool,
+    passphrase: Optional[str],
+    min_chunk: int,
+    avg_chunk: int,
+    max_chunk: int,
+) -> tuple[dict[str, bytes], list[dict[str, Any]], int, int, int]:
+    """Chunk every planned file; dedup against known chunks and queue unseen payloads.
 
-    cfg, obj_folder_id, snap_folder_id, _ = _open_or_verify_repo(client, root_id, end)
-    repo_encrypted = bool(cfg.get("encrypted"))
-    if repo_encrypted and not passphrase:
-        raise GofileError("AUTH_REQUIRED", "Encrypted repository requires passphrase (`--key-env`)")
-    if not repo_encrypted and passphrase:
-        raise GofileError("INVALID_INPUT", "Passphrase supplied for an unencrypted repository")
-
-    _, existing_objects = _list_folder_all(client, obj_folder_id, end)
-    known_chunks: set[str] = {
-        nm[: -len(CHUNK_SUFFIX)] for nm in existing_objects if nm.endswith(CHUNK_SUFFIX)
-    }
-
-    plan = plan_upload(src_root, recursive=True, **selection)
+    Returns `(pending_uploads, file_entries, deduped_chunks, deduped_bytes,
+    uploaded_plain_bytes)`.
+    """
     pending_uploads: dict[str, bytes] = {}
     file_entries: list[dict[str, Any]] = []
     deduped_chunks = 0
@@ -158,6 +136,62 @@ def repo_backup(
                 "chunks": chunk_refs,
             }
         )
+    return pending_uploads, file_entries, deduped_chunks, deduped_bytes, uploaded_plain_bytes
+
+
+def repo_backup(
+    client: Any,
+    source_dir: Union[str, os.PathLike[str]],
+    folder_id: str,
+    *,
+    tag: str = "",
+    passphrase: Optional[str] = None,
+    sign_private_key: Optional[str] = None,
+    workers: int = 8,
+    min_chunk: int = DEFAULT_MIN_CHUNK,
+    avg_chunk: int = DEFAULT_AVG_CHUNK,
+    max_chunk: int = DEFAULT_MAX_CHUNK,
+    **selection: Any,
+) -> dict[str, Any]:
+    """Chunk `source_dir` via FastCDC, upload only unseen chunks, and publish a snapshot."""
+    if type(workers) is not int or not 1 <= workers <= MAX_REPO_WORKERS:
+        raise GofileError("INVALID_INPUT", f"workers must be 1..{MAX_REPO_WORKERS}")
+    src_root = Path(source_dir).resolve()
+    if not src_root.is_dir() or src_root.is_symlink():
+        raise GofileError("INVALID_INPUT", "Backup source must be an existing directory")
+    client.require_owner()
+    root_id = normalize_code(folder_id)
+    end = time.monotonic() + float(getattr(client, "deadline", 3600))
+
+    cfg, obj_folder_id, snap_folder_id, _ = _open_or_verify_repo(client, root_id, end)
+    repo_encrypted = bool(cfg.get("encrypted"))
+    if repo_encrypted and not passphrase:
+        raise GofileError("AUTH_REQUIRED", "Encrypted repository requires passphrase (`--key-env`)")
+    if not repo_encrypted and passphrase:
+        raise GofileError("INVALID_INPUT", "Passphrase supplied for an unencrypted repository")
+
+    _, existing_objects = _list_folder_all(client, obj_folder_id, end)
+    known_chunks: set[str] = {
+        nm[: -len(CHUNK_SUFFIX)] for nm in existing_objects if nm.endswith(CHUNK_SUFFIX)
+    }
+
+    plan = plan_upload(src_root, recursive=True, **selection)
+    (
+        pending_uploads,
+        file_entries,
+        deduped_chunks,
+        deduped_bytes,
+        uploaded_plain_bytes,
+    ) = _chunk_source_files(
+        src_root,
+        plan,
+        known_chunks,
+        repo_encrypted,
+        passphrase,
+        min_chunk,
+        avg_chunk,
+        max_chunk,
+    )
 
     direct = _can_stream_directly(client)
     errors: list[BaseException] = []

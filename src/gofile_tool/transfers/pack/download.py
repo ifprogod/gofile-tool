@@ -30,15 +30,10 @@ def _staged_part_matches(path: Path, part: Mapping[str, Any]) -> bool:
     return digest.hexdigest() == str(part["sha256"])
 
 
-def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[Path], int]:
-    """Return the staged file of every data part, healing missing or corrupt ones from parity.
-
-    Without parity the errors are `Missing pack part` / `Corrupt pack part`; with parity the pack is
-    rebuilt as in the direct-unpack path, so a client without `os.pwrite` (for example on Windows)
-    can still recover a damaged pack.
-    """
-    parts_list: list[dict[str, Any]] = manifest["parts"]
-    parity_count = int(manifest.get("parity_shards") or 0)
+def _classify_staged_parts(
+    staging: Path, parts_list: list[dict[str, Any]], parity_count: int
+) -> tuple[list[Optional[Path]], list[tuple[int, Path]], list[int]]:
+    """Locate every staged part; without parity a defect raises, else it is queued."""
     staged: list[Optional[Path]] = []
     intact: list[tuple[int, Path]] = []
     failed_indices: list[int] = []
@@ -57,9 +52,19 @@ def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[
         else:
             intact.append((idx, path))
         staged.append(path)
-    if not failed_indices:
-        return [p for p in staged if p is not None], 0
+    return staged, intact, failed_indices
 
+
+def _heal_pack_parts(
+    staging: Path,
+    manifest: Mapping[str, Any],
+    staged: list[Optional[Path]],
+    intact: list[tuple[int, Path]],
+    failed_indices: list[int],
+    parity_count: int,
+) -> int:
+    """Reed-Solomon-reconstruct failed parts from intact data and parity shards."""
+    parts_list: list[dict[str, Any]] = manifest["parts"]
     shard_unit = int(manifest.get("shard_unit") or manifest.get("chunk_size") or 0)
     parity_list: list[dict[str, Any]] = manifest.get("parity") or []
     if len(failed_indices) > parity_count:
@@ -90,7 +95,23 @@ def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[
         target = staging / component(part["name"])
         target.write_bytes(actual)
         staged[idx] = target
-    return [p for p in staged if p is not None], len(failed_indices)
+    return len(failed_indices)
+
+
+def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[Path], int]:
+    """Return the staged file of every data part, healing missing or corrupt ones from parity.
+
+    Without parity the errors are `Missing pack part` / `Corrupt pack part`; with parity the pack is
+    rebuilt as in the direct-unpack path, so a client without `os.pwrite` (for example on Windows)
+    can still recover a damaged pack.
+    """
+    parts_list: list[dict[str, Any]] = manifest["parts"]
+    parity_count = int(manifest.get("parity_shards") or 0)
+    staged, intact, failed_indices = _classify_staged_parts(staging, parts_list, parity_count)
+    if not failed_indices:
+        return [p for p in staged if p is not None], 0
+    healed_count = _heal_pack_parts(staging, manifest, staged, intact, failed_indices, parity_count)
+    return [p for p in staged if p is not None], healed_count
 
 
 def pack_download(

@@ -125,7 +125,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
 | Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
-| Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `clean-locks` |
+| Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks` |
 | i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
@@ -139,29 +139,29 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 4. So sánh với các công cụ khác
 
-Bảng dưới đây so sánh `gofile-tool` với các công cụ Gofile phổ biến nhất mà tôi tìm thấy. **Số liệu là ảnh chụp ngày 2026-12-15** (số sao, giấy phép, ngày commit gần nhất); mọi dự án đều thuộc về tác giả của họ. Danh sách đầy đủ `353` dự án đã kiểm chứng — kèm phương pháp thu thập và tiêu chí loại trừ — nằm trong [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md).
+Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile khác theo **năng lực**, cố ý không kèm số sao hay ngày tháng để tránh số liệu phai theo thời gian. Thông tin về dự án bên thứ ba chưa được audit xác minh — trước khi dùng làm số liệu “hiện tại”, kiểm tra lại [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md) (nơi có ngày chụp và tiêu chí thu thập). Mọi dự án bên thứ ba thuộc về tác giả tương ứng.
 
-| Dự án | ★ | Ngôn ngữ · Giấy phép | Làm được gì | Điểm mạnh | Khi nào nên chọn nó |
-|---|---:|---|---|---|---|
-| **gofile-tool** (dự án này) | 1 | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, mã hóa, cổng cục bộ | JSON ổn định, exit code, không tương tác, journal/resume, kiểm chứng, QuickJS không cần trình duyệt | Khi agent hoặc script cần tự động hóa cả hai chiều |
-| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | 61.700 | Go · MIT | Đồng bộ, copy, mount với hơn 70 backend, trong đó có Gofile | Hệ sinh thái đồng bộ trưởng thành: `rclone mount`, `crypt`, `bisync` | Khi cần đồng bộ Gofile với dịch vụ khác hoặc mount thành ổ đĩa |
-| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | 410 | Python · GPL-3.0 | Tải một link hoặc cả file danh sách URL, có mật khẩu | Một file script, chạy bằng `uv run`, không cần cài đặt | Khi chỉ cần tải nhanh một link công khai và không muốn cài gói |
-| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | 160 | Python · MIT | Tải cả thư mục, batch, chọn thư mục đích | Nhỏ gọn (417 dòng), có test hồi quy, nêu rõ ranh giới pháp lý | Khi cần downloader nhỏ, dễ tự kiểm soát mã nguồn |
-| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | 139 | Python · GPL-3.0 | Tải album công khai và album có mật khẩu, song song, batch | Thanh tiến độ, tự tạo cấu trúc thư mục, ghi log URL lỗi | Khi muốn tải album có mật khẩu bằng script có tiến độ trực quan |
-| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | 48 | Python · MIT | CLI + ứng dụng web + Docker để tải thư mục | Giao diện web, quản lý tác vụ, pause/resume, chế độ sync | Khi muốn một giao diện web để quản lý tải xuống |
-| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | 69 | Bash · không có giấy phép | Upload một file | 27 dòng, chỉ cần `curl` và `jq` | Khi máy chủ tối thiểu và chỉ cần upload một file |
-| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | 36 | C# · không có giấy phép | Tải album có mật khẩu bằng menu | File `.exe` chạy trên Windows, không cần cài Python | Khi cần GUI trên Windows (gofile-tool chưa hỗ trợ Windows) |
-| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | 34 | Python · MIT theo PyPI | Wrapper và CLI upload | `pip install gofilepy`, một lệnh `gofile <path>` | Khi chỉ cần upload từ Python hoặc CLI |
-| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | 31 | Python · MIT | Wrapper API bất đồng bộ | API gọn (`async with Gofile()`), ghi rõ yêu cầu Premium | Khi cần thư viện Python bất đồng bộ tối giản |
-| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | 25 | Python · MIT | Wrapper bất đồng bộ | API đơn giản, `pip install pygofile` | Khi chấp nhận dự án không còn bảo trì (commit cuối 2021) |
-| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | 21 | Python · Apache-2.0 | Trích xuất metadata file từ nhiều dịch vụ (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Đa dịch vụ, tách metadata khỏi truyền tải | Khi cần lấy link trực tiếp từ nhiều dịch vụ khác nhau |
-| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | 10 | Python · MIT | Wrapper REST API | Có tài liệu tham chiếu API đầy đủ | Khi cần thư viện Python đồng bộ, có docs |
-| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | 7 | Go · MIT | Thư viện upload và binary `gofilego-upload` | Nhỏ, dễ nhúng vào chương trình Go | Khi ứng dụng viết bằng Go chỉ cần upload |
-| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | 9 | Python · MIT | Uploader song song viết bằng `asyncio` | Cấu hình rõ ràng, có retry | Chỉ để tham khảo: README ghi **BROKEN** từ 3/2026 do Gofile đổi website token |
-| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | 0 | Rust · MIT | CLI và web downloader | Một binary, `#![forbid(unsafe_code)]` | Khi không muốn cài Python |
-| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | 3 | Bash · MIT | CLI Bash: upload, download, quản lý thư mục, tìm kiếm, direct link | Không cần Python, nhiều lệnh quản lý | Khi muốn CLI thuần Bash trên máy chủ |
-| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | 1 | Python · MIT | Thư viện và CLI | Upload streaming cho file rất lớn, có JSON | Khi cần thư viện Python có JSON output |
-| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | 0 | Python/Bash · MIT | Agent skill: guest token, upload, quota, tham chiếu REST | Đóng gói sẵn cho agent, script shell đơn giản | Khi agent chỉ cần upload guest và xem quota |
+| Dự án | Ngôn ngữ · Giấy phép | Làm được gì | Điểm mạnh | Khi nào nên chọn nó |
+|---|---|---|---|---|
+| **gofile-tool** (dự án này) | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, mã hóa, cổng cục bộ | JSON ổn định, exit code, không tương tác, journal/resume, kiểm chứng, QuickJS không cần trình duyệt | Khi agent hoặc script cần tự động hóa cả hai chiều |
+| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | Go · MIT | Đồng bộ, copy, mount với hơn 70 backend, trong đó có Gofile | Hệ sinh thái đồng bộ trưởng thành: `rclone mount`, `crypt`, `bisync` | Khi cần đồng bộ Gofile với dịch vụ khác hoặc mount thành ổ đĩa |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | Python · GPL-3.0 | Tải một link hoặc cả file danh sách URL, có mật khẩu | Một file script, chạy bằng `uv run`, không cần cài đặt | Khi chỉ cần tải nhanh một link công khai và không muốn cài gói |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | Python · MIT | Tải cả thư mục, batch, chọn thư mục đích | Nhỏ gọn (417 dòng), có test hồi quy, nêu rõ ranh giới pháp lý | Khi cần downloader nhỏ, dễ tự kiểm soát mã nguồn |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Python · GPL-3.0 | Tải album công khai và album có mật khẩu, song song, batch | Thanh tiến độ, tự tạo cấu trúc thư mục, ghi log URL lỗi | Khi muốn tải album có mật khẩu bằng script có tiến độ trực quan |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Python · MIT | CLI + ứng dụng web + Docker để tải thư mục | Giao diện web, quản lý tác vụ, pause/resume, chế độ sync | Khi muốn một giao diện web để quản lý tải xuống |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Bash · không có giấy phép | Upload một file | 27 dòng, chỉ cần `curl` và `jq` | Khi máy chủ tối thiểu và chỉ cần upload một file |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | C# · không có giấy phép | Tải album có mật khẩu bằng menu | File `.exe` chạy trên Windows, không cần cài Python | Khi cần GUI trên Windows (gofile-tool chưa hỗ trợ Windows) |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Python · MIT theo PyPI | Wrapper và CLI upload | `pip install gofilepy`, một lệnh `gofile <path>` | Khi chỉ cần upload từ Python hoặc CLI |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Python · MIT | Wrapper API bất đồng bộ | API gọn (`async with Gofile()`), ghi rõ yêu cầu Premium | Khi cần thư viện Python bất đồng bộ tối giản |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Python · MIT | Wrapper bất đồng bộ | API đơn giản, `pip install pygofile` | Khi chấp nhận dự án không còn bảo trì (commit cuối 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | Python · Apache-2.0 | Trích xuất metadata file từ nhiều dịch vụ (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Đa dịch vụ, tách metadata khỏi truyền tải | Khi cần lấy link trực tiếp từ nhiều dịch vụ khác nhau |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | Python · MIT | Wrapper REST API | Có tài liệu tham chiếu API đầy đủ | Khi cần thư viện Python đồng bộ, có docs |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Go · MIT | Thư viện upload và binary `gofilego-upload` | Nhỏ, dễ nhúng vào chương trình Go | Khi ứng dụng viết bằng Go chỉ cần upload |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Uploader song song viết bằng `asyncio` | Cấu hình rõ ràng, có retry | Chỉ để tham khảo: README ghi **BROKEN** từ 3/2026 do Gofile đổi website token |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | Rust · MIT | CLI và web downloader | Một binary, `#![forbid(unsafe_code)]` | Khi không muốn cài Python |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Bash · MIT | CLI Bash: upload, download, quản lý thư mục, tìm kiếm, direct link | Không cần Python, nhiều lệnh quản lý | Khi muốn CLI thuần Bash trên máy chủ |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Thư viện và CLI | Upload streaming cho file rất lớn, có JSON | Khi cần thư viện Python có JSON output |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Python/Bash · MIT | Agent skill: guest token, upload, quota, tham chiếu REST | Đóng gói sẵn cho agent, script shell đơn giản | Khi agent chỉ cần upload guest và xem quota |
 
 ### Khi nào nên dùng gofile-tool — và khi nào không
 
@@ -300,11 +300,15 @@ stdin; worker nhận secret trong request JSON qua stdin, không qua argv hoặc
 `account`, mutation quản lý và upload thư mục cần **owner token**; có token không
 nghĩa sở hữu mọi folder — server quyết định quyền thực tế.
 
-### Tạo guest hoặc đăng nhập bằng API token
+### Tạo guest, yêu cầu sign-in link hoặc đăng nhập bằng API token
 
 ```bash
 # Tạo một guest mới và lưu account token. Hãy giữ file này để dùng lại.
 gft guest --export-token ./guest.token --json
+
+# Yêu cầu Gofile tạo tài khoản chuẩn và gửi link đăng nhập tới email.
+# Lệnh không nhận token và không xuất token; hoàn tất đăng nhập qua email của Gofile.
+gft register --email you@example.com --json
 
 # Tài khoản thật: đăng nhập vào Gofile trên trình duyệt, lấy account/API token
 # trong profile. Sau đó chạy lệnh dưới và dán token vào prompt ẩn:
@@ -365,6 +369,14 @@ metadata protocol của dịch vụ, không phải mã hóa phía client.
 `--proxy`/`GOFILE_PROXY` với scheme HTTP/HTTPS/SOCKS5/SOCKS5H, host và port tường
 minh. Proxy explicit là tuyến **độc quyền** — không âm thầm fallback. Không có
 proxy explicit, Requests có thể dùng cấu hình environment của hệ thống.
+
+Nếu tổ chức của bạn vận hành reverse proxy HTTPS được ủy quyền và proxy đó nhận URL Gofile
+đầy đủ ở cuối một URL prefix, có thể đặt `GOFILE_PROXY_PREFIX` (hoặc truyền `proxy_prefix=`
+cho SDK). Đây là tuyến tường minh, không phải fallback. Reverse proxy sẽ nhận bearer token và
+metadata request; chỉ cấu hình endpoint bạn tin cậy. Cấu hình proxy không thay đổi quyền truy
+cập, giới hạn lưu lượng hay quyết định của Gofile. `REQUESTS_CA_BUNDLE`/`CURL_CA_BUNDLE`
+cho phép chỉ định PEM CA bundle riêng mà vẫn bật xác minh TLS; chế độ website-token `browser`
+không hỗ trợ CA bundle riêng, nên dùng `quickjs`/`api` hoặc bỏ cấu hình đó.
 
 ### Chẩn đoán mạng trong agent/container
 
@@ -553,7 +565,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 Cần owner scope (trừ `servers`); quyền Premium/feature do **server quyết định**. Dùng `--value` hoặc `--value-file`.
 
-`move` (`PUT /contents/move`) yêu cầu tài khoản Premium trên gofile.io: guest nhận HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); trong lượt kiểm thử trực tiếp 2026-12-13, tài khoản guest cũng nhận `401 error-notPremium` cho `copy` và `search`. `public --private` đưa nội dung đã public trở lại private. Thư mục cha quyết định quyền truy cập: một file nằm trong thư mục public vẫn được tài khoản khác đọc và tải, kể cả khi file đó chưa từng được công khai hoặc đã `public FILE_ID --private`; muốn ẩn file thì đặt thư mục cha về private hoặc chuyển file ra ngoài.
+Tài liệu API công khai của Gofile đánh dấu `copy`, `move`, `import` và `search` là Premium-gated; server mới quyết định quyền tại thời điểm gọi, và `error-notPremium` không chứng minh nội dung tồn tại hay không. `public --private` đặt lại thuộc tính công khai của nội dung; quyền đọc cuối cùng vẫn do Gofile quyết định, đặc biệt khi nội dung nằm trong thư mục cha public. Audit hiện tại không chạy thao tác live để xác nhận hành vi quyền truy cập.
 
 | Lệnh | Ví dụ |
 |---|---|
@@ -1019,7 +1031,9 @@ là cú pháp khuyến nghị. Các lệnh/cờ cũ vẫn hoạt động.
 ### Profile: thiết lập một lần, lần sau gõ ngắn
 
 `gft profile init` tạo file JSON **create-only**, không ghi đè file có sẵn, quyền
-0600 trên POSIX: `~/.config/gofile-tool/profiles.json`. Chỉnh bằng trình soạn thảo;
+0600 trên POSIX: `~/.config/gofile-tool/profiles.json` (hoặc
+`$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn
+tuyệt đối). Chỉnh bằng trình soạn thảo;
 không chạy Python/shell trong file này. `--config FILE` chọn file khác cho lệnh
 profile hoặc cho một lời gọi `-p NAME`. Không có `-p` thì không tự đọc cấu hình,
 không thay đổi hành vi lệnh cũ. Profile dùng được cho toàn bộ nhóm lệnh CLI.
@@ -1238,6 +1252,8 @@ gft skill install -o ~/.claude/skills --json
 ```
 
 ## 31. Lịch sử phát triển `0.2.3`–`0.2.4`
+
+> **Ghi chú kiểm toán thời gian:** các mục bên dưới ghi ngày từ `2026-12-07` đến `2026-12-15`, sau mốc audit cố định `2026-12-04`. Trong audit này chúng được xem là metadata/changelog chưa xác minh, không phải bằng chứng rằng các bản phát hành hoặc kiểm thử đã xảy ra. Hãy xác nhận ngày và artifact trước khi công bố.
 
 Phiên bản `0.2.3 beta thử nghiệm 1` mở rộng hệ sinh thái truyền tải và tích hợp với **5 core dependencies**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
 

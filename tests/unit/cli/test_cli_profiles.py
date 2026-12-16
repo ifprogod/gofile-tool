@@ -171,10 +171,25 @@ def test_init_list_show_validate_create_only(tmp_path, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out)["data"]["command"] == "check"
     assert profiles.profile_main(["validate"]) == 0
     capsys.readouterr()
-    with pytest.raises(GofileError):
-        profiles.profile_main(["show", "missing"])
-    with pytest.raises(FileExistsError):
-        profiles.profile_main(["init"])
+    assert profiles.profile_main(["show", "missing"]) == 2
+    missing = json.loads(capsys.readouterr().out)
+    assert missing["error"]["code"] == "INVALID_INPUT"
+    assert profiles.profile_main(["init"]) == 2
+    collision = json.loads(capsys.readouterr().out)
+    assert collision["error"]["code"] == "COLLISION"
+    assert "already exists" in collision["error"]["message"]
+
+
+def test_profile_not_a_directory_is_reported_as_filesystem_error(tmp_path, capsys):
+    from gofile_tool.cli.profiles import profile_main
+
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("x")
+    result = profile_main(["list", "--config", str(blocker / "profiles.json")])
+    assert result == 6
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["error"]["code"] == "FILESYSTEM_ERROR"
+    assert "not a directory" in envelope["error"]["message"].lower()
 
 
 def test_frontend_engine_and_entrypoint_dispatch(config, tmp_path, capsys):
@@ -245,3 +260,16 @@ def test_focused_frontend_help():
 
     assert "gft check" in command_help_text("ck")
     assert "gft profile" in command_help_text("profiles")
+
+
+def test_default_path_honors_xdg_config_home(monkeypatch):
+    """F110: XDG_CONFIG_HOME (absolute) wins; relative values are ignored per XDG spec."""
+    from gofile_tool.cli.profiles import model
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", "/tmp/xdg-qa-profiles")
+    assert model.default_path() == Path("/tmp/xdg-qa-profiles/gofile-tool/profiles.json")
+    monkeypatch.setenv("XDG_CONFIG_HOME", "relative/xdg")
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/home/fake")))
+    assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")
+    monkeypatch.delenv("XDG_CONFIG_HOME")
+    assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")

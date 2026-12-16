@@ -23,6 +23,14 @@ def test_audit_log_rejects_wrong_shapes(tmp_path: Path) -> None:
     assert [record["hash"] for record in AuditLog(path).tail(5)] == ["h"]
 
 
+def test_audit_tail_of_missing_log_is_empty(tmp_path: Path) -> None:
+    path = tmp_path / "missing.jsonl"
+    log = AuditLog(path)
+    assert not path.exists()
+    assert log.tail() == []
+    assert not path.exists()
+
+
 def test_audit_append_rejects_non_serializable_details(tmp_path: Path) -> None:
     path = tmp_path / "audit.jsonl"
     log = AuditLog(path)

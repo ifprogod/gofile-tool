@@ -56,6 +56,15 @@ def _fake_server(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     return captured
 
 
+def test_launcher_supports_version_without_a_read_root(capsys: pytest.CaptureFixture[str]) -> None:
+    from gofile_tool import __version__
+
+    with pytest.raises(SystemExit) as stopped:
+        launcher.main(["--version"])
+    assert stopped.value.code == 0
+    assert __version__ in capsys.readouterr().out
+
+
 def test_launcher_host_validation_table() -> None:
     valid = (
         "127.0.0.1",

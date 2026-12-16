@@ -1,6 +1,6 @@
-# Testing, coverage, static analysis, and benchmarks (`0.2.4`)
+# Testing, coverage, static analysis, and benchmarks (`0.2.4` baseline + audit worktree)
 
-Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)).
+Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). The current audit worktree contains unreleased changes; do not treat the historical `0.2.4` gate as post-edit validation.
 
 ## 1. Offline test suite and static gates
 
@@ -77,10 +77,14 @@ CLI watchdog and native process-tree termination, `SIGTERM` cleanup, broken-pipe
 ```bash
 python -m tools.quality.benchmark_local_download --multipliers 10 100 1000 --repetitions 3
 mkdir -p /var/tmp/stream-fixture
-python -m tools.quality.benchmark_streaming --bytes 2147483649 --work-root /var/tmp/stream-fixture
+python -m tools.quality.benchmark_streaming --bytes 2147483649 --segments 1 --work-root /var/tmp/stream-fixture
+# Compare Range concurrency at the same size/host; keep runs sequential to avoid contention.
+for n in 1 2 4 8; do
+  python -m tools.quality.benchmark_streaming --bytes 1073741824 --segments "$n" --work-root /var/tmp/stream-fixture
+done
 ```
 
-Choose a `--work-root` on a filesystem with sufficient free space (`>= 3 GiB` for the `2 GiB + 1` streaming test; avoid small RAM-backed `/tmp` tmpfs mounts). `tools/quality/profile_local_download.py`, `streaming_fixture.py`, and `environment_evidence.py` support the same measurements.
+`benchmark_streaming --segments` accepts `1..128` and exercises real HTTP `Range` requests against a threaded, synthetic loopback fixture; it verifies provider MD5 and an independent SHA-256. Choose a `--work-root` on a filesystem with sufficient free space (`>= 3 GiB` for the `2 GiB + 1` test, `>= 4.25 GiB` for the maximum 4 GiB test; avoid small RAM-backed `/tmp` tmpfs mounts). These are **local harness measurements, not Gofile service or Internet benchmarks**; disk/cache, CPU, TLS, CDN region, ISP, and Premium tier differ. `tools/quality/profile_local_download.py`, `streaming_fixture.py`, and `environment_evidence.py` support the same measurements.
 
 ## 4. Optional real `git lfs` integration
 

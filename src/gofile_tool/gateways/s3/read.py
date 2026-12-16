@@ -61,36 +61,44 @@ class _S3ReadMixin(_S3HandlerBase):
             self._s3_error(404, "NoSuchBucket", f"Bucket {bkt} does not exist")
             return
         if not key:
-            prefix = (qs.get("prefix") or [""])[0]
-            files = self.ctx.client.walk(self.ctx.root_id, _end=end)
-            contents_xml: list[str] = []
-            for f in files:
-                rel_parts = [*f.get("_parts", []), f["name"]]
-                fkey = "/".join(rel_parts)
-                if prefix and not fkey.startswith(prefix):
-                    continue
-                sz = int(f.get("size") or 0)
-                md5 = str(f.get("md5") or "")
-                ts = float(f.get("createTime") or 0)
-                contents_xml.append(
-                    "<Contents>"
-                    f"<Key>{xml_esc(fkey)}</Key>"
-                    f"<LastModified>{_iso_utc(ts)}</LastModified>"
-                    f"<ETag>&quot;{xml_esc(md5)}&quot;</ETag>"
-                    f"<Size>{sz}</Size>"
-                    "<StorageClass>STANDARD</StorageClass>"
-                    "</Contents>"
-                )
-            self._xml_reply(
-                200,
-                '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
-                f"<Name>{xml_esc(self.ctx.bucket)}</Name>"
-                f"<Prefix>{xml_esc(prefix)}</Prefix>"
-                f"<KeyCount>{len(contents_xml)}</KeyCount>"
-                "<IsTruncated>false</IsTruncated>" + "".join(contents_xml) + "</ListBucketResult>",
-            )
+            self._list_bucket(qs, end)
             return
 
+        self._serve_object(key, end)
+
+    def _list_bucket(self, qs: dict[str, list[str]], end: float) -> None:
+        """Reply with the (optionally prefix-filtered) bucket listing XML."""
+        prefix = (qs.get("prefix") or [""])[0]
+        files = self.ctx.client.walk(self.ctx.root_id, _end=end)
+        contents_xml: list[str] = []
+        for f in files:
+            rel_parts = [*f.get("_parts", []), f["name"]]
+            fkey = "/".join(rel_parts)
+            if prefix and not fkey.startswith(prefix):
+                continue
+            sz = int(f.get("size") or 0)
+            md5 = str(f.get("md5") or "")
+            ts = float(f.get("createTime") or 0)
+            contents_xml.append(
+                "<Contents>"
+                f"<Key>{xml_esc(fkey)}</Key>"
+                f"<LastModified>{_iso_utc(ts)}</LastModified>"
+                f"<ETag>&quot;{xml_esc(md5)}&quot;</ETag>"
+                f"<Size>{sz}</Size>"
+                "<StorageClass>STANDARD</StorageClass>"
+                "</Contents>"
+            )
+        self._xml_reply(
+            200,
+            '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+            f"<Name>{xml_esc(self.ctx.bucket)}</Name>"
+            f"<Prefix>{xml_esc(prefix)}</Prefix>"
+            f"<KeyCount>{len(contents_xml)}</KeyCount>"
+            "<IsTruncated>false</IsTruncated>" + "".join(contents_xml) + "</ListBucketResult>",
+        )
+
+    def _serve_object(self, key: str, end: float) -> None:
+        """Return one object (whole or RFC-7233 Range slice) from the bucket."""
         obj = _find_s3_key(self.ctx.client, self.ctx.root_id, key, end)
         if obj is None:
             self._s3_error(404, "NoSuchKey", f"Key {key} not found")

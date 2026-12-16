@@ -5,7 +5,7 @@ import json
 import os
 import time
 from pathlib import Path, PurePosixPath
-from typing import Any, Optional, Union
+from typing import Any, NoReturn, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import (
@@ -59,18 +59,7 @@ def archive_extract_member(
     files = client.walk(code, password=password, _end=end)
     idx_items = [f for f in files if str(f.get("name", "")).endswith(INDEX_SUFFIX)]
     if len(idx_items) != 1:
-        if idx_items:
-            names = ", ".join(sorted(printable_name(f.get("name")) for f in idx_items)[:5])
-            raise GofileError(
-                "INVALID_INPUT",
-                f"Remote folder contains {len(idx_items)} `.gftidx.json` indexes ({names}); "
-                "pass the folder id that holds exactly one archive and its index",
-            )
-        raise GofileError(
-            "NOT_FOUND",
-            "Remote folder does not contain a `.gftidx.json` index; "
-            "pass the folder id that holds the archive and its index",
-        )
+        _raise_index_selection_error(idx_items)
 
     idx_url = trusted_download_url(idx_items[0].get("link"))
     headers = {"Cookie": f"accountToken={client.token}", "Accept-Encoding": "identity"}
@@ -108,6 +97,52 @@ def archive_extract_member(
         raise GofileError("COLLISION", f"Destination already exists: {final_path}")
 
     tar_url = trusted_download_url(tar_items[0].get("link"))
+    compression, frame_entries = _select_compression_frames(idx_doc, offset, size)
+
+    member_sha = _stream_member_to_store(
+        client,
+        end,
+        tar_url,
+        headers,
+        offset,
+        size,
+        expected_sha,
+        compression,
+        frame_entries,
+        dest_root,
+        fmeta,
+    )
+    os.chmod(final_path, int(entry.get("mode") or 0o644) & 0o777)
+    return {
+        "ok": True,
+        "member": norm_member,
+        "path": str(final_path),
+        "size": size,
+        "sha256": member_sha,
+        "verified": True,
+    }
+
+
+def _raise_index_selection_error(idx_items: list[dict[str, Any]]) -> NoReturn:
+    """Explain which `.gftidx` selection rule the remote folder violated."""
+    if idx_items:
+        names = ", ".join(sorted(printable_name(f.get("name")) for f in idx_items)[:5])
+        raise GofileError(
+            "INVALID_INPUT",
+            f"Remote folder contains {len(idx_items)} `.gftidx.json` indexes ({names}); "
+            "pass the folder id that holds exactly one archive and its index",
+        )
+    raise GofileError(
+        "NOT_FOUND",
+        "Remote folder does not contain a `.gftidx.json` index; "
+        "pass the folder id that holds the archive and its index",
+    )
+
+
+def _select_compression_frames(
+    idx_doc: dict[str, Any], offset: int, size: int
+) -> tuple[str, list[dict[str, Any]]]:
+    """Resolve the archive compression and the zstd frames covering the member."""
     compression = str(idx_doc.get("compression") or "none")
     frame_entries: list[dict[str, Any]] = []
     if compression == "zst":
@@ -130,7 +165,26 @@ def archive_extract_member(
         frame_entries = selected
     elif compression != "none":
         raise GofileError("INVALID_INPUT", f"Unsupported `.gftidx` compression {compression!r}")
+    return compression, frame_entries
 
+
+def _stream_member_to_store(
+    client: Any,
+    end: float,
+    tar_url: str,
+    headers: dict[str, str],
+    offset: int,
+    size: int,
+    expected_sha: str,
+    compression: str,
+    frame_entries: list[dict[str, Any]],
+    dest_root: Path,
+    fmeta: dict[str, Any],
+) -> str:
+    """Range-fetch the member into a SafeStore `.part`, verify it, and commit.
+
+    Returns the verified member SHA-256 hex digest.
+    """
     with SafeStore(dest_root, fmeta) as store:
         try:
             with store.open(".part", "wb") as out_fh:
@@ -262,12 +316,4 @@ def archive_extract_member(
         except BaseException:
             store.remove(".part")
             raise
-    os.chmod(final_path, int(entry.get("mode") or 0o644) & 0o777)
-    return {
-        "ok": True,
-        "member": norm_member,
-        "path": str(final_path),
-        "size": size,
-        "sha256": member_sha,
-        "verified": True,
-    }
+    return member_sha

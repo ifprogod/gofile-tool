@@ -70,6 +70,87 @@ def _prune_filtered_directories(
     return sorted(d for d in directories if d in needed)
 
 
+def _assert_no_symlink_ancestors(root: Path) -> None:
+    """Reject sources whose path chain crosses a symlink."""
+    for parent in (root, *root.parents):
+        if parent.is_symlink():
+            raise GofileError("INVALID_INPUT", "Upload plans do not follow symlinks")
+
+
+def _scan_upload_tree(
+    root: Path,
+    root_stat: os.stat_result,
+    *,
+    include: Optional[str],
+    exclude: Optional[str],
+    min_size: int,
+    max_size: Optional[int],
+    max_files: int,
+    max_entries: int,
+    max_depth: int,
+) -> tuple[list[_PlannedFile], list[str], set[str], int]:
+    """Walk the source tree under the entry/depth bounds; return plan fragments."""
+    files: list[_PlannedFile] = []
+    directories: list[str] = []
+    empty_source_dirs: set[str] = set()
+    pending: list[tuple[Path, tuple[str, ...], os.stat_result]] = [(root, (), root_stat)]
+    scanned = 0
+    while pending:
+        path, parts, metadata = pending.pop()
+        scanned += 1
+        if stat.S_ISLNK(metadata.st_mode):
+            raise GofileError("INVALID_INPUT", "Upload plans do not follow symlinks")
+        if stat.S_ISDIR(metadata.st_mode):
+            if len(parts) > max_depth:
+                raise GofileError("INVALID_INPUT", "Upload scan exceeds depth limit")
+            dir_rel = "/".join(parts)
+            if parts:
+                directories.append(dir_rel)
+            children: list[tuple[Path, tuple[str, ...], os.stat_result]] = []
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    if scanned + len(pending) + len(children) >= max_entries:
+                        raise GofileError("INVALID_INPUT", "Upload scan exceeds entry limit")
+                    name = component(entry.name)
+                    children.append(
+                        (Path(entry.path), (*parts, name), entry.stat(follow_symlinks=False))
+                    )
+            if parts and not children:
+                empty_source_dirs.add(dir_rel)
+            pending.extend(sorted(children, key=lambda item: item[1], reverse=True))
+        elif stat.S_ISREG(metadata.st_mode):
+            relative = parts or (component(path.name),)
+            item: dict[str, object] = {
+                "name": relative[-1],
+                "_parts": list(relative[:-1]),
+                "size": metadata.st_size,
+            }
+            if select_files(
+                [item], include=include, exclude=exclude, min_size=min_size, max_size=max_size
+            ):
+                files.append(
+                    {
+                        "ok": True,
+                        "planned": True,
+                        "name": relative[-1],
+                        "path": "/".join(relative),
+                        "file": "/".join(relative),
+                        "size": metadata.st_size,
+                        "source_identity": {
+                            "device": metadata.st_dev,
+                            "inode": metadata.st_ino,
+                            "mtime_ns": metadata.st_mtime_ns,
+                            "ctime_ns": metadata.st_ctime_ns,
+                        },
+                    }
+                )
+                if len(files) > max_files:
+                    raise GofileError("INVALID_INPUT", "Selection exceeds --max-files")
+        else:
+            raise GofileError("INVALID_INPUT", "Upload source contains a special file")
+    return files, directories, empty_source_dirs, scanned
+
+
 def plan_upload(
     source: Union[str, os.PathLike[str]],
     *,
@@ -97,72 +178,23 @@ def plan_upload(
         raise GofileError("INVALID_INPUT", "Invalid upload planning limits or source")
     filtered = any((include is not None, exclude is not None, min_size != 0, max_size is not None))
     root = Path(source).absolute()
+    _assert_no_symlink_ancestors(root)
     try:
-        for parent in (root, *root.parents):
-            if parent.is_symlink():
-                raise GofileError("INVALID_INPUT", "Upload plans do not follow symlinks")
         root_stat = root.lstat()
         is_directory = stat.S_ISDIR(root_stat.st_mode)
         if is_directory and not recursive:
             raise GofileError("INVALID_INPUT", "Directory planning requires --recursive")
-        files: list[_PlannedFile] = []
-        directories: list[str] = []
-        empty_source_dirs: set[str] = set()
-        pending: list[tuple[Path, tuple[str, ...], os.stat_result]] = [(root, (), root_stat)]
-        scanned = 0
-        while pending:
-            path, parts, metadata = pending.pop()
-            scanned += 1
-            if stat.S_ISLNK(metadata.st_mode):
-                raise GofileError("INVALID_INPUT", "Upload plans do not follow symlinks")
-            if stat.S_ISDIR(metadata.st_mode):
-                if len(parts) > max_depth:
-                    raise GofileError("INVALID_INPUT", "Upload scan exceeds depth limit")
-                dir_rel = "/".join(parts)
-                if parts:
-                    directories.append(dir_rel)
-                children: list[tuple[Path, tuple[str, ...], os.stat_result]] = []
-                with os.scandir(path) as entries:
-                    for entry in entries:
-                        if scanned + len(pending) + len(children) >= max_entries:
-                            raise GofileError("INVALID_INPUT", "Upload scan exceeds entry limit")
-                        name = component(entry.name)
-                        children.append(
-                            (Path(entry.path), (*parts, name), entry.stat(follow_symlinks=False))
-                        )
-                if parts and not children:
-                    empty_source_dirs.add(dir_rel)
-                pending.extend(sorted(children, key=lambda item: item[1], reverse=True))
-            elif stat.S_ISREG(metadata.st_mode):
-                relative = parts or (component(path.name),)
-                item: dict[str, object] = {
-                    "name": relative[-1],
-                    "_parts": list(relative[:-1]),
-                    "size": metadata.st_size,
-                }
-                if select_files(
-                    [item], include=include, exclude=exclude, min_size=min_size, max_size=max_size
-                ):
-                    files.append(
-                        {
-                            "ok": True,
-                            "planned": True,
-                            "name": relative[-1],
-                            "path": "/".join(relative),
-                            "file": "/".join(relative),
-                            "size": metadata.st_size,
-                            "source_identity": {
-                                "device": metadata.st_dev,
-                                "inode": metadata.st_ino,
-                                "mtime_ns": metadata.st_mtime_ns,
-                                "ctime_ns": metadata.st_ctime_ns,
-                            },
-                        }
-                    )
-                    if len(files) > max_files:
-                        raise GofileError("INVALID_INPUT", "Selection exceeds --max-files")
-            else:
-                raise GofileError("INVALID_INPUT", "Upload source contains a special file")
+        files, directories, empty_source_dirs, scanned = _scan_upload_tree(
+            root,
+            root_stat,
+            include=include,
+            exclude=exclude,
+            min_size=min_size,
+            max_size=max_size,
+            max_files=max_files,
+            max_entries=max_entries,
+            max_depth=max_depth,
+        )
     except OSError:
         raise GofileError("INVALID_INPUT", "Cannot inspect upload source") from None
     files.sort(key=lambda item: item["path"])

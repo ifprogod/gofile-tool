@@ -10,6 +10,7 @@ from gofile_tool.api import transport
 
 # Expected wire contracts are explicit fixtures, not derived from OPERATIONS.
 CASES = [
+    ("register", "POST", "/accounts", {"email": "new@example.com"}),
     (
         "mkdir",
         "POST",
@@ -58,6 +59,8 @@ def test_management_over_real_loopback_http(monkeypatch):
             observed.append((self.command, parsed.path, payload, self.headers.get("Authorization")))
             if parsed.path == "/accounts/getid":
                 body = b'{"status":"ok","data":{"id":"8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e"}}'
+            elif self.command == "DELETE" and parsed.path == "/contents":
+                body = b'{"status":"ok","data":{}}'
             else:
                 body = b'{"status":"ok","data":{"token":"redact-me","result":true}}'
             self.send_response(200)
@@ -74,7 +77,13 @@ def test_management_over_real_loopback_http(monkeypatch):
     client = Gofile(token="test-owner", retries=0)
     try:
         for action, method, path, expected in CASES:
-            value = {"expireTime": 123} if action in ("direct-link", "update-link") else "new"
+            value = (
+                {"expireTime": 123}
+                if action in ("direct-link", "update-link")
+                else "new@example.com"
+                if action == "register"
+                else "new"
+            )
             response = client.manage(
                 action,
                 "source",
@@ -88,7 +97,29 @@ def test_management_over_real_loopback_http(monkeypatch):
             if action == "account":
                 assert observed[-2] == ("GET", "/accounts/getid", {}, "Bearer test-owner")
             assert observed[-1][:3] == (method, path, expected)
-            assert observed[-1][3] == (None if action == "servers" else "Bearer test-owner")
+            assert observed[-1][3] == (
+                None if action in {"servers", "register"} else "Bearer test-owner"
+            )
+        client.set_attribute("source", "expiry", 1_800_000_000, delete_after_expiry=True)
+        assert observed[-1] == (
+            "PUT",
+            "/contents/source/update",
+            {
+                "attribute": "expiry",
+                "attributeValue": 1_800_000_000,
+                "recursive": False,
+                "deleteAfterExpiry": True,
+            },
+            "Bearer test-owner",
+        )
+        delete_result = client.delete("source")
+        assert delete_result == {"status": "ok", "data": {}}
+        assert observed[-1] == (
+            "DELETE",
+            "/contents",
+            {"contentsId": "source"},
+            "Bearer test-owner",
+        )
     finally:
         server.shutdown()
         server.server_close()

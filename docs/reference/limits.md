@@ -1,9 +1,11 @@
-# Runtime limits reference (`0.2.4`)
+# Runtime limits reference (`0.2.4` baseline + audit worktree)
 
 Every numeric cap, range bound, and buffer size that `gofile-tool` enforces at runtime, with the
 module that defines it. The values are compiled-in defaults from `src/gofile_tool`; they are not
 configuration. Where a CLI flag or an MCP launcher option overrides a default, the option is named
 in the **Effect** column.
+
+> **Audit evidence note (`2026-12-04`):** the API reference snapshot used for `maxdepth=1..16` reports page age `2026-12-14`, after this audit date. The local client cap is 16, but the upstream value is provisional for this date. The repository also contains performance claims dated `2026-12-13`; those are future-dated and not evidence available to this audit.
 
 `tests/contract/docs/test_limits_reference.py` reads this page and compares every value with the
 constant in the source tree, so the table cannot drift from the code: a renamed or changed constant
@@ -14,7 +16,7 @@ fails the contract suite.
 | Constant | Value | Defined in | Effect |
 |---|---:|---|---|
 | `MAX_DEPTH` | 1,024 | `api/contents/options.py` | Folder nesting depth accepted by `walk`; a deeper tree raises `SCHEMA_ERROR`. |
-| `MAX_LISTING_DEPTH` | 1,024 | `api/contents/options.py` | Accepted range of `info --max-depth` (`1..1024`). |
+| `MAX_LISTING_DEPTH` | 16 | `api/contents/options.py` | Local `info --max-depth` validation cap (`1..16`), matching the retrieved API snapshot; upstream cap on `2026-12-04` is not independently verified. Local traversal has separate `MAX_DEPTH=1,024`. |
 | `MAX_PAGES` | 1,000,000 | `api/contents/options.py` | Pages read per folder by `walk`; reaching it raises `SCHEMA_ERROR`. |
 | `MAX_DEDUP_PAGES` | 1,000,000 | `api/dedup.py` | Pages read per folder by `dedup` before it stops. |
 | `MAX_RECONCILE_PAGES` | 1,000,000 | `jobs/reconcile.py` | Pages read per folder by `job-reconcile` before it stops. |
@@ -159,37 +161,28 @@ more than `MAX_DATA_SHARDS` data shards, so `--parity-shards` never implies a wi
 ## 13. Sizing
 
 The caps are upper bounds, not throughput targets. Measure on the target machine before raising
-worker counts. The figures below were measured on 2026-12-13 on a 2 vCPU, 2 GB RAM sandbox against
-loopback fixtures (median of three runs), so they describe that machine only. Downloads used a
-loopback server in a separate process that honours `Range` exactly; uploads used the bundled
-in-process simulator.
+worker counts. The following **single-run synthetic loopback** measurements were captured during
+the `2026-12-04` audit on Linux x86_64, Python `3.13.18`, 2 vCPU and about 1.9 GiB RAM. They verify
+client behavior and hashes, not Gofile/CDN or Internet performance; they are not medians or a stable
+capacity guarantee.
 
-| Workload | Setting | Median |
-|---|---|---:|
-| Download, one 256 MiB file | 1 segment | 205 MiB/s |
-| Download, one 256 MiB file | 8 segments | 302 MiB/s |
-| Download, one 256 MiB file | 128 segments | 289 MiB/s |
-| Download, 64 files of 2 MiB | 1 worker | 148 MiB/s |
-| Download, 64 files of 2 MiB | 4 workers | 266 MiB/s |
-| Download, 64 files of 2 MiB | 1,024 workers | 256 MiB/s |
-| Recursive upload, 512 files of 4 KiB | 1 worker | 21 files/s |
-| Recursive upload, 512 files of 4 KiB | 16 workers | 199 files/s |
-| Recursive upload, 512 files of 4 KiB | 32 workers | 216 files/s |
-| Recursive upload, 512 files of 4 KiB | 256 workers | 208 files/s |
+| Payload | Segments | Transfer time | Throughput | Peak client RSS |
+|---|---:|---:|---:|---:|
+| 1 GiB | 1 | 5.548 s | 184.58 MiB/s | 39,380 KiB |
+| 1 GiB | 2 | 3.474 s | 294.74 MiB/s | 41,680 KiB |
+| 1 GiB | 4 | 3.062 s | 334.43 MiB/s | 45,928 KiB |
+| 1 GiB | 8 | 3.203 s | 319.65 MiB/s | 54,156 KiB |
+| 4 GiB | 1 | 23.154 s | 176.90 MiB/s | 39,392 KiB |
+| 4 GiB | 4 | 29.526 s | 138.73 MiB/s | 45,796 KiB |
 
-Download throughput stopped improving at about `8` segments per file and `4` workers; small-file
-uploads gained up to `32` workers and stayed flat or lost a little beyond that. The largest
-combinations tested (`1,024` workers, with and without `128` segments, over 2 to 4 GiB) finished
-correctly and peaked at about 155 MiB of resident memory.
+These were not repeated: on 1 GiB, 4 segments were fastest in this run and 8 was slower; on 4 GiB,
+1 segment beat 4. Treat `--segments` as a workload-dependent tuning parameter, not a universal
+speedup. Every run verified provider MD5 and independent SHA-256 against the synthetic Range server.
 
-Planning a durable upload keeps the whole plan in memory: about `2.1 KiB` per file after hashing
-and `2.6 KiB` at the peak (four runs of a `200,000`-file job: about `200 MiB` after planning,
-`445 MiB` after hashing, and `510-512 MiB` peak resident). The `10,000,000`-file ceilings are
-validation limits, not a tested capacity: a job that large needs tens of gigabytes of RAM.
-
-`gft job-status` decodes the whole snapshot: about `0.57 KiB` per file row, so one run against a
-`1,000,000`-row SQLite journal took `1.9 s` and peaked at `574 MiB` resident. `gft job-status
---summary` answers the same journal from aggregate queries in `0.33 s` and `24 MiB`.
+The repository also contains older capacity claims (including 200,000-file planning and million-row
+journal timings) without evidence re-run in this audit; their dates/details are not used as current
+measurements here. The `10,000,000`-file ceilings are validation limits, not proof that a job of that
+size fits in memory.
 
 ## 14. Not a cap
 

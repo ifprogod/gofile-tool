@@ -10,7 +10,7 @@
 | Files per durable upload job | `10,000,000` | `transfers/upload_tree/prepare.py` |
 | JSON journal snapshot | `<= 512 MiB` (SQLite WAL backend has no snapshot rewrite) | `jobs/journal/` |
 | Folder pages per walk | `1,000,000` | `api/contents/options.py` |
-| Folder depth | `1..1024` | `--max-depth` |
+| API listing depth | `1..16` | `info --max-depth` (local `walk` traversal separately caps at 1,024) |
 | Batch targets | `1,000,000` | `gft batch` |
 | Download queue | `1,000,000` jobs · `1..1024` workers per job · `1..128` parallel jobs | `gft queue` |
 | Disposable checks | `1..256` jobs × `1..1024` workers, product `<= 4096` | `gft check -j -w` |

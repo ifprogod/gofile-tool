@@ -20,7 +20,8 @@ from .limiter import _PayloadLimiter, _RunSignal
 from .parser import _parser
 
 
-def _validate(args: argparse.Namespace) -> None:
+def _validate_bounds(args: argparse.Namespace) -> None:
+    """Validate worker, offset, byte, margin, and retry bounds (first-error order)."""
     if (
         not 1 <= args.jobs <= MAX_JOBS
         or not 1 <= args.workers <= MAX_WORKERS
@@ -37,10 +38,18 @@ def _validate(args: argparse.Namespace) -> None:
         raise GofileError("INVALID_INPUT", "--max-bytes must be positive")
     if args.min_free_bytes < 0 or not 0 <= args.retries <= 100:
         raise GofileError("INVALID_INPUT", "Invalid disk margin or retry limit")
+
+
+def _validate_time_and_rate(args: argparse.Namespace) -> None:
+    """Validate timeout, deadline, and rate-limit values."""
     if not all(math.isfinite(v) and v > 0 for v in (args.timeout, args.deadline)):
         raise GofileError("INVALID_INPUT", "Timeout and deadline must be finite and positive")
     if not math.isfinite(args.limit_rate) or args.limit_rate < 0:
         raise GofileError("INVALID_INPUT", "Rate must be finite and non-negative")
+
+
+def _validate_paths_and_execution(args: argparse.Namespace) -> None:
+    """Validate the temp parent, selection options, and execution budget requirement."""
     if args.temp_root is not None and (args.temp_root.is_symlink() or not args.temp_root.is_dir()):
         raise GofileError(
             "INVALID_INPUT", "Temporary parent must be an existing non-symlink directory"
@@ -50,6 +59,12 @@ def _validate(args: argparse.Namespace) -> None:
     select_files([], **selection_options(args))
     if args.execute and args.max_bytes is None and not args.unlimited:
         raise GofileError("INVALID_INPUT", "Execution requires --max-bytes or explicit --unlimited")
+
+
+def _validate(args: argparse.Namespace) -> None:
+    _validate_bounds(args)
+    _validate_time_and_rate(args)
+    _validate_paths_and_execution(args)
 
 
 def _download_target(

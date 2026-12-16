@@ -1,4 +1,4 @@
-# Python SDK (`0.2.4`): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
+# Python SDK (`0.2.4` baseline + audit worktree): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
 
 Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (đúng `gofile_tool.__all__`); `AsyncGofile` được export cùng nhóm. Core hỗ trợ **Python 3.9+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào. Gói có marker PEP 561 (`py.typed`) nên type checker nhận diện annotation.
 
@@ -61,6 +61,8 @@ except GofileError as error:
 | `use_tor` | `False` | Chỉ giữ cho tương thích: `True` luôn bị từ chối bằng `INVALID_INPUT` (quản lý Tor tự động đã bị gỡ; hãy dùng `proxy`). |
 | `verbose` | `False` | Được lưu trên client; không thay đổi đầu ra. |
 | `proxy` | `None` | Proxy độc quyền cho cả control và data; khi `None` thì đọc `GOFILE_PROXY`. Phải có scheme (`http`, `https`, `socks5`, `socks5h`), host và port tường minh. |
+| `proxy_prefix` | `None` | URL prefix HTTPS của reverse proxy tin cậy; khi `None` thì đọc `GOFILE_PROXY_PREFIX`. Prefix nhận URL Gofile đầy đủ nối sau path; proxy thấy request và bearer token. |
+| `ca_bundle` | `None` | Đường dẫn PEM CA bundle riêng; khi `None` thì đọc `REQUESTS_CA_BUNDLE` rồi `CURL_CA_BUNDLE`. TLS verification vẫn bật; auth mode `browser` không hỗ trợ bundle riêng. |
 | `timeout` | `30` | Timeout mỗi HTTP request (giây); phải là số hữu hạn dương. |
 | `retries` | `2` | Số lần thử lại `0..100`; chỉ áp dụng cho GET và — khi `retry_guest=True` — cho `POST /accounts`. |
 | `deadline` | `300` | Ngân sách thời gian của toàn bộ thao tác (giây); phải dương và hữu hạn. |
@@ -98,7 +100,7 @@ except GofileError as error:
 
 | Phương thức | Mô tả |
 |---|---|
-| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Đọc một trang metadata. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; `max_depth` `1..1024`. Các tùy chọn listing chỉ hợp lệ với `info`. |
+| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Đọc một trang metadata. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; `max_depth` cục bộ bị cap `1..16` (khớp API snapshot được đọc trong audit; upstream tại `2026-12-04` chưa xác minh); traversal cục bộ của `walk` có trần riêng `1024`. Các tùy chọn listing chỉ hợp lệ với `info`. |
 | `walk(code, password=None, *, _end=None)` | Duyệt đệ quy tối đa `1.000.000` trang và độ sâu `1024`; trả về danh sách bản ghi file phẳng có đường dẫn tương đối. |
 | `quota()` | Dung lượng lưu trữ + lưu lượng `ipTraffic` trượt 30 ngày. |
 | `account()` | Metadata tài khoản (đã lọc bỏ trường bí mật). |
@@ -153,9 +155,11 @@ except GofileError as error:
 
 | Phương thức | Mô tả |
 |---|---|
+| `new_account()` | Tạo guest qua `POST /accounts`, lưu token vào client đồng bộ bên dưới; chạy trong thread, trả `True` khi có token. |
+| `create_account(email)` | Gọi `POST /accounts` để yêu cầu gửi passwordless sign-in link; không cần owner token, response được lọc trường token và không tự replay. |
 | `mkdir(parent_folder_id, name)` | Tạo thư mục con. |
 | `rename(content_id, new_name)` | Đổi tên thư mục hoặc file. |
-| `set_attribute(content_id, attribute, value, *, recursive=False)` | Cập nhật một thuộc tính được hỗ trợ: `name`, `public`, `password`, `expiry`, `tags`, `description`, `modTime`. |
+| `set_attribute(content_id, attribute, value, *, recursive=False, delete_after_expiry=None)` | Cập nhật một thuộc tính được hỗ trợ: `name`, `public`, `password`, `expiry`, `tags`, `description`, `modTime`; chỉ `expiry` nhận boolean `delete_after_expiry`. |
 | `set_public(content_id=None, code=None, parent_id=None, *, public=True)` | Công khai nội dung sở hữu hoặc đặt lại riêng tư. |
 | `copy(contents_id, destination_folder_id, *, password=None)` | Sao chép nội dung vào thư mục đích. |
 | `move(contents_id, destination_folder_id)` | Di chuyển nội dung sở hữu (Premium trên gofile.io). |
@@ -164,7 +168,7 @@ except GofileError as error:
 | `dedup(folder_id, *, recursive=True, same_name=False, apply=False)` | Kiểm toán (và xóa theo lô 500 ID khi `apply=True`) các file trùng `(size, md5)`. |
 | `clone(source, destination_folder_id, *, password=None)` | Sao chép đám mây phía server từ URL/mã chia sẻ hoặc UUID, không tốn băng thông máy trạm. |
 | `create_direct_link(content_id, options=None)` / `update_direct_link(content_id, link_id, options)` / `delete_direct_link(content_id, link_id)` | Quản lý direct link Premium; trường `auth` bị lọc khỏi kết quả. |
-| `manage(action, target=None, *, destination=None, value=None, attribute=None, link_id=None, query=None, recursive=False, password=None, created_after=None, created_before=None)` | Chạy một thao tác quản lý theo tên: `account`, `servers`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`. Mọi thao tác trừ `servers` yêu cầu owner token; thao tác không phải GET raise `PARTIAL_FAILURE` khi một mục trong `data` có `status` bắt đầu bằng `error-`. |
+| `manage(action, target=None, *, destination=None, value=None, attribute=None, link_id=None, query=None, recursive=False, password=None, created_after=None, created_before=None, delete_after_expiry=None)` | Chạy một thao tác quản lý theo tên: `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`. `servers` và `register` không cần owner token; các thao tác owner-scoped còn lại yêu cầu token. `register` gửi email xin sign-in link, không tự replay. `delete_after_expiry` chỉ hợp lệ với `set` thuộc tính `expiry`. |
 
 ### 4.7. Phương thức nền tảng (transport)
 
@@ -219,11 +223,13 @@ asyncio.run(run())
 ```
 
 - **Khởi tạo**: `AsyncGofile(*, token=None, timeout=30.0, deadline=600.0, retries=3, auth_mode="auto", http2=True, **client_kwargs)`. Mọi `client_kwargs` được chuyển cho `Gofile` bên dưới.
-- **Vòng đời**: `async with` tạo `httpx.AsyncClient(base_url=API, http2=True, timeout=timeout)` khi `httpx` được cài và `http2=True` (tự hạ về HTTP/1.1 nếu khởi tạo HTTP/2 thất bại) và đặt `http2_enabled`; `aclose()` đóng pool async và pool đồng bộ.
+- **Vòng đời**: `async with` tạo `httpx.AsyncClient(base_url=API, http2=True, timeout=timeout)` khi `httpx` được cài, `http2=True` và không có `proxy`, `proxy_prefix` hoặc CA bundle riêng (tự hạ về HTTP/1.1 nếu khởi tạo HTTP/2 thất bại). Khi có cấu hình transport riêng, API dùng `Gofile.request` trong thread để giữ nguyên proxy/TLS; `http2_enabled` sẽ là `False`. `aclose()` đóng pool async và pool đồng bộ.
 - **Thuộc tính**: `sync_client` (client đồng bộ thực hiện mọi truyền tải), `token`, `http2_enabled`.
-- **`request(method, path, *, website=False, params=None, json_body=None)`**: dùng đường HTTP/2 khi pool đang hoạt động và `website=False`; nếu không thì chạy `Gofile.request` trong `asyncio.to_thread`. Chỉ GET mới được thử lại (cùng ngân sách `retries`, backoff và deadline); mutation không bao giờ được gửi hai lần. Lỗi `httpx.HTTPError` được ánh xạ thành `NETWORK_ERROR` (`retryable=True`).
-- **Phương thức**: `account()`, `servers()`, `mkdir(parent_folder_id, name)`, `delete(content_ids)` đi qua đường HTTP/2; `quota()`, `info(code, *, page=1, page_size=100, password=None)`, `download(code, outdir=".", **kwargs)`, `upload(path, **kwargs)`, `pack_upload(source_path, **kwargs)`, `pack_download(code, outdir=".", **kwargs)`, `sync_push(source_dir, folder_id, **kwargs)`, `sync_pull(remote_code, local_dir, **kwargs)`, `deduplicate(folder_id, **kwargs)` chạy engine đồng bộ trong thread.
-- **Khác biệt cần biết**: `AsyncGofile.account()` trả về payload thô của `GET /accounts/getid` (chứa `data.id`), trong khi `Gofile.account()` trả metadata tài khoản đầy đủ. `AsyncGofile.delete()` nhận một `Sequence[str]`, còn `Gofile.delete(*ids)` nhận các tham số vị trí. `AsyncGofile` không có `close()` đồng bộ; hãy dùng `aclose()`.
+- **`request(method, path, *, website=False, params=None, json_body=None, auth=True)`**: dùng đường HTTP/2 khi pool đang hoạt động và `website=False`; nếu không thì chạy `Gofile.request` trong `asyncio.to_thread`. Chỉ GET mới được thử lại (cùng ngân sách `retries`, backoff và deadline); mutation không bao giờ được gửi hai lần. `auth=False` chỉ dành cho endpoint công khai không cần token như `POST /accounts`. Lỗi `httpx.HTTPError` được ánh xạ thành `NETWORK_ERROR` (`retryable=True`).
+- **Phương thức account & đọc**: khi HTTP/2 khả dụng, `account()` dùng đường async cho `GET /accounts/getid` + `GET /accounts/{id}`, trả metadata đầy đủ và lọc token; nếu không, dùng transport đồng bộ trong thread. `new_account()` tạo guest trong thread; `create_account(email)` gửi email registration không xác thực và không replay; `servers()` dùng HTTP/2 khi khả dụng; `quota()`, `info(...)` (đầy đủ `sort_field`, `sort_direction`, `content_filter`, `max_depth` như SDK sync), `walk(code, password=None)` chạy engine đồng bộ trong thread.
+- **Quản lý**: `manage(...)` và các wrapper `rename`, `set_attribute`, `copy`, `move`, `import_content`, `search`, `create_direct_link`, `update_direct_link`, `delete_direct_link` bao toàn bộ management surface của SDK sync bằng `asyncio.to_thread` để không chặn event loop. Các API mutation vẫn chịu owner/Premium checks phía dịch vụ; `set_attribute` hỗ trợ `delete_after_expiry`.
+- **Truyền tải**: `mkdir()` dùng HTTP/2; `delete()` dùng HTTP/2 và chấp nhận response thành công `data: {}` theo API; `download`, `upload`, `pack_upload`, `pack_download`, `sync_push`, `sync_pull`, `deduplicate` tiếp tục chạy engine đồng bộ trong thread.
+- **Khác biệt cần biết**: `AsyncGofile.delete()` nhận một `Sequence[str]`, còn `Gofile.delete(*ids)` nhận tham số vị trí. `AsyncGofile` không có `close()` đồng bộ; hãy dùng `aclose()`.
 
 ## 7. `TokenPool`
 

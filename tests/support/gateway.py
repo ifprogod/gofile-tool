@@ -289,6 +289,7 @@ def dav_client() -> GatewayClient:
     client.http_blobs[entry["link"]] = payload
     client.files_by_id["file1"] = entry
     client.folders["root1"]["children"]["file1"] = entry
+    client._seq = 1
     return client
 
 
@@ -308,6 +309,7 @@ def s3_client() -> GatewayClient:
     client.http_blobs[entry["link"]] = payload
     client.files_by_id["file1"] = entry
     client.folders["root1"]["children"]["file1"] = entry
+    client._seq = 1
     return client
 
 

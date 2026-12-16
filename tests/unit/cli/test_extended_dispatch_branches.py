@@ -13,6 +13,24 @@ from gofile_tool.cli.parser import build_parser
 from gofile_tool.errors import GofileError
 
 
+def test_clean_locks_dispatch_defaults_to_preview(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[tuple[str, bool]] = []
+
+    def clean_locks(target: str, *, apply: bool) -> dict[str, Any]:
+        calls.append((target, apply))
+        return {"applied": apply}
+
+    monkeypatch.setattr("gofile_tool.cli.extended_commands.dispatch.clean_idle_locks", clean_locks)
+    target = str(tmp_path)
+    preview = Namespace(cmd="clean-locks", target=target)
+    assert extended_commands.execute_extended(object(), preview, None) == {"applied": False}
+    apply = Namespace(cmd="clean-locks", target=target, apply=True)
+    assert extended_commands.execute_extended(object(), apply, None) == {"applied": True}
+    assert calls == [(target, False), (target, True)]
+
+
 def test_extended_dispatch_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls: dict[str, Any] = {}
 

@@ -62,8 +62,10 @@ def _open_runtime_lock(dir_info: os.stat_result, leaf_name: str) -> Optional[int
             os.close(lock_dir_fd)
 
 
-def clean_idle_locks(target: Optional[Union[str, os.PathLike[str]]] = None) -> dict[str, Any]:
-    """Prune unheld runtime lock files and any legacy `.gft-lock-*` files under `target`."""
+def clean_idle_locks(
+    target: Optional[Union[str, os.PathLike[str]]] = None, *, apply: bool = True
+) -> dict[str, Any]:
+    """Preview or prune unheld runtime and legacy lock files under `target`."""
     candidates: list[Path] = []
     if ANCHORED:
         runtime_dir = Path(tempfile.gettempdir()) / f"gft-locks-{getattr(os, 'getuid')()}"
@@ -74,6 +76,7 @@ def clean_idle_locks(target: Optional[Union[str, os.PathLike[str]]] = None) -> d
         if root.is_dir() and not root.is_symlink():
             candidates.extend(sorted(root.rglob(".gft-lock-*")))
     removed: list[str] = []
+    would_remove: list[str] = []
     busy = 0
     for item in candidates:
         if item.is_symlink() or not item.is_file():
@@ -88,10 +91,19 @@ def clean_idle_locks(target: Optional[Union[str, os.PathLike[str]]] = None) -> d
             except GofileError:
                 busy += 1
                 continue
-            with contextlib.suppress(OSError):
-                os.unlink(item)
-                removed.append(str(item))
+            if apply:
+                with contextlib.suppress(OSError):
+                    os.unlink(item)
+                    removed.append(str(item))
+            else:
+                would_remove.append(str(item))
         finally:
             with contextlib.suppress(OSError):
                 os.close(fd)
-    return {"removed": len(removed), "busy": busy, "paths": removed}
+    return {
+        "removed": len(removed),
+        "busy": busy,
+        "paths": removed,
+        "would_remove": would_remove,
+        "applied": apply,
+    }

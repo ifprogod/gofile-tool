@@ -1,8 +1,10 @@
 # gofile-tool
 
-**CLI, Python SDK và MCP server cho Gofile: truyền file có kiểm chứng, viết cho AI agent trước, cho người vận hành sau.**
+**`gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.**
 
-> **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators.
+> **Tiếng Việt:** CLI truyền file có kiểm chứng, Python SDK và MCP server cho Gofile.io — viết cho AI agent trước, cho người vận hành sau.
+
+**Documentation:** https://ifprogod.github.io/gofile-tool/ · source: https://github.com/ifprogod/gofile-tool/tree/main/docs
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
@@ -13,6 +15,8 @@
 ![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
 
 **Phiên bản tài liệu: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
+
+> **Caveat ngày tháng:** nội dung này ghi release `0.2.4` ngày `2026-12-14`, sau ngày audit `2026-12-04`. Xác minh tag/artifact và cập nhật ngày trước khi xuất bản mô tả PyPI; các mục ghi sau `2026-12-04` chưa được audit xác nhận.
 
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
 

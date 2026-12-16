@@ -93,6 +93,20 @@ def test_login_export_never_prompts_when_a_token_source_is_given(monkeypatch, ca
     assert json.loads(capsys.readouterr().out) == envelope
 
 
+def test_supervisor_routes_completion_to_raw_local_output(monkeypatch, capsys):
+    from gofile_tool.cli import engine
+
+    monkeypatch.setattr(sys, "argv", ["gft", "completion", "bash"])
+    monkeypatch.setattr(engine, "main", lambda argv: print("complete -W 'gft' gft\n", end="") or 0)
+    watch = Mock(side_effect=AssertionError("completion must stay local"))
+    monkeypatch.setattr(supervisor.entry, "watch", watch)
+    with pytest.raises(SystemExit) as error:
+        supervisor.entrypoint()
+    assert error.value.code == 0
+    assert capsys.readouterr().out == "complete -W 'gft' gft\n"
+    watch.assert_not_called()
+
+
 def test_supervisor_success(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["gft", "i", "abc", "--json"])
     envelope = {

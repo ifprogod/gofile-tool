@@ -1,0 +1,97 @@
+site_name: gofile-tool
+site_description: Verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.
+site_url: https://ifprogod.github.io/gofile-tool/
+repo_url: https://github.com/ifprogod/gofile-tool
+repo_name: ifprogod/gofile-tool
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: site
+
+# check_docs.py is the authoritative link/anchor gate in repo context; the
+# site intentionally keeps repo-relative links (../CHANGELOG.md etc.) that
+# exist in the repository but not under docs/, so mkdocs reports them as info.
+validation:
+  nav:
+    omitted_files: info
+    not_found: info
+    absolute_links: info
+  links:
+    not_found: info
+    absolute_links: info
+    unrecognized_links: info
+    anchors: info
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+
+plugins:
+  - search
+
+hooks:
+  - tools/mkdocs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
+nav:
+  - Home: README.md
+  - Getting started:
+      - Installation (VI): guides/installation.vi.md
+      - Upload from the command line (EN): guides/cli-upload.en.md
+      - Upload từ dòng lệnh (VI): guides/cli-upload.vi.md
+      - CLI workflows (EN): guides/cli-workflows.en.md
+      - Workflow CLI (VI): guides/cli-workflows.vi.md
+      - FAQ (EN): guides/faq.en.md
+      - Câu hỏi thường gặp (VI): guides/faq.vi.md
+  - Guides:
+      - MCP server (EN): guides/mcp.en.md
+      - MCP server (VI): guides/mcp.vi.md
+      - Python SDK (EN): guides/python-sdk.en.md
+      - Python SDK (VI): guides/python-sdk.vi.md
+      - Website token rotation (EN): guides/gofile-token-rotation.en.md
+      - Website token đổi khi nào (VI): guides/gofile-token-rotation.vi.md
+      - Troubleshooting (VI): guides/troubleshooting.vi.md
+      - Operations & queue (EN): guides/operations-and-queue.en.md
+      - Gofile API compatibility (VI): guides/gofile-api-compatibility.vi.md
+      - Migration & compatibility: guides/migration.md
+  - Reference:
+      - CLI reference: reference/cli.md
+      - CLI options catalog: reference/cli-options.md
+      - Automation contract: reference/automation_contract.md
+      - Runtime limits: reference/limits.md
+      - Gofile API audit (VI): reference/gofile_api_audit.vi.md
+      - Gofile API inventory (VI): reference/gofile_api_inventory.vi.md
+  - Ecosystem:
+      - Gofile tool ecosystem: ecosystem/gofile-projects.md
+  - Development:
+      - Architecture: development/architecture.md
+      - Developer workflow: development/workflow.md
+      - Testing strategy: development/testing.md
+      - Workspace layout: development/workspace.md
+      - Layout map: development/layout-map.md
+      - Releasing: development/releasing.md
+      - Verification scope: development/verification.md
+  - Project:
+      - Roadmap: ROADMAP.md
+      - PyPI description (VI source): PYPI_OVERVIEW.md
+      - PyPI description (compiled): PYPI_DESCRIPTION.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/ifprogod/gofile-tool

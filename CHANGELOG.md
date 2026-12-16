@@ -5,6 +5,8 @@ changes may still change before publication.
 
 Paths in entries older than `0.2.3` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
+> **Temporal verification note (`2026-12-04`):** several release and activity dates recorded below (including `2026-12-07` through `2026-12-15`) are later than this audit date. They are repository metadata, not evidence of publication or execution available as of `2026-12-04`; verify tags/artifacts before representing them as completed releases.
+
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
 ## Unreleased

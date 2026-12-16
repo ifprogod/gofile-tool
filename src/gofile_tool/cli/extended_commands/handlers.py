@@ -20,6 +20,8 @@ def _verify_file(args: Namespace) -> dict[str, Any]:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     actual = digest.hexdigest()
+    if args.sha256 is not None and not args.sha256:
+        raise GofileError("INVALID_INPUT", "--sha256 requires a non-empty value")
     if args.sha256 and actual.lower() != args.sha256.lower():
         raise GofileError("INTEGRITY_ERROR", "SHA-256 does not match")
     return {
@@ -88,6 +90,17 @@ def _manage_content(
     client: _ExtendedClient, args: Namespace, password: Optional[str]
 ) -> dict[str, Any]:
     """Validate management options and submit the selected operation."""
+    if args.cmd == "register":
+        return client.manage(
+            "register",
+            None,
+            destination=None,
+            value=args.email,
+            attribute=None,
+            link_id=None,
+            query=None,
+            recursive=False,
+        )
     if not args.yes and (
         args.cmd in ("empty-recycle", "delete-link")
         or (args.cmd == "set" and args.attribute == "expiry")
@@ -115,6 +128,7 @@ def _manage_content(
         password=password if args.cmd in ("copy", "import", "search") else None,
         created_after=args.created_after,
         created_before=args.created_before,
+        delete_after_expiry=True if args.delete_after_expiry else None,
     )
 
 

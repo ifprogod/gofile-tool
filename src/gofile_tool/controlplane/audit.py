@@ -88,10 +88,12 @@ class AuditLog:
             raise GofileError("SCHEMA_ERROR", f"Audit log line {line_number} is malformed")
         return record
 
-    def _read_records(self, *, tolerate_partial_tail: bool = False) -> list[dict[str, Any]]:
-        """Read every complete record; readers may skip a final fragment still being written."""
+    def _read_records(
+        self, *, tolerate_partial_tail: bool = False, require_exists: bool = False
+    ) -> list[dict[str, Any]]:
+        """Read complete records; verification may require an existing log to fail closed."""
         records: list[dict[str, Any]] = []
-        if not self.path.exists():
+        if not require_exists and not self.path.exists():
             return records
         try:
             # Decode per line so a truncated multi-byte character raises `UnicodeDecodeError` for
@@ -107,6 +109,8 @@ class AuditLog:
                         break
                     records.append(record)
         except FileNotFoundError:
+            if require_exists:
+                raise GofileError("NOT_FOUND", f"Audit log not found: {self.path}") from None
             return records
         except OSError as exc:
             raise GofileError("FILESYSTEM_ERROR", f"Cannot read audit log: {exc}") from None
@@ -189,7 +193,7 @@ class AuditLog:
         previous = "0" * 64
         count = 0
         with self._lock:
-            records = self._read_records(tolerate_partial_tail=True)
+            records = self._read_records(tolerate_partial_tail=True, require_exists=True)
         for index, record in enumerate(records):
             claimed = record.get("hash")
             payload = {key: record.get(key) for key in ("ts", "actor", "action", "details", "prev")}

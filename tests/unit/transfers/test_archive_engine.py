@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from gofile_tool import Gofile
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers import archive, crypto
 from tests.support.repo_client import FakeResp, InMemoryGofileRepoClient
@@ -41,6 +42,104 @@ def _upload_indexed_archive(client: Any, tmp_path: Path, *, empty_member: bool =
     return archive.archive_upload(
         client, src, folder_id="root1", compression="none", with_index=True
     )
+
+
+def test_index_upload_uses_parent_folder_returned_by_upload_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+    client = Gofile(token="owner-token", auth_mode="api")
+    uploaded_parents: list[Any] = []
+
+    class Session:
+        def __enter__(self) -> "Session":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def post(self, url: str, **kwargs: Any) -> FakeResp:
+            fields = getattr(kwargs["data"], "fields", {})
+            uploaded_parents.append(fields.get("folderId"))
+            upload_number = len(uploaded_parents)
+            return FakeResp(
+                200,
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "data": {"id": f"uploaded-{upload_number}", "parentFolder": "server-root"},
+                    }
+                ).encode("utf-8"),
+                {},
+            )
+
+    monkeypatch.setattr(client, "session", lambda: Session())
+    result = archive.archive_upload(client, src, compression="none", with_index=True)
+    assert uploaded_parents == [None, "server-root"]
+    assert result["index_file_id"] == "uploaded-2"
+    client.close()
+
+
+@pytest.mark.parametrize(
+    "folder_id,upload_result",
+    [
+        (None, {"file_id": "archive"}),
+        ("", {"file_id": "archive", "folder_id": ""}),
+    ],
+)
+def test_index_upload_requires_a_confirmed_parent_folder(
+    tmp_path: Path, folder_id: Any, upload_result: dict[str, str]
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+
+    class Client:
+        deadline = 1
+
+        def upload(self, *_args: Any, **_kwargs: Any) -> dict[str, str]:
+            return upload_result
+
+    with pytest.raises(GofileError) as error:
+        archive.archive_upload(
+            Client(), src, folder_id=folder_id, compression="none", with_index=True
+        )
+    assert error.value.code == "PARTIAL_FAILURE"
+    assert "index was not uploaded" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "failure,reason",
+    [
+        (GofileError("NETWORK_ERROR", "upload failed"), "NETWORK_ERROR"),
+        (OSError("disk failed"), "FILESYSTEM_ERROR"),
+    ],
+)
+def test_index_upload_failure_reports_partial_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: Exception, reason: str
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+
+    class Client:
+        deadline = 1
+
+        def upload(self, *_args: Any, **_kwargs: Any) -> dict[str, str]:
+            return {"file_id": "archive"}
+
+    def fail_index_upload(*_args: Any, **_kwargs: Any) -> Any:
+        raise failure
+
+    upload_module = importlib.import_module("gofile_tool.transfers.archive.upload")
+    monkeypatch.setattr(upload_module, "_upload_raw_buffer", fail_index_upload)
+    with pytest.raises(GofileError) as error:
+        archive.archive_upload(Client(), src, folder_id="root", compression="none", with_index=True)
+    assert error.value.code == "PARTIAL_FAILURE"
+    assert reason in str(error.value)
+    assert "inspect the remote folder" in str(error.value)
 
 
 def test_archive_zstd_xz_seekable_index_and_x25519(

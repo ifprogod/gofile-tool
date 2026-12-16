@@ -27,7 +27,13 @@ def test_management_request_contract(action, monkeypatch):
             request.return_value,
         ]
     monkeypatch.setattr(client, "request", request)
-    value = {"expireTime": 123} if action in ("direct-link", "update-link") else "new-name"
+    value = (
+        {"expireTime": 123}
+        if action in ("direct-link", "update-link")
+        else "tester@example.com"
+        if action == "register"
+        else "new-name"
+    )
     result = client.manage(
         action,
         "source",
@@ -44,7 +50,7 @@ def test_management_request_contract(action, monkeypatch):
         assert request.call_args.args == ("GET", "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e")
     else:
         assert request.call_args.args == (method, path.format(target="source", link_id="link"))
-    assert request.call_args.kwargs["auth"] == (action != "servers")
+    assert request.call_args.kwargs["auth"] == (action not in {"servers", "register"})
 
 
 @pytest.mark.parametrize(
@@ -59,6 +65,95 @@ def test_management_request_contract(action, monkeypatch):
 def test_management_rejects_invalid_arguments(kwargs):
     with pytest.raises(GofileError):
         Gofile(token="test-owner").manage(**kwargs)
+
+
+def test_register_uses_the_public_unauthed_account_endpoint_and_redacts_tokens(monkeypatch):
+    client = Gofile()
+    request = Mock(
+        return_value={"status": "ok", "data": {"token": "private", "email": "a@example.com"}}
+    )
+    monkeypatch.setattr(client, "request", request)
+    result = client.create_account("a@example.com")
+    request.assert_called_once_with(
+        "POST", "/accounts", auth=False, json={"email": "a@example.com"}
+    )
+    assert result == {"status": "ok", "data": {"email": "a@example.com"}}
+
+
+def test_register_rejects_bad_email_before_request(monkeypatch):
+    client = Gofile()
+    request = Mock()
+    monkeypatch.setattr(client, "request", request)
+    for value in ("", "missing-at.example", "a @example.com", "a" * 255 + "@example.com"):
+        with pytest.raises(GofileError) as error:
+            client.manage("register", value=value)
+        assert error.value.code == "INVALID_INPUT"
+    request.assert_not_called()
+
+
+def test_expiry_can_opt_into_delete_after_expiry(monkeypatch):
+    client = Gofile(token="owner")
+    request = Mock(return_value={"status": "ok", "data": {}})
+    monkeypatch.setattr(client, "request", request)
+    client.set_attribute("folder", "expiry", 1_800_000_000, delete_after_expiry=True)
+    assert request.call_args.args == ("PUT", "/contents/folder/update")
+    assert request.call_args.kwargs["json"] == {
+        "attribute": "expiry",
+        "attributeValue": 1_800_000_000,
+        "recursive": False,
+        "deleteAfterExpiry": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {
+            "action": "set",
+            "target": "x",
+            "attribute": "tags",
+            "value": "tag",
+            "delete_after_expiry": True,
+        },
+        {
+            "action": "set",
+            "target": "x",
+            "attribute": "expiry",
+            "value": 1,
+            "delete_after_expiry": 1,
+        },
+        {
+            "action": "copy",
+            "target": "x",
+            "destination": "dest",
+            "delete_after_expiry": True,
+        },
+    ],
+)
+def test_delete_after_expiry_is_expiry_only_and_strict_boolean(kwargs):
+    with pytest.raises(GofileError) as error:
+        Gofile(token="owner").manage(**kwargs)
+    assert error.value.code == "INVALID_INPUT"
+
+
+@pytest.mark.parametrize(
+    "data,ok",
+    [
+        ({}, True),
+        ({"abc": {"status": "ok"}}, True),
+        ({"abc": {"status": "error-owner"}}, False),
+        ({"other": {"status": "ok"}}, False),
+    ],
+)
+def test_delete_accepts_documented_empty_success_or_complete_per_id_results(monkeypatch, data, ok):
+    client = Gofile(token="owner")
+    monkeypatch.setattr(client, "request", Mock(return_value={"status": "ok", "data": data}))
+    if ok:
+        assert client.delete("abc")["status"] == "ok"
+    else:
+        with pytest.raises(GofileError) as error:
+            client.delete("abc")
+        assert error.value.code == "PARTIAL_FAILURE"
 
 
 def test_owner_required_and_anonymous_servers(monkeypatch):
@@ -151,6 +246,33 @@ def test_cli_management_and_value_file(monkeypatch, tmp_path):
     assert run(["mkdir", "parent", "--value", '"child"'])[1] == 0
     assert manage.call_args.kwargs["value"] == "child"
     assert run(["empty-recycle", "--yes"])[1] == 0
+    assert run(["register", "--email", "new@example.com"])[1] == 0
+    assert manage.call_args.args[0] == "register"
+    assert manage.call_args.kwargs["value"] == "new@example.com"
+    assert (
+        run(
+            [
+                "set",
+                "folder",
+                "--attribute",
+                "expiry",
+                "--value",
+                "1800000000",
+                "--delete-after-expiry",
+                "--yes",
+            ]
+        )[1]
+        == 0
+    )
+    assert manage.call_args.kwargs["delete_after_expiry"] is True
+
+
+def test_register_requires_email_and_rejects_target_or_token_export(tmp_path):
+    assert run(["register"])[1] == 2
+    assert run(["register", "unexpected", "--email", "a@example.com"])[1] == 2
+    token_file = tmp_path / "token"
+    assert run(["register", "--email", "a@example.com", "--export-token", str(token_file)])[1] == 2
+    assert not token_file.exists()
 
 
 def test_schema_and_redaction():

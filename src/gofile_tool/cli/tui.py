@@ -48,6 +48,22 @@ def collect_tui_snapshot(
     if type(max_items) is not int or max_items < 1:
         raise GofileError("INVALID_INPUT", "max_items must be a positive integer")
     lroot = Path(local_dir).resolve()
+    local_entries = _local_entries(lroot, max_items)
+    resolved_target, quota_info = _quota_and_target(client, remote_target)
+    remote_entries, remote_name = _remote_entries(client, resolved_target, max_items, password)
+    return {
+        "ok": True,
+        "local_root": str(lroot),
+        "local_entries": local_entries,
+        "remote_target": resolved_target,
+        "remote_name": remote_name,
+        "remote_entries": remote_entries,
+        "quota": quota_info,
+    }
+
+
+def _local_entries(lroot: Path, max_items: int) -> list[dict[str, Any]]:
+    """List up to `max_items` local entries (folders first, vanished entries skipped)."""
     local_entries: list[dict[str, Any]] = []
     if lroot.is_dir():
         for entry in sorted(
@@ -69,7 +85,16 @@ def collect_tui_snapshot(
                     "size": info.st_size if stat.S_ISREG(info.st_mode) else 0,
                 }
             )
+    return local_entries
 
+
+def _quota_and_target(
+    client: Any, remote_target: Optional[str]
+) -> tuple[Optional[str], Optional[dict[str, Any]]]:
+    """Fetch quota when authorized; resolve the account root folder as fallback target.
+
+    Returns `(resolved_target, quota_info)` in the order the caller unpacks.
+    """
     resolved_target = remote_target
     quota_info: Optional[dict[str, Any]] = None
     if getattr(client, "token", None):
@@ -82,7 +107,13 @@ def collect_tui_snapshot(
                     resolved_target = normalize_code(rf)
         except Exception:
             quota_info = None
+    return resolved_target, quota_info
 
+
+def _remote_entries(
+    client: Any, resolved_target: Optional[str], max_items: int, password: Optional[str]
+) -> tuple[list[dict[str, Any]], str]:
+    """List up to `max_items` name-guarded remote children; return entries and folder name."""
     remote_entries: list[dict[str, Any]] = []
     guard = NameGuard(client)
     remote_name = ""
@@ -112,16 +143,7 @@ def collect_tui_snapshot(
                     "size": _coerce_size(ch.get("size")),
                 }
             )
-
-    return {
-        "ok": True,
-        "local_root": str(lroot),
-        "local_entries": local_entries,
-        "remote_target": resolved_target,
-        "remote_name": remote_name,
-        "remote_entries": remote_entries,
-        "quota": quota_info,
-    }
+    return remote_entries, remote_name
 
 
 def render_tui_snapshot(

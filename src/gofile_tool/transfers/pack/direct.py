@@ -24,6 +24,104 @@ from .manifest import _load_manifest
 from .transport import _merkle_root
 
 
+def _recover_failed_parts(
+    rw_fd: int,
+    client: Any,
+    end: float,
+    parts_list: list[dict[str, Any]],
+    parity_list: list[dict[str, Any]],
+    failed_indices: list[int],
+    parity_count: int,
+    shard_unit: int,
+    pwrite_fn: Callable[..., int],
+    pread_fn: Callable[..., bytes],
+    resolve_remote: Callable[[dict[str, Any]], Optional[dict[str, Any]]],
+    transport_errors: list[GofileError],
+) -> int:
+    """Reconstruct failed pack parts from parity; return the recovered shard count."""
+    recovered_shards = 0
+    if failed_indices:
+        if parity_count == 0 or len(failed_indices) > parity_count or shard_unit <= 0:
+            if transport_errors:
+                # A part that the store never served is a transport failure, not
+                # evidence that the pack is corrupt.
+                raise transport_errors[0]
+            raise GofileError(
+                "INTEGRITY_ERROR",
+                f"Missing or corrupt pack parts ({len(failed_indices)}) exceed parity ({parity_count})",
+            )
+        k = len(parts_list)
+        stripe: list[Optional[bytes]] = [None] * (k + parity_count)
+        failed_set = set(failed_indices)
+        for i, part in enumerate(parts_list):
+            if i not in failed_set:
+                raw = pread_fn(rw_fd, int(part["size"]), int(part["offset"]))
+                if len(raw) < shard_unit:
+                    raw = raw + bytes(shard_unit - len(raw))
+                stripe[i] = raw
+        for p_entry in parity_list:
+            p_idx = int(p_entry["index"])
+            p_rmeta = resolve_remote(p_entry)
+            if p_rmeta is None:
+                continue
+            try:
+                p_raw = _fetch_remote_bytes(client, p_rmeta, end)
+            except (GofileError, requests.RequestException):
+                continue
+            if len(p_raw) == shard_unit and hashlib.sha256(p_raw).hexdigest() == p_entry["sha256"]:
+                stripe[k + p_idx] = p_raw
+
+        healed = rs_reconstruct(stripe, k, parity_count)
+        for idx in sorted(failed_set):
+            part = parts_list[idx]
+            actual = healed[idx][: int(part["size"])]
+            if hashlib.sha256(actual).hexdigest() != part["sha256"]:
+                raise GofileError(
+                    "INTEGRITY_ERROR", f"Reed-Solomon healed shard failed SHA-256: {idx}"
+                )
+            pwrite_fn(rw_fd, actual, int(part["offset"]))
+            recovered_shards += 1
+
+    return recovered_shards
+
+
+def _index_shard_folders(
+    client: Any,
+    parts_list: list[dict[str, Any]],
+    parity_list: list[dict[str, Any]],
+    end: float,
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Index every referenced shard folder exactly once, on demand."""
+    shard_folders: dict[str, dict[str, dict[str, Any]]] = {}
+    for entry in [*parts_list, *parity_list]:
+        scode = entry.get("shard_code")
+        if isinstance(scode, str) and scode and scode not in shard_folders:
+            shard_folders[scode] = _index_remote_pack_files(client, scode, None, end)
+    return shard_folders
+
+
+def _verify_reassembled_store(
+    store: SafeStore, manifest: dict[str, Any], parts_list: list[dict[str, Any]]
+) -> str:
+    """Verify the reassembled `.part` against full-file SHA-256 and Merkle root."""
+    expected_full_sha = manifest.get("sha256")
+    computed_sha = hashlib.sha256()
+    with store.open(".part") as vfh:
+        for chunk in iter(lambda: vfh.read(1 << 20), b""):
+            computed_sha.update(chunk)
+    full_hex = computed_sha.hexdigest()
+    if isinstance(expected_full_sha, str) and expected_full_sha and full_hex != expected_full_sha:
+        store.remove(".part")
+        raise GofileError("INTEGRITY_ERROR", "Reassembled file failed SHA-256 verification")
+    expected_merkle = manifest.get("merkle_sha256")
+    if isinstance(expected_merkle, str) and expected_merkle:
+        if _merkle_root([p["sha256"] for p in parts_list]) != expected_merkle:
+            store.remove(".part")
+            raise GofileError("INTEGRITY_ERROR", "Manifest Merkle root mismatch")
+    store.commit()
+    return full_hex
+
+
 def _direct_pwrite_unpack(
     client: Any,
     code: str,
@@ -56,11 +154,7 @@ def _direct_pwrite_unpack(
     shard_unit = int(manifest.get("shard_unit") or manifest.get("chunk_size") or 0)
     parity_list: list[dict[str, Any]] = manifest.get("parity") or []
 
-    shard_folders: dict[str, dict[str, dict[str, Any]]] = {}
-    for entry in [*parts_list, *parity_list]:
-        scode = entry.get("shard_code")
-        if isinstance(scode, str) and scode and scode not in shard_folders:
-            shard_folders[scode] = _index_remote_pack_files(client, scode, None, end)
+    shard_folders = _index_shard_folders(client, parts_list, parity_list, end)
 
     def resolve_remote(entry: dict[str, Any]) -> Optional[dict[str, Any]]:
         """Return the remote record of a manifest entry from its shard or main folder."""
@@ -163,51 +257,20 @@ def _direct_pwrite_unpack(
             if fatal_errors:
                 raise fatal_errors[0]
 
-            recovered_shards = 0
-            if failed_indices:
-                if parity_count == 0 or len(failed_indices) > parity_count or shard_unit <= 0:
-                    if transport_errors:
-                        # A part that the store never served is a transport failure, not
-                        # evidence that the pack is corrupt.
-                        raise transport_errors[0]
-                    raise GofileError(
-                        "INTEGRITY_ERROR",
-                        f"Missing or corrupt pack parts ({len(failed_indices)}) exceed parity ({parity_count})",
-                    )
-                k = len(parts_list)
-                stripe: list[Optional[bytes]] = [None] * (k + parity_count)
-                failed_set = set(failed_indices)
-                for i, part in enumerate(parts_list):
-                    if i not in failed_set:
-                        raw = pread_fn(rw_fd, int(part["size"]), int(part["offset"]))
-                        if len(raw) < shard_unit:
-                            raw = raw + bytes(shard_unit - len(raw))
-                        stripe[i] = raw
-                for p_entry in parity_list:
-                    p_idx = int(p_entry["index"])
-                    p_rmeta = resolve_remote(p_entry)
-                    if p_rmeta is None:
-                        continue
-                    try:
-                        p_raw = _fetch_remote_bytes(client, p_rmeta, end)
-                    except (GofileError, requests.RequestException):
-                        continue
-                    if (
-                        len(p_raw) == shard_unit
-                        and hashlib.sha256(p_raw).hexdigest() == p_entry["sha256"]
-                    ):
-                        stripe[k + p_idx] = p_raw
-
-                healed = rs_reconstruct(stripe, k, parity_count)
-                for idx in sorted(failed_set):
-                    part = parts_list[idx]
-                    actual = healed[idx][: int(part["size"])]
-                    if hashlib.sha256(actual).hexdigest() != part["sha256"]:
-                        raise GofileError(
-                            "INTEGRITY_ERROR", f"Reed-Solomon healed shard failed SHA-256: {idx}"
-                        )
-                    pwrite_fn(rw_fd, actual, int(part["offset"]))
-                    recovered_shards += 1
+            recovered_shards = _recover_failed_parts(
+                rw_fd,
+                client,
+                end,
+                parts_list,
+                parity_list,
+                failed_indices,
+                parity_count,
+                shard_unit,
+                pwrite_fn,
+                pread_fn,
+                resolve_remote,
+                transport_errors,
+            )
 
             os.fsync(rw_fd)
         except BaseException:
@@ -216,25 +279,7 @@ def _direct_pwrite_unpack(
         finally:
             os.close(rw_fd)
 
-        expected_full_sha = manifest.get("sha256")
-        computed_sha = hashlib.sha256()
-        with store.open(".part") as vfh:
-            for chunk in iter(lambda: vfh.read(1 << 20), b""):
-                computed_sha.update(chunk)
-        full_hex = computed_sha.hexdigest()
-        if (
-            isinstance(expected_full_sha, str)
-            and expected_full_sha
-            and full_hex != expected_full_sha
-        ):
-            store.remove(".part")
-            raise GofileError("INTEGRITY_ERROR", "Reassembled file failed SHA-256 verification")
-        expected_merkle = manifest.get("merkle_sha256")
-        if isinstance(expected_merkle, str) and expected_merkle:
-            if _merkle_root([p["sha256"] for p in parts_list]) != expected_merkle:
-                store.remove(".part")
-                raise GofileError("INTEGRITY_ERROR", "Manifest Merkle root mismatch")
-        store.commit()
+        full_hex = _verify_reassembled_store(store, manifest, parts_list)
 
     result: dict[str, Any] = {
         "ok": True,

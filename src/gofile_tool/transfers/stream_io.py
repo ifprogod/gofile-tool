@@ -79,6 +79,64 @@ def _multipart_chunk_generator(
     yield b"\r\n--" + b_bytes + b"--\r\n"
 
 
+def _resolve_upload_target(client: Any, end: float) -> str:
+    """Resolve the upload endpoint for the client's region policy."""
+    region = getattr(client, "upload_region", "auto")
+    if region == "auto":
+        return UPLOAD_URL
+    if region == "fastest":
+        cached = getattr(client, "_resolved_upload_url", None)
+        if not isinstance(cached, str) or not cached:
+            _, cached = probe_fastest_region(
+                client.session, timeout=min(4.0, client.remaining(end))
+            )
+            setattr(client, "_resolved_upload_url", cached)
+        return cached
+    return REGIONAL_UPLOAD_URLS[region]
+
+
+def _verify_stream_result(
+    j: dict[str, Any],
+    stats: dict[str, Any],
+    *,
+    clean_name: str,
+    public: bool,
+    norm_folder: Optional[str],
+    client: Any,
+) -> dict[str, Any]:
+    """Verify streamed size/MD5 against the service response and build the result."""
+    d, page, code = _validated_upload_response(j)
+    remote_size = d.get("size")
+    if remote_size is not None and remote_size != stats["size"]:
+        raise GofileError("INTEGRITY_ERROR", "Streamed byte count does not match remote file size")
+    remote_md5 = d.get("md5")
+    verified = False
+    if isinstance(remote_md5, str) and remote_md5:
+        if remote_md5.lower() != stats["md5"]:
+            raise GofileError("INTEGRITY_ERROR", "Streamed MD5 does not match remote file MD5")
+        verified = True
+
+    result: dict[str, Any] = {
+        "ok": True,
+        "file_id": d["id"],
+        "name": d.get("name") or clean_name,
+        "size": stats["size"],
+        "sha256": stats["sha256"],
+        "md5": remote_md5 or stats["md5"],
+        "verified_remote": verified,
+        "page": page,
+        "public": None,
+        "public_requested": public,
+    }
+    if public:
+        parent_id = d.get("parentFolder") if isinstance(d.get("parentFolder"), str) else norm_folder
+        client.set_public(d["id"], code, parent_id)
+        result["public"] = True
+        if page or code:
+            result["link"] = page or f"https://gofile.io/d/{code}"
+    return result
+
+
 def stream_upload(
     client: Any,
     stream: BinaryIO,
@@ -95,19 +153,7 @@ def stream_upload(
         client.new_account(end=end)
     norm_folder = normalize_code(folder_id) if folder_id else None
 
-    region = getattr(client, "upload_region", "auto")
-    if region == "auto":
-        target_url = UPLOAD_URL
-    elif region == "fastest":
-        cached = getattr(client, "_resolved_upload_url", None)
-        if not isinstance(cached, str) or not cached:
-            _, cached = probe_fastest_region(
-                client.session, timeout=min(4.0, client.remaining(end))
-            )
-            setattr(client, "_resolved_upload_url", cached)
-        target_url = cached
-    else:
-        target_url = REGIONAL_UPLOAD_URLS[region]
+    target_url = _resolve_upload_target(client, end)
 
     seekable = bool(getattr(stream, "seekable", lambda: False)())
     attempt = 0
@@ -167,36 +213,64 @@ def stream_upload(
         attempt += 1
         stream.seek(0)
 
-    d, page, code = _validated_upload_response(j)
-    remote_size = d.get("size")
-    if remote_size is not None and remote_size != stats["size"]:
-        raise GofileError("INTEGRITY_ERROR", "Streamed byte count does not match remote file size")
-    remote_md5 = d.get("md5")
-    verified = False
-    if isinstance(remote_md5, str) and remote_md5:
-        if remote_md5.lower() != stats["md5"]:
-            raise GofileError("INTEGRITY_ERROR", "Streamed MD5 does not match remote file MD5")
-        verified = True
+    return _verify_stream_result(
+        j,
+        stats,
+        clean_name=clean_name,
+        public=public,
+        norm_folder=norm_folder,
+        client=client,
+    )
 
-    result: dict[str, Any] = {
-        "ok": True,
-        "file_id": d["id"],
-        "name": d.get("name") or clean_name,
-        "size": stats["size"],
-        "sha256": stats["sha256"],
-        "md5": remote_md5 or stats["md5"],
-        "verified_remote": verified,
-        "page": page,
-        "public": None,
-        "public_requested": public,
-    }
-    if public:
-        parent_id = d.get("parentFolder") if isinstance(d.get("parentFolder"), str) else norm_folder
-        client.set_public(d["id"], code, parent_id)
-        result["public"] = True
-        if page or code:
-            result["link"] = page or f"https://gofile.io/d/{code}"
-    return result
+
+def _select_stream_target(files: list[dict[str, Any]], file_name: Optional[str]) -> dict[str, Any]:
+    """Filter the walk to exactly one file for streaming; raise otherwise."""
+    if file_name is not None:
+        wanted = component(file_name)
+        files = [f for f in files if component(f.get("name")) == wanted]
+    if not files:
+        raise GofileError("NOT_FOUND", "No matching file found for stream-download")
+    if len(files) > 1:
+        names = ", ".join(str(f.get("name")) for f in files[:5])
+        raise GofileError(
+            "INVALID_INPUT",
+            f"Folder contains {len(files)} files ({names}); pass --file NAME to pick one",
+        )
+    return files[0]
+
+
+def _stream_to_sink(
+    client: Any,
+    r: Any,
+    sink: BinaryIO,
+    size: int,
+    end: float,
+    md5: Any,
+    sha: Any,
+) -> int:
+    """Relay the response body into `sink`, enforcing size, rate, and digest updates."""
+    written = 0
+    try:
+        for chunk in r.iter_content(1 << 20):
+            client.remaining(end)
+            if chunk:
+                written += len(chunk)
+                if written > size:
+                    raise GofileError("INTEGRITY_ERROR", "Stream exceeded advertised size")
+                client.limiter.consume(len(chunk), end, getattr(client, "cancel_event", None))
+                md5.update(chunk)
+                sha.update(chunk)
+                sink.write(chunk)
+    except requests.RequestException as exc:
+        # A read timeout is an OSError subclass; classify it as a network failure
+        # instead of letting the CLI boundary mistake it for a filesystem error.
+        raise GofileError(
+            "NETWORK_ERROR",
+            network_failure_message(exc),
+            retryable=True,
+        ) from None
+    sink.flush()
+    return written
 
 
 def stream_download(
@@ -213,18 +287,7 @@ def stream_download(
     if not client.token:
         client.new_account(end=end)
     files = client.walk(code, password=password, _end=end)
-    if file_name is not None:
-        wanted = component(file_name)
-        files = [f for f in files if component(f.get("name")) == wanted]
-    if not files:
-        raise GofileError("NOT_FOUND", "No matching file found for stream-download")
-    if len(files) > 1:
-        names = ", ".join(str(f.get("name")) for f in files[:5])
-        raise GofileError(
-            "INVALID_INPUT",
-            f"Folder contains {len(files)} files ({names}); pass --file NAME to pick one",
-        )
-    target = files[0]
+    target = _select_stream_target(files, file_name)
     _assert_access(target)
     warnings: list[str] = []
     size, expected_md5 = _metadata(target, verify, warnings)
@@ -236,7 +299,6 @@ def stream_download(
     }
     md5 = hashlib.md5(usedforsecurity=False)
     sha = hashlib.sha256()
-    written = 0
     with client.session() as s:
         r = _follow_redirects(client, s, url, headers, end)
         with r:
@@ -251,28 +313,7 @@ def stream_download(
                 raise GofileError(
                     "ACCESS_DENIED", "Stream download denied", http_status=r.status_code
                 )
-            try:
-                for chunk in r.iter_content(1 << 20):
-                    client.remaining(end)
-                    if chunk:
-                        written += len(chunk)
-                        if written > size:
-                            raise GofileError("INTEGRITY_ERROR", "Stream exceeded advertised size")
-                        client.limiter.consume(
-                            len(chunk), end, getattr(client, "cancel_event", None)
-                        )
-                        md5.update(chunk)
-                        sha.update(chunk)
-                        sink.write(chunk)
-            except requests.RequestException as exc:
-                # A read timeout is an OSError subclass; classify it as a network failure
-                # instead of letting the CLI boundary mistake it for a filesystem error.
-                raise GofileError(
-                    "NETWORK_ERROR",
-                    network_failure_message(exc),
-                    retryable=True,
-                ) from None
-            sink.flush()
+            written = _stream_to_sink(client, r, sink, size, end, md5, sha)
 
     if written != size:
         raise GofileError("INTEGRITY_ERROR", f"Truncated stream download ({written}/{size} bytes)")

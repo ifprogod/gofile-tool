@@ -20,12 +20,18 @@ def test_zero_litter_locks_and_clean_locks(tmp_path: Path) -> None:
     if os.name == "posix":
         assert [p.name for p in out.iterdir()] == ["video.mp4"]
 
-    # Legacy .gft-lock-* inside target dir is cleaned when idle
+    # CLI cleanup is preview-only until the operator explicitly applies it.
     legacy_lock = out / ".gft-lock-deadbeef"
     legacy_lock.write_bytes(b"")
     env, code, _ = cli_run(["clean-locks", str(out), "--json"])
     assert code == 0 and env["ok"] is True
-    assert env["data"]["removed"] >= 1
+    assert env["data"]["removed"] == 0 and env["data"]["applied"] is False
+    assert str(legacy_lock) in env["data"]["would_remove"]
+    assert legacy_lock.exists()
+
+    env, code, _ = cli_run(["clean-locks", str(out), "--apply", "--json"])
+    assert code == 0 and env["ok"] is True
+    assert env["data"]["removed"] >= 1 and env["data"]["applied"] is True
     assert not legacy_lock.exists()
 
 
