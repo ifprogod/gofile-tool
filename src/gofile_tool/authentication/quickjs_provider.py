@@ -77,8 +77,10 @@ class QuickJSTokenProvider:
         ctx: Any = quickjs.Context()
         ctx.set_memory_limit(QUICKJS_MEMORY_LIMIT)
         ctx.set_time_limit(max(0.5, min(5.0, timeout)))
+        import json
+
         prelude = (
-            f"var navigator = {{userAgent: {self.ua!r}, language: {self.language!r}}};"
+            f"var navigator = {{userAgent: {json.dumps(self.ua)}, language: {json.dumps(self.language)}}};"
             "var window = globalThis; var self = globalThis;"
         )
         ctx.eval(prelude)

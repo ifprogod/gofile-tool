@@ -111,6 +111,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_browser_hash_redaction.py",
         "test_browser_worker_fake.py",
         "test_provider_branches.py",
+        "test_quickjs_hardening.py",
         "test_token_provider_branches.py",
         "test_token_providers.py",
     ),
