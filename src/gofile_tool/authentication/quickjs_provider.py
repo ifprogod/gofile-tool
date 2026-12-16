@@ -32,8 +32,10 @@ class QuickJSTokenProvider:
         ua: str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         language: str = "en-US",
     ) -> None:
+        from gofile_tool.api.transport.config import validated_proxy_prefix
+
         self.proxy = proxy
-        self.proxy_prefix = proxy_prefix
+        self.proxy_prefix = validated_proxy_prefix(proxy_prefix)
         self.ca_bundle = ca_bundle
         self.ua = ua
         self.language = language
