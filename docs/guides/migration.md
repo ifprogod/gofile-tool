@@ -4,7 +4,7 @@
 
 Version `0.2.4` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. It fixes the import failure on a Python built without hard links (Termux on Android), where `import gofile_tool` raised `AttributeError: module 'os' has no attribute 'link'`; file publication now goes through `gofile_tool.filesystem.publish.link_noreplace` and still never replaces an existing destination.
 
-See the [changelog](../../CHANGELOG.md) for the full list.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list.
 
 ---
 
@@ -12,7 +12,7 @@ See the [changelog](../../CHANGELOG.md) for the full list.
 
 Version `0.2.3` changes no existing CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 5` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. It adds `gft job-status --summary` (journal counts without decoding the ledger) and `gofile_tool.transfers.crypto.read_header` (one key derivation per stream). Runtime modules of `400` lines or more became packages behind façades that re-export the names the former modules exposed, every public definition of the internal modules gained a docstring, and `docs/reference/limits.md` now lists every runtime limit. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
 
-See the [changelog](../../CHANGELOG.md) for the full list.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list.
 
 ---
 
@@ -20,7 +20,7 @@ See the [changelog](../../CHANGELOG.md) for the full list.
 
 Version `0.2.3 beta thử nghiệm 5` changes no CLI, SDK, MCP, or file-format behaviour: every `0.2.3 beta thử nghiệm 4` script, JSON envelope (`schema_version: "1"`), encrypted file, pack manifest, upload journal, and `gft-mcp` startup configuration keeps working. Only the repository layout changed: test modules moved into `tests/unit/<package>/`, `tests/contract/`, and `tests/regression/`, and the operations guide moved under `docs/guides/`. Contributors who run tests or read documents by an old path must use the [path map](../development/layout-map.md).
 
-See the [changelog](../../CHANGELOG.md) for the full list.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list.
 
 ---
 
@@ -32,7 +32,7 @@ Version `0.2.3 beta thử nghiệm 4` is a cross-process hardening release: `0.2
 2. **A loopback `streamable-http` bind now validates `Host` and `Origin`.** A local client must reach it as `127.0.0.1`, `localhost`, or the bound loopback address; another name is answered with `421`, and a foreign `Origin` with `403`. A non-loopback bind is unchanged and still warned about.
 3. **`audit-verify` tolerates a record that is still being written.** A final fragment without its newline is ignored by readers; `append` still refuses to extend such a log, so repair the file before adding records.
 
-See the [changelog](../../CHANGELOG.md) for the full list.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list.
 
 ---
 
@@ -45,7 +45,7 @@ Version `0.2.3 beta thử nghiệm 3` is a follow-up hardening release: `0.2.3 b
 
 The MCP tool `gofile_repo_snapshots` accepts the new optional `key_env` argument for encrypted repositories, and control-plane principals are now stored next to the audit log (`<audit>.principals.json`, mode `0600`) instead of living only in memory.
 
-See the [changelog](../../CHANGELOG.md) for the full list.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list.
 
 ---
 
@@ -56,7 +56,7 @@ Version `0.2.3 beta thử nghiệm 2` is a security and reliability release: `0.
 1. **Encrypted repositories need `--key-env` for `snapshots` and `check`.** Snapshot metadata is now stored encrypted, so `gft repo --repo-action snapshots` and `gft repo --repo-action check` (with or without `--prune`) return `AUTH_REQUIRED` (exit code 3) until the passphrase is supplied. Pass the same `--key-env` variable used for `backup` and `restore`. Plaintext repositories, and legacy plaintext snapshot documents read with the key, are unaffected. The MCP tool `gofile_repo_snapshots` has no key parameter and therefore only works with plaintext repositories.
 2. **Options a command does not use are rejected.** The parser fails closed with `INVALID_INPUT` (exit code 2) and the message `Option(s) not used by 'gft <cmd>': <flags>. Run 'gft help <cmd>' for its options.` instead of silently accepting stray flags; remove them from scripts. `gft help <cmd>` lists the accepted options.
 
-See the [changelog](../../CHANGELOG.md) for the full list of audit fixes.
+See the [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) for the full list of audit fixes.
 
 ---
 ## `0.2.3` → `0.2.3 beta thử nghiệm 1`

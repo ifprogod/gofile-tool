@@ -116,7 +116,7 @@ gft skill install -o ~/.claude/skills --json
 
 ## 7. Docker
 
-Image chính thức chạy bằng user không đặc quyền `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]` và `HEALTHCHECK` chạy `gft --version` mỗi 60 giây. Xem [docker/README.md](../../docker/README.md) về hồ sơ seccomp cho Chromium và cách mount token.
+Image chính thức chạy bằng user không đặc quyền `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]` và `HEALTHCHECK` chạy `gft --version` mỗi 60 giây. Xem [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) về hồ sơ seccomp cho Chromium và cách mount token.
 
 ## 8. Nâng cấp và gỡ bỏ an toàn
 

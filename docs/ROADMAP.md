@@ -34,7 +34,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
   ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
   ([#4](https://github.com/ifprogod/gofile-tool/issues/4)), `mcp`, `python-sdk` và `gofile-api-compatibility`.
   Mỗi hướng dẫn là một "good first issue" độc lập.
-- **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](../CONTRIBUTING.md).
+- **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.md) khi có thay đổi lớn.
 
 ## Ưu tiên 3 — Tính năng
@@ -59,5 +59,5 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 1. Mở issue bằng [mẫu phù hợp](https://github.com/ifprogod/gofile-tool/issues/new/choose) và mô tả bài toán trước khi
    mô tả giải pháp.
 2. Với thay đổi lớn (CLI, định dạng file, giao thức MCP), hãy thảo luận trong issue trước khi viết mã.
-3. Đọc [CONTRIBUTING](../CONTRIBUTING.md) để biết cách chạy cổng kiểm chất lượng và [CHANGELOG](../CHANGELOG.md) để
+3. Đọc [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md) để biết cách chạy cổng kiểm chất lượng và [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) để
    xem những gì đã thay đổi.

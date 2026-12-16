@@ -1,0 +1,113 @@
+---
+hide:
+  - toc
+---
+
+# gofile-tool {.hero-title}
+
+### Verified file transfer for gofile.io — built for AI agents first, operators second. {.hero-subtitle}
+
+**Unofficial** client: stable JSON output, documented exit codes, browser-free auth, and one implementation behind four names — CLI `gft`, Python SDK, MCP server `gft-mcp`, and an Agent Skill.
+
+<p class="hero-badges" markdown>
+[![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-5b21b6?logo=python&logoColor=white)](https://pypi.org/project/gofile-tool/)
+[![License](https://img.shields.io/badge/license-Apache%202.0-5b21b6)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
+[![Tests](https://img.shields.io/badge/tests-2699%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
+</p>
+
+---
+
+## What you get
+
+<div class="grid cards" markdown>
+
+- :material-console: **CLI — `gft`**
+
+  Upload, download, sync, dedup, packs, archives, queues.
+
+  [CLI reference](reference/cli.md)
+
+- :language-python: **Python SDK v3**
+
+  `Gofile` + `AsyncGofile`, typed,100 % coverage, `py.typed`.
+
+  [SDK guide](guides/python-sdk.en.md)
+
+- :material-server: **MCP server — `gft-mcp`**
+
+  Up to 10 scoped tools + 1 resource for Claude, Cursor, any MCP host.
+
+  [MCP guide](guides/mcp.en.md)
+
+- :material-shield-check: **No browser needed**
+
+  Website tokens minted by embedded QuickJS in ~80 ms — no Chromium, no X11.
+
+  [How token minting works](guides/gofile-token-rotation.en.md)
+
+- :material-flash: **Machine-friendly by design**
+
+  Stable JSON envelope, `error.code`, documented exit codes `0–6` + `130`.
+
+  [Automation contract](reference/automation_contract.md)
+
+- :material-database: **Scales to10 M files**
+
+  Durable journals (JSON/SQLite WAL), `1..256` workers, FastCDC backup repos.
+
+  [Operations & queue](guides/operations-and-queue.en.md)
+
+</div>
+
+## Quick start
+
+```bash
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
+gft --version
+gft doctor --local --json
+```
+
+```bash
+gft upload ./report.pdf --public --json          # upload with machine-readable output
+gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
+```
+
+<div class="grid cards" markdown>
+
+- :material-download: **Install & extras**
+
+  Python 3.9+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, Termux notes.
+
+  [Installation (VI)](guides/installation.vi.md)
+
+- :material-rocket-launch: **Upload from the command line**
+
+  Auth modes, resume/journal, verification, CI patterns.
+
+  [CLI upload guide](guides/cli-upload.en.md)
+
+- :material-frequently-asked-questions: **FAQ**
+
+ 14 short answers: tokens, exit codes, MCP, Windows, recovery.
+
+  [FAQ](guides/faq.en.md)
+
+- :material-robot: **For AI agents**
+
+  Agent Skill (`gft skill`), MCP tools, `llms.txt` full-text dump.
+
+  [MCP guide](guides/mcp.en.md)
+
+</div>
+
+!!! warning "Unofficial client"
+    `gofile-tool` is an independent project, **not affiliated with or endorsed by gofile.io**.
+    Content codes, folders and tokens are placeholders (`CONTENT_ID`, `FOLDER_ID`) —
+    replace them with resources you own or are allowed to access.
+
+!!! success "Documentation is bilingual"
+    Pages exist in English and Vietnamese where marked **EN** / **VI** in the navigation.
+    Machine consumers: [`llms.txt`](llms.txt) ·
+    [full dump `llms-full.txt`](https://ifprogod.github.io/gofile-tool/llms-full.txt) ·
+    [sitemap](https://ifprogod.github.io/gofile-tool/sitemap.xml).
