@@ -45,8 +45,34 @@ def _software_version() -> str:
     return match.group(1) if match else "0.0.0"
 
 
+def _social_meta(page: Any, config: Any) -> str:
+    """Open Graph + Twitter card tags so shared links render a rich preview."""
+    import html as _html
+
+    site_url = str(config.get("site_url") or "") if config else ""
+    title = _html.escape(str(getattr(page, "title", "") or "gofile-tool"))
+    description = _html.escape(
+        str(getattr(config, "site_description", "") if config else "")
+        or "Verified file-transfer CLI, Python SDK and MCP server for Gofile.io."
+    )
+    page_url = site_url + str(getattr(page, "url", "") or "") if page else site_url
+    image = site_url + "assets/og.png"
+    lines = [
+        '<meta property="og:type" content="website">',
+        f'<meta property="og:title" content="{title}">',
+        f'<meta property="og:description" content="{description}">',
+        f'<meta property="og:url" content="{page_url}">',
+        f'<meta property="og:image" content="{image}">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<meta name="twitter:title" content="{title}">',
+        f'<meta name="twitter:description" content="{description}">',
+        f'<meta name="twitter:image" content="{image}">',
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def on_post_page(output: str, **kwargs: Any) -> str:
-    """Inject the JSON-LD script tag before </head> of HTML pages."""
+    """Inject JSON-LD and social meta tags before </head> of HTML pages."""
     if "<head>" not in output:
         return output
     payload = dict(JSONLD)
@@ -55,6 +81,7 @@ def on_post_page(output: str, **kwargs: Any) -> str:
         '<script type="application/ld+json">'
         + json.dumps(payload, ensure_ascii=False)
         + "</script>\n"
+        + _social_meta(kwargs.get("page"), kwargs.get("config"))
     )
     return output.replace("</head>", blob + "</head>", 1)
 

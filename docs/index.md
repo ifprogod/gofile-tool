@@ -73,6 +73,8 @@ gft upload ./report.pdf --public --json          # upload with machine-readable 
 gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
 ```
 
+![gofile-tool CLI preview](assets/cli-preview.svg){ loading=lazy }
+
 <div class="grid cards" markdown>
 
 - :material-download: **Install & extras**
