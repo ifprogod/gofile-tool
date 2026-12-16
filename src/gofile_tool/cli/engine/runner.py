@@ -20,7 +20,8 @@ from .tokens import _cleanup_token_export, _open_token_export, _TokenExport, _tr
 from .validation import _validate_request_options, _validate_target
 
 
-def _resolve_token(args: Namespace, token_override: Optional[str] = None) -> None:
+def _check_token_override(args: Namespace, token_override: Optional[str]) -> None:
+    """Reject `--token-stdin` here and validate/conflict-check a worker-supplied token."""
     if args.token_stdin:
         raise GofileError(
             "INVALID_INPUT",
@@ -43,16 +44,12 @@ def _resolve_token(args: Namespace, token_override: Optional[str] = None) -> Non
             or any(ord(ch) < 33 or ord(ch) > 126 for ch in token_override)
         ):
             raise GofileError("INVALID_INPUT", "Invalid worker stdin credential")
-    args.token = None
-    args.pool_tokens = None
-    kr_spec = getattr(args, "token_keyring", None)
-    if args.cmd == "guest" and (args.token_file or getattr(args, "token_pool", None) or kr_spec):
-        raise GofileError("INVALID_INPUT", "guest creates a new account; do not pass a token file")
-    sources = sum(bool(x) for x in (args.token_file, getattr(args, "token_pool", None), kr_spec))
-    if sources > 1:
-        raise GofileError(
-            "INVALID_INPUT", "Use only one of --token-file, --token-pool, or --token-keyring"
-        )
+
+
+def _apply_token_source(
+    args: Namespace, token_override: Optional[str], kr_spec: Optional[str]
+) -> None:
+    """Resolve args.token from pool/file/keyring/override (single source, already checked)."""
     if getattr(args, "token_pool", None):
         from gofile_tool.authentication.token_pool import read_token_pool_file
 
@@ -69,6 +66,21 @@ def _resolve_token(args: Namespace, token_override: Optional[str] = None) -> Non
         args.token = get_keyring_secret(spec)
     elif token_override is not None:
         args.token = token_override
+
+
+def _resolve_token(args: Namespace, token_override: Optional[str] = None) -> None:
+    _check_token_override(args, token_override)
+    args.token = None
+    args.pool_tokens = None
+    kr_spec = getattr(args, "token_keyring", None)
+    if args.cmd == "guest" and (args.token_file or getattr(args, "token_pool", None) or kr_spec):
+        raise GofileError("INVALID_INPUT", "guest creates a new account; do not pass a token file")
+    sources = sum(bool(x) for x in (args.token_file, getattr(args, "token_pool", None), kr_spec))
+    if sources > 1:
+        raise GofileError(
+            "INVALID_INPUT", "Use only one of --token-file, --token-pool, or --token-keyring"
+        )
+    _apply_token_source(args, token_override, kr_spec)
     if args.cmd == "login" and not (args.token or os.environ.get("GOFILE_TOKEN")):
         raise GofileError("AUTH_REQUIRED", "login requires an account token")
 

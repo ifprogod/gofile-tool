@@ -105,21 +105,13 @@ def emit(
         print(json.dumps(envelope, ensure_ascii=True))
         return
     if mode == "plain":
-        print(("OK" if envelope["ok"] else "ERROR") + " · " + str(envelope["command"] or "gft"))
-        if envelope["error"]:
-            print(envelope["error"]["code"] + ": " + envelope["error"]["message"])
-        if envelope["data"] is not None:
-            print(json.dumps(envelope["data"], ensure_ascii=False, indent=2))
-        for warning in envelope.get("warnings", []):
-            print("WARNING: " + str(warning))
+        _emit_plain(envelope)
         return
-    from rich import box
     from rich.console import Console
     from rich.panel import Panel
-    from rich.table import Table
     from rich.text import Text
 
-    from gofile_tool.cli.presentation import THEMES, render_records
+    from gofile_tool.cli.presentation import THEMES
 
     accent = THEMES[theme]
     console = Console(
@@ -145,7 +137,30 @@ def emit(
         console.print(
             Text(envelope["error"]["code"] + ": " + envelope["error"]["message"], style="red")
         )
-    data = envelope["data"]
+    _rich_data_panel(console, envelope["data"], accent, rows)
+    for warning in envelope.get("warnings", []):
+        console.print(Text(warning, style="yellow"))
+
+
+def _emit_plain(envelope: dict[str, Any]) -> None:
+    """Render one envelope as plain text."""
+    print(("OK" if envelope["ok"] else "ERROR") + " · " + str(envelope["command"] or "gft"))
+    if envelope["error"]:
+        print(envelope["error"]["code"] + ": " + envelope["error"]["message"])
+    if envelope["data"] is not None:
+        print(json.dumps(envelope["data"], ensure_ascii=False, indent=2))
+    for warning in envelope.get("warnings", []):
+        print("WARNING: " + str(warning))
+
+
+def _rich_data_panel(console: Any, data: Any, accent: str, rows: int) -> None:
+    """Render the data section of an envelope in Rich mode."""
+    from rich import box
+    from rich.table import Table
+    from rich.text import Text
+
+    from gofile_tool.cli.presentation import render_records
+
     if isinstance(data, dict) and "files" in data:
         files = data["files"]
         table = Table(
@@ -188,5 +203,3 @@ def emit(
         pass
     elif data is not None:
         console.print_json(json.dumps(data, ensure_ascii=False))
-    for warning in envelope.get("warnings", []):
-        console.print(Text(warning, style="yellow"))

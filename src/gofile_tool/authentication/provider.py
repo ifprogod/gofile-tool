@@ -35,12 +35,8 @@ class BrowserTokenProvider:
         self.script_sha256: Optional[str] = None
         self.cache: Optional[tuple[tuple[str, int], float, str]] = None
 
-    def get(self, token: str, timeout: float = 45) -> str:
-        """Return a cached or freshly generated website token from the browser worker."""
-        now = time.time()
-        key = (token, int(now // 14400))
-        if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
-            return self.cache[2]
+    def _spawn_browser(self, token: str, timeout: float) -> tuple[str, Optional[str]]:
+        """Run the browser worker subprocess; return `(website_token, script_sha256)`."""
         try:
             result = subprocess.run(
                 [sys.executable, "-m", "gofile_tool.authentication.browser"],
@@ -85,9 +81,8 @@ class BrowserTokenProvider:
                     isinstance(secret, str) and secret and secret in digest for secret in secrets
                 )
             ):
-                self.script_sha256 = digest
-            else:
-                self.script_sha256 = None
+                return wt, digest
+            return wt, None
         except subprocess.TimeoutExpired:
             raise GofileError(
                 "WEBSITE_TOKEN_UNAVAILABLE", "Browser token provider timed out"
@@ -101,6 +96,15 @@ class BrowserTokenProvider:
                 "Check Chromium sandbox support; only in an isolated container, explicitly opt in to --browser-no-sandbox. "
                 "The website generator may also have changed.",
             ) from None
+
+    def get(self, token: str, timeout: float = 45) -> str:
+        """Return a cached or freshly generated website token from the browser worker."""
+        now = time.time()
+        key = (token, int(now // 14400))
+        if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
+            return self.cache[2]
+        wt, script_sha256 = self._spawn_browser(token, timeout)
+        self.script_sha256 = script_sha256
         self.cache = (key, now, wt)
         return wt
 
