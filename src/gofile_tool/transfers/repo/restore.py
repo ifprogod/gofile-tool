@@ -160,9 +160,7 @@ def repo_restore(
         if errors:
             raise errors[0]
 
-        restored_files, restored_bytes = _restore_snap_files(
-            snap_doc, cache_dir, dest_root
-        )
+        restored_files, restored_bytes = _restore_snap_files(snap_doc, cache_dir, dest_root)
 
     return {
         "ok": True,
