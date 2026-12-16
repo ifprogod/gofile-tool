@@ -111,6 +111,150 @@ def _emit_jsonl(out_stream: TextIO, msg: dict[str, Any]) -> None:
     out_stream.flush()
 
 
+def _lfs_handle_init(client_factory: Callable[[], Any], out_stream: TextIO) -> Optional[Any]:
+    """Run the `init` event; return the new client, or None after emitting an error."""
+    try:
+        client = client_factory()
+        client.require_owner()
+        _emit_jsonl(out_stream, {})
+        return client
+    except Exception as exc:
+        _emit_jsonl(
+            out_stream,
+            {"error": {"code": 1, "message": str(exc)}},
+        )
+        return None
+
+
+def _lfs_handle_upload(
+    req: dict[str, Any],
+    client: Optional[Any],
+    norm_folder: str,
+    work_dir: Path,
+    out_stream: TextIO,
+) -> bool:
+    """Process one `upload` event; return True on complete, False after emitting an error."""
+    oid = str(req.get("oid") or "")
+    size = int(req.get("size") or 0)
+    src_path = Path(str(req.get("path") or ""))
+    try:
+        if client is None:
+            raise GofileError("INVALID_INPUT", "Git LFS session not initialized")
+        if not _OID_RE.match(oid) or size < 0:
+            raise GofileError("INVALID_INPUT", f"Invalid Git LFS oid/size: {oid!r}")
+        sha = hashlib.sha256()
+        actual_size = 0
+        with open_source(src_path) as fh:
+            for buf in iter(lambda: fh.read(1 << 20), b""):
+                sha.update(buf)
+                actual_size += len(buf)
+        if actual_size != size or sha.hexdigest() != oid:
+            raise GofileError("INTEGRITY_ERROR", "Local file does not match LFS oid")
+        end = time.monotonic() + float(getattr(client, "deadline", 3600))
+        shard_id, existing = _find_lfs_object(client, norm_folder, oid, end)
+        if existing is None or int(existing.get("size") or -1) != size:
+            if shard_id is None:
+                shard_id = _ensure_prefix_folder(client, norm_folder, oid[:2], end)
+            tmp_named = work_dir / oid
+            tmp_named.write_bytes(src_path.read_bytes())
+            try:
+                client.upload(tmp_named, folder_id=shard_id, public=False)
+            finally:
+                tmp_named.unlink(missing_ok=True)
+        _emit_jsonl(
+            out_stream,
+            {
+                "event": "progress",
+                "oid": oid,
+                "bytesSoFar": size,
+                "bytesSinceLast": size,
+            },
+        )
+        _emit_jsonl(out_stream, {"event": "complete", "oid": oid})
+        return True
+    except Exception as exc:
+        _emit_jsonl(
+            out_stream,
+            {
+                "event": "complete",
+                "oid": oid,
+                "error": {"code": 2, "message": str(exc)},
+            },
+        )
+        return False
+
+
+def _lfs_handle_download(
+    req: dict[str, Any],
+    client: Optional[Any],
+    norm_folder: str,
+    work_dir: Path,
+    out_stream: TextIO,
+) -> bool:
+    """Process one `download` event; return True on complete, False after emitting an error."""
+    oid = str(req.get("oid") or "")
+    size = int(req.get("size") or 0)
+    try:
+        if client is None:
+            raise GofileError("INVALID_INPUT", "Git LFS session not initialized")
+        if not _OID_RE.match(oid) or size < 0:
+            raise GofileError("INVALID_INPUT", f"Invalid Git LFS oid/size: {oid!r}")
+        end = time.monotonic() + float(getattr(client, "deadline", 3600))
+        _, remote_obj = _find_lfs_object(client, norm_folder, oid, end)
+        if remote_obj is None:
+            raise GofileError("NOT_FOUND", f"LFS object not found on Gofile: {oid}")
+        url = trusted_download_url(remote_obj.get("link"))
+        headers = {
+            "Cookie": f"accountToken={client.token}",
+            "Accept-Encoding": "identity",
+        }
+        dst = work_dir / f"dl-{oid}"
+        sha = hashlib.sha256()
+        written = 0
+        with client.session() as s, open(dst, "wb") as out_fh:
+            with s.get(
+                url,
+                headers=headers,
+                stream=True,
+                timeout=client.remaining(end),
+                allow_redirects=True,
+            ) as r:
+                if r.status_code != 200:
+                    raise GofileError("NETWORK_ERROR", f"LFS HTTP {r.status_code}")
+                for chunk in r.iter_content(1 << 20):
+                    if chunk:
+                        sha.update(chunk)
+                        out_fh.write(chunk)
+                        written += len(chunk)
+        if written != size or sha.hexdigest() != oid:
+            dst.unlink(missing_ok=True)
+            raise GofileError("INTEGRITY_ERROR", "Downloaded LFS object failed SHA-256")
+        _emit_jsonl(
+            out_stream,
+            {
+                "event": "progress",
+                "oid": oid,
+                "bytesSoFar": written,
+                "bytesSinceLast": written,
+            },
+        )
+        _emit_jsonl(
+            out_stream,
+            {"event": "complete", "oid": oid, "path": str(dst)},
+        )
+        return True
+    except Exception as exc:
+        _emit_jsonl(
+            out_stream,
+            {
+                "event": "complete",
+                "oid": oid,
+                "error": {"code": 2, "message": str(exc)},
+            },
+        )
+        return False
+
+
 def run_git_lfs_agent(
     client_factory: Callable[[], Any],
     folder_id: str,
@@ -142,130 +286,22 @@ def run_git_lfs_agent(
             req = json.loads(line)
             event = req.get("event")
             if event == "init":
-                try:
-                    client = client_factory()
-                    client.require_owner()
-                    _emit_jsonl(out_stream, {})
-                except Exception as exc:
-                    _emit_jsonl(
-                        out_stream,
-                        {"error": {"code": 1, "message": str(exc)}},
-                    )
+                client = _lfs_handle_init(client_factory, out_stream)
+                if client is None:
                     errors += 1
                     break
             elif event == "terminate":
                 break
             elif event == "upload":
-                oid = str(req.get("oid") or "")
-                size = int(req.get("size") or 0)
-                src_path = Path(str(req.get("path") or ""))
-                try:
-                    if client is None:
-                        raise GofileError("INVALID_INPUT", "Git LFS session not initialized")
-                    if not _OID_RE.match(oid) or size < 0:
-                        raise GofileError("INVALID_INPUT", f"Invalid Git LFS oid/size: {oid!r}")
-                    sha = hashlib.sha256()
-                    actual_size = 0
-                    with open_source(src_path) as fh:
-                        for buf in iter(lambda: fh.read(1 << 20), b""):
-                            sha.update(buf)
-                            actual_size += len(buf)
-                    if actual_size != size or sha.hexdigest() != oid:
-                        raise GofileError("INTEGRITY_ERROR", "Local file does not match LFS oid")
-                    end = time.monotonic() + float(getattr(client, "deadline", 3600))
-                    shard_id, existing = _find_lfs_object(client, norm_folder, oid, end)
-                    if existing is None or int(existing.get("size") or -1) != size:
-                        if shard_id is None:
-                            shard_id = _ensure_prefix_folder(client, norm_folder, oid[:2], end)
-                        tmp_named = work_dir / oid
-                        tmp_named.write_bytes(src_path.read_bytes())
-                        try:
-                            client.upload(tmp_named, folder_id=shard_id, public=False)
-                        finally:
-                            tmp_named.unlink(missing_ok=True)
-                    _emit_jsonl(
-                        out_stream,
-                        {
-                            "event": "progress",
-                            "oid": oid,
-                            "bytesSoFar": size,
-                            "bytesSinceLast": size,
-                        },
-                    )
-                    _emit_jsonl(out_stream, {"event": "complete", "oid": oid})
+                if _lfs_handle_upload(req, client, norm_folder, work_dir, out_stream):
                     uploads += 1
-                except Exception as exc:
+                else:
                     errors += 1
-                    _emit_jsonl(
-                        out_stream,
-                        {
-                            "event": "complete",
-                            "oid": oid,
-                            "error": {"code": 2, "message": str(exc)},
-                        },
-                    )
             elif event == "download":
-                oid = str(req.get("oid") or "")
-                size = int(req.get("size") or 0)
-                try:
-                    if client is None:
-                        raise GofileError("INVALID_INPUT", "Git LFS session not initialized")
-                    if not _OID_RE.match(oid) or size < 0:
-                        raise GofileError("INVALID_INPUT", f"Invalid Git LFS oid/size: {oid!r}")
-                    end = time.monotonic() + float(getattr(client, "deadline", 3600))
-                    _, remote_obj = _find_lfs_object(client, norm_folder, oid, end)
-                    if remote_obj is None:
-                        raise GofileError("NOT_FOUND", f"LFS object not found on Gofile: {oid}")
-                    url = trusted_download_url(remote_obj.get("link"))
-                    headers = {
-                        "Cookie": f"accountToken={client.token}",
-                        "Accept-Encoding": "identity",
-                    }
-                    dst = work_dir / f"dl-{oid}"
-                    sha = hashlib.sha256()
-                    written = 0
-                    with client.session() as s, open(dst, "wb") as out_fh:
-                        with s.get(
-                            url,
-                            headers=headers,
-                            stream=True,
-                            timeout=client.remaining(end),
-                            allow_redirects=True,
-                        ) as r:
-                            if r.status_code != 200:
-                                raise GofileError("NETWORK_ERROR", f"LFS HTTP {r.status_code}")
-                            for chunk in r.iter_content(1 << 20):
-                                if chunk:
-                                    sha.update(chunk)
-                                    out_fh.write(chunk)
-                                    written += len(chunk)
-                    if written != size or sha.hexdigest() != oid:
-                        dst.unlink(missing_ok=True)
-                        raise GofileError("INTEGRITY_ERROR", "Downloaded LFS object failed SHA-256")
-                    _emit_jsonl(
-                        out_stream,
-                        {
-                            "event": "progress",
-                            "oid": oid,
-                            "bytesSoFar": written,
-                            "bytesSinceLast": written,
-                        },
-                    )
-                    _emit_jsonl(
-                        out_stream,
-                        {"event": "complete", "oid": oid, "path": str(dst)},
-                    )
+                if _lfs_handle_download(req, client, norm_folder, work_dir, out_stream):
                     downloads += 1
-                except Exception as exc:
+                else:
                     errors += 1
-                    _emit_jsonl(
-                        out_stream,
-                        {
-                            "event": "complete",
-                            "oid": oid,
-                            "error": {"code": 2, "message": str(exc)},
-                        },
-                    )
             else:
                 errors += 1
                 _emit_jsonl(
