@@ -22,6 +22,63 @@ from .objects import _list_folder_all, _read_remote_bytes
 from .snapshots import _decode_snapshot_doc
 
 
+def _choose_snapshot(snap_files: dict[str, Any], snapshot_id: str) -> str:
+    """Resolve `snapshot_id` (or `'latest'`) to a concrete snapshot file name."""
+    chosen_name: Optional[str] = None
+    if snapshot_id == "latest":
+        snap_names = sorted(nm for nm in snap_files if nm.endswith(SNAPSHOT_SUFFIX))
+        if snap_names:
+            chosen_name = snap_names[-1]
+    else:
+        cand = f"{snapshot_id}{SNAPSHOT_SUFFIX}"
+        if cand in snap_files:
+            chosen_name = cand
+    if chosen_name is None:
+        raise GofileError("NOT_FOUND", f"Snapshot not found: {snapshot_id}")
+    return chosen_name
+
+
+def _restore_snap_files(
+    snap_doc: dict[str, Any], cache_dir: Path, dest_root: Path
+) -> tuple[int, int]:
+    """Materialize snapshot directories and files from verified cached chunks."""
+    for drel in snap_doc.get("directories", []):
+        parts = [component(p) for p in Path(drel).parts if p not in ("", ".")]
+        if parts:
+            safe_destination(dest_root, {"name": parts[-1], "_parts": parts[:-1]}).mkdir(
+                parents=True, exist_ok=True
+            )
+
+    restored_files = 0
+    restored_bytes = 0
+    for fentry in snap_doc.get("files", []):
+        rel = str(fentry["path"])
+        parts = [component(p) for p in Path(rel).parts if p not in ("", ".")]
+        fmeta = {"name": parts[-1], "_parts": parts[:-1]}
+        target_path = safe_destination(dest_root, fmeta)
+        if target_path.exists():
+            raise GofileError("COLLISION", f"Restore destination already exists: {target_path}")
+        fsha = hashlib.sha256()
+        written = 0
+        with SafeStore(dest_root, fmeta) as store:
+            with store.open(".part", "wb") as out_fh:
+                for cref in fentry.get("chunks", []):
+                    c_bytes = (cache_dir / str(cref["sha256"])).read_bytes()
+                    fsha.update(c_bytes)
+                    out_fh.write(c_bytes)
+                    written += len(c_bytes)
+                out_fh.flush()
+                os.fsync(out_fh.fileno())
+            if written != int(fentry["size"]) or fsha.hexdigest() != fentry["sha256"]:
+                store.remove(".part")
+                raise GofileError("INTEGRITY_ERROR", f"Restored file failed SHA-256: {rel}")
+            store.commit()
+        os.chmod(target_path, int(fentry.get("mode") or 0o644) & 0o777)
+        restored_files += 1
+        restored_bytes += written
+    return restored_files, restored_bytes
+
+
 def repo_restore(
     client: Any,
     folder_id: str,
@@ -48,17 +105,7 @@ def repo_restore(
         raise GofileError("AUTH_REQUIRED", "Encrypted repository requires passphrase (`--key-env`)")
 
     _, snap_files = _list_folder_all(client, snap_folder_id, end)
-    chosen_name: Optional[str] = None
-    if snapshot_id == "latest":
-        snap_names = sorted(nm for nm in snap_files if nm.endswith(SNAPSHOT_SUFFIX))
-        if snap_names:
-            chosen_name = snap_names[-1]
-    else:
-        cand = f"{snapshot_id}{SNAPSHOT_SUFFIX}"
-        if cand in snap_files:
-            chosen_name = cand
-    if chosen_name is None:
-        raise GofileError("NOT_FOUND", f"Snapshot not found: {snapshot_id}")
+    chosen_name = _choose_snapshot(snap_files, snapshot_id)
 
     snap_doc = _decode_snapshot_doc(
         _read_remote_bytes(client, snap_files[chosen_name], end), passphrase
@@ -113,40 +160,9 @@ def repo_restore(
         if errors:
             raise errors[0]
 
-        for drel in snap_doc.get("directories", []):
-            parts = [component(p) for p in Path(drel).parts if p not in ("", ".")]
-            if parts:
-                safe_destination(dest_root, {"name": parts[-1], "_parts": parts[:-1]}).mkdir(
-                    parents=True, exist_ok=True
-                )
-
-        restored_files = 0
-        restored_bytes = 0
-        for fentry in snap_doc.get("files", []):
-            rel = str(fentry["path"])
-            parts = [component(p) for p in Path(rel).parts if p not in ("", ".")]
-            fmeta = {"name": parts[-1], "_parts": parts[:-1]}
-            target_path = safe_destination(dest_root, fmeta)
-            if target_path.exists():
-                raise GofileError("COLLISION", f"Restore destination already exists: {target_path}")
-            fsha = hashlib.sha256()
-            written = 0
-            with SafeStore(dest_root, fmeta) as store:
-                with store.open(".part", "wb") as out_fh:
-                    for cref in fentry.get("chunks", []):
-                        c_bytes = (cache_dir / str(cref["sha256"])).read_bytes()
-                        fsha.update(c_bytes)
-                        out_fh.write(c_bytes)
-                        written += len(c_bytes)
-                    out_fh.flush()
-                    os.fsync(out_fh.fileno())
-                if written != int(fentry["size"]) or fsha.hexdigest() != fentry["sha256"]:
-                    store.remove(".part")
-                    raise GofileError("INTEGRITY_ERROR", f"Restored file failed SHA-256: {rel}")
-                store.commit()
-            os.chmod(target_path, int(fentry.get("mode") or 0o644) & 0o777)
-            restored_files += 1
-            restored_bytes += written
+        restored_files, restored_bytes = _restore_snap_files(
+            snap_doc, cache_dir, dest_root
+        )
 
     return {
         "ok": True,

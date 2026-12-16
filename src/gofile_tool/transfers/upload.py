@@ -98,6 +98,43 @@ def _verified_upload_metadata(
     return verified
 
 
+def _resolve_self_upload_target(client: Any, end: float) -> str:
+    """Resolve the upload endpoint for this client's region policy (with caching)."""
+    if client.upload_region == "auto":
+        return UPLOAD_URL
+    if client.upload_region == "fastest":
+        cached_url = getattr(client, "_resolved_upload_url", None)
+        if not isinstance(cached_url, str) or not cached_url:
+            _, cached_url = probe_fastest_region(
+                client.session, timeout=min(4.0, client.remaining(end))
+            )
+            setattr(client, "_resolved_upload_url", cached_url)
+        return cached_url
+    return REGIONAL_UPLOAD_URLS[client.upload_region]
+
+
+def _apply_public_and_link(
+    client: Any,
+    result: dict[str, Any],
+    d: dict[str, Any],
+    page: Any,
+    code: Any,
+    public: bool,
+) -> None:
+    """Set the public flag (best effort) and attach a share link when available."""
+    if public:
+        try:
+            client.set_public(d["id"], parent_id=d.get("parentFolder"))
+            result["public"] = True
+        except GofileError as e:
+            result.update(ok=False, error=e.as_dict())
+    # Construct a share URL only when the API supplies a usable identifier.
+    if page:
+        result["link"] = page
+    elif code:
+        result["link"] = "https://gofile.io/d/" + code
+
+
 class UploadMixin:
     """Upload one file with hashing, verification, and region selection."""
 
@@ -129,18 +166,7 @@ class UploadMixin:
             fields["token"] = self.token
             fields["file"] = (Path(path).name, fh, "application/octet-stream")
             encoder = GuardedEncoder(fields, fh, snapshot, self, end)
-            if self.upload_region == "auto":
-                target_url = UPLOAD_URL
-            elif self.upload_region == "fastest":
-                cached_url = getattr(self, "_resolved_upload_url", None)
-                if not isinstance(cached_url, str) or not cached_url:
-                    _, cached_url = probe_fastest_region(
-                        self.session, timeout=min(4.0, self.remaining(end))
-                    )
-                    setattr(self, "_resolved_upload_url", cached_url)
-                target_url = cached_url
-            else:
-                target_url = REGIONAL_UPLOAD_URLS[self.upload_region]
+            target_url = _resolve_self_upload_target(self, end)
             # Account creation supplies a token; the cast is static only.
             attempt = 0
             while True:
@@ -210,15 +236,5 @@ class UploadMixin:
             public=None,
             public_requested=public,
         )
-        if public:
-            try:
-                self.set_public(d["id"], parent_id=d.get("parentFolder"))
-                result["public"] = True
-            except GofileError as e:
-                result.update(ok=False, error=e.as_dict())
-        # Construct a share URL only when the API supplies a usable identifier.
-        if page:
-            result["link"] = page
-        elif code:
-            result["link"] = "https://gofile.io/d/" + code
+        _apply_public_and_link(self, result, d, page, code, public)
         return result
