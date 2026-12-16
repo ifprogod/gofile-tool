@@ -63,7 +63,7 @@ classifiers = [
 mcp = ["mcp>=2.3,<2.4; python_version >= '3.10'"]
 browser = ["playwright>=1.45,<2"]
 quickjs = ["quickjs>=1.19,<2"]
-crypto = ["cryptography>=44"]
+crypto = ["cryptography>=51.0.1"]
 http2 = ["httpx[http2]>=0.27,<1"]
 zstd = ["zstandard>=0.22,<1"]
 keyring = ["keyring>=25,<26"]
@@ -71,7 +71,7 @@ all = [
     "mcp>=2.3,<2.4; python_version >= '3.10'",
     "playwright>=1.45,<2",
     "quickjs>=1.19,<2",
-    "cryptography>=44",
+    "cryptography>=51.0.1",
     "httpx[http2]>=0.27,<1",
     "zstandard>=0.22,<1",
     "keyring>=25,<26",
