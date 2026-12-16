@@ -25,7 +25,7 @@ types-defusedxml>=0.7
 bandit==1.9.4
 setuptools==84.2.1
 wheel==0.48.0
-cryptography>=44
+cryptography>=51.0.1
 httpx[http2]>=0.27,<1
 quickjs>=1.19,<2
 zstandard>=0.22,<1
