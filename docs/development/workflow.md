@@ -19,6 +19,12 @@ python -m pip install --require-hashes -r constraints/quality-py313-linux.txt
 python -m pip install -e '.[dev,mcp,browser]' --no-deps --no-build-isolation
 ```
 
+> [!IMPORTANT]
+> `constraints/*.in` files are **pip-compile inputs only**. They contain requirement extras
+> (for example `httpx[http2]`) that modern pip rejects when used as constraints
+> (`ERROR: Constraints cannot have extras`). Always install from the compiled
+> `constraints/*.txt` as shown above; regenerate the `.txt` with `pip-compile --strip-extras`.
+
 ## 2. Unified task runner (`tools/dev.py`)
 
 ```bash
