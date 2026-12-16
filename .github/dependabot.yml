@@ -1,0 +1,23 @@
+# Keep GitHub Actions and Python dependencies current via review PRs.
+# Note: workflow actions are pinned to full commit SHAs by contract
+# (tests/contract/release/test_supply_chain_pins.py); Dependabot PRs that
+# bump those pins must pass the same contract review as any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - github-actions
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - python

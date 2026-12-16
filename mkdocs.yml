@@ -7,26 +7,40 @@ edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site
 
-# check_docs.py is the authoritative link/anchor gate in repo context; the
-# site intentionally keeps repo-relative links (../CHANGELOG.md etc.) that
-# exist in the repository but not under docs/, so mkdocs reports them as info.
-validation:
-  nav:
-    omitted_files: info
-    not_found: info
-    absolute_links: info
-  links:
-    not_found: info
-    absolute_links: info
-    unrecognized_links: info
-    anchors: info
+# The repository-facing docs index stays on disk (contract) but is superseded
+# by the dedicated landing page on the site.
+exclude_docs: |
+  README.md
 
 theme:
   name: material
   language: en
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
   features:
-    - navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.top
+    - navigation.tracking
+    - navigation.indexes
+    - content.tabs.link
     - content.code.copy
     - search.highlight
     - search.suggest
@@ -45,12 +59,29 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - toc:
       permalink: true
 
+# check_docs.py is the authoritative link/anchor gate in repo context; the
+# site intentionally keeps repo-relative links (../CHANGELOG.md etc.) that
+# exist in the repository but not under docs/, so mkdocs reports them as info.
+validation:
+  nav:
+    omitted_files: info
+    not_found: info
+    absolute_links: info
+  links:
+    not_found: info
+    absolute_links: info
+    unrecognized_links: info
+    anchors: info
+
 nav:
-  - Home: README.md
-  - Getting started:
+  - Home: index.md
+  - Guides:
       - Installation (VI): guides/installation.vi.md
       - Upload from the command line (EN): guides/cli-upload.en.md
       - Upload từ dòng lệnh (VI): guides/cli-upload.vi.md
@@ -58,7 +89,6 @@ nav:
       - Workflow CLI (VI): guides/cli-workflows.vi.md
       - FAQ (EN): guides/faq.en.md
       - Câu hỏi thường gặp (VI): guides/faq.vi.md
-  - Guides:
       - MCP server (EN): guides/mcp.en.md
       - MCP server (VI): guides/mcp.vi.md
       - Python SDK (EN): guides/python-sdk.en.md
@@ -76,8 +106,6 @@ nav:
       - Runtime limits: reference/limits.md
       - Gofile API audit (VI): reference/gofile_api_audit.vi.md
       - Gofile API inventory (VI): reference/gofile_api_inventory.vi.md
-  - Ecosystem:
-      - Gofile tool ecosystem: ecosystem/gofile-projects.md
   - Development:
       - Architecture: development/architecture.md
       - Developer workflow: development/workflow.md
@@ -88,6 +116,7 @@ nav:
       - Verification scope: development/verification.md
   - Project:
       - Roadmap: ROADMAP.md
+      - Ecosystem of Gofile tools: ecosystem/gofile-projects.md
       - PyPI description (VI source): PYPI_OVERVIEW.md
       - PyPI description (compiled): PYPI_DESCRIPTION.md
 
@@ -95,3 +124,5 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/ifprogod/gofile-tool
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/gofile-tool/
