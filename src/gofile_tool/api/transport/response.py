@@ -39,6 +39,11 @@ _SAFE_API_STATUSES = frozenset(
         "error-notOwner",
         "error-owner",
         "error-limits",
+        "error-field",
+        "error-contentsId",
+        "error-tags",
+        "error-rootFolder",
+        "error-protectedFolder",
     }
 )
 
@@ -90,8 +95,16 @@ def decode_response(r: Any) -> dict[str, Any]:
         return cast(dict[str, Any], j)
     code = "API_ERROR"
     retryable = False
-    if status in ("error-owner", "error-notOwner", "error-limits"):
+    if status in (
+        "error-owner",
+        "error-notOwner",
+        "error-limits",
+        "error-rootFolder",
+        "error-protectedFolder",
+    ):
         code = "ACCESS_DENIED"
+    elif status in ("error-field", "error-contentsId", "error-tags"):
+        code = "INVALID_INPUT"
     elif r.status_code == 429 or status == "error-rateLimit":
         code, retryable = "RATE_LIMIT", True
     elif r.status_code >= 500:

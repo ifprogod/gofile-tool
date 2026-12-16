@@ -49,9 +49,7 @@ class QuickJSTokenProvider:
             if self.ca_bundle:
                 session.verify = self.ca_bundle
             session.headers.update({"User-Agent": self.ua, "Accept-Language": "en-US,en;q=0.9"})
-            target_url = (
-                self.proxy_prefix + WT_SCRIPT_URL if self.proxy_prefix else WT_SCRIPT_URL
-            )
+            target_url = self.proxy_prefix + WT_SCRIPT_URL if self.proxy_prefix else WT_SCRIPT_URL
             with session.get(
                 target_url,
                 stream=True,

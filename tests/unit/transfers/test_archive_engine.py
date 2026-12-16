@@ -82,6 +82,66 @@ def test_index_upload_uses_parent_folder_returned_by_upload_api(
     client.close()
 
 
+@pytest.mark.parametrize(
+    "folder_id,upload_result",
+    [
+        (None, {"file_id": "archive"}),
+        ("", {"file_id": "archive", "folder_id": ""}),
+    ],
+)
+def test_index_upload_requires_a_confirmed_parent_folder(
+    tmp_path: Path, folder_id: Any, upload_result: dict[str, str]
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+
+    class Client:
+        deadline = 1
+
+        def upload(self, *_args: Any, **_kwargs: Any) -> dict[str, str]:
+            return upload_result
+
+    with pytest.raises(GofileError) as error:
+        archive.archive_upload(
+            Client(), src, folder_id=folder_id, compression="none", with_index=True
+        )
+    assert error.value.code == "PARTIAL_FAILURE"
+    assert "index was not uploaded" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "failure,reason",
+    [
+        (GofileError("NETWORK_ERROR", "upload failed"), "NETWORK_ERROR"),
+        (OSError("disk failed"), "FILESYSTEM_ERROR"),
+    ],
+)
+def test_index_upload_failure_reports_partial_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: Exception, reason: str
+) -> None:
+    src = tmp_path / "project"
+    src.mkdir()
+    (src / "note.txt").write_text("indexed", encoding="utf-8")
+
+    class Client:
+        deadline = 1
+
+        def upload(self, *_args: Any, **_kwargs: Any) -> dict[str, str]:
+            return {"file_id": "archive"}
+
+    def fail_index_upload(*_args: Any, **_kwargs: Any) -> Any:
+        raise failure
+
+    upload_module = importlib.import_module("gofile_tool.transfers.archive.upload")
+    monkeypatch.setattr(upload_module, "_upload_raw_buffer", fail_index_upload)
+    with pytest.raises(GofileError) as error:
+        archive.archive_upload(Client(), src, folder_id="root", compression="none", with_index=True)
+    assert error.value.code == "PARTIAL_FAILURE"
+    assert reason in str(error.value)
+    assert "inspect the remote folder" in str(error.value)
+
+
 def test_archive_zstd_xz_seekable_index_and_x25519(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -6,13 +6,13 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `61` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue.
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `62` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue.
 
 | Group | Commands (aliases) |
 |---|---|
 | `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
-| `account` | `guest`, `login`, `account`, `servers` |
+| `account` | `guest`, `login`, `register`, `account`, `servers` |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
@@ -39,7 +39,8 @@ The parser additionally accepts nine **expansion commands** that are not part of
   - `auto`: prefers `quickjs` when installed, falling back to `browser`; it never falls back to `api`, which must be selected explicitly.
   - `browser`: ephemeral sandboxed Playwright Chromium (`gofile-tool[browser]`); chosen explicitly or as the `auto` fallback when QuickJS is absent. `--browser-no-sandbox` is a dangerous opt-in for already isolated containers.
   - `api`: skips `websiteToken` generation; account/tier permissions still apply.
-- `--export-token FILE`: create-only (`0600` on POSIX, `--force` to overwrite). Mandatory for guest `upload`, `archive-upload`, and `stream-upload`.
+- `gft register --email ADDRESS`: unauthenticated request to create a standard account and send a passwordless sign-in link. It does not return/export an account token; email registration is never replayed after an ambiguous network failure.
+- `--export-token FILE`: create-only (`0600` on POSIX, `--force` to overwrite). Mandatory for guest `upload`, `archive-upload`, and `stream-upload`; not valid for `register`.
 - `--password-env VAR_NAME`: reads plaintext folder password from `VAR_NAME` and computes its SHA-256 hash per Gofile's protocol.
 - `--key-env VAR_NAME`: reads a passphrase from `VAR_NAME` for client-side encryption (`encrypt`, `decrypt`, `archive-upload`, `archive-download`, `repo`, `envelope-encrypt`, `envelope-decrypt`).
 - `--kdf {pbkdf2,argon2id}` (default `pbkdf2`), `--recipient-pubkey HEX`, `--identity-key-env VAR_NAME`: `GFTENC02` Argon2id and X25519 public-key options.
@@ -47,7 +48,7 @@ The parser additionally accepts nine **expansion commands** that are not part of
 - `--gateway-auth-env VAR_NAME`: Bearer/Basic secret, or `ACCESS_KEY:SECRET_KEY` for the S3 gateway (`serve`).
 - `--webhook-url URL` / `--webhook-secret-env VAR_NAME`: signed (HMAC-SHA256) JSON completion event.
 - `--proxy URL` / `GOFILE_PROXY`: exclusive HTTP/HTTPS/SOCKS5/SOCKS5H proxy with explicit host and port.
-- `--retry-guest`: also replay guest-account creation after a retryable failure (may create extra guest accounts).
+- `--retry-guest`: also replay anonymous guest-account creation after a retryable failure (may create extra guests); email `register` is never replayed.
 - `--no-tor`: hidden compatibility flag; automatic Tor management was removed, use `--proxy`.
 
 ## 4. High-Throughput Transfers, Streaming, Archives, Pack & Sync
@@ -87,14 +88,14 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 
 | Command | Summary & Required Flags |
 |---|---|
-| `info` (`i`, `ls`) | Single metadata page (`--page`, `--page-size 1..1000`, `--sort-field`, `--sort-direction`, `--content-filter`, `--max-depth 1..1024`) |
+| `info` (`i`, `ls`) | Single metadata page (`--page`, `--page-size 1..1000`, `--sort-field`, `--sort-direction`, `--content-filter`, `--max-depth 1..16`) |
 | `tree` / `links` | Recursive file list or structured direct URLs (`<=1,000,000` pages) |
 | `quota` | Storage usage + sliding 30-day `ipTraffic` (`--token-file` or `--token-pool`) |
 | `dedup` (`dd`) | Audit (`--recursive`, `--same-name`) or prune (`--apply --yes`) duplicate files by `(size, md5)` |
 | `clone` (`cl`) | Zero-bandwidth server-side copy from share URL/code or UUID into `--destination FOLDER_ID` |
-| `mkdir` / `rename` / `set` | Create folder, rename, or update `name`, `public`, `password`, `expiry` (`--yes`), `tags`, `description`, `modTime` (`--value`, or `--value-file` for a JSON value) |
-| `copy` / `move` / `import` / `search` | Owner content operations (`search` supports `--query`, `--created-after`, `--created-before`); `move` (`PUT /contents/move`) requires Premium on gofile.io; a guest account gets `error-notPremium` → `ACCESS_DENIED` for `move`, and the 2026-12-13 live pass recorded the same `401 error-notPremium` answer for `copy` and `search` |
-| `public` / `delete` (`rm`) | Publish owned content (`--private` makes it private again) or delete comma-separated IDs (`--yes`); a file inside a public folder stays reachable for other accounts until the folder is private |
+| `mkdir` / `rename` / `set` | Create folder, rename, or update `name`, `public`, `password`, `expiry` (`--yes`; optional Premium `--delete-after-expiry`), `tags`, `description`, `modTime` (`--value`, or `--value-file` for a JSON value) |
+| `copy` / `move` / `import` / `search` | Owner content operations (`search` supports `--query`, `--created-after`, `--created-before`); the current public API reference marks these endpoints Premium-gated. The client does not bypass the gate; the service response is authoritative. No live Premium entitlement test is claimed by this audit. |
+| `public` / `delete` (`rm`) | Change the selected content's public attribute (`--private` sets it false) or delete comma-separated IDs (`--yes`); actual read access is service-controlled and should be verified with a separate reader before relying on privacy. |
 | `direct-link` / `update-link` / `delete-link` | Create/update/delete Premium direct links (`delete-link` requires `--yes`; `auth` redacted in output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Local streaming `GFTENC01`/`GFTENC02` encryption/decryption (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Sweep idle runtime/legacy lockfiles |

@@ -64,11 +64,11 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 | Code | Exit | `retryable` | Raised when |
 |---|---:|---|---|
-| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors and MCP startup policy), or an unsafe tar member is rejected during local extraction. |
+| `INVALID_INPUT` | 2 | false | An argument, flag, path, unit, or policy value is rejected before any remote call (including parser errors, MCP startup policy, and Gofile `error-field` / `error-contentsId` / `error-tags` responses), or an unsafe tar member is rejected during local extraction. |
 | `UNSAFE_PATH` | 2 | false | A symlink, traversal component, device node, wrong owner/permission, or — with `--strict` — an unsafe remote name is encountered. |
 | `COLLISION` | 2 | false | The destination file, token export, skill directory, scheduled job, or control-plane principal already exists. |
 | `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
-| `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
+| `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
 | `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`). |
 | `PASSWORD_REQUIRED` | 3 | false | The folder needs a password; supply it through `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Unambiguous account-tier gate (`error-notPremium` without `401`/`403`). |
@@ -103,7 +103,8 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 | Condition | Code | `retryable` |
 |---|---|---:|
-| `error-owner`, `error-notOwner`, `error-limits` | `ACCESS_DENIED` | false |
+| `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder` | `ACCESS_DENIED` | false |
+| `error-field`, `error-contentsId`, `error-tags` | `INVALID_INPUT` | false |
 | HTTP `429` or `error-rateLimit` | `RATE_LIMIT` | true |
 | HTTP `>= 500` | `NETWORK_ERROR` | true |
 | `error-notPremium` with HTTP `401`/`403` | `ACCESS_DENIED` | false |
@@ -117,7 +118,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 To prevent reflecting untrusted or secret-bearing proxy/server strings in error envelopes, `decode_response` preserves `api_status` **only** for this verified allowlist:
 
-`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`.
+`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`, `error-field`, `error-contentsId`, `error-tags`, `error-rootFolder`, `error-protectedFolder`.
 
 Any unrecognized status string sets `api_status` to `null`. HTTP `401`/`403` with `error-notPremium` maps to `ACCESS_DENIED` because Gofile may return it for nonexistent or unauthorized IDs; `PREMIUM_REQUIRED` is reserved for unambiguous tier gates.
 

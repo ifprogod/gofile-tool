@@ -129,9 +129,7 @@ class AutoTokenProvider:
             ua=UA,
             language=LANG,
         )
-        self.browser = BrowserTokenProvider(
-            proxy=proxy, sandbox=sandbox, proxy_prefix=proxy_prefix
-        )
+        self.browser = BrowserTokenProvider(proxy=proxy, sandbox=sandbox, proxy_prefix=proxy_prefix)
         self.script_sha256: Optional[str] = None
         self.backend: Optional[str] = None
 

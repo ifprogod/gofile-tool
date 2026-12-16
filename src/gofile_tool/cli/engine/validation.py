@@ -57,10 +57,29 @@ def _validate_request_options(args: Namespace) -> None:
 
 
 def _validate_target(args: Namespace) -> None:
-    if args.cmd not in NO_TARGET | {"doctor", "job-status", "guest", "login"} and not args.target:
+    if (
+        args.cmd not in NO_TARGET | {"doctor", "job-status", "guest", "login", "register"}
+        and not args.target
+    ):
         raise GofileError("INVALID_INPUT", "A target is required")
     if args.cmd in ("guest", "login"):
         if args.target:
             raise GofileError("INVALID_INPUT", "guest and login do not accept a target")
         if not args.export_token:
             raise GofileError("INVALID_INPUT", "guest and login require --export-token FILE")
+    if args.cmd == "register":
+        if args.target:
+            raise GofileError("INVALID_INPUT", "register does not accept a target")
+        if not args.email:
+            raise GofileError("INVALID_INPUT", "register requires --email ADDRESS")
+        if (
+            args.export_token
+            or args.force
+            or args.token_file
+            or getattr(args, "token_pool", None)
+            or getattr(args, "token_keyring", None)
+        ):
+            raise GofileError(
+                "INVALID_INPUT",
+                "register requests a sign-in link and does not use or export account credentials",
+            )

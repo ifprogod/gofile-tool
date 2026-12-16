@@ -1,11 +1,10 @@
-# Đối chiếu Gofile API, quan sát Live E2E và tương thích (`0.2.4`)
+# Đối chiếu Gofile API và tương thích (`0.2.4` + audit worktree 2026-12-04)
 
-Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api). Tài liệu này tách rõ hai loại thông tin:
+Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit là **chưa phát hành** trên nền source `0.2.4`.
 
-- **Hành vi theo mã nguồn `0.2.4`** — đối chiếu trực tiếp với `src/gofile_tool/` (đường dẫn endpoint, ánh xạ lỗi, cờ CLI, giới hạn).
-- **Quan sát dịch vụ thực tế (Live E2E)** — ghi nhận ngày **`2026-12-02`** trên bản `0.2.3 beta thử nghiệm 1`. Dịch vụ Gofile có thể đã thay đổi; hãy kiểm tra lại trước khi dựa vào.
+> **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14` — sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Không có live API/authenticated call trong lượt này. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
 
-Danh mục endpoint chi tiết: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md). Trạng thái kiểm chứng: [verification.md](../development/verification.md).
+Danh mục endpoint và ma trận CLI/SDK/MCP/web: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md); [báo cáo audit](../reference/gofile_api_audit.vi.md) tách findings và evidence classes. Trạng thái kiểm chứng: [verification.md](../development/verification.md).
 
 ## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.2.4`
 
@@ -14,11 +13,14 @@ Danh mục endpoint chi tiết: [gofile_api_inventory.vi.md](../reference/gofile
 | **Bearer Token & Token Pool** | Bearer token đại diện quyền tài khoản và được gửi qua header `Authorization`. `TokenPool` (`--token-pool FILE`, tối đa `10.000` token / `1 MiB`, file `0600`) tự xoay vòng sang token dự phòng khi nhận HTTP `429` và cộng gộp thống kê qua `gft quota --token-pool`. |
 | **Website Token (`X-Website-Token`)** | Trang web Gofile tính `X-Website-Token` bằng script `https://gofile.io/js/wt.obf.js`. `QuickJSTokenProvider` (`--auth-mode quickjs` / `auto`) tải script đó (không theo redirect, trần `8 MiB`, có `User-Agent` và `Accept-Language`) rồi thực thi trong sandbox QuickJS nhúng: `64 MiB` RAM, giới hạn thời gian `0,5–5 s`, không có binding OS/filesystem/network. `BrowserTokenProvider` (Playwright Chromium) chạy cùng script trong trang `about:blank`; `--auth-mode api` bỏ qua hoàn toàn. |
 | **Upload & Upload Regions** | `POST https://upload.gofile.io/uploadfile` hoặc cụm vùng `upload-{eu-par,na-phx,na-nyc,ap-tyo,ap-syd,ap-sgp,ap-hkg,sa-sao}.gofile.io`. Buffer đọc luồng `1 MiB`, tái sử dụng kết nối TCP/TLS (`HTTPAdapter(64, 1024)`), `--upload-region fastest` đo độ trễ song song rồi chọn máy chủ nhanh nhất, `stream-upload` đọc trực tiếp từ `stdin`. |
-| **Đọc Metadata, Phân trang & HTTP Range** | `GET /contents/{id}` hỗ trợ `page`, `pageSize` (`1..1000`), `sortField`, `sortDirection`, `contentFilter`, `maxDepth` (`1..1024`). Máy chủ lưu trữ Gofile hỗ trợ `Accept-Ranges: bytes` (`206 Partial Content`): `--segments 1..128` kết hợp `os.pwrite` không khóa luồng cho file `>= 2 MiB`. |
-| **Quota & `ipTraffic`** | `GET /accounts/getid` + `GET /accounts/{id}` trả `statsCurrent` và cây `ipTraffic` theo năm/tháng/ngày. `gft quota` tính tổng lưu lượng trượt 30 ngày cho một hoặc nhiều tài khoản, kèm `free_tier_reference_cap_bytes` (`100.000.000.000` byte, là mốc tham chiếu quan sát được, không phải cam kết của dịch vụ). |
-| **Quản lý thư mục, Copy, Clone, Dedup** | `POST /contents/createFolder` (`mkdir`), `PUT /contents/{target}/update` (`rename`, `set`), `POST /contents/copy` (`copy`; `clone` tự phân giải mã chia sẻ công khai sang UUID rồi sao chép phía máy chủ), `PUT /contents/move`, `DELETE /contents` (xóa theo lô cho `delete`, `sync --mirror --yes`, `dedup --apply --yes`). Live E2E `2026-12-02`: thành công. |
-| **Endpoint thực nghiệm (`restore`, `empty-recycle`)** | Live E2E `2026-12-02`: `POST /contents/restore` trả HTTP `404`, `DELETE /contents/recycle` trả HTTP `400` trên tài khoản thường. Client giữ hai lệnh để tương thích ngược và thêm cảnh báo `Upstream Gofile recycle/restore endpoint is experimental and may be unavailable` vào `warnings` khi lệnh hoàn tất; lệnh thất bại chỉ trả phong bì lỗi. |
-| **Allowlist `api_status` an toàn** | Chỉ phản chiếu 10 mã trạng thái đã biết (`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`); mọi chuỗi lạ do proxy/gateway chèn được che thành `null`. Thân phản hồi không bao giờ được lặp lại trong thông điệp lỗi. |
+| **Đọc Metadata, Phân trang & HTTP Range** | API reference snapshot được lấy trong audit liệt kê `page`, `pageSize`, `sortField`, `sortDirection`, `contentFilter`, `maxdepth` (`1..16`) và đánh dấu direct API listing là Premium; snapshot có lệch ngày như cảnh báo ở đầu trang. `ContentMixin.info` dùng `website=True` cùng Bearer auth, gửi `maxdepth` lowercase; client mặc định `sortField=name`, `sortDirection=1`, khác snapshot default `createTime`, `-1`. `MAX_DEPTH=1024` của `walk` là trần traversal cục bộ riêng. Download code hỗ trợ HTTP Range/segmented transfer trong loopback tests, không phải xác nhận CDN Gofile live. |
+| **Quota & `ipTraffic`** | `GET /accounts/getid` + `GET /accounts/{id}` trả `statsCurrent` và cây `ipTraffic` theo năm/tháng/ngày. `gft quota` tính tổng lưu lượng trượt 30 ngày cho một hoặc nhiều tài khoản, kèm `free_tier_reference_cap_bytes` (`100.000.000.000` byte, là mốc tham chiếu quan sát được, không phải cam kết của dịch vụ). `AsyncGofile.account()` nay trả đầy đủ metadata như SDK đồng bộ. |
+| **Danh sách servers** | Worktree gọi `GET /servers` không owner-auth qua CLI và sync/async SDK. Endpoint này không xuất hiện trong API reference snapshot đã lấy; coi là code path không tài liệu hóa/chưa live-verified. |
+| **Quản lý thư mục, Copy, Clone, Dedup** | Mã nguồn ánh xạ `createFolder`, `update`, `copy`, `move`, `import`, `search`, `delete`; API reference snapshot đánh dấu `copy`/`move`/`import`/`search` là Premium, nhưng chưa xác minh bằng tài khoản/tác vụ live trong audit. `clone` resolve share code rồi gọi copy phía server. Snapshot mô tả `deleteAfterExpiry` chỉ cho `expiry`, dành cho Premium folder owner; guest/standard content bị xóa khi expiry bất kể cờ. Snapshot không liệt kê `recursive` trong payload update và chỉ mô tả `public` cho folder; code hiện vẫn gửi `recursive` và một số workflow có thể gửi update với file ID. Cần xác minh trước khi đổi contract. Repo có ghi smoke test `2026-12-02`, chưa tái chạy. |
+| **Tạo tài khoản qua email** | API reference snapshot nói `POST /accounts` không cần token: body rỗng tạo guest, body có `email` tạo tài khoản chuẩn và gửi sign-in link mang token. `gft register --email`, `Gofile.create_account()` và `AsyncGofile.create_account()` tạo payload email; mutation không tự replay. Chưa kiểm tra gửi email/response bằng live request, và snapshot có lệch ngày. |
+| **Xóa nội dung** | API reference snapshot minh họa `{status: "ok", data: {}}`; sync/async client đã được sửa để chấp nhận mapping rỗng hoặc yêu cầu đủ `status: "ok"` nếu có per-ID outcomes. Wire tests xác nhận logic client cục bộ; response từ dịch vụ chưa được gọi live. |
+| **Endpoint thực nghiệm (`restore`, `empty-recycle`)** | API reference snapshot không liệt kê recycle/restore endpoints. Repo ghi nhận HTTP `404`/`400` trong lượt E2E `2026-12-02`; chưa tái chạy trong audit. Client giữ tương thích ngược và thêm cảnh báo `Upstream Gofile recycle/restore endpoint is experimental and may be unavailable` khi lệnh hoàn tất; lỗi trả phong bì lỗi. |
+| **Allowlist `api_status` an toàn** | Chỉ phản chiếu 15 nhãn cố định (`ok`, các status API đã biết gồm `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`, `error-field`, `error-contentsId`, `error-tags`, `error-rootFolder`, `error-protectedFolder`); chuỗi lạ do proxy/gateway chèn được che thành `null`. Code ánh xạ các lỗi field sang `INVALID_INPUT`, root/protected folder sang `ACCESS_DENIED`. Thân phản hồi không bao giờ được lặp lại trong thông điệp lỗi. |
 
 ## 2. Ánh xạ phản hồi dịch vụ → mã lỗi
 
@@ -27,7 +29,8 @@ Thứ tự kiểm tra trong `decode_response` (dòng đầu tiên khớp sẽ qu
 | Điều kiện | `error.code` | `retryable` |
 |---|---|---|
 | HTTP `2xx` và `status == "ok"` | *(thành công)* | — |
-| `error-owner`, `error-notOwner`, `error-limits` | `ACCESS_DENIED` | không |
+| `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder` | `ACCESS_DENIED` | không |
+| `error-field`, `error-contentsId`, `error-tags` | `INVALID_INPUT` | không |
 | HTTP `429` hoặc `error-rateLimit` | `RATE_LIMIT` | **có** |
 | HTTP `>= 500` | `NETWORK_ERROR` | **có** |
 | `error-notPremium` kèm HTTP `401`/`403` | `ACCESS_DENIED` | không |
@@ -48,5 +51,5 @@ Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy c
 ## 4. Những gì cố ý không triển khai
 
 - `POST /accounts/{accountId}/resettoken` (hủy token hiện tại): không có mã gọi trong `src/gofile_tool`; tránh làm mất vĩnh viễn quyền truy cập tài khoản guest.
-- Tự động phát lại mutation sau khi đã gửi byte: không. Chỉ GET, upload bị từ chối bằng `429`/`5xx` hoặc chưa gửi, và `guest --retry-guest` mới được thử lại.
+- Tự động phát lại mutation sau khi đã gửi byte: mặc định không. GET và upload trong các điều kiện retry an toàn có chính sách riêng; guest `POST /accounts` chỉ replay nếu bật `--retry-guest`. Email registration `POST /accounts` không bao giờ auto-replay, kể cả khi bật cờ đó, vì link có thể đã được gửi dù response mất.
 - Quản lý Tor: `stop-tor` chỉ là thông báo tương thích; công cụ không bao giờ khởi động hay dừng dịch vụ Tor.

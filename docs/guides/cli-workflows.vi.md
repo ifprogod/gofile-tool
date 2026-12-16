@@ -15,13 +15,13 @@ gft help archive-upload
 gft help skill
 ```
 
-`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `61` lệnh; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
+`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `62` lệnh; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
 
 | Nhóm | Các lệnh trong `0.2.4` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
-| `account` | `guest`, `login`, `account`, `servers` |
+| `account` | `guest`, `login`, `register`, `account`, `servers` |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
@@ -33,9 +33,11 @@ Parser còn nhận chín lệnh mở rộng không có trong bảng trên: `back
 ## 2. Xác thực QuickJS không cần trình duyệt & Multi-Account Token Pool
 
 ```bash
-# Tạo nhiều guest token hoặc đăng nhập nhiều tài khoản vào pool (0600):
+# Tạo guest token, yêu cầu sign-in link email và đăng nhập token có sẵn:
 gft guest --export-token ./acc1.token --json
 gft guest --export-token ./acc2.token --json
+gft register --email you@example.com --json  # gửi link; không xuất token
+# Đăng nhập nhiều tài khoản vào pool (0600):
 gft login --token-file ./owner.token --export-token ./owner.copy.token --json
 # Kiểm tra hạn ngạch gộp (dung lượng + ipTraffic trượt 30 ngày):
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
@@ -45,7 +47,7 @@ gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 - `--token-pool FILE`: tự động xoay sang token tiếp theo an toàn đa luồng ngay khi một token chạm giới hạn HTTP `429 RATE_LIMIT`. File pool phải là file thường `0600`, tối đa `1 MiB` và `10.000` token.
 - `--token-file FILE` (một token, `0600`), `--token-keyring service:account` (OS keyring, cần extra `[keyring]`), `--token-stdin` (một dòng ASCII, không dùng được với các lệnh đọc `stdin`/`stdout`), hoặc biến môi trường `GOFILE_TOKEN`. Chỉ dùng một trong `--token-file`, `--token-pool`, `--token-keyring` (truyền nhiều nguồn là `INVALID_INPUT`); `--token-stdin` không kết hợp được với `--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN`; `GOFILE_TOKEN` chỉ được dùng khi không có nguồn tường minh nào.
 - `--export-token FILE` là **create-only** (`0600` trên POSIX); dùng `--force` để ghi đè. Guest `upload`, `archive-upload` và `stream-upload` bắt buộc có `--export-token` để giữ credential quản lý. Với `upload --dry-run`, cờ này bị bỏ qua kèm cảnh báo vì việc lập kế hoạch không tạo credential.
-- `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng.
+- `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng. `gft register --email` yêu cầu gửi sign-in link; nếu response mơ hồ, client không tự replay — hãy kiểm tra mailbox và tránh gửi lại mù.
 
 ## 3. Truyền tải tốc độ tối đa, UNIX Pipes, Archive mã hóa & Zero-Disk Pack
 
@@ -77,7 +79,7 @@ gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-fi
 - `--no-verify` chỉ kiểm tra kích thước; mặc định kiểm tra hash. `--verify` ghi đè lựa chọn của profile.
 - `archive-upload --archive-compression none` (không mã hóa) công bố thêm chỉ mục `.gftidx.json` để `archive-extract` đọc một thành viên qua HTTP `Range`; `zstd` cần extra `[zstd]`.
 - `pack-upload --parity-shards 0..64` thêm mảnh parity Reed-Solomon GF(2^8); `pack-inspect` báo số mảnh còn nguyên, mảnh thiếu và khả năng tự phục hồi mà không tải dữ liệu.
-- `gft public CONTENT_ID` chỉ công khai chính nội dung đó cùng các phần tử con. Người không đăng nhập chỉ tải được một file khi **thư mục cha** cũng public: chạy `gft public FOLDER_ID` (đệ quy) hoặc upload với `--public` (công khai cả file lẫn thư mục cha). Thư mục cha quyết định quyền truy cập: một khi nó public, **mọi** file bên trong đều đọc và tải được — kể cả file chưa từng được công khai hoặc đã đặt lại riêng tư bằng `gft public FILE_ID --private` (đo trực tiếp ngày 2026-12-13: thư mục công khai với `recursive=false` vẫn để một tài khoản khác tải file con). Để ẩn một file, chuyển nó ra khỏi thư mục public hoặc đặt thư mục cha về private.
+- `gft public CONTENT_ID` cập nhật thuộc tính public của nội dung được chọn; quyền đọc thực tế do server quyết định và có thể chịu ảnh hưởng từ thư mục cha. Trước khi dựa vào quyền riêng tư của file con trong thư mục public, hãy thử với thư mục dùng riêng và tài khoản đọc độc lập. Audit này không chạy kiểm thử visibility trực tiếp.
 
 ## 4. Đồng bộ 4 chế độ (`sync`), `watch`, chống trùng (`dedup`), Cloud Clone (`clone`) & `lifecycle`
 

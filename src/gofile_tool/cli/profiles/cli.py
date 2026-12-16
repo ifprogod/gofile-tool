@@ -50,7 +50,10 @@ def profile_main(argv: Sequence[str]) -> int:
                         "target": "links.txt",
                         "options": {"unlimited": True, "jobs": 1, "workers": 4},
                     },
-                    "fast": {"command": "download", "options": {"workers": 8, "limit-rate": "10MiB/s"}},
+                    "fast": {
+                        "command": "download",
+                        "options": {"workers": 8, "limit-rate": "10MiB/s"},
+                    },
                 },
             }
             fd = os.open(args.config, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

@@ -9,6 +9,7 @@ import pytest
 import requests
 
 from gofile_tool import Gofile, GofileError
+from gofile_tool.api.transport import config as transport_config
 from gofile_tool.api.transport.client import _PrefixRoutingSession
 from gofile_tool.api.transport.config import (
     validated_ca_bundle,
@@ -26,6 +27,7 @@ def test_forward_proxy_validation_requires_an_explicit_supported_endpoint() -> N
         "http://proxy.example:8080/?q=1",
         "http://proxy.example",
         "http://[::1:8080",
+        8080,
     ):
         with pytest.raises(GofileError):
             validated_proxy(value)
@@ -35,12 +37,17 @@ def test_proxy_prefix_validation_normalizes_and_rejects_unsafe_forms() -> None:
     assert validated_proxy_prefix("https://proxy.example/gofile") == (
         "https://proxy.example/gofile/"
     )
+    assert validated_proxy_prefix("https://proxy.example/gofile/") == (
+        "https://proxy.example/gofile/"
+    )
     for value in (
         "http://proxy.example/gofile",
         "https://user:password@proxy.example/gofile",
         "https://proxy.example/gofile/../escape",
         "https://proxy.example/gofile?target=elsewhere",
         "https://proxy.example/gofile#fragment",
+        "https://proxy.example:bad/gofile",
+        8080,
     ):
         with pytest.raises(GofileError):
             validated_proxy_prefix(value)
@@ -54,7 +61,9 @@ def test_new_transport_options_do_not_shift_existing_positional_arguments() -> N
         client.close()
 
 
-def test_ca_bundle_is_explicitly_validated_and_used_by_transport(tmp_path: Path) -> None:
+def test_ca_bundle_is_explicitly_validated_and_used_by_transport(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     bundle = tmp_path / "private-ca.pem"
     bundle.write_bytes(Path(requests.certs.where()).read_bytes())
     assert validated_ca_bundle(bundle) == str(bundle.resolve())
@@ -65,6 +74,18 @@ def test_ca_bundle_is_explicitly_validated_and_used_by_transport(tmp_path: Path)
     for value in (tmp_path / "missing.pem", tmp_path, empty, malformed):
         with pytest.raises(GofileError):
             validated_ca_bundle(value)
+
+    class EmptyTrustStore:
+        def load_verify_locations(self, *, cafile: str) -> None:
+            assert cafile == str(bundle.resolve())
+
+        def get_ca_certs(self) -> list[object]:
+            return []
+
+    monkeypatch.setattr(transport_config.ssl, "SSLContext", lambda _protocol: EmptyTrustStore())
+    with pytest.raises(GofileError, match="containing CA certificates"):
+        validated_ca_bundle(bundle)
+    monkeypatch.undo()
 
     with pytest.raises(GofileError, match="browser token provider"):
         Gofile(token="fixture-token", auth_mode="browser", ca_bundle=bundle)
@@ -143,7 +164,9 @@ def test_prefix_routing_rewrites_only_at_the_http_transport_boundary(
     seen: list[str] = []
     response = object()
 
-    def fake_send(_session: requests.Session, request: requests.PreparedRequest, **kwargs: Any) -> Any:
+    def fake_send(
+        _session: requests.Session, request: requests.PreparedRequest, **kwargs: Any
+    ) -> Any:
         seen.append(str(request.url))
         return response
 
@@ -151,5 +174,15 @@ def test_prefix_routing_rewrites_only_at_the_http_transport_boundary(
     session = _PrefixRoutingSession("https://proxy.example/gofile/")
     request = requests.Request("GET", "https://api.gofile.io/contents").prepare()
     assert session.send(request) is response
-    assert seen == ["https://proxy.example/gofile/https://api.gofile.io/contents"]
+    already_routed = requests.Request(
+        "GET", "https://proxy.example/gofile/https://api.gofile.io/contents"
+    ).prepare()
+    assert session.send(already_routed) is response
+    no_url = requests.PreparedRequest()
+    assert session.send(no_url) is response
+    assert seen == [
+        "https://proxy.example/gofile/https://api.gofile.io/contents",
+        "https://proxy.example/gofile/https://api.gofile.io/contents",
+        "None",
+    ]
     session.close()

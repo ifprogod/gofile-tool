@@ -24,6 +24,8 @@ def test_streaming_benchmark_uses_separate_fixture_and_verifies(tmp_path):
             "2097153",
             "--repetitions",
             "2",
+            "--segments",
+            "2",
             "--work-root",
             str(tmp_path),
         ],
@@ -36,6 +38,7 @@ def test_streaming_benchmark_uses_separate_fixture_and_verifies(tmp_path):
     report = json.loads(process.stdout)
     assert report["scope"] == "loopback synthetic data; separate fixture process"
     assert report["bytes_per_transfer"] == 2097153
+    assert report["segments"] == 2
     assert report["transfers"] == 2
     assert report["sha256_verified"] is True
     assert report["provider_md5_verified"] is True

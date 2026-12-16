@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, normalize_code
 from gofile_tool.gateways.http_errors import SPOOL_CHUNK_BYTES, guard
 from gofile_tool.gateways.xml_mini import extract_xml_tags, xml_esc
@@ -106,8 +107,6 @@ class _S3MultipartMixin(_S3HandlerBase):
         try:
             end = self.ctx.deadline(600)
             existing = _find_s3_key(self.ctx.client, self.ctx.root_id, key, end)
-            if existing is not None:
-                self.ctx.client.delete([normalize_code(str(existing["id"]))])
             segs = [s for s in key.strip("/").split("/") if s]
             parent_id = _ensure_s3_folder_chain(self.ctx.client, self.ctx.root_id, segs[:-1], end)
             res = _upload_raw_file(
@@ -118,6 +117,22 @@ class _S3MultipartMixin(_S3HandlerBase):
                 end,
                 _can_stream_directly(self.ctx.client),
             )
+            if existing is not None:
+                old_id = normalize_code(str(existing["id"]))
+                try:
+                    self.ctx.client.delete([old_id])
+                except (GofileError, OSError) as exc:
+                    reason = exc.code if isinstance(exc, GofileError) else "FILESYSTEM_ERROR"
+                    raise GofileError(
+                        "PARTIAL_FAILURE",
+                        "Replacement object "
+                        + str(res.get("file_id", "unknown"))
+                        + " was uploaded, but deletion of prior object "
+                        + old_id
+                        + " was not confirmed ("
+                        + reason
+                        + "); inspect the key for duplicate versions.",
+                    ) from None
             self._xml_reply(
                 200,
                 "<CompleteMultipartUploadResult>"

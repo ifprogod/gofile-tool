@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Iterator, Optional, cast
 from urllib.parse import unquote
 
+from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, normalize_code
 from gofile_tool.gateways.http_errors import (
     GuardedHandler,
@@ -214,11 +215,25 @@ def create_webdav_gateway(
                 parent_id = normalize_code(str(parent["id"]))
                 leaf_name = component(parts[-1])
                 existing = _resolve_dav_path(client, norm_root, parts, end)
-                if existing is not None and existing.get("type") == "file":
-                    client.delete([normalize_code(str(existing["id"]))])
-                _upload_raw_file(
+                uploaded = _upload_raw_file(
                     client, body_path, leaf_name, parent_id, end, _can_stream_directly(client)
                 )
+                if existing is not None and existing.get("type") == "file":
+                    old_id = normalize_code(str(existing["id"]))
+                    try:
+                        client.delete([old_id])
+                    except (GofileError, OSError) as exc:
+                        reason = exc.code if isinstance(exc, GofileError) else "FILESYSTEM_ERROR"
+                        raise GofileError(
+                            "PARTIAL_FAILURE",
+                            "Replacement file "
+                            + str(uploaded.get("file_id", "unknown"))
+                            + " was uploaded, but deletion of prior file "
+                            + old_id
+                            + " was not confirmed ("
+                            + reason
+                            + "); inspect the folder for duplicate versions.",
+                        ) from None
                 self.send_response(201 if existing is None else 204)
                 self.send_header("Content-Length", "0")
                 self.end_headers()

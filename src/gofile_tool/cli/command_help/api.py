@@ -123,6 +123,7 @@ def _help_example(command: str) -> str:
         "verify": "gft verify ./download.bin --sha256 HEX",
         "account": "gft account --token-file ./account.token",
         "servers": "gft servers --json",
+        "register": "gft register --email you@example.com --json",
         "mkdir": "gft mkdir PARENT_ID --value '\"folder name\"'",
         "rename": "gft rename CONTENT_ID --value '\"new name\"'",
         "set": "gft set CONTENT_ID --attribute description --value '\"text\"'",

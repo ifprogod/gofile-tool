@@ -7,6 +7,8 @@ import http.client
 import threading
 from pathlib import Path
 
+import pytest
+
 from gofile_tool.errors import GofileError
 from gofile_tool.gateways import webdav
 from tests.support.gateway import dav_client, http_request, raiser, raw_request, status_line
@@ -86,6 +88,8 @@ def test_webdav_put_mkcol_delete(tmp_path: Path) -> None:
             body=b"abc",
         )
         assert status == 204
+        status, _, body = http_request(host, port, "GET", "/upload.txt")
+        assert status == 200 and body == b"abc"
 
         status, _, _ = http_request(host, port, "PUT", "/", headers={"Content-Length": "0"})
         assert status == 405
@@ -120,6 +124,66 @@ def test_webdav_put_mkcol_delete(tmp_path: Path) -> None:
 
         status, _, _ = http_request(host, port, "DELETE", "/missing")
         assert status == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_webdav_replace_preserves_old_file_when_upload_fails() -> None:
+    client = dav_client()
+    client.upload = raiser(GofileError("NETWORK_ERROR", "upload failed"))
+    server = webdav.create_webdav_gateway(client, "root1", port=0)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, _ = http_request(
+            host,
+            port,
+            "PUT",
+            "/note.txt",
+            headers={"Content-Length": "3"},
+            body=b"new",
+        )
+        assert status == 502
+        assert "file1" in client.files_by_id
+        assert (
+            client.http_blobs["https://store1.gofile.io/download/file1/note.txt"] == b"dav payload"
+        )
+        assert client.deleted == []
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [GofileError("NETWORK_ERROR", "delete failed"), OSError("delete failed")],
+)
+def test_webdav_replace_keeps_new_file_if_old_delete_is_unconfirmed(
+    failure: Exception,
+) -> None:
+    client = dav_client()
+    client.delete = raiser(failure)
+    server = webdav.create_webdav_gateway(client, "root1", port=0)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, body = http_request(
+            host,
+            port,
+            "PUT",
+            "/note.txt",
+            headers={"Content-Length": "3"},
+            body=b"new",
+        )
+        assert status == 502 and b"duplicate versions" in body
+        assert "file1" in client.files_by_id
+        assert any(
+            entry["name"] == "note.txt" and entry["size"] == 3
+            for entry in client.files_by_id.values()
+        )
     finally:
         server.shutdown()
         server.server_close()

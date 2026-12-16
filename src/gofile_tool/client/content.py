@@ -16,6 +16,10 @@ class ContentOps:
         """Return account metadata for the configured owner token."""
         return self.manage("account")
 
+    def create_account(self: _OpsClient, email: str) -> dict[str, Any]:
+        """Request a passwordless sign-in link for a standard account via the public API."""
+        return self.manage("register", value=email)
+
     def quota(self: _OpsClient) -> dict[str, Any]:
         """Return storage usage and sliding 30-day `ipTraffic` usage summary."""
         return compute_quota(self)
@@ -33,10 +37,23 @@ class ContentOps:
         return self.manage("rename", content_id, value=new_name)
 
     def set_attribute(
-        self: _OpsClient, content_id: str, attribute: str, value: Any, *, recursive: bool = False
+        self: _OpsClient,
+        content_id: str,
+        attribute: str,
+        value: Any,
+        *,
+        recursive: bool = False,
+        delete_after_expiry: Optional[bool] = None,
     ) -> dict[str, Any]:
-        """Set a supported attribute (`description`, `tags`, `expiry`, `password`, `public`)."""
-        return self.manage("set", content_id, attribute=attribute, value=value, recursive=recursive)
+        """Set a content attribute; expiry may opt into deletion after access expires."""
+        return self.manage(
+            "set",
+            content_id,
+            attribute=attribute,
+            value=value,
+            recursive=recursive,
+            delete_after_expiry=delete_after_expiry,
+        )
 
     def copy(
         self: _OpsClient,

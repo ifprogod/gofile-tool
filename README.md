@@ -125,7 +125,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
 | Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
-| Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `clean-locks` |
+| Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks` |
 | i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 
@@ -139,7 +139,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 4. So sánh với các công cụ khác
 
-Bảng dưới đây so sánh `gofile-tool` với các công cụ Gofile phổ biến nhất mà tôi tìm thấy. **Số liệu là ảnh chụp ngày 2026-12-15** (số sao, giấy phép, ngày commit gần nhất); mọi dự án đều thuộc về tác giả của họ. Danh sách đầy đủ `353` dự án đã kiểm chứng — kèm phương pháp thu thập và tiêu chí loại trừ — nằm trong [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md).
+Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile khác. **Cảnh báo ngày tháng:** tài liệu hiện ghi ảnh chụp `2026-12-15`, sau mốc audit cố định `2026-12-04`; số sao, licenses, commit-date và con số `353` vì vậy chưa được xác minh trong audit này. Không dùng chúng làm số liệu “hiện tại” trước khi cập nhật và kiểm tra lại [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md). Mọi dự án bên thứ ba thuộc về tác giả tương ứng.
 
 | Dự án | ★ | Ngôn ngữ · Giấy phép | Làm được gì | Điểm mạnh | Khi nào nên chọn nó |
 |---|---:|---|---|---|---|
@@ -300,11 +300,15 @@ stdin; worker nhận secret trong request JSON qua stdin, không qua argv hoặc
 `account`, mutation quản lý và upload thư mục cần **owner token**; có token không
 nghĩa sở hữu mọi folder — server quyết định quyền thực tế.
 
-### Tạo guest hoặc đăng nhập bằng API token
+### Tạo guest, yêu cầu sign-in link hoặc đăng nhập bằng API token
 
 ```bash
 # Tạo một guest mới và lưu account token. Hãy giữ file này để dùng lại.
 gft guest --export-token ./guest.token --json
+
+# Yêu cầu Gofile tạo tài khoản chuẩn và gửi link đăng nhập tới email.
+# Lệnh không nhận token và không xuất token; hoàn tất đăng nhập qua email của Gofile.
+gft register --email you@example.com --json
 
 # Tài khoản thật: đăng nhập vào Gofile trên trình duyệt, lấy account/API token
 # trong profile. Sau đó chạy lệnh dưới và dán token vào prompt ẩn:
@@ -561,7 +565,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 Cần owner scope (trừ `servers`); quyền Premium/feature do **server quyết định**. Dùng `--value` hoặc `--value-file`.
 
-`move` (`PUT /contents/move`) yêu cầu tài khoản Premium trên gofile.io: guest nhận HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); trong lượt kiểm thử trực tiếp 2026-12-13, tài khoản guest cũng nhận `401 error-notPremium` cho `copy` và `search`. `public --private` đưa nội dung đã public trở lại private. Thư mục cha quyết định quyền truy cập: một file nằm trong thư mục public vẫn được tài khoản khác đọc và tải, kể cả khi file đó chưa từng được công khai hoặc đã `public FILE_ID --private`; muốn ẩn file thì đặt thư mục cha về private hoặc chuyển file ra ngoài.
+Tài liệu API công khai của Gofile đánh dấu `copy`, `move`, `import` và `search` là Premium-gated; server mới quyết định quyền tại thời điểm gọi, và `error-notPremium` không chứng minh nội dung tồn tại hay không. `public --private` đặt lại thuộc tính công khai của nội dung; quyền đọc cuối cùng vẫn do Gofile quyết định, đặc biệt khi nội dung nằm trong thư mục cha public. Audit hiện tại không chạy thao tác live để xác nhận hành vi quyền truy cập.
 
 | Lệnh | Ví dụ |
 |---|---|
@@ -1246,6 +1250,8 @@ gft skill install -o ~/.claude/skills --json
 ```
 
 ## 31. Lịch sử phát triển `0.2.3`–`0.2.4`
+
+> **Ghi chú kiểm toán thời gian:** các mục bên dưới ghi ngày từ `2026-12-07` đến `2026-12-15`, sau mốc audit cố định `2026-12-04`. Trong audit này chúng được xem là metadata/changelog chưa xác minh, không phải bằng chứng rằng các bản phát hành hoặc kiểm thử đã xảy ra. Hãy xác nhận ngày và artifact trước khi công bố.
 
 Phiên bản `0.2.3 beta thử nghiệm 1` mở rộng hệ sinh thái truyền tải và tích hợp với **5 core dependencies**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
 

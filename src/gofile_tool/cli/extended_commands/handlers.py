@@ -88,6 +88,17 @@ def _manage_content(
     client: _ExtendedClient, args: Namespace, password: Optional[str]
 ) -> dict[str, Any]:
     """Validate management options and submit the selected operation."""
+    if args.cmd == "register":
+        return client.manage(
+            "register",
+            None,
+            destination=None,
+            value=args.email,
+            attribute=None,
+            link_id=None,
+            query=None,
+            recursive=False,
+        )
     if not args.yes and (
         args.cmd in ("empty-recycle", "delete-link")
         or (args.cmd == "set" and args.attribute == "expiry")
@@ -115,6 +126,7 @@ def _manage_content(
         password=password if args.cmd in ("copy", "import", "search") else None,
         created_after=args.created_after,
         created_before=args.created_before,
+        delete_after_expiry=True if args.delete_after_expiry else None,
     )
 
 

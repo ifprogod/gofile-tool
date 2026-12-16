@@ -10,6 +10,8 @@ import argparse
 import hashlib
 import json
 import multiprocessing
+import os
+import platform
 import shutil
 import statistics
 import sys
@@ -53,7 +55,9 @@ def memory_kib() -> tuple[Optional[int], Optional[int]]:
     return current, peak
 
 
-def run(size: int, repetitions: int, duration: float, root: Path) -> dict[str, object]:
+def run(
+    size: int, repetitions: int, duration: float, root: Path, segments: int = 1
+) -> dict[str, object]:
     if shutil.disk_usage(root).free < size + 256 * 1024**2:
         raise RuntimeError("Insufficient free disk space for generated output plus safety margin")
     expected_sha, expected_md5 = synthetic_digests(size)
@@ -92,7 +96,7 @@ def run(size: int, repetitions: int, duration: float, root: Path) -> dict[str, o
             with tempfile.TemporaryDirectory(prefix="gft-stream-fixture-", dir=root) as directory:
                 print("Synthetic temporary fixture: " + directory, file=sys.stderr)
                 t0 = time.perf_counter()
-                result = client._get_one(metadata, Path(directory))
+                result = client._get_one(metadata, Path(directory), segments=segments)
                 elapsed = time.perf_counter() - t0
                 if not result.get("ok") or result.get("md5_ok") is not True:
                     raise RuntimeError(
@@ -111,6 +115,10 @@ def run(size: int, repetitions: int, duration: float, root: Path) -> dict[str, o
         med = statistics.median(durations)
         return {
             "scope": "loopback synthetic data; separate fixture process",
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "cpu_count": os.cpu_count(),
+            "segments": segments,
             "bytes_per_transfer": size,
             "transfers": len(durations),
             "requested_duration_seconds": duration,
@@ -141,6 +149,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bytes", type=int, default=2 * 1024**3 + 1)
     parser.add_argument("--repetitions", type=int, default=1)
+    parser.add_argument("--segments", type=int, default=1, help="HTTP Range segments (1..128)")
     parser.add_argument(
         "--duration", type=float, default=0, help="minimum uninterrupted seconds, up to 300"
     )
@@ -149,13 +158,18 @@ def main() -> None:
     if (
         not 1 <= args.bytes <= MAX_BYTES
         or not 1 <= args.repetitions <= 1000
+        or not 1 <= args.segments <= 128
         or not 0 <= args.duration <= 300
     ):
-        parser.error("bytes must be 1..4 GiB, repetitions 1..1000, duration 0..300 seconds")
+        parser.error(
+            "bytes must be 1..4 GiB, repetitions 1..1000, segments 1..128, duration 0..300 seconds"
+        )
     root = Path(args.work_root)
     if not root.is_dir():
         parser.error("work-root must be an existing directory")
-    print(json.dumps(run(args.bytes, args.repetitions, args.duration, root), indent=2))
+    print(
+        json.dumps(run(args.bytes, args.repetitions, args.duration, root, args.segments), indent=2)
+    )
 
 
 if __name__ == "__main__":

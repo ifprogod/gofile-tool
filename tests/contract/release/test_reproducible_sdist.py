@@ -67,7 +67,9 @@ def test_normalize_falls_back_when_os_has_no_link_api(tmp_path, monkeypatch):
 def test_fallback_copy_failure_removes_only_its_partial_output(tmp_path, monkeypatch):
     source, output = tmp_path / "source.tar.gz", tmp_path / "partial.tar.gz"
     _archive(source, 100)
-    monkeypatch.setattr(os, "link", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EPERM, "no links")))
+    monkeypatch.setattr(
+        os, "link", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EPERM, "no links"))
+    )
 
     def partial_copy(source_file, destination_file, length=0):
         destination_file.write(b"partial")

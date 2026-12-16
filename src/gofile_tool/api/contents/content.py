@@ -156,9 +156,15 @@ class ContentMixin:
         normalized_ids = [normalize_code(i) for i in flat_ids]
         result = self.request("DELETE", "/contents", json={"contentsId": ",".join(normalized_ids)})
         data = result.get("data")
-        if not isinstance(data, dict) or any(
-            not isinstance(data.get(i), dict) or data[i].get("status") != "ok"
-            for i in normalized_ids
+        # The public API documents `{status: "ok", data: {}}` for successful deletes. Some
+        # deployments also return per-ID outcomes; when they do, require an explicit success for
+        # every requested ID rather than mistaking a partial map for a complete delete.
+        if not isinstance(data, dict) or (
+            data
+            and any(
+                not isinstance(data.get(i), dict) or data[i].get("status") != "ok"
+                for i in normalized_ids
+            )
         ):
             raise GofileError(
                 "PARTIAL_FAILURE", "Delete did not confirm success for every content ID"

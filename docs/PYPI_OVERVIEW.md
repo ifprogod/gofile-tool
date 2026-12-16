@@ -14,6 +14,8 @@
 
 **Phiên bản tài liệu: `0.2.4` · Beta · Python ≥3.9 · Apache-2.0**
 
+> **Caveat ngày tháng:** nội dung này ghi release `0.2.4` ngày `2026-12-14`, sau ngày audit `2026-12-04`. Xác minh tag/artifact và cập nhật ngày trước khi xuất bản mô tả PyPI; các mục ghi sau `2026-12-04` chưa được audit xác nhận.
+
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io. Công cụ phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**; không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.

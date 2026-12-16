@@ -120,9 +120,7 @@ def test_auto_provider_does_not_change_ca_trust_on_browser_fallback(
         ),
     )
     browser_calls: list[str] = []
-    monkeypatch.setattr(
-        auto.browser, "get", lambda token, timeout=45: browser_calls.append(token)
-    )
+    monkeypatch.setattr(auto.browser, "get", lambda token, timeout=45: browser_calls.append(token))
     with pytest.raises(GofileError, match="quickjs unavailable"):
         auto.get("fixture-token")
     assert browser_calls == []

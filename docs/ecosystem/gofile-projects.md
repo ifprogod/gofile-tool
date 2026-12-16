@@ -1,9 +1,8 @@
 # Hệ sinh thái công cụ Gofile — danh sách đầy đủ
 
-**Ảnh chụp ngày 2026-12-15.** Tài liệu này là **danh sách tra cứu**, không phải khuyến nghị sử dụng. Mọi dự án
-thuộc về tác giả của chúng và giữ giấy phép riêng. `gofile-tool` là client không chính thức, không liên kết với
-Gofile và không được Gofile bảo trợ. Xem [so sánh và ghi công trong README](../../README.md) để biết dự án nào
-nên dùng cho việc gì.
+**Ảnh chụp được ghi ngày 2026-12-15.** Đây là ngày sau ngày audit hiện tại `2026-12-04`; dữ liệu, stars, giấy phép, commit dates và số lượng chưa được xác minh trong audit này. Không dùng như snapshot đã kiểm chứng cho ngày hiện tại cho đến khi nguồn/ngày được làm rõ.
+
+Tài liệu này là **danh sách tra cứu**, không phải khuyến nghị sử dụng. Mọi dự án thuộc về tác giả của chúng và giữ giấy phép riêng. `gofile-tool` là client không chính thức, không liên kết với Gofile và không được Gofile bảo trợ. Xem [so sánh và ghi công trong README](../../README.md) để biết dự án nào nên dùng cho việc gì.
 
 ## Cách thu thập
 

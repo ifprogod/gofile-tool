@@ -161,11 +161,7 @@ class Transport:
             return self.transfer_aimd
 
     def _build_raw_session(self) -> Any:
-        s = (
-            _PrefixRoutingSession(self.proxy_prefix)
-            if self.proxy_prefix
-            else requests.Session()
-        )
+        s = _PrefixRoutingSession(self.proxy_prefix) if self.proxy_prefix else requests.Session()
         if isinstance(s, _REAL_REQUESTS_SESSION):
             adapter = HTTPAdapter(pool_connections=64, pool_maxsize=1024)
             s.mount("https://", adapter)
@@ -269,10 +265,11 @@ class Transport:
                 cast(str, self.token), timeout=self.remaining(end)
             )
             headers["X-BL"] = LANG
-        # Assume guest account creation can commit before its response is lost. Never automatically
-        # replay any mutation.
+        # Assume account creation can commit before its response is lost. Only anonymous guest
+        # creation may opt into retry; replaying an email registration could send duplicate links.
         account_creation = method.upper() == "POST" and path == "/accounts"
-        replayable = method.upper() == "GET" or (account_creation and self.retry_guest)
+        guest_creation = account_creation and not kw.get("json")
+        replayable = method.upper() == "GET" or (guest_creation and self.retry_guest)
         attempts = self.retries + 1 if replayable else 1
         with self.session() as session:
             attempt = 0
@@ -308,16 +305,25 @@ class Transport:
                             self.aimd.release_success()
                     error = e
                 if account_creation and error.retryable and attempt == attempts - 1:
-                    replay_note = (
-                        f"{attempt + 1} attempt(s) were made; one or more guest accounts "
-                        "may have been created."
-                        if self.retry_guest
-                        else "No automatic replay was attempted."
-                    )
+                    if guest_creation:
+                        replay_note = (
+                            f"{attempt + 1} attempt(s) were made; one or more guest accounts "
+                            "may have been created."
+                            if self.retry_guest
+                            else "No automatic replay was attempted."
+                        )
+                        message = (
+                            "Guest account creation failed; an account may have been created. "
+                            + replay_note
+                        )
+                    else:
+                        message = (
+                            "Account registration failed; a sign-in email may already have been "
+                            "sent. No automatic replay was attempted."
+                        )
                     raise GofileError(
                         error.code,
-                        "Guest account creation failed; an account may have been created. "
-                        + replay_note,
+                        message,
                         retryable=False,
                         http_status=error.http_status,
                         api_status=error.api_status,

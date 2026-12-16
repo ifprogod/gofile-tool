@@ -44,6 +44,17 @@ def test_account_minting_uncertain_failure_is_not_replayed(monkeypatch, g):
     pause.assert_not_called()
 
 
+def test_email_registration_is_never_replayed_even_when_guest_retries_are_enabled(monkeypatch, g):
+    g.retries = 3
+    g.retry_guest = True
+    session = network(monkeypatch, g, [Response(status=500, payload={"status": "error"})])
+    monkeypatch.setattr(g, "pause", Mock())
+    with pytest.raises(GofileError, match="sign-in email may already have been sent") as error:
+        g.create_account("test@example.com")
+    assert error.value.retryable is False
+    assert session.request.call_count == 1
+
+
 def test_post_mutation_still_never_replayed(monkeypatch, g):
     g.retries = 5
     s = network(monkeypatch, g, [Response(status=500, payload={"status": "error"})])

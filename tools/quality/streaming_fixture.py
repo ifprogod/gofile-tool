@@ -1,35 +1,66 @@
 """Spawn-safe loopback fixture for the synthetic streaming benchmark."""
 
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from multiprocessing.connection import Connection
 from multiprocessing.synchronize import Event
+from urllib.parse import urlsplit
 
 BLOCK = bytes(range(256)) * 4096  # one MiB, deterministic and bounded
 
 
 def fixture_server(size: int, connection: Connection, stop: Event) -> None:
+    """Serve deterministic bytes with single-body and HTTP Range responses."""
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             return
 
         def do_GET(self) -> None:
-            if self.path != "/fixture":
+            if urlsplit(self.path).path != "/fixture":
                 self.send_error(404)
                 return
-            self.send_response(200)
-            self.send_header("Content-Length", str(size))
+
+            start, end = 0, size - 1
+            status = 200
+            requested_range = self.headers.get("Range")
+            if requested_range:
+                unit, separator, bounds = requested_range.partition("=")
+                left, dash, right = bounds.partition("-")
+                if unit != "bytes" or not separator or not dash or not left.isdigit():
+                    self.send_error(416)
+                    return
+                start = int(left)
+                end = min(int(right), size - 1) if right.isdigit() else size - 1
+                if start >= size or end < start:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                status = 206
+
+            length = end - start + 1
+            self.send_response(status)
+            self.send_header("Content-Length", str(length))
+            self.send_header("Accept-Ranges", "bytes")
+            if status == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
             self.end_headers()
             try:
-                full, extra = divmod(size, len(BLOCK))
-                for _ in range(full):
-                    self.wfile.write(BLOCK)
-                if extra:
-                    self.wfile.write(BLOCK[:extra])
+                position = start
+                remaining = length
+                while remaining:
+                    offset = position % len(BLOCK)
+                    chunk = BLOCK[offset : offset + min(remaining, len(BLOCK) - offset)]
+                    self.wfile.write(chunk)
+                    position += len(chunk)
+                    remaining -= len(chunk)
             except (BrokenPipeError, ConnectionResetError):
                 # A cancelled client can close the synthetic connection early.
                 return
 
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        server.daemon_threads = True
         server.timeout = 0.25
         connection.send(server.server_address[1])
         connection.close()

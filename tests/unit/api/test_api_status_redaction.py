@@ -47,6 +47,11 @@ def test_request_does_not_reflect_auth_token_in_unknown_status(monkeypatch):
         ("error-accountId", "ACCESS_DENIED", False),
         ("error-notFound", "NOT_FOUND", False),
         ("error-notOwner", "ACCESS_DENIED", False),
+        ("error-field", "INVALID_INPUT", False),
+        ("error-contentsId", "INVALID_INPUT", False),
+        ("error-tags", "INVALID_INPUT", False),
+        ("error-rootFolder", "ACCESS_DENIED", False),
+        ("error-protectedFolder", "ACCESS_DENIED", False),
     ],
 )
 def test_known_status_preserves_contract(status, code, retryable):

@@ -107,6 +107,7 @@ DOCS = (
     "docs/reference/automation_contract.md",
     "docs/reference/cli-options.md",
     "docs/reference/cli.md",
+    "docs/reference/gofile_api_audit.vi.md",
     "docs/reference/gofile_api_inventory.vi.md",
     "docs/reference/limits.md",
 )

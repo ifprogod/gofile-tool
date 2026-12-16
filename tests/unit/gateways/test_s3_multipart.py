@@ -6,11 +6,11 @@ import hashlib
 import threading
 from pathlib import Path
 
+import pytest
+
+from gofile_tool.errors import GofileError
 from gofile_tool.gateways import s3
-from tests.support.gateway import (
-    http_request,
-    s3_client,
-)
+from tests.support.gateway import http_request, raiser, s3_client
 
 
 def test_s3_gateway_multipart_missing_part(tmp_path: Path) -> None:
@@ -85,12 +85,72 @@ def test_s3_gateway_multipart_replaces_existing_object(tmp_path: Path) -> None:
         )
         assert status == 200
         assert client.deleted
+        status, _, payload = http_request(host, port, "GET", "/mybucket/obj.txt")
+        assert status == 200 and payload == b"repl"
 
         # Deleting a key that does not exist is a no-op 204.
         before = len(client.deleted)
         status, _, _ = http_request(host, port, "DELETE", "/mybucket/never-existed.bin")
         assert status == 204
         assert len(client.deleted) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize(
+    "failure_stage,failure",
+    [
+        ("upload", GofileError("NETWORK_ERROR", "upload failed")),
+        ("delete", GofileError("NETWORK_ERROR", "delete failed")),
+        ("delete", OSError("delete failed")),
+    ],
+)
+def test_s3_multipart_replacement_failure_preserves_available_versions(
+    failure_stage: str, failure: Exception
+) -> None:
+    client = s3_client()
+    setattr(client, failure_stage, raiser(failure))
+    server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, body = http_request(host, port, "POST", "/mybucket/obj.txt?uploads")
+        assert status == 200
+        upload_id = body.decode("utf-8").split("<UploadId>")[1].split("</UploadId>")[0]
+        status, _, _ = http_request(
+            host,
+            port,
+            "PUT",
+            f"/mybucket/obj.txt?uploadId={upload_id}&partNumber=1",
+            headers={"Content-Length": "4"},
+            body=b"repl",
+        )
+        assert status == 200
+        complete = (
+            "<CompleteMultipartUpload>"
+            "<Part><PartNumber>1</PartNumber></Part>"
+            "</CompleteMultipartUpload>"
+        ).encode("utf-8")
+        status, _, body = http_request(
+            host,
+            port,
+            "POST",
+            f"/mybucket/obj.txt?uploadId={upload_id}",
+            headers={"Content-Length": str(len(complete))},
+            body=complete,
+        )
+        assert status == 502
+        assert "file1" in client.files_by_id
+        assert client.http_blobs["https://store1.gofile.io/download/file1/obj.txt"] == b"s3 payload"
+        if failure_stage == "upload":
+            assert client.deleted == []
+            assert len(client.files_by_id) == 1
+        else:
+            assert b"duplicate versions" in body
+            assert len(client.files_by_id) == 2
+            assert any(entry["size"] == 4 for entry in client.files_by_id.values())
     finally:
         server.shutdown()
         server.server_close()

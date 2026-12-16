@@ -10,7 +10,7 @@ MAX_DEPTH = 1024
 MAX_PAGES = 1_000_000
 
 
-MAX_LISTING_DEPTH = 1024
+MAX_LISTING_DEPTH = 16
 
 
 SORT_FIELDS = ("createTime", "name", "size", "downloads", "mimetype")

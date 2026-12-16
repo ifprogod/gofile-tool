@@ -19,6 +19,14 @@ def _add_management_arguments(parser: Parser) -> None:
     )
     management.add_argument("--value-file", help="read JSON value from a file instead of argv")
     management.add_argument("--link-id", help="direct-link ID")
+    management.add_argument(
+        "--email", help="register: email address for a passwordless sign-in link"
+    )
+    management.add_argument(
+        "--delete-after-expiry",
+        action="store_true",
+        help="set expiry: recursively delete after access expires (Premium option)",
+    )
     management.add_argument("--query", help="search text")
     management.add_argument("--page", type=int, help="info: page number (default 1)")
     management.add_argument("--page-size", type=int, help="info: items per page (1..1000)")
@@ -27,14 +35,14 @@ def _add_management_arguments(parser: Parser) -> None:
         "--sort-direction", type=int, choices=(-1, 1), help="info: -1 descending, 1 ascending"
     )
     management.add_argument("--content-filter", help="info: server-side substring filter")
-    management.add_argument("--max-depth", type=int, help="info: nested metadata depth (1..1024)")
+    management.add_argument("--max-depth", type=int, help="info: nested metadata depth (1..16)")
     management.add_argument("--created-after", type=int, help="search: earliest Unix creation time")
     management.add_argument("--created-before", type=int, help="search: latest Unix creation time")
     management.add_argument("--recursive", action="store_true")
     management.add_argument(
         "--private",
         action="store_true",
-        help="public: make owned content private again instead of public; a file in a public folder stays reachable until its parent is private",
+        help="public: change the selected owned content's public attribute to false",
     )
     management.add_argument(
         "--same-name",

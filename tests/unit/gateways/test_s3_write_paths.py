@@ -6,9 +6,13 @@ import http.client
 import threading
 from pathlib import Path
 
+import pytest
+
+from gofile_tool.errors import GofileError
 from gofile_tool.gateways import s3
 from tests.support.gateway import (
     http_request,
+    raiser,
     raw_request,
     s3_client,
     status_line,
@@ -136,7 +140,7 @@ def test_s3_gateway_folder_chain_reuse_and_edge_cases(tmp_path: Path) -> None:
         )
         assert status == 200
 
-        # Replacing an existing object deletes the previous revision first.
+        # Upload the replacement before deleting the previous revision.
         status, _, _ = http_request(
             host,
             port,
@@ -147,6 +151,8 @@ def test_s3_gateway_folder_chain_reuse_and_edge_cases(tmp_path: Path) -> None:
         )
         assert status == 200
         assert client.deleted
+        status, _, body = http_request(host, port, "GET", "/mybucket/deep/nested/file.bin")
+        assert status == 200 and body == b"new"
 
         # HEAD on a missing key is a 404.
         status, _, _ = http_request(host, port, "HEAD", "/mybucket/missing.bin")
@@ -184,6 +190,62 @@ def test_s3_gateway_folder_chain_reuse_and_edge_cases(tmp_path: Path) -> None:
         status, _, _ = http_request(host, port, "DELETE", "/mybucket/deep/nested/file.bin")
         assert status == 204
         assert client.deleted
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_s3_replace_preserves_old_object_when_upload_fails() -> None:
+    client = s3_client()
+    client.upload = raiser(GofileError("NETWORK_ERROR", "upload failed"))
+    server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, _ = http_request(
+            host,
+            port,
+            "PUT",
+            "/mybucket/obj.txt",
+            headers={"Content-Length": "3"},
+            body=b"new",
+        )
+        assert status == 502
+        assert "file1" in client.files_by_id
+        assert client.http_blobs["https://store1.gofile.io/download/file1/obj.txt"] == b"s3 payload"
+        assert client.deleted == []
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [GofileError("NETWORK_ERROR", "delete failed"), OSError("delete failed")],
+)
+def test_s3_replace_keeps_new_object_if_old_delete_is_unconfirmed(failure: Exception) -> None:
+    client = s3_client()
+    client.delete = raiser(failure)
+    server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
+    host, port = server.server_address[0], server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        status, _, body = http_request(
+            host,
+            port,
+            "PUT",
+            "/mybucket/obj.txt",
+            headers={"Content-Length": "3"},
+            body=b"new",
+        )
+        assert status == 502 and b"duplicate versions" in body
+        assert "file1" in client.files_by_id
+        assert any(
+            entry["name"] == "obj.txt" and entry["size"] == 3
+            for entry in client.files_by_id.values()
+        )
     finally:
         server.shutdown()
         server.server_close()

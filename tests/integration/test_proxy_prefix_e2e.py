@@ -40,9 +40,7 @@ def _write_loopback_certificate(tmp_path: Path) -> tuple[Path, Path]:
         .not_valid_before(now - timedelta(minutes=2))
         .not_valid_after(now + timedelta(days=1))
         .add_extension(
-            x509.SubjectAlternativeName(
-                [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
-            ),
+            x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
             critical=False,
         )
         .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
@@ -113,9 +111,7 @@ def test_async_client_routes_through_tls_reverse_proxy_and_preserves_tls_policy(
             if destination.scheme != "https" or destination.netloc != "api.gofile.io":
                 self.send_error(403)
                 return
-            connection = http.client.HTTPConnection(
-                "127.0.0.1", upstream.server_port, timeout=5
-            )
+            connection = http.client.HTTPConnection("127.0.0.1", upstream.server_port, timeout=5)
             try:
                 headers = {"Authorization": authorization} if authorization else {}
                 connection.request("GET", destination.path or "/", headers=headers)
@@ -179,9 +175,7 @@ def test_async_client_routes_through_tls_reverse_proxy_and_preserves_tls_policy(
         assert proxy_requests == [
             ("/gofile/https://api.gofile.io/contents/e2e", "Bearer fixture-proxy-token")
         ]
-        assert upstream_requests == [
-            ("/contents/e2e", "Bearer fixture-proxy-token")
-        ]
+        assert upstream_requests == [("/contents/e2e", "Bearer fixture-proxy-token")]
     finally:
         proxy.shutdown()
         upstream.shutdown()

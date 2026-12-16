@@ -101,6 +101,7 @@ def test_all_official_sort_fields(monkeypatch, field):
         {"content_filter": []},
         {"max_depth": True},
         {"max_depth": 0},
+        {"max_depth": 17},
         {"max_depth": 1025},
         {"max_depth": 1.1},
     ],
@@ -139,7 +140,8 @@ def test_cli_listing_options_rejected_for_download_before_any_side_effect(
 
 
 @pytest.mark.parametrize(
-    "options", [["--page", "0"], ["--page-size", "1001"], ["--max-depth", "1025"]]
+    "options",
+    [["--page", "0"], ["--page-size", "1001"], ["--max-depth", "17"], ["--max-depth", "1025"]],
 )
 def test_invalid_cli_info_before_side_effect(monkeypatch, tmp_path, options):
     client = Mock()

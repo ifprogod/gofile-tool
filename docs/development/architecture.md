@@ -23,7 +23,7 @@ Every path is relative to `src/gofile_tool/`. Packages that replaced a former si
 
 ### 2.1. Multi-segment `Range` download and zero-litter atomic commit
 
-1. `transfers/download.py` normalizes the target, traverses up to `1,000,000` pages (`maxDepth <= 1024`), and validates every destination path (`safe_destination`) before spawning `1..1024` workers.
+1. `transfers/download.py` normalizes the target, traverses up to `1,000,000` pages with a local recursion ceiling of `1,024` (the separate Gofile `info --max-depth` API parameter is capped at `16`), and validates every destination path (`safe_destination`) before spawning `1..1024` workers.
 2. `transfers/download_worker/transfer.py` opens an anchored `SafeStore` for each file, rejects an existing destination that differs (`COLLISION`), and prepares `.part` plus a `.part.json` identity manifest (`id`, `size`, `md5`).
 3. With `segments > 1`, `os.pwrite`, and a file `>= 2 MiB`, `segmented.py` splits it into `min(segments, max(2, size // 1 MiB))` ranges and pre-sizes the `.part` file. The first range is requested with `allow_200_fallback`: a `200` answer is written as one full-body `pwrite`, a `206` must carry a matching `Content-Range` (otherwise `INTEGRITY_ERROR`), and the remaining ranges are written concurrently with `os.pwrite`. `--resume-segments` persists one SHA-256 per finished segment in `.part.gftseg` and re-verifies it with `pread` before reuse.
 4. The finished `.part` file is validated (size, and MD5 when verification is on) and published with `os.link`, which is atomic and refuses an existing destination; `.part`, `.part.json`, and the bitmap are removed and the directory is fsynced.
