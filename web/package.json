@@ -1,0 +1,16 @@
+{
+  "name": "gofile-tool-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "build": "npm run sync && astro build",
+    "dev": "npm run sync && astro dev",
+    "preview": "astro preview --host 0.0.0.0 --port 4321"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2"
+  }
+}

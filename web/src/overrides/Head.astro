@@ -1,0 +1,48 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import version from '../version.json';
+
+// Social preview + JSON-LD + per-page canonical, appended after Starlight's
+// default head (mirrors the old MkDocs hooks).
+const SITE = 'https://ifprogod.github.io';
+const BASE = '/gofile-tool';
+const ogImage = `${SITE}${BASE}/assets/og.png`;
+const pageUrl = `${SITE}${Astro.url.pathname}`;
+const title: string = Astro.props.data?.title ?? 'gofile-tool';
+const description: string =
+  Astro.props.data?.description ??
+  'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.';
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'gofile-tool',
+  alternateName: ['gft', 'gofile_tool'],
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Linux, macOS (POSIX)',
+  softwareVersion: version.version,
+  description:
+    'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io: stable JSON output and exit codes for scripts and AI agents.',
+  url: `${SITE}${BASE}/`,
+  license: 'https://www.apache.org/licenses/LICENSE-2.0',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: {
+    '@type': 'Person',
+    name: 'ifprogod (hieu)',
+    url: 'https://github.com/ifprogod',
+  },
+};
+---
+
+<Default {...Astro.props} />
+<link rel="canonical" href={pageUrl} />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={pageUrl} />
+<meta property="og:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />

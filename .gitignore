@@ -24,5 +24,14 @@ reports/
 
 # Release output of the current version (wheel, sdist, SBOM, provenance).
 /release/
-# MkDocs build output (SEO draft)
+# Legacy MkDocs build output (pre-Starlight migration).
 /site/
+
+# Astro/Starlight documentation site.
+web/node_modules/
+web/dist/
+web/.astro/
+web/src/content/
+web/src/assets/
+web/src/dates.json
+web/src/version.json
