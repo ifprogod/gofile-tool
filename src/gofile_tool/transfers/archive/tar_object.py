@@ -196,165 +196,180 @@ def _extract_tar_object(
     seen: set[str] = set()
     total_bytes = 0
     member_count = 0
-    try:
-        for member in tf:
-            member_count += 1
-            if member_count > max_members:
-                raise GofileError("LIMIT_EXCEEDED", f"Archive exceeds member limit ({max_members})")
-            if (
-                member.issym()
-                or member.islnk()
-                or member.ischr()
-                or member.isblk()
-                or member.isfifo()
-                or member.isdev()
-            ):
-                raise GofileError(
-                    "INVALID_INPUT",
-                    f"Special or link tar member rejected for security: {member.name!r}",
-                )
-            rel = _safe_tar_member_rel(member.name)
-            rel_key = rel.as_posix()
-            if rel_key in seen:
-                raise GofileError("INVALID_INPUT", f"Duplicate tar member rejected: {rel_key!r}")
-            seen.add(rel_key)
-            if not member.isdir() and not member.isfile():
-                raise GofileError("INVALID_INPUT", f"Unsupported tar member type: {member.name!r}")
-            if member.isfile():
-                if member.size < 0 or member.size > max_member_bytes:
-                    raise GofileError(
-                        "LIMIT_EXCEEDED",
-                        f"Tar member {rel_key!r} exceeds per-file limit ({max_member_bytes})",
-                    )
-                total_bytes += member.size
-                if total_bytes > max_total_bytes:
-                    raise GofileError(
-                        "LIMIT_EXCEEDED",
-                        f"Archive exceeds total extraction limit ({max_total_bytes})",
-                    )
 
-            if use_dirfd:
-                parent_fd = ensure_dir(rel.parent)
-                name = rel.name
-                if member.isdir():
-                    current = stat_target(parent_fd, name)
-                    if current is not None:
-                        if stat.S_ISLNK(current.st_mode):
-                            raise GofileError("INVALID_INPUT", f"Symlink target blocked: {rel}")
-                        if not stat.S_ISDIR(current.st_mode):
-                            raise GofileError(
-                                "INVALID_INPUT", f"Directory target is not a directory: {rel}"
-                            )
-                        ensure_dir(rel)
-                    else:
-                        os.mkdir(name, 0o700, dir_fd=parent_fd)
-                        ensure_dir(rel)
-                    continue
-                tmp_name = f".{name}.gft-{secrets.token_hex(8)}.part"
-                try:
-                    fd = open_with_headroom(
-                        lambda: os.open(
-                            tmp_name,
-                            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-                            0o600,
-                            dir_fd=parent_fd,
-                        )
-                    )
-                except OSError as exc:
-                    raise GofileError("INVALID_INPUT", f"Cannot create {rel}: {exc}") from None
-                try:
-                    reader = tf.extractfile(member)
-                    if reader is None:
-                        raise GofileError("SCHEMA_ERROR", f"Unreadable tar member: {member.name!r}")
-                    reader_stream = reader
-                    # The descriptor stays open until the batch is synced, so the data that is
-                    # published is the data that was written here.
-                    with reader_stream, os.fdopen(fd, "wb", closefd=False) as out_fh:
-                        written = 0
-                        for chunk in iter(lambda: reader_stream.read(1 << 20), b""):
-                            written += len(chunk)
-                            if written > member.size:
-                                raise GofileError(
-                                    "INTEGRITY_ERROR",
-                                    f"Tar member {member.name!r} exceeded header size",
-                                )
-                            out_fh.write(chunk)
-                        out_fh.flush()
-                        os.fchmod(fd, _safe_extracted_mode(member.mode))
-                except BaseException:
-                    with contextlib.suppress(OSError):
-                        os.close(fd)
-                    discard_temporary_at(parent_fd, tmp_name)
-                    raise
-                pending.append(
-                    (
-                        fd,
-                        partial(publish_file, parent_fd, name, tmp_name, rel),
-                        partial(discard_temporary_at, parent_fd, tmp_name),
-                        rel_key,
-                    )
-                )
-                if len(pending) >= FSYNC_BATCH_MEMBERS:
-                    publish_pending()
-                continue
-
-            # Portable fallback (Windows or restricted POSIX): resolved-path checks.
-            raw_target = dest / rel
-            if raw_target.is_symlink():
-                raise GofileError("INVALID_INPUT", f"Symlink target blocked: {raw_target}")
-            target = raw_target.resolve()
-            try:
-                target.relative_to(dest)
-            except ValueError:
+    def validate_member(member: tarfile.TarInfo) -> tuple[Path, str]:
+        """Apply member-count, type, duplicate, and size limits; return its relative path."""
+        nonlocal total_bytes, member_count
+        member_count += 1
+        if member_count > max_members:
+            raise GofileError("LIMIT_EXCEEDED", f"Archive exceeds member limit ({max_members})")
+        if (
+            member.issym()
+            or member.islnk()
+            or member.ischr()
+            or member.isblk()
+            or member.isfifo()
+            or member.isdev()
+        ):
+            raise GofileError(
+                "INVALID_INPUT",
+                f"Special or link tar member rejected for security: {member.name!r}",
+            )
+        rel = _safe_tar_member_rel(member.name)
+        rel_key = rel.as_posix()
+        if rel_key in seen:
+            raise GofileError("INVALID_INPUT", f"Duplicate tar member rejected: {rel_key!r}")
+        seen.add(rel_key)
+        if not member.isdir() and not member.isfile():
+            raise GofileError("INVALID_INPUT", f"Unsupported tar member type: {member.name!r}")
+        if member.isfile():
+            if member.size < 0 or member.size > max_member_bytes:
                 raise GofileError(
-                    "INVALID_INPUT", f"Tar member escapes destination: {member.name!r}"
-                ) from None
-            if member.isdir():
-                target.mkdir(parents=True, exist_ok=True, mode=0o700)
-                continue
-            if target.exists() and not overwrite:
-                raise GofileError("COLLISION", f"Extraction target already exists: {target}")
-            target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    "LIMIT_EXCEEDED",
+                    f"Tar member {rel_key!r} exceeds per-file limit ({max_member_bytes})",
+                )
+            total_bytes += member.size
+            if total_bytes > max_total_bytes:
+                raise GofileError(
+                    "LIMIT_EXCEEDED",
+                    f"Archive exceeds total extraction limit ({max_total_bytes})",
+                )
+        return rel, rel_key
+
+    def handle_dirfd_member(member: tarfile.TarInfo, rel: Path, rel_key: str) -> None:
+        """Extract one member through pinned directory descriptors."""
+        parent_fd = ensure_dir(rel.parent)
+        name = rel.name
+        if member.isdir():
+            current = stat_target(parent_fd, name)
+            if current is not None:
+                if stat.S_ISLNK(current.st_mode):
+                    raise GofileError("INVALID_INPUT", f"Symlink target blocked: {rel}")
+                if not stat.S_ISDIR(current.st_mode):
+                    raise GofileError(
+                        "INVALID_INPUT", f"Directory target is not a directory: {rel}"
+                    )
+                ensure_dir(rel)
+            else:
+                os.mkdir(name, 0o700, dir_fd=parent_fd)
+                ensure_dir(rel)
+            return
+        tmp_name = f".{name}.gft-{secrets.token_hex(8)}.part"
+        try:
+            fd = open_with_headroom(
+                lambda: os.open(
+                    tmp_name,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                    0o600,
+                    dir_fd=parent_fd,
+                )
+            )
+        except OSError as exc:
+            raise GofileError("INVALID_INPUT", f"Cannot create {rel}: {exc}") from None
+        try:
             reader = tf.extractfile(member)
             if reader is None:
                 raise GofileError("SCHEMA_ERROR", f"Unreadable tar member: {member.name!r}")
-            temporary = target.with_name(f".{target.name}.gft-{secrets.token_hex(8)}.part")
-            fd = open_with_headroom(
-                lambda: os.open(
-                    temporary,
-                    os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-                    0o600,
-                )
+            reader_stream = reader
+            # The descriptor stays open until the batch is synced, so the data that is
+            # published is the data that was written here.
+            with reader_stream, os.fdopen(fd, "wb", closefd=False) as out_fh:
+                written = 0
+                for chunk in iter(lambda: reader_stream.read(1 << 20), b""):
+                    written += len(chunk)
+                    if written > member.size:
+                        raise GofileError(
+                            "INTEGRITY_ERROR",
+                            f"Tar member {member.name!r} exceeded header size",
+                        )
+                    out_fh.write(chunk)
+                out_fh.flush()
+                os.fchmod(fd, _safe_extracted_mode(member.mode))
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            discard_temporary_at(parent_fd, tmp_name)
+            raise
+        pending.append(
+            (
+                fd,
+                partial(publish_file, parent_fd, name, tmp_name, rel),
+                partial(discard_temporary_at, parent_fd, tmp_name),
+                rel_key,
             )
-            try:
-                # As above, the descriptor stays open until the batch is synced.
-                with reader, os.fdopen(fd, "wb", closefd=False) as out_fh:
-                    written = 0
-                    for chunk in iter(lambda: reader.read(1 << 20), b""):
-                        written += len(chunk)
-                        if written > member.size:
-                            raise GofileError(
-                                "INTEGRITY_ERROR",
-                                f"Tar member {member.name!r} exceeded header size",
-                            )
-                        out_fh.write(chunk)
-                    out_fh.flush()
-                os.chmod(temporary, _safe_extracted_mode(member.mode))
-            except BaseException:
-                with contextlib.suppress(OSError):
-                    os.close(fd)
-                discard_temporary(temporary)
-                raise
-            pending.append(
-                (
-                    fd,
-                    partial(publish_portable, temporary, target, overwrite),
-                    partial(discard_temporary, temporary),
-                    rel_key,
-                )
+        )
+        if len(pending) >= FSYNC_BATCH_MEMBERS:
+            publish_pending()
+        return
+
+    def handle_portable_member(member: tarfile.TarInfo, rel: Path, rel_key: str) -> None:
+        """Extract one member through resolved-path fallback checks."""
+        # Portable fallback (Windows or restricted POSIX): resolved-path checks.
+        raw_target = dest / rel
+        if raw_target.is_symlink():
+            raise GofileError("INVALID_INPUT", f"Symlink target blocked: {raw_target}")
+        target = raw_target.resolve()
+        try:
+            target.relative_to(dest)
+        except ValueError:
+            raise GofileError(
+                "INVALID_INPUT", f"Tar member escapes destination: {member.name!r}"
+            ) from None
+        if member.isdir():
+            target.mkdir(parents=True, exist_ok=True, mode=0o700)
+            return
+        if target.exists() and not overwrite:
+            raise GofileError("COLLISION", f"Extraction target already exists: {target}")
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        reader = tf.extractfile(member)
+        if reader is None:
+            raise GofileError("SCHEMA_ERROR", f"Unreadable tar member: {member.name!r}")
+        temporary = target.with_name(f".{target.name}.gft-{secrets.token_hex(8)}.part")
+        fd = open_with_headroom(
+            lambda: os.open(
+                temporary,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                0o600,
             )
-            if len(pending) >= FSYNC_BATCH_MEMBERS:
-                publish_pending()
+        )
+        try:
+            # As above, the descriptor stays open until the batch is synced.
+            with reader, os.fdopen(fd, "wb", closefd=False) as out_fh:
+                written = 0
+                for chunk in iter(lambda: reader.read(1 << 20), b""):
+                    written += len(chunk)
+                    if written > member.size:
+                        raise GofileError(
+                            "INTEGRITY_ERROR",
+                            f"Tar member {member.name!r} exceeded header size",
+                        )
+                    out_fh.write(chunk)
+                out_fh.flush()
+            os.chmod(temporary, _safe_extracted_mode(member.mode))
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            discard_temporary(temporary)
+            raise
+        pending.append(
+            (
+                fd,
+                partial(publish_portable, temporary, target, overwrite),
+                partial(discard_temporary, temporary),
+                rel_key,
+            )
+        )
+        if len(pending) >= FSYNC_BATCH_MEMBERS:
+            publish_pending()
+
+    try:
+        for member in tf:
+            rel, rel_key = validate_member(member)
+
+            if use_dirfd:
+                handle_dirfd_member(member, rel, rel_key)
+            else:
+                handle_portable_member(member, rel, rel_key)
         publish_pending()
     except BaseException:
         discard_pending()
