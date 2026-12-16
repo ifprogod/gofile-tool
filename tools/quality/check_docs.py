@@ -18,7 +18,17 @@ from urllib.parse import unquote, urlsplit
 from gofile_tool.cli.parser import build_parser, help_text_for_argv
 from gofile_tool.errors import GofileError
 
-_EXCLUDED = {".git", ".venv", ".cache", "build", "dist", "reports", "artifacts", "node_modules"}
+_EXCLUDED = {
+    ".git",
+    ".venv",
+    ".cache",
+    "build",
+    "dist",
+    "reports",
+    "artifacts",
+    "node_modules",
+    "content",
+}
 _IMAGE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
 _LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})([^\s]*)\s*$")
@@ -179,7 +189,7 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
             if root != destination and root not in destination.parents:
                 issues.append(f"{label}: local path escapes documentation root: {target}")
             elif not destination.exists() and destination.suffix.lower() == ".md":
-                # i18n suffix structure (mkdocs-static-i18n): a neutral link
+                # i18n suffix structure: a neutral link
                 # like `faq.md` resolves to `faq.en.md` / `faq.vi.md` on the
                 # site — accept the language variant the same way.
                 variant = next(

@@ -23,7 +23,6 @@ ROOT_FILES = (
     "README.en.md",
     "README.md",
     "SECURITY.md",
-    "mkdocs.yml",
     "pyproject.toml",
     "setup.cfg",
 )
@@ -40,6 +39,7 @@ ROOT_DIRS = (
     "tests",
     "tools",
     "typings",
+    "web",
 )
 # Build, cache, and release output that may appear in a working tree but is never source.
 IGNORED_ROOT = {

@@ -1,0 +1,96 @@
+---
+title: gofile-tool
+description: gofile-tool — công cụ dòng lệnh tải tệp đa backend, MCP server và Python SDK cho Gofile.io, với checkpoint JSONL và đầu ra ổn định cho script.
+template: splash
+hero:
+  title: gofile-tool
+  tagline: Tải tệp ổn định cho gofile.io — dành cho tác nhân AI trước, vận hành viên sau.
+  actions:
+    - text: Bắt đầu trong 60 giây
+      link: /gofile-tool/guides/installation/
+      icon: right-arrow
+      variant: primary
+    - text: Xem trên GitHub
+      link: https://github.com/ifprogod/gofile-tool
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<p class="hero-badges">
+  <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6" alt="PyPI" /></a>
+  <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/badge/python-3.9%2B-5b21b6?logo=python&logoColor=white" alt="Python 3.9+" /></a>
+  <a href="https://github.com/ifprogod/gofile-tool/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-5b21b6" alt="License Apache 2.0" /></a>
+  <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-2699%20passed%20%7C%20100%25%20coverage-5b21b6" alt="2699 test, độ phủ 100%" /></a>
+</p>
+
+**Không phải** client chính thức: đầu ra JSON ổn định, mã lỗi có tài liệu, xác thực không cần trình duyệt, và một triển khai duy nhất sau bốn tên — CLI `gft`, Python SDK, MCP server `gft-mcp`, và Agent Skill.
+
+## Bạn nhận được gì
+
+<CardGrid>
+  <Card title="💻 CLI — gft" link="/gofile-tool/reference/cli/">
+    Tải lên, tải xuống, đồng bộ, khử trùng lặp, pack, archive, hàng đợi. JSON ổn định trên stdout, mã lỗi có tài liệu, journal chống đứt quãng.
+  </Card>
+  <Card title="🐍 Python SDK v3" link="/gofile-tool/guides/python-sdk/">
+    `Gofile` + `AsyncGofile`, có kiểu, độ phủ 100 %, `py.typed`. Cùng hợp đồng đầu ra với CLI.
+  </Card>
+  <Card title="🖥️ MCP server — gft-mcp" link="/gofile-tool/guides/mcp/">
+    Tới 10 công cụ theo phạm vi + 1 resource cho Claude, Cursor, mọi host MCP. Xác thực không cần trình duyệt.
+  </Card>
+  <Card title="🛡️ Không cần trình duyệt" link="/gofile-tool/guides/gofile-token-rotation/">
+    Website token tạo bởi QuickJS nhúng trong ~80 ms — không Chromium, không X11.
+  </Card>
+  <Card title="⚡ Thân thiện máy" link="/gofile-tool/reference/automation_contract/">
+    Bao JSON ổn định, `error.code`, mã lỗi có tài liệu `0–6` + `130`.
+  </Card>
+  <Card title="🗄️ Mở rộng tới 10 triệu tệp" link="/gofile-tool/guides/operations-and-queue/">
+    Nhật ký bền (JSON/SQLite WAL), `1..256` worker, repo backup FastCDC.
+  </Card>
+</CardGrid>
+
+## Bắt đầu nhanh
+
+```bash
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
+gft --version
+gft doctor --local --json
+```
+
+```bash
+gft upload ./report.pdf --public --json          # tải lên với đầu ra đọc bằng máy
+gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
+```
+
+<img class="gft-img" src="/gofile-tool/assets/cli-preview.svg" alt="gofile-tool CLI preview" loading="lazy" />
+
+<CardGrid>
+  <Card title="⬇️ Cài đặt & extras" link="/gofile-tool/guides/installation/">
+    Python 3.9+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, ghi chú Termux.
+  </Card>
+  <Card title="🚀 Tải lên từ dòng lệnh" link="/gofile-tool/guides/cli-upload/">
+    Chế độ auth, resume/journal, kiểm thử, mẫu CI.
+  </Card>
+  <Card title="❓ FAQ" link="/gofile-tool/guides/faq/">
+    14 câu trả lời ngắn: token, mã lỗi, MCP, Windows, khôi phục.
+  </Card>
+  <Card title="🤖 Dành cho tác nhân AI" link="/gofile-tool/guides/mcp/">
+    Agent Skill (`gft skill`), công cụ MCP, dump toàn văn `llms.txt`.
+  </Card>
+</CardGrid>
+
+:::caution[Không phải client chính thức]
+`gofile-tool` là dự án độc lập, **không liên kết và không được gofile.io bảo trợ**.
+Content code, thư mục và token trong ví dụ đều là placeholder (`CONTENT_ID`, `FOLDER_ID`) —
+thay bằng tài nguyên bạn sở hữu hoặc được phép truy cập.
+:::
+
+:::tip[Tài liệu song ngữ]
+Dùng **nút chuyển ngôn ngữ** (góc trên bên phải) để qua lại giữa tiếng Anh và
+tiếng Việt trên mọi trang — một site, một switcher, không tách trang Anh/Việt.
+Dành cho máy: [`llms.txt`](/gofile-tool/llms.txt) ·
+[full dump `llms-full.txt`](https://ifprogod.github.io/gofile-tool/llms-full.txt) ·
+[sitemap](https://ifprogod.github.io/gofile-tool/sitemap.xml) ·
+[RSS](https://ifprogod.github.io/gofile-tool/feed.xml).
+:::
