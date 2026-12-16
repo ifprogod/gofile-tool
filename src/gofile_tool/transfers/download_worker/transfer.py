@@ -4,6 +4,7 @@ import hashlib
 import os
 import sys
 import time
+from pathlib import Path
 from typing import Any, Callable, Optional, Union, cast
 
 import requests
@@ -48,6 +49,93 @@ def _prepare_partial(
             if partial_size is not None and partial_size > size:
                 store.remove(tmp)
     store.write_manifest(identity)
+
+
+def _try_segmented_download(
+    client: Any,
+    store: SafeStore,
+    url: str,
+    size: int,
+    segments: int,
+    end: float,
+    tmp: str,
+    valid: Callable[[str], bool],
+    resume_segments: bool,
+    resumable: bool,
+    f: dict[str, Any],
+    verify: bool,
+    md5: Optional[str],
+    warnings: list[str],
+    dst: Path,
+) -> Optional[dict[str, Any]]:
+    """Run the segmented download path when applicable; return its result or None."""
+    has_bitmap = resume_segments and resumable and store.size(SEGMENT_BITMAP_SUFFIX) is not None
+    if segments <= 1 or not ((store.size(tmp) or 0) == 0 or has_bitmap):
+        return None
+    seg_kw: dict[str, bool] = {"resume_bitmap": True} if (resume_segments and resumable) else {}
+    if not _transfer_segmented(client, store, url, size, segments, end, **seg_kw):
+        return None
+    if not valid(tmp):
+        store.remove(tmp)
+        store.remove(SEGMENT_BITMAP_SUFFIX)
+        raise GofileError("INTEGRITY_ERROR", "Segmented checksum verification failed")
+    if store.size("") is not None:
+        raise GofileError("COLLISION", "Destination appeared during download")
+    store.commit()
+    return dict(
+        file=f["name"],
+        path=str(dst),
+        size=size,
+        ok=True,
+        md5_ok=True if verify and md5 else None,
+        segments=segments,
+        warnings=warnings,
+    )
+
+
+def _gofile_failure_result(
+    e: GofileError,
+    store: Optional[SafeStore],
+    f: dict[str, Any],
+    discard_on_cancel: bool,
+) -> dict[str, Any]:
+    """Build the failure envelope, discarding cancellable partials when requested."""
+    if discard_on_cancel and e.code == "CANCELLED" and store is not None:
+        # Callers that cannot resume later (e.g. a cancelled MCP call) must not
+        # leave partial payloads or identity manifests behind.
+        try:
+            for leftover in (".part", ".part.json", SEGMENT_BITMAP_SUFFIX):
+                store.remove(leftover)
+        except OSError:
+            pass
+    return dict(file=f.get("name"), ok=False, error=e.as_dict())
+
+
+def _os_failure_result(f: dict[str, Any]) -> dict[str, Any]:
+    """Build the failure envelope for filesystem errors."""
+    return dict(
+        file=f.get("name"),
+        ok=False,
+        error=GofileError("FILESYSTEM_ERROR", "Cannot write download output").as_dict(),
+    )
+
+
+def _close_store_after_transfer(
+    store: Optional[SafeStore], failure_result: Optional[dict[str, Any]]
+) -> None:
+    """Close the store, surfacing cleanup failures only when nothing else failed."""
+    if store is None:
+        return
+    primary_exception = sys.exc_info()[0] is not None
+    try:
+        store.close()
+    except OSError:
+        if failure_result is not None:
+            failure_result.setdefault("warnings", []).append(
+                translate("Download cleanup failed; resource state may be uncertain")
+            )
+        elif not primary_exception:
+            raise
 
 
 def transfer_one(
@@ -109,28 +197,25 @@ def transfer_one(
                 "Existing destination differs; move it or choose another output directory",
             )
         _prepare_partial(store, tmp, identity, size, resumable)
-        has_bitmap = resume_segments and resumable and store.size(SEGMENT_BITMAP_SUFFIX) is not None
-        if segments > 1 and ((store.size(tmp) or 0) == 0 or has_bitmap):
-            seg_kw: dict[str, bool] = (
-                {"resume_bitmap": True} if (resume_segments and resumable) else {}
-            )
-            if _transfer_segmented(self, store, url, size, segments, end, **seg_kw):
-                if not valid(tmp):
-                    store.remove(tmp)
-                    store.remove(SEGMENT_BITMAP_SUFFIX)
-                    raise GofileError("INTEGRITY_ERROR", "Segmented checksum verification failed")
-                if store.size("") is not None:
-                    raise GofileError("COLLISION", "Destination appeared during download")
-                store.commit()
-                return dict(
-                    file=f["name"],
-                    path=str(dst),
-                    size=size,
-                    ok=True,
-                    md5_ok=True if verify and md5 else None,
-                    segments=segments,
-                    warnings=warnings,
-                )
+        segmented_result = _try_segmented_download(
+            self,
+            store,
+            url,
+            size,
+            segments,
+            end,
+            tmp,
+            valid,
+            resume_segments,
+            resumable,
+            f,
+            verify,
+            md5,
+            warnings,
+            dst,
+        )
+        if segmented_result is not None:
+            return segmented_result
 
         def whole_file() -> None:
             """Download the file in one stream, resuming and refreshing links as needed."""
@@ -204,32 +289,10 @@ def transfer_one(
             warnings=warnings,
         )
     except GofileError as e:
-        if discard_on_cancel and e.code == "CANCELLED" and store is not None:
-            # Callers that cannot resume later (e.g. a cancelled MCP call) must not
-            # leave partial payloads or identity manifests behind.
-            try:
-                for leftover in (".part", ".part.json", SEGMENT_BITMAP_SUFFIX):
-                    store.remove(leftover)
-            except OSError:
-                pass
-        failure_result = dict(file=f.get("name"), ok=False, error=e.as_dict())
+        failure_result = _gofile_failure_result(e, store, f, discard_on_cancel)
         return failure_result
     except OSError:
-        failure_result = dict(
-            file=f.get("name"),
-            ok=False,
-            error=GofileError("FILESYSTEM_ERROR", "Cannot write download output").as_dict(),
-        )
+        failure_result = _os_failure_result(f)
         return failure_result
     finally:
-        if store is not None:
-            primary_exception = sys.exc_info()[0] is not None
-            try:
-                store.close()
-            except OSError:
-                if failure_result is not None:
-                    failure_result.setdefault("warnings", []).append(
-                        translate("Download cleanup failed; resource state may be uncertain")
-                    )
-                elif not primary_exception:
-                    raise
+        _close_store_after_transfer(store, failure_result)
