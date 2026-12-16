@@ -1,6 +1,6 @@
 # Câu hỏi thường gặp về `gofile-tool` (`0.2.4`)
 
-Câu trả lời ngắn trước, link sau. Bản tiếng Anh: [Frequently asked questions](faq.en.md).
+Câu trả lời ngắn trước, link sau.
 
 ## `gofile-tool` là gì?
 
@@ -17,11 +17,11 @@ python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 ```
 
-Core cần Python 3.9+, `[mcp]` cần 3.10+. Extras: `[quickjs]` sinh token không cần trình duyệt (khuyến nghị), `[crypto]` mã hóa/ký, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Ma trận đầy đủ: [cài đặt](installation.vi.md).
+Core cần Python 3.9+, `[mcp]` cần 3.10+. Extras: `[quickjs]` sinh token không cần trình duyệt (khuyến nghị), `[crypto]` mã hóa/ký, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Ma trận đầy đủ: [cài đặt](installation.md).
 
 ## Xác thực không cần trình duyệt thế nào?
 
-Dùng `--auth-mode quickjs` (mặc định `auto` ưu tiên nó): website token sinh bằng sandbox QuickJS nhúng khoảng `80 ms` — không Chromium, không X11. Đo tổng lần đầu ~`209 ms` gồm tải script. Cách khác: `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết: [website token đổi khi nào](gofile-token-rotation.vi.md).
+Dùng `--auth-mode quickjs` (mặc định `auto` ưu tiên nó): website token sinh bằng sandbox QuickJS nhúng khoảng `80 ms` — không Chromium, không X11. Đo tổng lần đầu ~`209 ms` gồm tải script. Cách khác: `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết: [website token đổi khi nào](gofile-token-rotation.md).
 
 ## Token và cấu hình nằm ở đâu?
 
@@ -29,7 +29,7 @@ Token: `--token-file FILE` (chế độ `0600`), `--token-pool FILE`, `--token-k
 
 ## Tại sao tôi nhận `ACCESS_DENIED` với `error-notPremium`?
 
-Vì Gofile trả mã đó cả cho hạn mức hạng **và** cho nội dung nó không muốn xác nhận là tồn tại. Chỉ `error-notPremium` *không kèm* `401`/`403` mới là `PREMIUM_REQUIRED`. Xem [bảng mã lỗi](troubleshooting.vi.md).
+Vì Gofile trả mã đó cả cho hạn mức hạng **và** cho nội dung nó không muốn xác nhận là tồn tại. Chỉ `error-notPremium` *không kèm* `401`/`403` mới là `PREMIUM_REQUIRED`. Xem [bảng mã lỗi](troubleshooting.md).
 
 ## Upload chết giữa chừng — chạy lại không?
 
@@ -40,7 +40,7 @@ gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-fil
 gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --json
 ```
 
-Tuyệt đối không xóa journal bằng tay (sẽ nhân bản file phía xa). Luồng phục hồi đầy đủ: [troubleshooting §6](troubleshooting.vi.md).
+Tuyệt đối không xóa journal bằng tay (sẽ nhân bản file phía xa). Luồng phục hồi đầy đủ: [troubleshooting §6](troubleshooting.md).
 
 ## Mã thoát nghĩa là gì?
 
@@ -48,7 +48,7 @@ Tuyệt đối không xóa journal bằng tay (sẽ nhân bản file phía xa). 
 
 ## Có MCP server cho Claude / Cursor không?
 
-Có: `gft-mcp` với tối đa 10 công cụ theo phạm vi cộng 1 resource, `stdio` hoặc `streamable-http`, read-root đóng sandbox, mặc định không có công cụ xóa. Cài cho Claude Code, Cursor và host MCP khác: [hướng dẫn MCP](mcp.vi.md).
+Có: `gft-mcp` với tối đa 10 công cụ theo phạm vi cộng 1 resource, `stdio` hoặc `streamable-http`, read-root đóng sandbox, mặc định không có công cụ xóa. Cài cho Claude Code, Cursor và host MCP khác: [hướng dẫn MCP](mcp.md).
 
 ## Hỗ trợ Windows không?
 
@@ -60,7 +60,7 @@ Không. Nền tảng hỗ trợ là Linux và macOS (POSIX; classifier `Operatin
 
 ## Tại sao MCP trả `UNSAFE_PATH`?
 
-Tham số đường dẫn của MCP là **tương đối so với read root của operator**; đường dẫn tuyệt đối, `..` và symlink bị từ chối theo thiết kế. Truyền `"source": "."` hoặc subpath tương đối. Chi tiết: [MCP §4.1](mcp.vi.md).
+Tham số đường dẫn của MCP là **tương đối so với read root của operator**; đường dẫn tuyệt đối, `..` và symlink bị từ chối theo thiết kế. Truyền `"source": "."` hoặc subpath tương đối. Chi tiết: [MCP §4.1](mcp.md).
 
 ## Đầu vào `gft git-lfs` có được kiểm không?
 
@@ -72,5 +72,5 @@ GitHub issues: https://github.com/ifprogod/gofile-tool/issues — kèm `gft --ve
 
 ## Đọc tiếp
 
-- [Upload từ dòng lệnh](cli-upload.vi.md) · [Python SDK](python-sdk.vi.md) · [MCP server](mcp.vi.md)
-- [Xử lý sự cố](troubleshooting.vi.md) · [Workflow CLI](cli-workflows.vi.md) · [Hệ sinh thái](../ecosystem/gofile-projects.md)
+- [Upload từ dòng lệnh](cli-upload.md) · [Python SDK](python-sdk.md) · [MCP server](mcp.md)
+- [Xử lý sự cố](troubleshooting.md) · [Workflow CLI](cli-workflows.md) · [Hệ sinh thái](../ecosystem/gofile-projects.md)

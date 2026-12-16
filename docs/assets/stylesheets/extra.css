@@ -1,0 +1,167 @@
+/* gofile-tool — landing polish & motion (respects prefers-reduced-motion). */
+
+:root {
+  --gft-amber: #f59e0b;
+  --gft-violet: #a78bfa;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  padding-top: 0.4rem;
+}
+
+.hero h1 {
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(
+    90deg,
+    #8b5cf6 0%,
+    #c4b5fd 25%,
+    #f59e0b 50%,
+    #c4b5fd 75%,
+    #8b5cf6 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gft-shine 7s linear infinite;
+}
+
+@keyframes gft-shine {
+  to {
+    background-position: -220% center;
+  }
+}
+
+.hero .subtitle {
+  color: rgba(255, 255, 255, 0.82) !important;
+  font-size: 1.12rem;
+}
+
+.hero .gft-btn {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hero .gft-btn:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.hero .gft-img {
+  animation: gft-float 6s ease-in-out infinite;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+}
+
+@keyframes gft-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+/* ---------- Cards ---------- */
+.grid.cards > li {
+  border-radius: 0.8rem;
+  transition: transform 0.22s ease, box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.gft-anim .grid.cards > li {
+  opacity: 0;
+}
+
+.gft-anim .grid.cards > li.gft-in {
+  animation: gft-rise 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes gft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.grid.cards > li:hover {
+  transform: translateY(-6px);
+  border-color: var(--gft-amber) !important;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+}
+
+.grid.cards > li:hover h2,
+.grid.cards > li:hover h3 {
+  color: var(--gft-amber);
+}
+
+/* ---------- Scroll reveal (JS adds .gft-reveal/.gft-visible) ---------- */
+.gft-anim .gft-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.gft-anim .gft-reveal.gft-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Header ---------- */
+.md-header {
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.md-header.gft-scrolled {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Admonitions & tables ---------- */
+.md-typeset .admonition {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.md-typeset .admonition:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- Language switcher pill ---------- */
+.md-select__link {
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.md-select__link:hover {
+  color: var(--gft-amber);
+}
+
+/* ---------- Reduced motion: keep layout, drop the animation ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hero h1,
+  .hero .gft-img,
+  .gft-anim .grid.cards > li,
+  .gft-anim .grid.cards > li.gft-in {
+    animation: none !important;
+    background-position: 0 center !important;
+  }
+
+  .gft-anim .grid.cards > li,
+  .gft-anim .gft-reveal,
+  .gft-anim .gft-reveal.gft-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .grid.cards > li:hover,
+  .md-typeset .admonition:hover,
+  .hero .gft-btn:hover {
+    transform: none;
+  }
+}

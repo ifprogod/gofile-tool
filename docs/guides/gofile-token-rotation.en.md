@@ -2,8 +2,7 @@
 
 Several Gofile tools died in 2026 for the same reason: they hardcoded one way of obtaining the `X-Website-Token` header, and the site changed. This page explains what the token is, what actually changed, how to verify your own toolchain against it, and what `gofile-tool` does differently — with numbers measured on `2026-12-16`, not guesses.
 
-- Vietnamese version: [Website token của Gofile đổi khi nào và vì sao tool tải vỡ](gofile-token-rotation.vi.md).
-- Related: [Troubleshooting §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.vi.md) · [Installation extras](installation.vi.md).
+- Related: [Troubleshooting §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.md) · [Installation extras](installation.md).
 
 > **Unofficial client.** `gofile-tool` is an independent project, not affiliated with or endorsed by gofile.io. Everything below was measured against the public site script with a dummy token; no account or API call was made.
 
@@ -47,7 +46,7 @@ gft doctor --auth-mode quickjs --json
 
 - `doctor --local` is fully offline: it reports which extras (`quickjs`, `playwright`, `cryptography`, `mcp`) are installed and never touches the network or creates accounts.
 - `doctor --auth-mode quickjs` exercises the token path that actually matters.
-- If a real request then fails with `WEBSITE_TOKEN_UNAVAILABLE` (exit `6`), read [troubleshooting §3](troubleshooting.vi.md): install `[quickjs]`, pass `--auth-mode quickjs`, and drop `--browser-no-sandbox` workarounds.
+- If a real request then fails with `WEBSITE_TOKEN_UNAVAILABLE` (exit `6`), read [troubleshooting §3](troubleshooting.md): install `[quickjs]`, pass `--auth-mode quickjs`, and drop `--browser-no-sandbox` workarounds.
 
 For other tools you depend on, the equivalent questions are: *do they still execute the current `wt.obf.js`, or a cached copy? Do they launch a browser per request? Was the project updated after 3/2026?* If the answer to the last question is "no", assume it is broken.
 
@@ -61,6 +60,6 @@ For other tools you depend on, the equivalent questions are: *do they still exec
 
 ## 6. Related reading
 
-- [Frequently asked questions](faq.en.md) · [Upload from the command line](cli-upload.en.md)
-- [Installation: the `[quickjs]` extra](installation.vi.md) · [Python SDK auth parameters](python-sdk.en.md)
+- [Frequently asked questions](faq.md) · [Upload from the command line](cli-upload.md)
+- [Installation: the `[quickjs]` extra](installation.md) · [Python SDK auth parameters](python-sdk.md)
 - [Ecosystem of Gofile tools — what still works](../ecosystem/gofile-projects.md)

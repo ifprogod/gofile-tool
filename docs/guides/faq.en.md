@@ -1,6 +1,6 @@
 # Frequently asked questions about `gofile-tool` (`0.2.4`)
 
-Short answers first, links after. Vietnamese version: [Câu hỏi thường gặp](faq.vi.md).
+Short answers first, links after.
 
 ## What is `gofile-tool`?
 
@@ -17,11 +17,11 @@ python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 ```
 
-Python 3.9+ for the core, 3.10+ for `[mcp]`. Extras: `[quickjs]` browser-free token minting (recommended), `[crypto]` encryption/signing, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Full matrix: [installation](installation.vi.md).
+Python 3.9+ for the core, 3.10+ for `[mcp]`. Extras: `[quickjs]` browser-free token minting (recommended), `[crypto]` encryption/signing, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Full matrix: [installation](installation.md).
 
 ## How do I authenticate without a browser?
 
-Use `--auth-mode quickjs` (default `auto` prefers it): the website token is minted by an embedded QuickJS sandbox in about 80 ms — no Chromium, no X11. Measured total first call: ~209 ms including the script fetch. Alternative: `--auth-mode api` skips website tokens entirely. Details: [website token rotation](gofile-token-rotation.en.md).
+Use `--auth-mode quickjs` (default `auto` prefers it): the website token is minted by an embedded QuickJS sandbox in about 80 ms — no Chromium, no X11. Measured total first call: ~209 ms including the script fetch. Alternative: `--auth-mode api` skips website tokens entirely. Details: [website token rotation](gofile-token-rotation.md).
 
 ## Where do tokens and config live?
 
@@ -29,7 +29,7 @@ Tokens: `--token-file FILE` (mode `0600`), `--token-pool FILE`, `--token-keyring
 
 ## Why do I get `ACCESS_DENIED` with `error-notPremium`?
 
-Because Gofile returns that code both for tier limits **and** for content it will not confirm exists. Only `error-notPremium` *without* `401`/`403` is `PREMIUM_REQUIRED`. See the [error-code table](troubleshooting.vi.md).
+Because Gofile returns that code both for tier limits **and** for content it will not confirm exists. Only `error-notPremium` *without* `401`/`403` is `PREMIUM_REQUIRED`. See the [error-code table](troubleshooting.md).
 
 ## An upload died halfway. Do I re-run it?
 
@@ -40,7 +40,7 @@ gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-fil
 gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --json
 ```
 
-Never delete the journal by hand (it duplicates files remotely). Full recovery flow: [troubleshooting §6](troubleshooting.vi.md).
+Never delete the journal by hand (it duplicates files remotely). Full recovery flow: [troubleshooting §6](troubleshooting.md).
 
 ## What do the exit codes mean?
 
@@ -48,7 +48,7 @@ Never delete the journal by hand (it duplicates files remotely). Full recovery f
 
 ## Is there an MCP server for Claude / Cursor?
 
-Yes: `gft-mcp` with up to 10 scoped tools plus one resource, `stdio` or `streamable-http`, read-root sandboxed, no delete tool by default. Setup for Claude Code, Cursor, and other MCP hosts: [MCP guide](mcp.en.md).
+Yes: `gft-mcp` with up to 10 scoped tools plus one resource, `stdio` or `streamable-http`, read-root sandboxed, no delete tool by default. Setup for Claude Code, Cursor, and other MCP hosts: [MCP guide](mcp.md).
 
 ## Windows supported?
 
@@ -60,7 +60,7 @@ No. Supported targets are Linux and macOS (POSIX; `Operating System :: POSIX` / 
 
 ## Why does my MCP call return `UNSAFE_PATH`?
 
-MCP path arguments are **relative to the operator's read root**; absolute paths, `..`, and symlinks are rejected by design. Pass `"source": "."` or a relative subpath. Details: [MCP guide §4.1](mcp.en.md).
+MCP path arguments are **relative to the operator's read root**; absolute paths, `..`, and symlinks are rejected by design. Pass `"source": "."` or a relative subpath. Details: [MCP guide §4.1](mcp.md).
 
 ## Is `gft git-lfs` input validated?
 
@@ -72,5 +72,5 @@ GitHub issues: https://github.com/ifprogod/gofile-tool/issues — include `gft -
 
 ## Related reading
 
-- [Upload from the command line](cli-upload.en.md) · [Python SDK](python-sdk.en.md) · [MCP server](mcp.en.md)
-- [Troubleshooting](troubleshooting.vi.md) · [CLI workflows](cli-workflows.en.md) · [Ecosystem](../ecosystem/gofile-projects.md)
+- [Upload from the command line](cli-upload.md) · [Python SDK](python-sdk.md) · [MCP server](mcp.md)
+- [Troubleshooting](troubleshooting.md) · [CLI workflows](cli-workflows.md) · [Ecosystem](../ecosystem/gofile-projects.md)

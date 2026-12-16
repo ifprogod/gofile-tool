@@ -47,7 +47,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 | `BUDGET_EXCEEDED` (`6`) | `gft check` vượt `--budget` / `--max-bytes` | Tăng ngân sách, chia nhỏ danh sách, hoặc dùng `--offset` / `--take` |
 | `INSUFFICIENT_SPACE` (`6`) | `gft check` chạm biên an toàn dung lượng trống (`--min-free-bytes`, mặc định `64 MiB`) | Giải phóng đĩa hoặc đổi thư mục tạm |
 | `RESULT_TOO_LARGE` (`6`) | Kết quả MCP vượt `--max-result-bytes` | Thu hẹp truy vấn (`max_files`, `page_size`) hoặc tăng trần |
-| `APPROVAL_REQUIRED` (`6`) | Công cụ MCP thuộc phạm vi cần token phê duyệt dùng một lần | Chỉ phát sinh khi nhúng `ScopePolicy`; xem [hướng dẫn MCP](mcp.vi.md) |
+| `APPROVAL_REQUIRED` (`6`) | Công cụ MCP thuộc phạm vi cần token phê duyệt dùng một lần | Chỉ phát sinh khi nhúng `ScopePolicy`; xem [hướng dẫn MCP](mcp.md) |
 | `CANCELLED` (`130`) | Người dùng hủy (`SIGINT`) hoặc `cancel_event` được đặt | Kiểm tra trạng thái từ xa trước khi chạy lại mutation |
 
 ## 3. `WEBSITE_TOKEN_UNAVAILABLE` (thiếu trình duyệt hoặc sandbox container)
@@ -117,7 +117,7 @@ gft clean-locks ./downloads --json
 
 - Dùng đúng binary `gft-mcp` trong virtualenv có Python `>=3.10` và extra `[mcp]`. Nếu thiếu, launcher in `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` và thoát `2`.
 - Mọi lỗi chính sách lúc khởi động đều in `Invalid MCP policy: …` (stderr) và thoát `2` **trước khi** server chạy: cờ ngoài khoảng, `--host/--port/--path` dùng với `stdio`, host không phân giải được, cổng bị chiếm, thiếu `GOFILE_TOKEN`, thiếu phạm vi, `--download-root` khi chưa có `--allow-network`.
-- Kết quả công cụ chỉ chứa `code` và thông điệp khắc phục cố định; `BUSY` nghĩa là đã đủ `--max-concurrent`; `RESULT_TOO_LARGE` nghĩa là JSON vượt `--max-result-bytes`. Xem [hướng dẫn MCP](mcp.vi.md).
+- Kết quả công cụ chỉ chứa `code` và thông điệp khắc phục cố định; `BUSY` nghĩa là đã đủ `--max-concurrent`; `RESULT_TOO_LARGE` nghĩa là JSON vượt `--max-result-bytes`. Xem [hướng dẫn MCP](mcp.md).
 - Để kiểm tra tính toàn vẹn của gói Agent Skill tích hợp sẵn, chạy `gft skill check --json`; nếu cập nhật lên phiên bản mới, chạy `gft skill install -o ~/.claude/skills --force --json`.
 
 ## 9. Những việc không nên làm

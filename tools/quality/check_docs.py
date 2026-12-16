@@ -178,6 +178,29 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
             destination = (path.parent / unquote(url.path)).resolve() if url.path else path
             if root != destination and root not in destination.parents:
                 issues.append(f"{label}: local path escapes documentation root: {target}")
+            elif not destination.exists() and destination.suffix.lower() == ".md":
+                # i18n suffix structure (mkdocs-static-i18n): a neutral link
+                # like `faq.md` resolves to `faq.en.md` / `faq.vi.md` on the
+                # site — accept the language variant the same way.
+                variant = next(
+                    (
+                        candidate
+                        for candidate in (
+                            destination.with_name(destination.stem + ".en.md"),
+                            destination.with_name(destination.stem + ".vi.md"),
+                        )
+                        if candidate.is_file()
+                    ),
+                    None,
+                )
+                if variant is None:
+                    issues.append(f"{label}: missing local target: {target}")
+                else:
+                    destination = variant
+                    if url.fragment and unquote(url.fragment) not in _anchors(
+                        destination.read_text(encoding="utf-8")
+                    ):
+                        issues.append(f"{label}: missing local anchor: {target}")
             elif not destination.exists():
                 issues.append(f"{label}: missing local target: {target}")
             elif url.fragment and destination.suffix.lower() == ".md":

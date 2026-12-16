@@ -45,8 +45,62 @@ theme:
     - search.highlight
     - search.suggest
 
+# One docs tree, one site, a top-right language switcher (no separate "vi
+# site"/"en site" pages): mkdocs-static-i18n suffix mode — guides/*.vi.md serve
+# /vi/, *.en.md serve / — plus Material alternate links (reconfigure_material).
+# The i18n plugin builds each language into the same site_dir.
 plugins:
   - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          link: /
+        - locale: vi
+          name: Tiếng Việt
+          link: /vi/
+          # Full Vietnamese nav (own titles): the shared nav below is the EN
+          # one and omits the two vi-only audit pages, which do not exist in
+          # the en build. Same file list otherwise.
+          nav:
+            - Trang chủ: index.md
+            - Hướng dẫn:
+                - Cài đặt: guides/installation.md
+                - Tải lên từ dòng lệnh: guides/cli-upload.md
+                - Quy trình CLI: guides/cli-workflows.md
+                - Câu hỏi thường gặp: guides/faq.md
+                - Máy chủ MCP: guides/mcp.md
+                - SDK Python: guides/python-sdk.md
+                - Xoay token website: guides/gofile-token-rotation.md
+                - Xử lý sự cố: guides/troubleshooting.md
+                - Vận hành & hàng đợi: guides/operations-and-queue.md
+                - Tương thích API Gofile: guides/gofile-api-compatibility.md
+                - Di chuyển & tương thích: guides/migration.md
+            - Tham khảo:
+                - Tham khảo CLI: reference/cli.md
+                - Danh mục tùy chọn CLI: reference/cli-options.md
+                - Hợp đồng tự động hóa: reference/automation_contract.md
+                - Giới hạn runtime: reference/limits.md
+                - Kiểm toán API Gofile: reference/gofile_api_audit.md
+                - Danh mục API Gofile: reference/gofile_api_inventory.md
+            - Phát triển:
+                - Kiến trúc: development/architecture.md
+                - Quy trình phát triển: development/workflow.md
+                - Chiến lược kiểm thử: development/testing.md
+                - Bố cục workspace: development/workspace.md
+                - Sơ đồ bố cục: development/layout-map.md
+                - Phát hành: development/releasing.md
+                - Phạm vi xác minh: development/verification.md
+            - Dự án:
+                - Lộ trình: ROADMAP.md
+                - Hệ sinh thái công cụ Gofile: ecosystem/gofile-projects.md
+                - Mô tả PyPI (nguồn): PYPI_OVERVIEW.md
+                - Mô tả PyPI (biên dịch): PYPI_DESCRIPTION.md
 
 hooks:
   - tools/mkdocs_hooks.py
@@ -69,6 +123,8 @@ markdown_extensions:
 # check_docs.py is the authoritative link/anchor gate in repo context; the
 # site intentionally keeps repo-relative links (../CHANGELOG.md etc.) that
 # exist in the repository but not under docs/, so mkdocs reports them as info.
+# nav.not_found=info also covers language-only pages (e.g. vi-only API pages
+# resolve to nothing in the en build and are dropped from that nav).
 validation:
   nav:
     omitted_files: info
@@ -83,30 +139,24 @@ validation:
 nav:
   - Home: index.md
   - Guides:
-      - Installation (VI): guides/installation.vi.md
-      - Upload from the command line (EN): guides/cli-upload.en.md
-      - Upload từ dòng lệnh (VI): guides/cli-upload.vi.md
-      - CLI workflows (EN): guides/cli-workflows.en.md
-      - Workflow CLI (VI): guides/cli-workflows.vi.md
-      - FAQ (EN): guides/faq.en.md
-      - Câu hỏi thường gặp (VI): guides/faq.vi.md
-      - MCP server (EN): guides/mcp.en.md
-      - MCP server (VI): guides/mcp.vi.md
-      - Python SDK (EN): guides/python-sdk.en.md
-      - Python SDK (VI): guides/python-sdk.vi.md
-      - Website token rotation (EN): guides/gofile-token-rotation.en.md
-      - Website token đổi khi nào (VI): guides/gofile-token-rotation.vi.md
-      - Troubleshooting (VI): guides/troubleshooting.vi.md
-      - Operations & queue (EN): guides/operations-and-queue.en.md
-      - Gofile API compatibility (VI): guides/gofile-api-compatibility.vi.md
+      - Installation: guides/installation.md
+      - Upload from the command line: guides/cli-upload.md
+      - CLI workflows: guides/cli-workflows.md
+      - FAQ: guides/faq.md
+      - MCP server: guides/mcp.md
+      - Python SDK: guides/python-sdk.md
+      - Website token rotation: guides/gofile-token-rotation.md
+      - Troubleshooting: guides/troubleshooting.md
+      - Operations & queue: guides/operations-and-queue.md
+      - Gofile API compatibility: guides/gofile-api-compatibility.md
       - Migration & compatibility: guides/migration.md
   - Reference:
       - CLI reference: reference/cli.md
       - CLI options catalog: reference/cli-options.md
       - Automation contract: reference/automation_contract.md
       - Runtime limits: reference/limits.md
-      - Gofile API audit (VI): reference/gofile_api_audit.vi.md
-      - Gofile API inventory (VI): reference/gofile_api_inventory.vi.md
+      # Gofile API audit + inventory are Vietnamese-only pages; they live in
+      # the vi nav below and are linked (absolute /vi/ URLs) from EN pages.
   - Development:
       - Architecture: development/architecture.md
       - Developer workflow: development/workflow.md
@@ -118,8 +168,13 @@ nav:
   - Project:
       - Roadmap: ROADMAP.md
       - Ecosystem of Gofile tools: ecosystem/gofile-projects.md
-      - PyPI description (VI source): PYPI_OVERVIEW.md
+      - PyPI description (source): PYPI_OVERVIEW.md
       - PyPI description (compiled): PYPI_DESCRIPTION.md
+
+extra_css:
+  - assets/stylesheets/extra.css
+extra_javascript:
+  - assets/javascripts/extra.js
 
 extra:
   social:

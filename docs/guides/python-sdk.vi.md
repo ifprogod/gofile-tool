@@ -288,4 +288,4 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 - Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `244` module runtime.
 - Ví dụ có kiểm tra kiểu nghiêm ngặt: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
-- Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.vi.md) · [Xử lý sự cố](troubleshooting.vi.md).
+- Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.md) · [Xử lý sự cố](troubleshooting.md).

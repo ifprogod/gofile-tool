@@ -2,8 +2,7 @@
 
 Nhiều tool Gofile chết trong 2026 cùng một lý do: chúng hardcode một cách sinh header `X-Website-Token`, rồi trang web đổi. Trang này giải thích token là gì, cái gì thực sự đổi, cách tự kiểm tra toolchain của bạn, và `gofile-tool` làm khác thế nào — với số đo lấy ngày `2026-12-16`, không phải phỏng đoán.
 
-- Bản tiếng Anh: [Gofile website token rotation in 2026 — and why downloaders keep breaking](gofile-token-rotation.en.md).
-- Liên quan: [Xử lý sự cố §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.vi.md) · [Cài đặt và extras](installation.vi.md).
+- Liên quan: [Xử lý sự cố §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.md) · [Cài đặt và extras](installation.md).
 
 > **Client không chính thức.** `gofile-tool` là dự án độc lập, không liên kết hay được bảo trợ bởi gofile.io. Mọi số dưới đây đo trên script công khai của trang với token giả; không gọi tài khoản hay API nào.
 
@@ -47,7 +46,7 @@ gft doctor --auth-mode quickjs --json
 
 - `doctor --local` hoàn toàn ngoại tuyến: báo extra nào (`quickjs`, `playwright`, `cryptography`, `mcp`) đã cài, không đụng mạng, không tạo tài khoản.
 - `doctor --auth-mode quickjs` thử đúng đường sinh token quan trọng.
-- Nếu request thật sau đó lỗi `WEBSITE_TOKEN_UNAVAILABLE` (exit `6`), đọc [troubleshooting §3](troubleshooting.vi.md): cài `[quickjs]`, truyền `--auth-mode quickjs`, bỏ mọi workaround `--browser-no-sandbox`.
+- Nếu request thật sau đó lỗi `WEBSITE_TOKEN_UNAVAILABLE` (exit `6`), đọc [troubleshooting §3](troubleshooting.md): cài `[quickjs]`, truyền `--auth-mode quickjs`, bỏ mọi workaround `--browser-no-sandbox`.
 
 Với tool khác bạn đang dùng, câu hỏi tương ứng là: *chúng còn thực thi `wt.obf.js` hiện hành, hay bản copy cache? Có mở trình duyệt mỗi request không? Dự án cập nhật sau 3/2026 chưa?* Nếu câu cuối là "chưa", hãy coi như đã hỏng.
 
@@ -61,6 +60,6 @@ Với tool khác bạn đang dùng, câu hỏi tương ứng là: *chúng còn t
 
 ## 6. Đọc tiếp
 
-- [Câu hỏi thường gặp](faq.vi.md) · [Upload từ dòng lệnh](cli-upload.vi.md)
-- [Cài đặt: extra `[quickjs]`](installation.vi.md) · [Tham số auth của Python SDK](python-sdk.vi.md)
+- [Câu hỏi thường gặp](faq.md) · [Upload từ dòng lệnh](cli-upload.md)
+- [Cài đặt: extra `[quickjs]`](installation.md) · [Tham số auth của Python SDK](python-sdk.md)
 - [Hệ sinh thái công cụ Gofile — cái gì còn chạy](../ecosystem/gofile-projects.md)

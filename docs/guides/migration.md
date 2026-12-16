@@ -122,4 +122,4 @@ Version `0.2.3` is **100% backward-compatible** with existing `0.2.2` CLI script
 | Overwrote differing existing files | Raises `COLLISION` without clobbering |
 | Cooperative CLI timeout only | Hard process-tree supervisor deadline watchdog |
 
-Read [the automation contract](../reference/automation_contract.md) and [API compatibility](gofile-api-compatibility.vi.md) before upgrading automated pipelines.
+Read [the automation contract](../reference/automation_contract.md) and [API compatibility](gofile-api-compatibility.md) before upgrading automated pipelines.

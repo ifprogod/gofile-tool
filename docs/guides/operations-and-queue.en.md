@@ -1,6 +1,6 @@
 # Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.4`)
 
-[CLI reference](../reference/cli.md) · [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md) · [Tiếng Việt: xử lý sự cố](troubleshooting.vi.md).
+[CLI reference](../reference/cli.md) · [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md).
 
 ## 1. Offline doctor and diagnostic bundle
 

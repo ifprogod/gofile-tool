@@ -4,7 +4,7 @@ This document defines what each validation gate in `gofile-tool 0.2.4` is intend
 
 > **Temporal/evidence warning (`2026-12-04`):** this repository contains entries dated `2026-12-12`, `2026-12-13`, `2026-12-14` and `2026-12-15`, which are after the audit date here. The web-search index for `gofile.io/api` also returned page age `2026-12-14`, after this cutoff. Those forward-dated measurements, source snapshots, E2E runs, releases and registry events cannot be treated as evidence already executed on `2026-12-04`. The `2026-12-02` live-test claims are pre-existing repository records; this audit did not re-run them or inspect original logs. The current audit made no live Gofile API/account call.
 
-**Current worktree state:** baseline commit `2e482d2` previously had `2,645 passed, 2 skipped`. Latest `tools/dev.py check` on the audit worktree passed all static, docs, structure and security checks; pytest reported **2,689 passed, 2 skipped**, with **100.00% statement + branch coverage**. This is offline/test-double evidence; it does not upgrade any claim to live evidence. See the [API audit report](../reference/gofile_api_audit.vi.md).
+**Current worktree state:** baseline commit `2e482d2` previously had `2,645 passed, 2 skipped`. Latest `tools/dev.py check` on the audit worktree passed all static, docs, structure and security checks; pytest reported **2,689 passed, 2 skipped**, with **100.00% statement + branch coverage**. This is offline/test-double evidence; it does not upgrade any claim to live evidence. See the [API audit report (Vietnamese)](https://ifprogod.github.io/gofile-tool/vi/reference/gofile_api_audit/).
 
 ## 1. Executed evidence classes (baseline + audit worktree)
 

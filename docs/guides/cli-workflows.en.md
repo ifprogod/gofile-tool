@@ -1,6 +1,5 @@
 # CLI workflows, high-throughput transfers, sync, encryption, backup, and operations (`0.2.4`)
 
-[Tiếng Việt, full operational recipes](cli-workflows.vi.md) ·
 [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
 This guide covers version **`0.2.4`**. Examples use `--json` wherever a machine-readable result is wanted; drop it for Rich tables. No example passes a raw token on the command line.
 
