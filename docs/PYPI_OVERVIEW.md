@@ -1,8 +1,10 @@
 # gofile-tool
 
-**CLI, Python SDK và MCP server cho Gofile: truyền file có kiểm chứng, viết cho AI agent trước, cho người vận hành sau.**
+**`gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.**
 
-> **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators.
+> **Tiếng Việt:** CLI truyền file có kiểm chứng, Python SDK và MCP server cho Gofile.io — viết cho AI agent trước, cho người vận hành sau.
+
+**Documentation:** https://ifprogod.github.io/gofile-tool/ · source: https://github.com/ifprogod/gofile-tool/tree/main/docs
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
