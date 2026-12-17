@@ -93,3 +93,32 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         action="store_true",
         help="refresh denied download links once with identity checks",
     )
+    transfer.add_argument(
+        "--sign-plan",
+        action="store_true",
+        help="dry-run: sign the plan and include plan_token for a later --plan-token run",
+    )
+    transfer.add_argument(
+        "--plan-token",
+        metavar="TOKEN",
+        help="verify the signed plan token against the current tree before any network call",
+    )
+    transfer.add_argument(
+        "--stream-json",
+        action="store_true",
+        help="emit JSON Lines progress events (upload_start/file_done/upload_done) before the final envelope",
+    )
+    transfer.add_argument(
+        "--verify-sample",
+        type=float,
+        default=0.0,
+        metavar="PCT",
+        help="after upload, re-download PCT percent of files (0..100) and compare SHA-256 hashes",
+    )
+    transfer.add_argument(
+        "--verify-sample-seed",
+        type=int,
+        default=None,
+        metavar="N",
+        help="deterministic sampling seed for --verify-sample (default 0)",
+    )

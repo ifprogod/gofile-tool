@@ -1,6 +1,6 @@
 # Automation contract v1 (`0.2.4`)
 
-Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
+Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. `gft upload --stream-json` additionally prints JSON Lines progress events (`upload_start`, `file_done`, `upload_done`, each with `"schema_version": "1"`) before the envelope, which stays the last stdout line — parse events until the final line, then parse that line as the usual envelope. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
 
 ```json
 {"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}

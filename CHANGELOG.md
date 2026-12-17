@@ -32,6 +32,24 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 - **The documentation site defaults to Vietnamese.** The root locale now serves Vietnamese at `/`, English
   moved to `/en/`, and every old `/vi/...` URL redirects to the same path at the root. The language switcher
   offers Tiếng Việt first; the sitemap and search index follow the new trees automatically.
+- **`gft upload --stream-json` emits JSON Lines progress events.** `upload_start`, `file_done` (one per
+  file, including skipped resume records) and `upload_done` print as they happen; the final envelope stays
+  the last stdout line, so existing envelope parsers keep working and agents can stream per-file progress
+  (`--json` is implied while the flag is on).
+- **`gft upload --verify-sample PCT` re-downloads a seeded sample after every upload.** The sampled subset
+  is deterministic (`--verify-sample-seed`, default `0`), each file's SHA-256 is compared against the hash
+  the upload produced, a failed check is retried once, and a still-mismatched sample fails the command with
+  `INTEGRITY_ERROR` (exit `5`) after attaching a `verify_sample` report to `data`.
+- **Signed upload plans (`--sign-plan` / `--plan-token`).** `upload --dry-run --sign-plan` now includes
+  `plan_hash` plus an HMAC-SHA256 `plan_token` (stdlib only, key at `~/.config/gofile-tool/plan-signing.key`,
+  mode `0600`); a later `upload --plan-token TOKEN` re-plans the tree and verifies hash, expiry (1 h) and
+  tool version before any network call, refusing stale trees with `INVALID_INPUT`.
+- **`gft doctor` reports process hardening.** `data.hardening` lists core dumps disabled (unless
+  `GFT_ALLOW_CORE=1`), best-effort memory locking, and the secret-wipe helpers; the CLI disables core dumps
+  at startup, and buffers holding tokens are zeroized after use.
+- **Every error envelope carries a `suggestion`.** The `suggestion` field (additive, schema-validated)
+  maps well-known failure codes to a short English next step and appears after the message in rich and
+  plain output.
 
 ### Fixed
 

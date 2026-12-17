@@ -126,6 +126,10 @@ def test_error_envelope_retains_typed_fields():
         "retryable": True,
         "http_status": 429,
         "api_status": "error-rateLimit",
+        "suggestion": (
+            "Back off and retry; lower --upload-workers/--segments or wait for the rate "
+            "window to reset."
+        ),
     }
 
 

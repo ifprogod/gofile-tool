@@ -58,6 +58,16 @@ def run_parallel(run: _JobRun) -> None:
         rec = state["files"][p]
         if rec["state"] == "done":
             ordered_results[p] = dict(file=p, ok=True, skipped=True, file_id=rec["id"])
+            if run.on_event:
+                run.on_event(
+                    {
+                        "event": "file_done",
+                        "file": p,
+                        "ok": True,
+                        "skipped": True,
+                        "file_id": rec["id"],
+                    }
+                )
         else:
             pending_items.append(item)
 
@@ -95,6 +105,18 @@ def run_parallel(run: _JobRun) -> None:
                 _sync_inflight()
                 _checkpoint(journal, state, file_done=(p, fid))
                 ordered_results[p] = dict(res, file=p)
+                if run.on_event:
+                    run.on_event(
+                        {
+                            "event": "file_done",
+                            "file": p,
+                            "ok": True,
+                            "skipped": False,
+                            "file_id": fid,
+                            "size": res.get("size"),
+                            "sha256": res.get("sha256"),
+                        }
+                    )
         except BaseException as exc:
             with lock:
                 if not first_error:

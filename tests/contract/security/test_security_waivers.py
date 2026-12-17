@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3] / "src" / "gofile_tool"
 
 
-def test_bandit_waivers_are_exactly_the_reviewed_process_boundaries():
+def test_bandit_waivers_are_exactly_the_reviewed_set():
     expected = {
         (
             "authentication/provider.py",
@@ -30,6 +30,22 @@ def test_bandit_waivers_are_exactly_the_reviewed_process_boundaries():
         (
             "cli/supervisor/process.py",
             "shell=False,  # nosec B603  # system-directory taskkill and child PID only",
+        ),
+        (
+            "suggestions.py",
+            '"PASSWORD_REQUIRED": "Pass the folder password via --password-env VAR.",  # nosec B105  # help text, not a credential',
+        ),
+        (
+            "suggestions.py",
+            """"Install a token provider: pip install 'gofile-tool[quickjs]' and pass "  # nosec B105  # hint text, not a credential""",
+        ),
+        (
+            "transfers/plan_token.py",
+            'TOKEN_PREFIX = "gftplan1"  # nosec B105  # public format marker, not a credential',
+        ),
+        (
+            "transfers/verify_sample.py",
+            "return sorted(random.Random(seed).sample(range(count), chosen))  # nosec B311",
         ),
     }
     actual = []

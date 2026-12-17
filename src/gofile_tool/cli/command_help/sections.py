@@ -73,6 +73,11 @@ def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list
                 "recursive",
                 "export_token",
                 "force",
+                "sign_plan",
+                "plan_token",
+                "stream_json",
+                "verify_sample",
+                "verify_sample_seed",
             }
         )
     return target_name

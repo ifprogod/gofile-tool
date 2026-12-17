@@ -12,6 +12,7 @@ class GofileErrorData(TypedDict):
     retryable: bool
     http_status: Optional[int]
     api_status: Optional[str]
+    suggestion: Optional[str]
 
 
 class GofileError(Exception):
@@ -33,6 +34,7 @@ class GofileError(Exception):
     def as_dict(self) -> GofileErrorData:
         """Return the JSON-serializable form of the error with a translated message."""
         from gofile_tool.i18n import translate
+        from gofile_tool.suggestions import suggestion_for
 
         return dict(
             code=self.code,
@@ -40,6 +42,7 @@ class GofileError(Exception):
             retryable=self.retryable,
             http_status=self.http_status,
             api_status=self.api_status,
+            suggestion=suggestion_for(self.code),
         )
 
     @property

@@ -16,11 +16,14 @@ def output_mode(args: Optional[Namespace] = None, argv: Optional[Sequence[str]] 
     """Return `json`, `plain`, or `rich` from arguments, raw argv, or terminal capability."""
     if args and args.json:
         return "json"
+    if args and getattr(args, "stream_json", False):
+        # JSON Lines events precede the envelope; the summary line must stay JSON.
+        return "json"
     if args and args.format != "auto":
         return cast(str, args.format)
     if args is None and argv is not None:
         items = list(argv)
-        if "--json" in items:
+        if "--json" in items or "--stream-json" in items:
             return "json"
         for index, argument in enumerate(items):
             if argument == "--format" and index + 1 < len(items):
@@ -137,6 +140,9 @@ def emit(
         console.print(
             Text(envelope["error"]["code"] + ": " + envelope["error"]["message"], style="red")
         )
+        suggestion = envelope["error"].get("suggestion")
+        if suggestion:
+            console.print(Text("hint: " + str(suggestion), style="dim"))
     _rich_data_panel(console, envelope["data"], accent, rows)
     for warning in envelope.get("warnings", []):
         console.print(Text(warning, style="yellow"))
@@ -147,6 +153,8 @@ def _emit_plain(envelope: dict[str, Any]) -> None:
     print(("OK" if envelope["ok"] else "ERROR") + " · " + str(envelope["command"] or "gft"))
     if envelope["error"]:
         print(envelope["error"]["code"] + ": " + envelope["error"]["message"])
+        if envelope["error"].get("suggestion"):
+            print("hint: " + str(envelope["error"]["suggestion"]))
     if envelope["data"] is not None:
         print(json.dumps(envelope["data"], ensure_ascii=False, indent=2))
     for warning in envelope.get("warnings", []):

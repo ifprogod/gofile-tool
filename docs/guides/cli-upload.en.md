@@ -73,6 +73,8 @@ gft info CONTENT_ID --json
 
 `upload()` hashes SHA-256 + MD5 before sending and compares size/MD5 with the remote response; `verified_remote` in the result is the machine-readable proof. A mismatch after upload raises `INTEGRITY_ERROR` (exit `5`), check the remote state before retrying.
 
+For a batch-level spot check, `upload --verify-sample 5` re-downloads a deterministic 5% sample (`--verify-sample-seed` pins the selection) and compares SHA-256 against what the upload recorded; a mismatch that survives one retry fails the command with `INTEGRITY_ERROR` (exit `5`) and leaves a `verify_sample` report in `data`.
+
 ## 6. Non-interactive patterns (CI, cron, agents)
 
 | Concern | Pattern |
@@ -82,6 +84,8 @@ gft info CONTENT_ID --json
 | Exit codes | `2` invalid input · `3` auth/permission/not found · `4` network/rate limit · `5` integrity/partial · `130` cancelled |
 | Rate limits (HTTP 429) | lower `--workers`, or `--token-pool ./pool.tokens` to rotate accounts, plus `--adaptive-rate` |
 | Idempotence | `--dry-run` plans without writing; `--job-dir` + `--resume` makes retries safe |
+| Stale-tree guard | `upload --dry-run --sign-plan` → later `upload --plan-token TOKEN` re-plans and refuses a changed tree before any network call |
+| Progress for agents | `--stream-json` prints `upload_start`/`file_done`/`upload_done` JSON Lines before the final envelope (still the last stdout line) |
 | Offline checks | `gft plan`-style validation lives in `upload --dry-run`; `gft verify` runs with no network |
 
 ## 7. When to use a different upload command

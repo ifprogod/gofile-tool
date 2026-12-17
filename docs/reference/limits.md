@@ -124,6 +124,8 @@ listing that large are still collected.
 | `_DUPLICATE_WARNING_LIMIT` | 20 | `transfers/sync/tree.py` | Duplicate-destination warnings printed per run. |
 | `DEFAULT_MAX_PLAN_FILES` | 10,000,000 | `transfers/upload_plan.py` | Default file ceiling of `plan_upload` (`--max-files`). |
 | `DEFAULT_MAX_PLAN_ENTRIES` | 10,000,000 | `transfers/upload_plan.py` | Default entry ceiling of `plan_upload`. |
+| `MAX_KEY_BYTES` | 4,096 | `transfers/plan_token.py` | Byte ceiling of the signing-key file of `upload --sign-plan`; a different size is refused as `INVALID_INPUT`. |
+| `MAX_TOKEN_BYTES` | 8,192 | `transfers/plan_token.py` | Byte ceiling of an `--plan-token`; longer input is refused before parsing. |
 | `DEFAULT_MAX_PLAN_DEPTH` | 1,024 | `transfers/upload_plan.py` | Default depth ceiling of `plan_upload`. |
 | `MAX_UPLOAD_WORKERS` | 256 | `transfers/upload_tree/job.py` | `--upload-workers` range of `upload --recursive`. |
 | `MAX_DURABLE_FILES` | 10,000,000 | `transfers/upload_tree/prepare.py` | Files accepted by one durable `upload --recursive` job. |

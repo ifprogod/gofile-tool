@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Optional, Protocol
+from typing import Any, Callable, Mapping, Optional, Protocol
 
 from gofile_tool.transfers.upload_plan import UploadPlan
 
@@ -51,3 +51,4 @@ class _JobRun:
     state: dict[str, Any]
     journal: Any
     results: list[dict[str, Any]]
+    on_event: Optional[Callable[[dict[str, Any]], None]] = None

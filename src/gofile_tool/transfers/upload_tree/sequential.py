@@ -27,6 +27,16 @@ def run_sequential(run: _JobRun) -> None:
         record = state["files"][path]
         if record["state"] == "done":
             run.results.append(dict(file=path, ok=True, skipped=True, file_id=record["id"]))
+            if run.on_event:
+                run.on_event(
+                    {
+                        "event": "file_done",
+                        "file": path,
+                        "ok": True,
+                        "skipped": True,
+                        "file_id": record["id"],
+                    }
+                )
             continue
         state["inflight"] = {"kind": "upload", "path": path}
         _checkpoint(run.journal, state)
@@ -46,3 +56,15 @@ def run_sequential(run: _JobRun) -> None:
         state["inflight"] = None
         _checkpoint(run.journal, state, file_done=(path, fid))
         run.results.append(dict(result, file=path))
+        if run.on_event:
+            run.on_event(
+                {
+                    "event": "file_done",
+                    "file": path,
+                    "ok": True,
+                    "skipped": False,
+                    "file_id": fid,
+                    "size": result.get("size"),
+                    "sha256": result.get("sha256"),
+                }
+            )

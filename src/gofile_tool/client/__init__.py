@@ -71,6 +71,7 @@ class Gofile(
         workers: int = 1,
         reconcile: bool = False,
         journal_backend: str = "json",
+        on_event: Optional[Any] = None,
         **selection: Any,
     ) -> dict[str, Any]:
         """Upload a directory tree with a resumable journal."""
@@ -85,6 +86,7 @@ class Gofile(
             workers=workers,
             reconcile=reconcile,
             journal_backend=journal_backend,
+            on_event=on_event,
             **selection,
         )
 

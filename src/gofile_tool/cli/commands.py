@@ -12,8 +12,11 @@ from gofile_tool.cli.extended_commands import (
     execute_extended,
     selection_options,
 )
+from gofile_tool.cli.stream_events import emit_event
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import ANCHORED
+from gofile_tool.process_hardening import hardening_report as _hardening_report
+from gofile_tool.transfers.plan_token import compute_plan_hash
 from gofile_tool.transfers.upload_plan import plan_upload
 
 # Expose stable diagnostic states; never use these values as website credentials.
@@ -122,12 +125,78 @@ def _execute_download(
     return data
 
 
+def _verify_upload_sample(
+    client: _DispatchClient,
+    args: Namespace,
+    data: dict[str, Any],
+    percent: float,
+    seed: Optional[int],
+    envelope: dict[str, Any],
+) -> None:
+    """Attach the `verify_sample` report to `data`; raise INTEGRITY_ERROR on mismatch."""
+    if percent <= 0:
+        return
+    from gofile_tool.transfers.verify_sample import verify_sampled_upload
+
+    entries = [item for item in data.get("files", []) if item.get("ok") and item.get("file_id")]
+    if not entries and data.get("file_id"):
+        entries = [
+            {
+                "file": str(args.target),
+                "file_id": data.get("file_id"),
+                "sha256": data.get("sha256"),
+            }
+        ]
+    report = verify_sampled_upload(
+        client,
+        entries,
+        percent=percent,
+        seed=int(seed or 0),
+        source_root=str(args.target),
+    )
+    data["verify_sample"] = report
+    if report["mismatch"]:
+        envelope["data"] = data
+        raise GofileError(
+            "INTEGRITY_ERROR",
+            f"{len(report['mismatch'])} of {report['sampled']} sampled file(s) failed "
+            "hash re-verification after upload",
+        )
+
+
 def _execute_upload(
     client: _DispatchClient, args: Namespace, password: Optional[str], envelope: dict[str, Any]
 ) -> object:
     data: dict[str, Any]
+    sign_plan = bool(getattr(args, "sign_plan", False))
+    plan_token = getattr(args, "plan_token", None)
+    sample_percent = float(getattr(args, "verify_sample", 0.0) or 0.0)
+    sample_seed = getattr(args, "verify_sample_seed", None)
+    if sample_percent < 0 or sample_percent > 100:
+        raise GofileError("INVALID_INPUT", "--verify-sample must be between 0 and 100")
+    if sample_seed is not None and sample_percent <= 0:
+        raise GofileError("INVALID_INPUT", "--verify-sample-seed requires --verify-sample")
+    if sample_percent > 0 and args.dry_run:
+        raise GofileError("INVALID_INPUT", "--verify-sample requires a real run")
+    if sign_plan and not args.dry_run:
+        raise GofileError("INVALID_INPUT", "--sign-plan requires --dry-run")
+    if plan_token and args.dry_run:
+        raise GofileError("INVALID_INPUT", "--plan-token cannot be combined with --dry-run")
+    if plan_token:
+        from gofile_tool.transfers.plan_token import verify_plan_token
+
+        fresh_plan = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
+        verify_plan_token(str(plan_token), fresh_plan)
     if args.dry_run:
-        return plan_upload(args.target, recursive=args.recursive, **selection_options(args))
+        plan: dict[str, Any] = dict(
+            plan_upload(args.target, recursive=args.recursive, **selection_options(args))
+        )
+        plan["plan_hash"] = compute_plan_hash(plan)
+        if sign_plan:
+            from gofile_tool.transfers.plan_token import sign_plan_token
+
+            plan["plan_token"] = sign_plan_token(str(plan["plan_hash"]))
+        return plan
     if args.recursive:
         if args.public:
             raise GofileError("INVALID_INPUT", "Recursive upload does not publish parent folders")
@@ -143,6 +212,7 @@ def _execute_upload(
             args.folder_id,
             args.job_dir,
             resume=args.resume,
+            on_event=lambda event: emit_event(args, event),
             **tree_extra,
             **selection_options(args),
         )
@@ -151,6 +221,7 @@ def _execute_upload(
             raise GofileError(
                 "PARTIAL_FAILURE", "Upload job stopped; inspect journal before resuming"
             )
+        _verify_upload_sample(client, args, data, sample_percent, sample_seed, envelope)
         return data
     if (
         args.resume
@@ -169,10 +240,32 @@ def _execute_upload(
             "INVALID_INPUT",
             "Guest upload requires --export-token FILE to preserve management credentials",
         )
+    if getattr(args, "stream_json", False):
+        total_bytes: Optional[int] = None
+        try:
+            if Path(args.target).is_file():
+                total_bytes = Path(args.target).stat().st_size
+        except OSError:
+            total_bytes = None
+        emit_event(args, {"event": "upload_start", "total_files": 1, "total_bytes": total_bytes})
     data = client.upload(args.target, folder_id=args.folder_id, public=args.public)
+    if getattr(args, "stream_json", False):
+        emit_event(
+            args,
+            {
+                "event": "file_done",
+                "file": str(args.target),
+                "ok": bool(data.get("ok", True)),
+                "skipped": False,
+                "file_id": data.get("file_id"),
+                "size": data.get("size"),
+                "sha256": data.get("sha256"),
+            },
+        )
     if not data.get("ok", True):
         envelope["data"] = data
         raise GofileError("PARTIAL_FAILURE", "Upload completed, but publishing failed")
+    _verify_upload_sample(client, args, data, sample_percent, sample_seed, envelope)
     return data
 
 
@@ -185,6 +278,7 @@ def _execute_doctor(client: _DispatchClient, args: Namespace, envelope: dict[str
         "auth_mode": args.auth_mode,
         "automatic_tor": False,
         "filesystem_guard": "posix-dirfd-nofollow" if ANCHORED else "portable-private-directory",
+        "hardening": _hardening_report(),
         "browser_sandbox": not args.browser_no_sandbox,
     }
     if args.network_only:
