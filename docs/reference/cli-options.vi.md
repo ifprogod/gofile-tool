@@ -19,7 +19,7 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 thao tác; xem nhóm lệnh ở trên
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `clone`, `pack-inspect`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
 
 #### `target`
 
@@ -70,6 +70,16 @@ Default: `False`.
 #### `--hash-cache`
 
 sync/watch/lifecycle: file hash cache SQLite cục bộ (dev, inode, size, mtime_ns)
+
+#### `--use-cache`
+
+download: dùng lại blob đã xác minh từ cache cục bộ định địa chỉ nội dung; bản tải có xác minh sẽ tự nạp cache
+
+Default: `False`.
+
+#### `--cache-size`
+
+download: quota cache blob với xóa LRU (mặc định 5G, env GFT_CACHE_MAX_BYTES)
 
 #### `--parity-shards`
 
@@ -554,6 +564,12 @@ Default: `False`.
 #### `--same-name`
 
 dedup: chỉ khớp bản trùng khi đường dẫn cha, tên file, size và MD5 đều khớp
+
+Default: `False`.
+
+#### `--against-cache`
+
+dedup: báo cáo PATH cục bộ nào trùng blob từng được tải về cache
 
 Default: `False`.
 

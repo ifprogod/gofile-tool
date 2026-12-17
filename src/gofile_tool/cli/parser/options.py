@@ -49,6 +49,11 @@ def _add_management_arguments(parser: Parser) -> None:
         action="store_true",
         help="dedup: match duplicates only when parent path, filename, size, and MD5 all match",
     )
+    management.add_argument(
+        "--against-cache",
+        action="store_true",
+        help="dedup: report which local PATHs match blobs previously downloaded into the cache",
+    )
     management.add_argument("--sha256", help="expected SHA-256 for verify")
     management.add_argument(
         "--strict",

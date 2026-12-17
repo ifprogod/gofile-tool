@@ -152,6 +152,7 @@ def _help_example(command: str) -> str:
         "encrypt": "GFT_KEY='passphrase' gft encrypt ./secret.tar -o ./secret.tar.gftenc --key-env GFT_KEY",
         "decrypt": "GFT_KEY='passphrase' gft decrypt ./secret.tar.gftenc -o ./secret.tar --key-env GFT_KEY",
         "dedup": "gft dedup FOLDER_ID --recursive --token-file ./account.token --json",
+        "cache": "gft cache stats --json",
         "clone": "gft clone SHARE_CODE --destination FOLDER_ID --token-file ./account.token --json",
         "pack-inspect": "gft pack-inspect CONTENT_ID --auth-mode quickjs --json",
         "archive-extract": "gft archive-extract FOLDER_ID --member src/main.py -o ./out --auth-mode quickjs",

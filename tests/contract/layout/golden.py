@@ -117,8 +117,10 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_token_provider_branches.py",
         "test_token_providers.py",
     ),
+    "unit/cache": ("test_blob_store.py",),
     "unit/cli": (
         "test_batch_refresh_links.py",
+        "test_cache_commands.py",
         "test_cli.py",
         "test_cli_engine_supervisor_skill_branches.py",
         "test_cli_error_reporting.py",
@@ -340,6 +342,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_verify_sample.py",
     ),
     "unit/transfers/download": (
+        "test_download_cache.py",
         "test_download_close_failures.py",
         "test_download_directory_collisions.py",
         "test_download_md5_type.py",

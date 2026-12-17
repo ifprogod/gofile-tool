@@ -127,6 +127,7 @@ listing that large are still collected.
 | `MAX_KEY_BYTES` | 4,096 | `transfers/plan_token.py` | Byte ceiling of the signing-key file of `upload --sign-plan`; a different size is refused as `INVALID_INPUT`. |
 | `MAX_TOKEN_BYTES` | 8,192 | `transfers/plan_token.py` | Byte ceiling of an `--plan-token`; longer input is refused before parsing. |
 | `MAX_INTENT_BYTES` | 8 MiB | `transfers/intent.py` | Size ceiling of one `--idempotency-key` intent file (including the replayed result); a larger result fails instead of being stored. |
+| `DEFAULT_MAX_BLOB_CACHE_BYTES` | 5 GiB | `cache/store.py` | Default LRU quota for `download --use-cache` blobs (`GFT_CACHE_MAX_BYTES`, `--cache-size`); eviction drops the least recently used first. |
 | `DEFAULT_MAX_PLAN_DEPTH` | 1,024 | `transfers/upload_plan.py` | Default depth ceiling of `plan_upload`. |
 | `MAX_UPLOAD_WORKERS` | 256 | `transfers/upload_tree/job.py` | `--upload-workers` range of `upload --recursive`. |
 | `MAX_DURABLE_FILES` | 10,000,000 | `transfers/upload_tree/prepare.py` | Files accepted by one durable `upload --recursive` job. |

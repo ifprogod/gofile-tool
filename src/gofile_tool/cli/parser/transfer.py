@@ -37,6 +37,16 @@ def _add_transport_options(transfer: argparse._ActionsContainer) -> None:
         "--hash-cache",
         help="sync/watch/lifecycle: SQLite local (dev, inode, size, mtime_ns) hash cache file",
     )
+    transfer.add_argument(
+        "--use-cache",
+        action="store_true",
+        help="download: reuse verified blobs from the local content-addressed cache; verified downloads fill it",
+    )
+    transfer.add_argument(
+        "--cache-size",
+        type=byte_size,
+        help="download: blob cache quota with LRU eviction (default 5G, env GFT_CACHE_MAX_BYTES)",
+    )
 
 
 def _add_pack_and_archive_options(transfer: argparse._ActionsContainer) -> None:

@@ -54,6 +54,9 @@ def _configure_content_help(
         usage_args.extend(("[DIRECTORY]", "[--apply]"))
         allowed.add("apply")
         return True, "DIRECTORY"
+    elif canonical == "cache":
+        usage_args.append("[stats|purge]")
+        return True, "ACTION"
     return False, None
 
 
@@ -75,7 +78,9 @@ def _configure_crypto_help(
         return True, "INPUT_FILE"
     elif canonical == "dedup":
         usage_args.append("FOLDER_ID")
-        allowed.update(_NETWORK_HELP_DESTS | {"recursive", "same_name", "apply", "yes"})
+        allowed.update(
+            _NETWORK_HELP_DESTS | {"recursive", "same_name", "apply", "yes", "against_cache"}
+        )
         return True, "FOLDER_ID"
     elif canonical == "clone":
         usage_args.extend(("SOURCE_CODE_OR_ID", "--destination FOLDER_ID"))

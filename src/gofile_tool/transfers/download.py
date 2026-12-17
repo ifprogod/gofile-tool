@@ -71,6 +71,63 @@ class _DownloadPlanner(_DownloadClient, Protocol):
     ) -> dict[str, Any]: ...
 
 
+def _cache_hit(blob_store: Any, f: dict[str, Any], root: Path) -> Optional[dict[str, Any]]:
+    """Materialize `f` from the blob cache when its source was downloaded before.
+
+    Returns the result record on a hit, or `None` to run the network path (unknown
+    source, missing blob, an existing destination, or a store collision).
+    """
+    from gofile_tool.errors import GofileError as _GofileError
+    from gofile_tool.filesystem.store import SafeStore
+    from gofile_tool.transfers.download_worker.common import SEGMENT_BITMAP_SUFFIX
+
+    try:
+        source_id = f.get("id")
+        if not isinstance(source_id, str) or not source_id:
+            return None
+        sha = blob_store.lookup_source(source_id)
+        if not sha or not blob_store.has_blob(sha):
+            return None
+        dst = safe_destination(root, f)
+        with SafeStore(root, f) as store:
+            if store.size("") is not None:
+                return None
+            blob = blob_store.blob_path(sha)
+            with store.open(".part", "wb") as out, open(blob, "rb") as src:
+                for chunk in iter(lambda: src.read(1 << 20), b""):
+                    out.write(chunk)
+            store.remove(SEGMENT_BITMAP_SUFFIX)
+            store.commit()
+    except (_GofileError, OSError):
+        # A collision, unsafe destination, or unreadable blob is the network path's
+        # decision to make; the download proceeds exactly as without the cache.
+        return None
+    return dict(
+        file=f["name"],
+        path=str(dst),
+        size=f.get("size"),
+        ok=True,
+        cached=True,
+        warnings=[],
+    )
+
+
+def _cache_fill(blob_store: Any, f: dict[str, Any], result: dict[str, Any]) -> None:
+    """Store a verified download in the blob cache; failures only warn."""
+    import sqlite3
+
+    from gofile_tool.errors import GofileError
+    from gofile_tool.i18n import translate
+
+    path = result.get("path")
+    if not isinstance(path, str) or not path:
+        return
+    try:
+        blob_store.put_file(path, source_id=f.get("id") if isinstance(f.get("id"), str) else None)
+    except (OSError, ValueError, GofileError, sqlite3.Error) as exc:
+        result.setdefault("warnings", []).append(translate(f"Blob cache fill failed: {exc}"))
+
+
 class DownloadMixin:
     """Plan and run verified concurrent downloads into a local directory."""
 
@@ -87,6 +144,8 @@ class DownloadMixin:
         discard_on_cancel: bool = False,
         dry_run: bool = False,
         refresh_links: bool = False,
+        use_cache: bool = False,
+        cache_size: Optional[int] = None,
         **selection: Any,
     ) -> list[dict[str, Any]]:
         """Download a file or folder into `outdir` and return one record per file."""
@@ -129,10 +188,30 @@ class DownloadMixin:
             )
         from gofile_tool.transfers.aimd import transfer_window
 
+        blob_store = None
+        if use_cache:
+            from gofile_tool.cache import BlobStore
+
+            blob_store = BlobStore(max_bytes=cache_size)
+
+        def one(f: dict[str, Any]) -> dict[str, Any]:
+            if blob_store is not None:
+                hit = _cache_hit(blob_store, f, root)
+                if hit is not None:
+                    return hit
+            result = self._get_one(f, root, verify, **options)
+            if blob_store is not None and verify and result.get("ok"):
+                _cache_fill(blob_store, f, result)
+            return result
+
         # Innermost transfer units (segments or whole files) share one window.
         transfer_window(self, workers * segments, fresh=True)
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            return list(pool.map(lambda f: self._get_one(f, root, verify, **options), files))
+        try:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                return list(pool.map(one, files))
+        finally:
+            if blob_store is not None:
+                blob_store.close()
 
     def _get_one(
         self: _DownloadClient,

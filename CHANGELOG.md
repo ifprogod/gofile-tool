@@ -58,6 +58,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   with the same key returns the stored result with a warning instead of uploading twice,
   and an `inflight` intent after a crash re-runs safely. Omitting `KEY` derives one from
   the plan hash, destination, and a 10-minute bucket. Corrupt intent files fail closed.
+- **`download --use-cache` reuses a local content-addressed blob cache.** Verified downloads are
+  stored under `~/.cache/gofile-tool/blobs/<aa>/<sha256>` (mode `0600`, XDG-aware) and bound to their
+  remote file ID; a repeat download materializes the file from disk without touching the network
+  (`cached: true` in the record). `--cache-size` sets the LRU quota (default `5 GiB`,
+  `GFT_CACHE_MAX_BYTES` overrides it), `gft cache stats|purge` reports or clears the store, and
+  `gft dedup PATH... --against-cache` reports which local files already match cached content.
+  Downloads run with `--no-verify` never fill the cache.
 - **Every error envelope carries a `suggestion`.** The `suggestion` field (additive, schema-validated)
   maps well-known failure codes to a short English next step and appears after the message in rich and
   plain output.

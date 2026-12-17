@@ -24,6 +24,7 @@ _SEGMENTS = (
         " (hàng rào phía máy chủ, không phải lỗi cấu hình cục bộ)",
     ),
     ("Expected a file but found a directory", "Cần một file nhưng nhận được thư mục"),
+    ("Blob cache fill failed", "Không thể ghi blob cache"),
     ("File or directory not found", "Không tìm thấy file hoặc thư mục"),
     ("Filesystem operation failed", "Thao tác filesystem thất bại"),
     ("Refusing to overwrite existing file", "Từ chối ghi đè file có sẵn"),

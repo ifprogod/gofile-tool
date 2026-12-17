@@ -125,6 +125,7 @@ lớn như vậy vẫn bị thu thập.
 | `MAX_KEY_BYTES` | 4.096 | `transfers/plan_token.py` | Trần byte file key ký của `upload --sign-plan`; sai lệch bị từ chối với `INVALID_INPUT`. |
 | `MAX_TOKEN_BYTES` | 8.192 | `transfers/plan_token.py` | Trần byte của `--plan-token`; đầu vào dài hơn bị từ chối trước khi parse. |
 | `MAX_INTENT_BYTES` | 8 MiB | `transfers/intent.py` | Trần kích thước một file intent `--idempotency-key` (kèm kết quả phát lại); kết quả lớn hơn bị từ chối thay vì lưu. |
+| `DEFAULT_MAX_BLOB_CACHE_BYTES` | 5 GiB | `cache/store.py` | Quota LRU mặc định cho blob `download --use-cache` (`GFT_CACHE_MAX_BYTES`, `--cache-size`); hết quota thì xóa blob ít dùng nhất trước. |
 | `DEFAULT_MAX_PLAN_DEPTH` | 1.024 | `transfers/upload_plan.py` | Trần độ sâu mặc định của `plan_upload`. |
 | `MAX_UPLOAD_WORKERS` | 256 | `transfers/upload_tree/job.py` | Phạm vi `--upload-workers` của `upload --recursive`. |
 | `MAX_DURABLE_FILES` | 10.000.000 | `transfers/upload_tree/prepare.py` | Số file một job `upload --recursive` bền vững chấp nhận. |

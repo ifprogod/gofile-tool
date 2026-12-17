@@ -138,7 +138,8 @@ The runtime reads only these variables. Names passed to `--key-env`, `--password
 | `GFT_WEB_TOKEN` | `gft webui` | Access token of the local web console (`>= 32` characters and `>= 12` distinct characters). A random per-process token is generated when it is unset. |
 | `GFT_TEST_GIT_LFS` | Test suite only | Path to a `git-lfs` binary for the optional real-agent integration tests. |
 | `XDG_CONFIG_HOME` | CLI (`gft profile`) | Absolute base directory for the profile config file; unset or relative falls back to `~/.config`. |
-| `XDG_CACHE_HOME` | CLI (`gft check` temp-download) | Absolute base directory for the `--lock-dir` default; unset or relative falls back to `~/.cache`. |
+| `XDG_CACHE_HOME` | CLI (`gft check` temp-download, `download --use-cache` blobs) | Absolute base directory for the `--lock-dir` default and the blob cache root; unset or relative falls back to `~/.cache`. |
+| `GFT_CACHE_MAX_BYTES` | CLI (`download --use-cache`, `cache`) | Positive integer byte count overriding the default 5 GiB blob-cache LRU quota. |
 
 Token resolution order in the SDK is explicit `token`, then `token_pool.current()`, then `GOFILE_TOKEN`, then the OS keyring entry named by `keyring_account`. The CLI does not chain those sources: it accepts only one of `--token-file`, `--token-pool`, and `--token-keyring` (more than one is `INVALID_INPUT`), rejects `--token-stdin` together with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`, and falls back to `GOFILE_TOKEN` only when no explicit source is given.
 
