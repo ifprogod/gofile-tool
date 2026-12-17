@@ -65,7 +65,9 @@ def test_normalize_falls_back_when_os_has_no_link_api(tmp_path, monkeypatch):
     assert output.is_file()
 
 
-@pytest.mark.parametrize("error", [AttributeError("link unavailable"), OSError(errno.EPERM, "no links")])
+@pytest.mark.parametrize(
+    "error", [AttributeError("link unavailable"), OSError(errno.EPERM, "no links")]
+)
 def test_fallback_matches_hard_link_bytes_and_mode(tmp_path, monkeypatch, error):
     source = tmp_path / "source.tar.gz"
     baseline, fallback = tmp_path / "baseline.tar.gz", tmp_path / "fallback.tar.gz"
