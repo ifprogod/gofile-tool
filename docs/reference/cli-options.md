@@ -61,6 +61,12 @@ download: persist .part.gftseg bitmap to resume interrupted multi-segment downlo
 
 Default: `False`.
 
+#### `--adaptive-schedule`
+
+download: shrink segment concurrency when throughput collapses; a failed or overdue segment is requeued once at the back of the line
+
+Default: `False`.
+
 #### `--adaptive-rate`
 
 enable AIMD congestion-aware worker/request pacing

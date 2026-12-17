@@ -36,6 +36,7 @@ def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list
                 "workers",
                 "segments",
                 "resume_segments",
+                "adaptive_schedule",
                 "no_verify",
                 "limit_rate",
                 "refresh_links",

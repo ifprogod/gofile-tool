@@ -4,18 +4,25 @@ import hashlib
 import json
 import os
 import threading
+import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from typing import Optional
 
 import requests
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import SafeStore
 from gofile_tool.transfers.aimd import gated, transfer_window
+from gofile_tool.transfers.scheduler import AdaptiveScheduler
 
 from .common import SEGMENT_BITMAP_SUFFIX
 from .http import _DownloadClient, _follow_redirects, _response_range
 
 MIN_SEGMENT_SIZE = 1 * 1024 * 1024
+# An adaptive-schedule segment that has not finished in this many seconds is overdue:
+# it is cancelled, requeued at the back of the line, and given a fresh deadline.
+SEGMENT_DEADLINE_S = 180.0
 
 
 def _load_verified_bitmap(
@@ -72,11 +79,16 @@ def _transfer_segmented(
     end: float,
     *,
     resume_bitmap: bool = False,
+    adaptive_schedule: bool = False,
 ) -> bool:
     """Download non-overlapping HTTP byte ranges in parallel using `os.pwrite`.
 
     With `resume_bitmap=True`, per-segment SHA-256 checkpoints are kept in `.part.gftseg`, so an
     interrupted download resumes only the missing segments on the next run.
+
+    With `adaptive_schedule=True`, segment fetches run through an `AdaptiveScheduler` that shrinks
+    concurrency when throughput collapses, and a failed or overdue segment is requeued at the back
+    of the line once before it fails the transfer.
     """
     pwrite = getattr(os, "pwrite", None)
     if pwrite is None or segments <= 1 or size < MIN_SEGMENT_SIZE * 2:
@@ -97,11 +109,16 @@ def _transfer_segmented(
             os.ftruncate(rw_fd, size)
 
         def fetch_range(
-            seg_idx: int, seg_start: int, seg_end: int, allow_200_fallback: bool = False
+            seg_idx: int,
+            seg_start: int,
+            seg_end: int,
+            allow_200_fallback: bool = False,
+            deadline: Optional[float] = None,
         ) -> str:
             """Download one segment into its offset and return how it was satisfied."""
             if str(seg_idx) in completed:
                 return "cached_206"
+            hard_end = min(end, deadline) if deadline is not None else end
             expected_len = seg_end - seg_start + 1
             headers = {
                 "Cookie": f"accountToken={self.token}",
@@ -113,20 +130,22 @@ def _transfer_segmented(
                 retry_after = None
                 try:
                     with self.session() as s:
-                        r = _follow_redirects(self, s, url, headers, end)
+                        r = _follow_redirects(self, s, url, headers, hard_end)
                         with r:
                             retry_after = r.headers.get("Retry-After")
                             if allow_200_fallback and r.status_code == 200:
                                 pos = 0
                                 for chunk in r.iter_content(1 << 20):
-                                    self.remaining(end)
+                                    self.remaining(hard_end)
                                     if chunk:
                                         if pos + len(chunk) > size:
                                             raise GofileError(
                                                 "INTEGRITY_ERROR",
                                                 "Response exceeds advertised size",
                                             )
-                                        self.limiter.consume(len(chunk), end, self.cancel_event)
+                                        self.limiter.consume(
+                                            len(chunk), hard_end, self.cancel_event
+                                        )
                                         pwrite(rw_fd, chunk, pos)
                                         pos += len(chunk)
                                 if pos != size:
@@ -155,13 +174,13 @@ def _transfer_segmented(
                             written = 0
                             seg_sha = hashlib.sha256()
                             for chunk in r.iter_content(1 << 20):
-                                self.remaining(end)
+                                self.remaining(hard_end)
                                 if chunk:
                                     if written + len(chunk) > expected_len:
                                         raise GofileError(
                                             "INTEGRITY_ERROR", "Segment exceeds expected range"
                                         )
-                                    self.limiter.consume(len(chunk), end, self.cancel_event)
+                                    self.limiter.consume(len(chunk), hard_end, self.cancel_event)
                                     pwrite(rw_fd, chunk, seg_start + written)
                                     seg_sha.update(chunk)
                                     written += len(chunk)
@@ -180,10 +199,17 @@ def _transfer_segmented(
                     err = e
                 if not err.retryable or attempt == self.retries:
                     raise err
-                self.pause(attempt, end, retry_after)
+                self.pause(attempt, hard_end, retry_after)
                 attempt += 1
 
-        first_mode = fetch_range(0, ranges[0][0], ranges[0][1], allow_200_fallback=not completed)
+        seg_deadline = time.monotonic() + SEGMENT_DEADLINE_S if adaptive_schedule else None
+        first_mode = fetch_range(
+            0,
+            ranges[0][0],
+            ranges[0][1],
+            allow_200_fallback=not completed,
+            deadline=seg_deadline,
+        )
         if first_mode == "full_200":
             store.remove(SEGMENT_BITMAP_SUFFIX)
             os.fsync(rw_fd)
@@ -207,10 +233,59 @@ def _transfer_segmented(
 
         indexed_rest = [(i, ranges[i]) for i in range(1, len(ranges))]
         controller = transfer_window(self, min(len(indexed_rest), segments))
-        with ThreadPoolExecutor(max_workers=min(len(indexed_rest), segments)) as pool:
-            list(pool.map(worker, indexed_rest))
-        if errors:
-            raise errors[0]
+        max_workers = min(len(indexed_rest), segments)
+        if not adaptive_schedule:
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                list(pool.map(worker, indexed_rest))
+            if errors:
+                raise errors[0]
+        else:
+            # Scheduling layer: workers pull from a shared queue so a failed or overdue
+            # segment can be requeued at the back with a fresh deadline instead of
+            # failing the whole transfer on its first bad luck.
+            pending: deque[tuple[int, tuple[int, int]]] = deque(indexed_rest)
+            attempts: dict[int, int] = {}
+            queue_lock = threading.Lock()
+            scheduler = AdaptiveScheduler(max_workers)
+
+            def adaptive_worker() -> None:
+                while True:
+                    with queue_lock:
+                        if errors or not pending:
+                            return
+                        item = pending.popleft()
+                    s_idx, bounds = item
+                    seg_deadline = time.monotonic() + SEGMENT_DEADLINE_S
+                    scheduler.acquire()
+                    try:
+                        gated(
+                            controller,
+                            fetch_range,
+                            s_idx,
+                            bounds[0],
+                            bounds[1],
+                            allow_200_fallback=False,
+                            deadline=seg_deadline,
+                        )
+                        scheduler.observe(bounds[1] - bounds[0] + 1)
+                    except BaseException as exc:
+                        with queue_lock:
+                            used = attempts.get(s_idx, 0)
+                            if used < 1 and not errors:
+                                attempts[s_idx] = used + 1
+                                pending.append(item)
+                            elif not errors:
+                                errors.append(exc)
+                    finally:
+                        scheduler.release()
+
+            threads = [threading.Thread(target=adaptive_worker) for _ in range(max_workers)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            if errors:
+                raise errors[0]
         store.remove(SEGMENT_BITMAP_SUFFIX)
         os.fsync(rw_fd)
         return True

@@ -147,6 +147,7 @@ class DownloadMixin:
         use_cache: bool = False,
         cache_size: Optional[int] = None,
         policy_file: Optional[str] = None,
+        adaptive_schedule: bool = False,
         **selection: Any,
     ) -> list[dict[str, Any]]:
         """Download a file or folder into `outdir` and return one record per file."""
@@ -185,6 +186,8 @@ class DownloadMixin:
             options["segments"] = segments
         if resume_segments:
             options["resume_segments"] = True
+        if adaptive_schedule:
+            options["adaptive_schedule"] = True
         if refresh_links:
             from gofile_tool.transfers.refresh import refresh_link
 
@@ -227,6 +230,7 @@ class DownloadMixin:
         segments: int = 1,
         resume_segments: bool = False,
         discard_on_cancel: bool = False,
+        adaptive_schedule: bool = False,
         _end: Optional[float] = None,
         _refresh: Optional[Callable[[dict[str, Any], float], str]] = None,
     ) -> dict[str, Any]:
@@ -240,6 +244,7 @@ class DownloadMixin:
             segments=segments,
             resume_segments=resume_segments,
             discard_on_cancel=discard_on_cancel,
+            adaptive_schedule=adaptive_schedule,
             _end=_end,
             _refresh=_refresh,
         )
