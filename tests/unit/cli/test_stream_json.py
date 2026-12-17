@@ -235,8 +235,7 @@ def test_stream_json_missing_target_still_emits_start(tmp_path, monkeypatch, cap
 
 
 def test_stream_json_stat_failure_is_survivable(tmp_path, monkeypatch, capsys, fake_service):
-    from pathlib import Path as PathCls
-
+    from gofile_tool.cli import commands as commands_mod
     from gofile_tool.cli import engine
 
     key = tmp_path / "guest.key"
@@ -244,18 +243,21 @@ def test_stream_json_stat_failure_is_survivable(tmp_path, monkeypatch, capsys, f
     assert code == 0
     local = tmp_path / "stat-fail.bin"
     local.write_bytes(b"content that uploads anyway")
-    real_stat = PathCls.stat
 
-    def flaky_stat(self, *args, **kwargs):
-        if str(self) == str(local) and not kwargs:
+    class ExplodingPath(type(Path(local))):
+        """commands.Path that pretends the target is a file whose stat always fails."""
+
+        def is_file(self, *args, **kwargs):  # noqa: ARG002 - force the stat branch
+            return True
+
+        def stat(self, *args, **kwargs):  # noqa: ARG002
             raise OSError("simulated stat failure")
-        return real_stat(self, *args, **kwargs)
 
-    monkeypatch.setattr(PathCls, "stat", flaky_stat)
+    monkeypatch.setattr(commands_mod, "Path", ExplodingPath)
     envelope, code, _ = engine.run(
         ["upload", str(local), "--token-file", str(key), "--auth-mode", "api", "--stream-json"]
     )
-    # the upload itself does not depend on Path.stat, so the run still succeeds
+    # the upload itself does not depend on commands.Path, so the run still succeeds
     assert code == 0 and envelope["ok"]
     events = [
         json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")
