@@ -1,13 +1,14 @@
-# MCP server (`gft-mcp` `0.2.4`): install, 10 scoped tools + 1 resource, and safe operation
+# MCP server (`gft-mcp` `0.2.4`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
 
 ## 1. Status and architecture
 
 `gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.3.x`** (`mcp>=2.3,<2.4`), requiring **Python 3.10+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports two transports: `stdio` (default) and `streamable-http`.
 
-Up to **10 tools** and **1 resource** are registered, determined entirely by the operator's startup policy:
+Up to **10 tools**, **4 resources**, and **3 prompts** are registered, determined entirely by the operator's startup policy:
 
 - Two local tools are always on: `gofile_plan_upload`, `gofile_job_status` (no network, no credentials).
-- The eight remote tools and the `gofile_content_preview` resource are registered only with the matching `--allow-*` flag **and** `GOFILE_TOKEN`.
+- The eight remote tools and all four resources (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) are registered only with the matching `--allow-*` flag **and** `GOFILE_TOKEN`.
+- The three prompts (`pre-upload-checklist`, `diagnose-failure`, `safe-delete`) are static procedure text with no data access, so they are always registered.
 - The server reads both JSON journals (`state.part.json`) and **SQLite WAL** (`state.sqlite3`), plans up to `10,000,000` entries at depth `1024`, and downloads with `1..1024` workers × `1..128` HTTP `Range` segments.
 
 Each tool call creates **one new `Gofile` client** with `timeout=--request-timeout`, `deadline=--operation-deadline`, `retries=--retries`, `limit_rate=--download-rate`, `auth_mode=--auth-mode` and its own `cancel_event`, then closes the client when the operation ends. Blocking work runs in worker threads under the concurrency controller (`--max-concurrent`); cancelling a call sets `cancel_event`, but the worker keeps its slot until it actually exits.
@@ -39,7 +40,7 @@ For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwrig
 }
 ```
 
-### Full mode: 10 tools + resource, scope-controlled (QuickJS + scoped upload)
+### Full mode: 10 tools + resources, scope-controlled (QuickJS + scoped upload)
 
 Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host environment's secret manager, never pass tokens in `args`:
 
@@ -107,10 +108,14 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-
 | `gofile_download` | `+ --download-root` (and `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; adds `empty: true` when the content has no files |
 | `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | `source` | `ok`, `file_id`, `folder_id`, `size`, `sha256`, `md5`, `verified_remote` |
 
-**Resource `gofile_content_preview`** (URI template `gofile://content/{code}`, MIME `application/json`) registers with `--allow-resources`. It returns a JSON string:
+**Resources** register with `--allow-resources` (scope `gofile:resources`):
 
-- Content has exactly one file and `size <= 64 KiB`: `{"code", "name", "size", "preview_utf8"}` (read via HTTP `Range`, UTF-8 decoded with `errors="replace"`).
-- Otherwise: `{"code", "file_count", "files": [up to 100 items {name, size, md5}]}`.
+- `gofile_content_preview` (URI template `gofile://content/{code}`, MIME `application/json`): content has exactly one file and `size <= 64 KiB` → `{"code", "name", "size", "preview_utf8"}` (read via HTTP `Range`, UTF-8 decoded with `errors="replace"`); otherwise `{"code", "file_count", "files": [up to 100 items {name, size, md5}]}`.
+- `gft://quota`: account quota snapshot for the configured token (`compute_quota` JSON).
+- `gft://config`: effective non-secret local configuration — version, language, active policy (`path`, `deny`, `max_bytes_per_run`, `require_dry_run_first`, `allow_overwrite`), XDG roots, and whether `GFT_POLICY_BYPASS` is set. Never exposes token values.
+- `gft://last-run`: the newest upload idempotency intent from `XDG_STATE_HOME` (`{"present": false}` when none; oversized records are truncated with `truncated: true`).
+
+**Prompts** (always registered, static text): `pre-upload-checklist` (plan-before-upload procedure), `diagnose-failure` (read the error envelope and pick the next action), `safe-delete` (guardrailed `delete` / `empty-recycle` workflow).
 
 **There is never a `delete`, `public`, `rename`, `move` tool, nor arbitrary HTTP calls, over MCP.** File names and metadata from Gofile are always treated as untrusted data, not model-control instructions; the server's startup instructions state this explicitly.
 
@@ -159,7 +164,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `gofile:account:read` | Read account metadata and quota | `gofile_quota`, `gofile_dedup` |
 | `gofile:write` | Upload, create folders, copy | `gofile_upload` |
 | `gofile:repo` | Read backup repository metadata | `gofile_repo_snapshots` |
-| `gofile:resources` | Read MCP resource and template | `gofile_content_preview` (via `gofile_resources`) |
+| `gofile:resources` | Read MCP resource and template | `gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run` (via `gofile_resources`) |
 | `gofile:delete` | Delete files/folders (destructive) | *(no tool registered yet)* |
 | `gofile:admin` | Manage MCP policy and issue approvals | *(no tool registered yet)* |
 
@@ -178,7 +183,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `--allow-tree` | off | flag | Registers `gofile_tree` |
 | `--allow-pack` | off | flag | Registers `gofile_pack_inspect` |
 | `--allow-repo` | off | flag | Registers `gofile_repo_snapshots` |
-| `--allow-resources` | off | flag | Registers the `gofile_content_preview` resource |
+| `--allow-resources` | off | flag | Registers all four resources (`gofile_content_preview` + `gft://quota`, `gft://config`, `gft://last-run`) |
 | `--allow-upload` | off | flag | Registers `gofile_upload`; needs `--upload-folder-id` |
 | `--upload-folder-id` | unset | owned folder UUID | Fixed destination folder for `gofile_upload` |
 | `--scope` | unset | repeatable | Grants OAuth-style scopes (table in section 6) |

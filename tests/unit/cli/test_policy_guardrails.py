@@ -1,0 +1,228 @@
+"""`gft.policy.toml` guardrails: discovery, deny, dry-run-only, overwrite, bytes, bypass."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from gofile_tool.cli import commands, output
+from gofile_tool.cli.engine import run as engine_run
+from gofile_tool.cli.parser import build_parser
+from gofile_tool.errors import GofileError
+from gofile_tool.policy import (
+    assert_bytes_planned,
+    enforce_policy,
+    load_policy,
+    planned_bytes_cap,
+)
+
+
+def _write_policy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> Path:
+    config = tmp_path / "xdg" / "gofile-tool"
+    config.mkdir(parents=True, exist_ok=True)
+    path = config / "gft.policy.toml"
+    path.write_text(body, encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.delenv("GFT_POLICY_BYPASS", raising=False)
+    return path
+
+
+def test_missing_policy_file_allows_everything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "empty"))
+    monkeypatch.chdir(tmp_path)
+    assert load_policy() is None
+    args = build_parser().parse_args(["delete", "ABC", "--yes"])
+    enforce_policy(args)  # must not raise
+
+
+def test_deny_refuses_the_command_with_policy_denied(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, 'deny = ["delete", "empty-recycle"]\n')
+    envelope, code, _ = engine_run(["delete", "ABC", "--yes", "--json"])
+    assert code == 3
+    assert envelope["error"]["code"] == "POLICY_DENIED"
+    assert "denied by" in envelope["error"]["message"]
+    assert "GFT_POLICY_BYPASS" in envelope["error"]["suggestion"]
+
+
+def test_require_dry_run_first_allows_only_dry_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "plan.bin"
+    source.write_bytes(b"plan me")
+    _write_policy(tmp_path, monkeypatch, 'require_dry_run_first = ["upload"]\n')
+    # The real run is refused before any credential or network work...
+    envelope, code, _ = engine_run(["upload", str(source), "--json"])
+    assert code == 3
+    assert envelope["error"]["code"] == "POLICY_DENIED"
+    # ...while the planning form completes offline.
+    monkeypatch.setenv("GOFILE_TOKEN", "dummy-token-for-policy-test")
+    envelope, code, _ = engine_run(["upload", str(source), "--dry-run", "--json"])
+    assert code == 0, envelope
+    assert envelope["data"]["total"] == 1
+
+
+def test_allow_overwrite_false_refuses_force(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, "allow_overwrite = false\n")
+    args = build_parser().parse_args(["keygen", "--audit", "--force", "--json"])
+    with pytest.raises(GofileError, match="allow_overwrite"):
+        enforce_policy(args)
+    args = build_parser().parse_args(["keygen", "--audit", "--json"])
+    enforce_policy(args)  # without --force the command is untouched
+
+
+def test_bypass_is_audited_in_the_control_plane_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, 'deny = ["delete"]\n')
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GFT_POLICY_BYPASS", "1")
+    envelope, code, _ = engine_run(["delete", "ABC", "--yes", "--json"])
+    # The policy no longer refuses; the run proceeds to authentication instead.
+    assert envelope["error"]["code"] != "POLICY_DENIED"
+    audit = tmp_path / ".gft-controlplane-audit.jsonl"
+    records = [json.loads(line) for line in audit.read_text().splitlines() if line]
+    assert any(
+        r["action"] == "policy_bypass" and r["details"]["command"] == "delete" for r in records
+    )
+
+
+def test_bypass_without_policy_writes_no_audit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "empty"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GFT_POLICY_BYPASS", "1")
+    envelope, code, _ = engine_run(["doctor", "--local", "--json"])
+    assert code == 0
+    assert not (tmp_path / ".gft-controlplane-audit.jsonl").exists()
+
+
+def test_unknown_key_and_malformed_file_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, "denyy = []\n")
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 2
+    assert "unknown key" in envelope["error"]["message"]
+
+    _write_policy(tmp_path, monkeypatch, "deny = [unclosed\n")
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 2
+    assert "malformed" in envelope["error"]["message"]
+
+
+def test_explicit_policy_flag_overrides_discovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "empty"))
+    monkeypatch.chdir(tmp_path)
+    custom = tmp_path / "custom.toml"
+    custom.write_text('deny = ["cache"]\n', encoding="utf-8")
+    envelope, code, _ = engine_run(["cache", "stats", "--json", "--policy", str(custom)])
+    assert code == 3
+    assert envelope["error"]["code"] == "POLICY_DENIED"
+    missing = tmp_path / "nope.toml"
+    envelope, code, _ = engine_run(["cache", "stats", "--json", "--policy", str(missing)])
+    assert code == 2
+    assert "not found" in envelope["error"]["message"]
+
+
+def test_max_bytes_cap_helpers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 1000\n")
+    assert planned_bytes_cap(None) == 1000
+    assert_bytes_planned(1000, None)  # at the cap is fine
+    with pytest.raises(GofileError, match="max_bytes_per_run"):
+        assert_bytes_planned(1001, None)
+    monkeypatch.setenv("GFT_POLICY_BYPASS", "1")
+    assert planned_bytes_cap(None) is None
+    assert_bytes_planned(10**9, None)
+
+
+def test_upload_enforces_bytes_before_touching_the_client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 10\n")
+    source = tmp_path / "big.bin"
+    source.write_bytes(b"x" * 100)
+
+    class ExplodingClient:
+        def upload(self, *args: object, **kwargs: object) -> object:
+            raise AssertionError("upload must not run past the policy cap")
+
+    args = build_parser().parse_args(["upload", str(source), "--json"])
+    envelope = output.empty_envelope()
+    with pytest.raises(GofileError, match="max_bytes_per_run"):
+        commands.execute(ExplodingClient(), args, None, envelope)  # type: ignore[arg-type]
+
+
+def test_download_enforces_bytes_before_transferring(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.support.repo_client import DirectUnpackClient
+
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 10\n")
+    payload = tmp_path / "dl.bin"
+    payload.write_bytes(b"y" * 100)
+    client = DirectUnpackClient()
+    client.retries = 0
+    client.upload(payload, folder_id="root1")
+    with pytest.raises(GofileError, match="max_bytes_per_run"):
+        client.download("root1", tmp_path / "out", policy_file=None)
+
+
+def test_load_policy_rejects_bad_field_shapes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = -5\n")
+    with pytest.raises(GofileError, match="positive"):
+        load_policy()
+    _write_policy(tmp_path, monkeypatch, 'deny = "delete"\n')
+    with pytest.raises(GofileError, match="list of names"):
+        load_policy()
+    _write_policy(tmp_path, monkeypatch, 'allow_overwrite = "yes"\n')
+    with pytest.raises(GofileError, match="true or false"):
+        load_policy()
+
+
+def test_toml_loader_requires_tomllib_or_tomli(monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+
+    from gofile_tool.policy import _load_toml
+
+    real_import = builtins.__import__
+
+    def blocked(name: str, *args: object, **kwargs: object) -> object:
+        if name in ("tomllib", "tomli"):
+            raise ModuleNotFoundError(name)
+        return real_import(name, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(builtins, "__import__", blocked)
+    with pytest.raises(GofileError, match="Python 3.11"):
+        _load_toml("deny = []")
+
+
+def test_bypass_survives_an_unwritable_audit_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(tmp_path, monkeypatch, 'deny = ["delete"]\n')
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GFT_POLICY_BYPASS", "1")
+
+    from gofile_tool import policy as policy_module
+    from gofile_tool.controlplane import audit as audit_module
+
+    def broken_append(self: object, *args: object, **kwargs: object) -> object:
+        raise OSError("audit disk full")
+
+    monkeypatch.setattr(audit_module.AuditLog, "append", broken_append)
+    # The bypass must not fail even when the audit log cannot be written.
+    args = build_parser().parse_args(["delete", "ABC", "--yes"])
+    policy_module.enforce_policy(args)

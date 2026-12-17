@@ -41,6 +41,7 @@ def test_global_options_are_credential_routing_limit_and_output_only() -> None:
         "lang",
         "webhook_url",
         "webhook_secret_env",
+        "policy",
         "theme",
         "width",
         "rows",

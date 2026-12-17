@@ -1,8 +1,10 @@
-"""MCP resource handlers for remote content."""
+"""MCP resource handlers: bounded remote previews plus local quota/config/last-run views."""
 
 import json
+import os
 import threading
-from typing import cast
+from pathlib import Path
+from typing import Any, cast
 
 from gofile_tool.filesystem.paths import normalize_code
 from gofile_tool.gateways.range_util import fetch_remote_slice
@@ -52,5 +54,112 @@ def register_resources(ctx: _ServerContext) -> None:
                         ],
                     }
                 )
+
+        return cast(str, await ctx.runner.read(operation))
+
+    @ctx.server.resource(
+        "gft://quota",
+        name="gft_quota",
+        description="Account quota snapshot for the configured token (read-only)",
+        mime_type="application/json",
+    )
+    async def read_gft_quota() -> str:
+        """Read the account quota under the resource and account scopes."""
+        authorize_resource(ctx.scope_policy)
+
+        def operation(cancel: threading.Event) -> str:
+            """Return the quota report for the configured token."""
+            from gofile_tool.api.quota import compute_quota
+
+            with ctx.client(cancel) as c:
+                return json.dumps(compute_quota(c))
+
+        return cast(str, await ctx.runner.read(operation))
+
+    @ctx.server.resource(
+        "gft://config",
+        name="gft_config",
+        description="Effective non-secret local configuration (version, policy, XDG roots)",
+        mime_type="application/json",
+    )
+    async def read_gft_config() -> str:
+        """Read the redacted local configuration; never exposes tokens or secrets."""
+        authorize_resource(ctx.scope_policy)
+
+        def operation(cancel: threading.Event) -> str:
+            """Assemble the allowlisted configuration view."""
+            from gofile_tool import __version__
+            from gofile_tool.i18n import LANG
+            from gofile_tool.policy import load_policy, policy_path
+
+            active = policy_path()
+            policy = load_policy()
+            config_home = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+            state_home = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+            cache_home = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+            return json.dumps(
+                {
+                    "version": __version__,
+                    "lang": LANG,
+                    "policy": {
+                        "path": str(active) if active else None,
+                        "deny": list(policy.deny) if policy else [],
+                        "max_bytes_per_run": policy.max_bytes_per_run if policy else None,
+                        "require_dry_run_first": (
+                            list(policy.require_dry_run_first) if policy else []
+                        ),
+                        "allow_overwrite": policy.allow_overwrite if policy else True,
+                    },
+                    "xdg": {
+                        "config_home": config_home,
+                        "state_home": state_home,
+                        "cache_home": cache_home,
+                    },
+                    "bypass_configured": bool(os.environ.get("GFT_POLICY_BYPASS")),
+                }
+            )
+
+        return cast(str, await ctx.runner.read(operation))
+
+    @ctx.server.resource(
+        "gft://last-run",
+        name="gft_last_run",
+        description="Most recent local upload idempotency intent (state and stored result)",
+        mime_type="application/json",
+    )
+    async def read_gft_last_run() -> str:
+        """Read the newest intent journal record from XDG state (local only)."""
+        authorize_resource(ctx.scope_policy)
+
+        def operation(cancel: threading.Event) -> str:
+            """Return the newest intent record, bounding oversized results."""
+            from gofile_tool.transfers.intent import _state_dir
+
+            intents = sorted(
+                (_state_dir()).glob("*.json"),
+                key=lambda path: path.stat().st_mtime,
+                reverse=True,
+            )
+            if not intents:
+                return json.dumps({"present": False})
+            newest = intents[0]
+            raw = newest.read_bytes()
+            if len(raw) > MAX_RESOURCE_PREVIEW_BYTES:
+                return json.dumps(
+                    {
+                        "present": True,
+                        "file": newest.name,
+                        "bytes": len(raw),
+                        "truncated": True,
+                        "head_utf8": raw[:MAX_RESOURCE_PREVIEW_BYTES].decode(
+                            "utf-8", errors="replace"
+                        ),
+                    }
+                )
+            try:
+                record: Any = json.loads(raw)
+            except ValueError:
+                return json.dumps({"present": True, "file": newest.name, "malformed": True})
+            return json.dumps({"present": True, "file": newest.name, "record": record})
 
         return cast(str, await ctx.runner.read(operation))

@@ -90,7 +90,7 @@ def command_help_text(command: str) -> str:
         "(--token-*, --proxy, --auth-mode, --password-env, --export-token, --force, "
         "--browser-no-sandbox, --no-tor, -t/--timeout, --deadline, -r/--retries, "
         "--retry-guest, --adaptive-rate, --json, --format, --no-color, --lang, "
-        "--webhook-*, --theme, --width, --rows, --compact).\n"
+        "--webhook-*, --policy FILE, --theme, --width, --rows, --compact).\n"
         "Example: " + _help_example(canonical)
     )
     hide_target = canonical in NO_TARGET or canonical in {"doctor", "guest", "login", "job-status"}

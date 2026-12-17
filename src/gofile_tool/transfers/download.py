@@ -146,6 +146,7 @@ class DownloadMixin:
         refresh_links: bool = False,
         use_cache: bool = False,
         cache_size: Optional[int] = None,
+        policy_file: Optional[str] = None,
         **selection: Any,
     ) -> list[dict[str, Any]]:
         """Download a file or folder into `outdir` and return one record per file."""
@@ -173,6 +174,10 @@ class DownloadMixin:
                 for f in files
             ]
         root.mkdir(parents=True, exist_ok=True)
+        from gofile_tool.policy import assert_bytes_planned
+
+        # The walk already produced per-file sizes, so the policy cap costs no extra I/O.
+        assert_bytes_planned(sum(int(f.get("size") or 0) for f in files), policy_file)
         options: dict[str, Any] = {"_end": end}
         if discard_on_cancel:
             options["discard_on_cancel"] = True

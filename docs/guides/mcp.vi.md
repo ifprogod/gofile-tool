@@ -1,13 +1,14 @@
-# MCP server (`gft-mcp` `0.2.4`): cài đặt, 10 công cụ + 1 resource phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.4`): cài đặt, 10 công cụ, 4 resource + 3 prompt phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và kiến trúc
 
 `gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.3.x`** (`mcp>=2.3,<2.4`), yêu cầu **Python 3.10+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ hai transport: `stdio` (mặc định) và `streamable-http`.
 
-Tối đa **10 công cụ** và **1 resource** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
+Tối đa **10 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
 
 - Hai công cụ cục bộ luôn bật: `gofile_plan_upload`, `gofile_job_status` (không mạng, không credential).
-- Tám công cụ từ xa và resource `gofile_content_preview` chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
+- Tám công cụ từ xa và cả bốn resource (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
+- Ba prompt (`pre-upload-checklist`, `diagnose-failure`, `safe-delete`) là văn quy trình tĩnh, không truy cập dữ liệu nên luôn được đăng ký.
 - Server đọc được cả journal JSON (`state.part.json`) lẫn **SQLite WAL** (`state.sqlite3`), lập kế hoạch tới `10.000.000` entries ở độ sâu `1024`, và tải song song `1..1024` workers × `1..128` HTTP `Range` segments.
 
 Mỗi lần gọi công cụ tạo **một client `Gofile` mới** với `timeout=--request-timeout`, `deadline=--operation-deadline`, `retries=--retries`, `limit_rate=--download-rate`, `auth_mode=--auth-mode` và `cancel_event` riêng, rồi đóng client khi thao tác kết thúc. Thao tác blocking chạy trong worker thread dưới bộ điều khiển đồng thời (`--max-concurrent`); hủy cuộc gọi sẽ đặt `cancel_event` nhưng worker giữ slot cho tới khi thoát thật.
@@ -107,10 +108,14 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-
 | `gofile_download` | `+ --download-root` (và `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; khi nội dung không có file: thêm `empty: true` |
 | `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | `source` | `ok`, `file_id`, `folder_id`, `size`, `sha256`, `md5`, `verified_remote` |
 
-**Resource `gofile_content_preview`** (URI template `gofile://content/{code}`, MIME `application/json`) được đăng ký khi có `--allow-resources`. Nó trả về chuỗi JSON:
+**Resource** được đăng ký khi có `--allow-resources` (phạm vi `gofile:resources`):
 
-- Nội dung chỉ có đúng một file và `size <= 64 KiB`: `{"code", "name", "size", "preview_utf8"}` (đọc qua HTTP `Range`, giải mã UTF-8 với `errors="replace"`).
-- Ngược lại: `{"code", "file_count", "files": [tối đa 100 mục {name, size, md5}]}`.
+- `gofile_content_preview` (URI template `gofile://content/{code}`, MIME `application/json`): nội dung chỉ có đúng một file và `size <= 64 KiB` → `{"code", "name", "size", "preview_utf8"}` (đọc qua HTTP `Range`, giải mã UTF-8 với `errors="replace"`); ngược lại `{"code", "file_count", "files": [tối đa 100 mục {name, size, md5}]}`.
+- `gft://quota`: ảnh chụp quota tài khoản cho token đang cấu hình (JSON của `compute_quota`).
+- `gft://config`: cấu hình cục bộ không bí mật — phiên bản, ngôn ngữ, chính sách đang bật (`path`, `deny`, `max_bytes_per_run`, `require_dry_run_first`, `allow_overwrite`), các gốc XDG và việc `GFT_POLICY_BYPASS` có được đặt hay không. Không bao giờ lộ giá trị token.
+- `gft://last-run`: bản ghi idempotency mới nhất từ `XDG_STATE_HOME` (`{"present": false}` khi chưa có; bản ghi quá lớn bị cắt ngắn với `truncated: true`).
+
+**Prompt** (luôn đăng ký, văn tĩnh): `pre-upload-checklist` (quy trình lập kế hoạch trước khi upload), `diagnose-failure` (đọc phong bì lỗi và chọn bước tiếp theo), `safe-delete` (quy trình `delete` / `empty-recycle` có hàng rào).
 
 **Không bao giờ có công cụ `delete`, `public`, `rename`, `move` hay gửi HTTP tùy ý qua MCP.** Tên file và metadata từ Gofile luôn được coi là dữ liệu không tin cậy, không phải chỉ dẫn điều khiển mô hình; hướng dẫn khởi động của server ghi rõ điều này.
 
@@ -159,7 +164,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `gofile:account:read` | Đọc metadata tài khoản và quota | `gofile_quota`, `gofile_dedup` |
 | `gofile:write` | Upload, tạo thư mục, sao chép | `gofile_upload` |
 | `gofile:repo` | Đọc metadata kho sao lưu | `gofile_repo_snapshots` |
-| `gofile:resources` | Đọc MCP resource và template | `gofile_content_preview` (qua `gofile_resources`) |
+| `gofile:resources` | Đọc MCP resource và template | `gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run` (qua `gofile_resources`) |
 | `gofile:delete` | Xóa file/thư mục (phá hủy) | *(chưa có công cụ nào đăng ký)* |
 | `gofile:admin` | Quản lý chính sách MCP và cấp phê duyệt | *(chưa có công cụ nào đăng ký)* |
 
@@ -178,7 +183,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `--allow-tree` | tắt | cờ | Đăng ký `gofile_tree` |
 | `--allow-pack` | tắt | cờ | Đăng ký `gofile_pack_inspect` |
 | `--allow-repo` | tắt | cờ | Đăng ký `gofile_repo_snapshots` |
-| `--allow-resources` | tắt | cờ | Đăng ký resource `gofile_content_preview` |
+| `--allow-resources` | tắt | cờ | Đăng ký cả bốn resource (`gofile_content_preview` + `gft://quota`, `gft://config`, `gft://last-run`) |
 | `--allow-upload` | tắt | cờ | Đăng ký `gofile_upload`; cần `--upload-folder-id` |
 | `--upload-folder-id` | không đặt | UUID thư mục sở hữu | Thư mục đích cố định của `gofile_upload` |
 | `--scope` | không đặt | lặp lại được | Cấp phạm vi OAuth-style (bảng ở mục 6) |

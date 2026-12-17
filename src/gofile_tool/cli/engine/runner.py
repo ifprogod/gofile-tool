@@ -202,6 +202,11 @@ def run(
         # Specific range/scope checks keep their messages; the generic policy
         # then rejects anything else the command never reads.
         reject_unused_options(parser, argv, args.cmd)
+        # Single guardrail choke point: applies gft.policy.toml before any command
+        # runs, local or network (see gofile_tool.policy).
+        from gofile_tool.policy import enforce_policy
+
+        enforce_policy(args)
         local_data = _local_result(args)
         if local_data is not None:
             envelope.update(ok=True, data=local_data)

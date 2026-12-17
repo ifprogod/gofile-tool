@@ -683,6 +683,12 @@ Default: `False`.
 
 ### output
 
+### policy
+
+#### `--policy`
+
+guardrail policy TOML (mặc định: $XDG_CONFIG_HOME/gofile-tool/gft.policy.toml, rồi ./gft.policy.toml)
+
 #### `--json`
 
 một JSON document có version; không spinner

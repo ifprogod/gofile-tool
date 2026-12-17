@@ -112,6 +112,7 @@ def _execute_download(
         extra["use_cache"] = True
     if getattr(args, "cache_size", None) is not None:
         extra["cache_size"] = args.cache_size
+    extra["policy_file"] = getattr(args, "policy", None)
     files = client.download(
         args.target,
         args.out,
@@ -225,6 +226,13 @@ def _execute_upload(
 
             plan["plan_token"] = sign_plan_token(str(plan["plan_hash"]))
         return plan
+    from gofile_tool.policy import assert_bytes_planned, planned_bytes_cap
+
+    policy_file = getattr(args, "policy", None)
+    if planned_bytes_cap(policy_file) is not None:
+        # Safety walk only runs when the active policy actually caps bytes.
+        capped_plan = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
+        assert_bytes_planned(capped_plan["total_bytes"], policy_file)
     if args.recursive:
         if args.public:
             raise GofileError("INVALID_INPUT", "Recursive upload does not publish parent folders")
