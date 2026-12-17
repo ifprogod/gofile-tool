@@ -41,7 +41,7 @@ For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwrig
 
 ### Full mode: 10 tools + resource, scope-controlled (QuickJS + scoped upload)
 
-Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host environment's secret manager — never pass tokens in `args`:
+Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host environment's secret manager, never pass tokens in `args`:
 
 ```json
 {
@@ -149,7 +149,7 @@ Every tool result is a `CallToolResult` with one JSON `TextContent` (`ensure_asc
 
 ## 6. Scopes and approval
 
-Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **with no `--scope`, there is no scope check** — authority comes only from the `--allow-*` flags.
+Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **with no `--scope`, there is no scope check**, authority comes only from the `--allow-*` flags.
 
 | Scope | Meaning | Covered tools |
 |---|---|---|

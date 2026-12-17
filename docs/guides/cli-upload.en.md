@@ -27,7 +27,7 @@ gft guest --export-token ./acc1.token --json
 gft upload ./photo.jpg --folder-id FOLDER_ID --json
 ```
 
-The JSON envelope is the same shape every command uses (`schema_version`, `ok`, `command`, `data` or `error` — see the [automation contract](../reference/automation_contract.md)). The `data` payload carries `file_id`, `size`, `md5`, `sha256` and `verified_remote`, so a script can record exactly what landed without parsing prose.
+The JSON envelope is the same shape every command uses (`schema_version`, `ok`, `command`, `data` or `error`, see the [automation contract](../reference/automation_contract.md)). The `data` payload carries `file_id`, `size`, `md5`, `sha256` and `verified_remote`, so a script can record exactly what landed without parsing prose.
 
 Use `gft help upload` to list every flag offline; `gft examples upload` prints a runnable example.
 
@@ -60,7 +60,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --
 
 Rules that matter:
 
-- Never delete `state.part.json` / `state.sqlite3` by hand — that re-uploads everything and duplicates files on the remote. If duplicates appear anyway, audit with `gft dedup FOLDER_ID --recursive --json`.
+- Never delete `state.part.json` / `state.sqlite3` by hand, that re-uploads everything and duplicates files on the remote. If duplicates appear anyway, audit with `gft dedup FOLDER_ID --recursive --json`.
 - `--resume` refuses with `INVALID_INPUT` when the source, account, or destination changed since the job was created, and with `PARTIAL_FAILURE` while `inflight` records are still unreconciled.
 - `job-reconcile` reports `confirmed_done` / `absent_reset_pending` / `confirmed_folder` / `absent_folder`; ambiguous rows are never auto-picked.
 
@@ -71,7 +71,7 @@ gft verify ./photo.jpg --sha256 EXPECTED_SHA256 --json
 gft info CONTENT_ID --json
 ```
 
-`upload()` hashes SHA-256 + MD5 before sending and compares size/MD5 with the remote response; `verified_remote` in the result is the machine-readable proof. A mismatch after upload raises `INTEGRITY_ERROR` (exit `5`) — check the remote state before retrying.
+`upload()` hashes SHA-256 + MD5 before sending and compares size/MD5 with the remote response; `verified_remote` in the result is the machine-readable proof. A mismatch after upload raises `INTEGRITY_ERROR` (exit `5`), check the remote state before retrying.
 
 ## 6. Non-interactive patterns (CI, cron, agents)
 

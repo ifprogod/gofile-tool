@@ -1,6 +1,6 @@
 # Website token của Gofile đổi khi nào và vì sao tool tải vỡ (`0.2.4`)
 
-Nhiều tool Gofile chết trong 2026 cùng một lý do: chúng hardcode một cách sinh header `X-Website-Token`, rồi trang web đổi. Trang này giải thích token là gì, cái gì thực sự đổi, cách tự kiểm tra toolchain của bạn, và `gofile-tool` làm khác thế nào — với số đo lấy ngày `2026-12-16`, không phải phỏng đoán.
+Nhiều tool Gofile chết trong 2026 cùng một lý do: chúng hardcode một cách sinh header `X-Website-Token`, rồi trang web đổi. Trang này giải thích token là gì, cái gì thực sự đổi, cách tự kiểm tra toolchain của bạn, và `gofile-tool` làm khác thế nào, với số đo lấy ngày `2026-12-16`, không phải phỏng đoán.
 
 - Liên quan: [Xử lý sự cố §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.md) · [Cài đặt và extras](installation.md).
 
@@ -8,7 +8,7 @@ Nhiều tool Gofile chết trong 2026 cùng một lý do: chúng hardcode một 
 
 ## 1. Website token là gì
 
-Web app của Gofile sinh header `X-Website-Token` bằng cách **thực thi một phần JavaScript của chính nó** (`wt.obf.js` — "website token") trong trình duyệt. Bất cứ thứ gì nói chuyện với Gofile ngoài app chính thức — script, CLI, downloader — phải lặp lại bước đó hoặc bị từ chối.
+Web app của Gofile sinh header `X-Website-Token` bằng cách **thực thi một phần JavaScript của chính nó** (`wt.obf.js`, "website token") trong trình duyệt. Bất cứ thứ gì nói chuyện với Gofile ngoài app chính thức, script, CLI, downloader, phải lặp lại bước đó hoặc bị từ chối.
 
 Từ chối không phải lúc nào cũng giống lỗi auth. Cùng một token hỏng lộ ra thành:
 
@@ -22,12 +22,12 @@ Từ chối không phải lúc nào cũng giống lỗi auth. Cùng một token 
 ## 2. Cái gì đã đổi (võng vẫn đổi)
 
 - Script trang `wt.obf.js` bị **mờ hoá và re-roll**; hardcode logic trích xuất từ bản cũ là bom hẹn giờ. Đo ngày `2026-12-16`, script công khai dài `35.321` byte.
-- Môi trường thực thi script ngày càng khắt khe hơn: sandbox, thời gian fetch, kỳ vọng header đều dịch chuyển. Dự án mở trình duyệt thật cho từng request sụp trước — một uploader nổi ghi **BROKEN từ 3/2026** vì phụ thuộc đường sinh token cũ (xem [danh sách hệ sinh thái](../ecosystem/gofile-projects.md)).
+- Môi trường thực thi script ngày càng khắt khe hơn: sandbox, thời gian fetch, kỳ vọng header đều dịch chuyển. Dự án mở trình duyệt thật cho từng request sụp trước, một uploader nổi ghi **BROKEN từ 3/2026** vì phụ thuộc đường sinh token cũ (xem [danh sách hệ sinh thái](../ecosystem/gofile-projects.md)).
 - Vỡ lan theo mẫu: sinh token thất bại → client thử lại cùng đường thất bại → request chạm rate limit hoặc tường auth → người dùng thấy "Gofile lại đổi" trong khi lỗi thật là chiến lược sinh token đã cũ.
 
 ## 3. `gofile-tool` sinh token thế nào (đo thật)
 
-`gofile-tool` có ba chế độ auth; chế độ khuyến nghị thực thi `wt.obf.js` trong **sandbox QuickJS nhúng ngay trong tiến trình** — không Chromium, không X11, không mạng ngoài lúc tải script:
+`gofile-tool` có ba chế độ auth; chế độ khuyến nghị thực thi `wt.obf.js` trong **sandbox QuickJS nhúng ngay trong tiến trình**, không Chromium, không X11, không mạng ngoài lúc tải script:
 
 | Chế độ | Cơ chế | Chi phí đo được (máy này, `2026-12-16`, n=7, token giả, không API) |
 |---|---|---|
@@ -62,4 +62,4 @@ Với tool khác bạn đang dùng, câu hỏi tương ứng là: *chúng còn t
 
 - [Câu hỏi thường gặp](faq.md) · [Upload từ dòng lệnh](cli-upload.md)
 - [Cài đặt: extra `[quickjs]`](installation.md) · [Tham số auth của Python SDK](python-sdk.md)
-- [Hệ sinh thái công cụ Gofile — cái gì còn chạy](../ecosystem/gofile-projects.md)
+- [Hệ sinh thái công cụ Gofile, cái gì còn chạy](../ecosystem/gofile-projects.md)

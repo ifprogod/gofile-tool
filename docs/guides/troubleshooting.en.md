@@ -64,7 +64,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 - `gft login --export-token FILE` with no token source (`--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, `GOFILE_TOKEN`) prompts for a hidden token on the terminal; if `stdin` is not a terminal it returns `AUTH_REQUIRED`.
 - HTTP `401`/`403` with `error-notPremium` is classified as `ACCESS_DENIED` because Gofile may return this code both for content that does not exist and for insufficient rights. Only `error-notPremium` without `401`/`403` is `PREMIUM_REQUIRED`.
 - Guest `upload`, `archive-upload`, `stream-upload` require `--export-token FILE`; without it the command returns `INVALID_INPUT` before creating an account.
-- Encryption vault (`gft repo`): `backup`, `snapshots`, `restore` and `check` return `AUTH_REQUIRED` when `--key-env` is missing — snapshot metadata is encrypted too. An unencrypted vault rejects passphrases with `INVALID_INPUT`.
+- Encryption vault (`gft repo`): `backup`, `snapshots`, `restore` and `check` return `AUTH_REQUIRED` when `--key-env` is missing, snapshot metadata is encrypted too. An unencrypted vault rejects passphrases with `INVALID_INPUT`.
 - Download queue: `run`/`drain` need an explicit account token, and jobs are bound to the SHA-256 fingerprint of the token that started them; switching accounts is rejected.
 - MCP: network tools need `--allow-network` plus `GOFILE_TOKEN`; with `--scope`, every enabled tool must be covered by the granted scope, otherwise the launcher prints `Invalid MCP policy: …` and exits `2`.
 
@@ -101,15 +101,15 @@ gft clean-locks ./downloads --json
 ```
 
 - `--resume` is rejected with `INVALID_INPUT` when the source, content, account or destination changed since job creation; with `PARTIAL_FAILURE` when unreconciled `inflight` records remain; with `COLLISION` when the job exists and `--resume` was not passed.
-- `job-reconcile` classifies each record: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Multiple matching results are `PARTIAL_FAILURE` (“Ambiguous remote state”) — never auto-pick one.
-- **Never** hand-delete `state.part.json` / `state.sqlite3` to force a fresh upload — that duplicates every file already pushed to the destination. If duplicates already exist on Gofile, inspect with `gft dedup FOLDER_ID --recursive --json` then clean with `gft dedup FOLDER_ID --recursive --apply --yes --json`.
+- `job-reconcile` classifies each record: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Multiple matching results are `PARTIAL_FAILURE` (“Ambiguous remote state”), never auto-pick one.
+- **Never** hand-delete `state.part.json` / `state.sqlite3` to force a fresh upload, that duplicates every file already pushed to the destination. If duplicates already exist on Gofile, inspect with `gft dedup FOLDER_ID --recursive --json` then clean with `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 - Leftover `.enqueue-<id>` directories after an incident are safely skipped; a complete-but-corrupt job directory reports a clear error instead of vanishing.
 
 ## 7. Decode failures (`INTEGRITY_ERROR`), archive extraction (`INVALID_INPUT`, `LIMIT_EXCEEDED`) and `COLLISION`
 
 - For `decrypt` / `archive-download --key-env` / `envelope-decrypt`: a wrong password, wrong private key, tampered data or a truncated stream raises `INTEGRITY_ERROR` at the first `1 MiB` frame with a bad GCM tag, without emitting corrupt output. A wrong key or `context` in `decrypt_filename` is also `INTEGRITY_ERROR`.
 - `encrypt`, `decrypt` and both envelope commands write atomically and reject existing destinations with `COLLISION`; do not delete an old destination unless you are sure it is expendable.
-- For `archive-download` / `archive-extract`: `SafeTarExtractor` rejects with `INVALID_INPUT` (exit `2`) any member with `..`, absolute paths, symlinks, hardlinks, FIFO/device nodes, duplicate names or unknown types; a non-tar file is `INTEGRITY_ERROR`, and an existing destination is `COLLISION` (only `archive-download --overwrite` overwrites). Default limits: `100,000` members, `16 GiB` per file, `64 GiB` total extracted — exceeding a ceiling is `LIMIT_EXCEEDED`.
+- For `archive-download` / `archive-extract`: `SafeTarExtractor` rejects with `INVALID_INPUT` (exit `2`) any member with `..`, absolute paths, symlinks, hardlinks, FIFO/device nodes, duplicate names or unknown types; a non-tar file is `INTEGRITY_ERROR`, and an existing destination is `COLLISION` (only `archive-download --overwrite` overwrites). Default limits: `100,000` members, `16 GiB` per file, `64 GiB` total extracted, exceeding a ceiling is `LIMIT_EXCEEDED`.
 - `INTEGRITY_ERROR` on upload means remote metadata does not match the source and the remote file **may already exist**; on download it means size or hash mismatch. Always check remote state before retrying.
 - `audit-verify` returns `INTEGRITY_ERROR` when the audit JSONL hash chain breaks (with `broken_at` position and verified record count). `verify-sig` returns `INTEGRITY_ERROR` when a manifest lacks `gft_signature`, the envelope has unknown fields, the public key does not match the trusted signer, or the Ed25519 signature is wrong.
 

@@ -2,7 +2,7 @@
 
 Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit are **unreleased**, based on source `0.2.4`.
 
-> **Timing & evidence caveat:** `gofile.io/api` returns content describing email registration, `deleteAfterExpiry`, `maxdepth` and delete responses, but the web-search index shows a page age of `2026-12-14` — after the audit date `2026-12-04`. That snapshot cannot be treated as evidence that the API had the same semantics on the audit date. No live or authenticated calls were made in this pass. The repo records a Live E2E run on `2026-12-02`, but that run was not repeated and its original logs/artifacts were not inspected.
+> **Timing & evidence caveat:** `gofile.io/api` returns content describing email registration, `deleteAfterExpiry`, `maxdepth` and delete responses, but the web-search index shows a page age of `2026-12-14`, after the audit date `2026-12-04`. That snapshot cannot be treated as evidence that the API had the same semantics on the audit date. No live or authenticated calls were made in this pass. The repo records a Live E2E run on `2026-12-02`, but that run was not repeated and its original logs/artifacts were not inspected.
 
 Endpoint inventory and the CLI/SDK/MCP/web matrix: [gofile_api_inventory (Vietnamese)](https://ifprogod.github.io/gofile-tool/vi/reference/gofile_api_inventory/) · [audit report (Vietnamese)](https://ifprogod.github.io/gofile-tool/vi/reference/gofile_api_audit/) separates findings and evidence classes. Verification status: [verification.md](../development/verification.md).
 
@@ -40,7 +40,7 @@ Check order inside `decode_response` (first match wins):
 | Non-JSON body | `SCHEMA_ERROR` | no |
 | Everything else | `API_ERROR` | no |
 
-Note: `error-notPremium` with `401`/`403` counts as a generic access denial — it does **not** confirm whether the content code exists and does not identify the precise cause.
+Note: `error-notPremium` with `401`/`403` counts as a generic access denial, it does **not** confirm whether the content code exists and does not identify the precise cause.
 
 ## 3. Dependency & Python matrix
 

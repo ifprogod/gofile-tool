@@ -1,6 +1,6 @@
-# Gofile website token rotation in 2026 — and why downloaders keep breaking (`0.2.4`)
+# Gofile website token rotation in 2026, and why downloaders keep breaking (`0.2.4`)
 
-Several Gofile tools died in 2026 for the same reason: they hardcoded one way of obtaining the `X-Website-Token` header, and the site changed. This page explains what the token is, what actually changed, how to verify your own toolchain against it, and what `gofile-tool` does differently — with numbers measured on `2026-12-16`, not guesses.
+Several Gofile tools died in 2026 for the same reason: they hardcoded one way of obtaining the `X-Website-Token` header, and the site changed. This page explains what the token is, what actually changed, how to verify your own toolchain against it, and what `gofile-tool` does differently, with numbers measured on `2026-12-16`, not guesses.
 
 - Related: [Troubleshooting §3 `WEBSITE_TOKEN_UNAVAILABLE`](troubleshooting.md) · [Installation extras](installation.md).
 
@@ -8,7 +8,7 @@ Several Gofile tools died in 2026 for the same reason: they hardcoded one way of
 
 ## 1. What the website token is
 
-Gofile's web app mints an `X-Website-Token` header by **executing part of its own JavaScript** (`wt.obf.js`, "website token") in the browser. Anything that talks to Gofile outside the official apps — scripts, CLIs, downloaders — must reproduce that step or get rejected.
+Gofile's web app mints an `X-Website-Token` header by **executing part of its own JavaScript** (`wt.obf.js`, "website token") in the browser. Anything that talks to Gofile outside the official apps, scripts, CLIs, downloaders, must reproduce that step or get rejected.
 
 Rejections do not always look like auth errors. The same broken token surfaces as:
 
@@ -22,12 +22,12 @@ Rejections do not always look like auth errors. The same broken token surfaces a
 ## 2. What changed (and keeps changing)
 
 - The site script `wt.obf.js` is **obfuscated and re-rolled**; hardcoding extraction logic from an old copy is a time bomb. Measured on `2026-12-16`, the public script was `35,321` bytes.
-- The script's expected execution environment tightened over time: sandboxing, fetch timing, and header expectations all shifted. Projects that launched a real browser per request collapsed first — one well-known uploader records **BROKEN since 3/2026** because it relied on the old token path (see the [ecosystem list](../ecosystem/gofile-projects.md)).
+- The script's expected execution environment tightened over time: sandboxing, fetch timing, and header expectations all shifted. Projects that launched a real browser per request collapsed first, one well-known uploader records **BROKEN since 3/2026** because it relied on the old token path (see the [ecosystem list](../ecosystem/gofile-projects.md)).
 - Downstream breakage follows a pattern: token minting fails → the client retries the same failing path → requests hit rate limits or auth walls → users see "Gofile changed again" although the actual fault is a stale minting strategy.
 
 ## 3. How `gofile-tool` mints the token (measured)
 
-`gofile-tool` offers three auth modes; the recommended one executes `wt.obf.js` in an **embedded QuickJS sandbox inside the process** — no Chromium, no X11, no network beyond the script fetch:
+`gofile-tool` offers three auth modes; the recommended one executes `wt.obf.js` in an **embedded QuickJS sandbox inside the process**, no Chromium, no X11, no network beyond the script fetch:
 
 | Mode | Mechanism | Measured cost (this machine, `2026-12-16`, n=7, dummy token, no API) |
 |---|---|---|
@@ -62,4 +62,4 @@ For other tools you depend on, the equivalent questions are: *do they still exec
 
 - [Frequently asked questions](faq.md) · [Upload from the command line](cli-upload.md)
 - [Installation: the `[quickjs]` extra](installation.md) · [Python SDK auth parameters](python-sdk.md)
-- [Ecosystem of Gofile tools — what still works](../ecosystem/gofile-projects.md)
+- [Ecosystem of Gofile tools, what still works](../ecosystem/gofile-projects.md)

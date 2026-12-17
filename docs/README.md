@@ -11,7 +11,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.4`**: cài đặt (bao gồm QuickJS th�
 - **Job bền vững, SQLite WAL & Hàng đợi tải xuống (`gft queue`)**: [Vận hành offline, đối soát journal và hàng đợi download](guides/operations-and-queue.en.md).
 - **Tích hợp Python SDK v3**: [Hướng dẫn Python SDK](guides/python-sdk.vi.md) và [Automation Contract](reference/automation_contract.md).
 - **AI Agent, MCP Host & Agent Skill**: [Hướng dẫn MCP (`gft-mcp`, tối đa 10 công cụ + 1 resource)](guides/mcp.vi.md) và [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md).
-- **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [Website token đổi khi nào — vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md) · [Câu hỏi thường gặp](guides/faq.vi.md) · [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
+- **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [Website token đổi khi nào, vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md) · [Câu hỏi thường gặp](guides/faq.vi.md) · [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
 - **Định hướng & so sánh**: [Roadmap](ROADMAP.md) · [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](ecosystem/gofile-projects.md) · [Ghi công trong README](https://github.com/ifprogod/gofile-tool/blob/main/README.md#5-ghi-công).
 
 ## Tham chiếu kỹ thuật đầy đủ

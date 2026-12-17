@@ -2,7 +2,7 @@
 
 The public facade is `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (exactly `gofile_tool.__all__`); `AsyncGofile` is exported from the same group. The core supports **Python 3.9+**; `import gofile_tool` is fully lazy and performs no network call or subprocess. The package ships the PEP 561 marker (`py.typed`) so type checkers pick up the annotations.
 
-> **Note on the names "SDK v2" / "SDK v3".** Older documents and `examples/sdk_v2_workflows.py` call the typed facade "SDK v2"; the current source (`src/gofile_tool/client/__init__.py`) calls the same API "SDK v3" after adding `AsyncGofile`, typed methods, protocol gateways, and the FastCDC repository. These are two names for **one API** — there is no compatibility change between them.
+> **Note on the names "SDK v2" / "SDK v3".** Older documents and `examples/sdk_v2_workflows.py` call the typed facade "SDK v2"; the current source (`src/gofile_tool/client/__init__.py`) calls the same API "SDK v3" after adding `AsyncGofile`, typed methods, protocol gateways, and the FastCDC repository. These are two names for **one API**, there is no compatibility change between them.
 
 ## 1. Installation and extras
 

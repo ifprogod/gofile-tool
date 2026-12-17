@@ -4,7 +4,7 @@ Short answers first, links after.
 
 ## What is `gofile-tool`?
 
-An **unofficial**, verified file-transfer CLI, Python SDK, and MCP server for gofile.io: upload, download, sync, encrypted archives, FastCDC-deduplicated backups, a local HTTP/WebDAV/S3 gateway, Git LFS, and an Agent Skill — all with stable JSON output and documented exit codes so scripts and AI agents can drive it. Not affiliated with gofile.io.
+An **unofficial**, verified file-transfer CLI, Python SDK, and MCP server for gofile.io: upload, download, sync, encrypted archives, FastCDC-deduplicated backups, a local HTTP/WebDAV/S3 gateway, Git LFS, and an Agent Skill, all with stable JSON output and documented exit codes so scripts and AI agents can drive it. Not affiliated with gofile.io.
 
 ## What are the command names?
 
@@ -21,11 +21,11 @@ Python 3.9+ for the core, 3.10+ for `[mcp]`. Extras: `[quickjs]` browser-free to
 
 ## How do I authenticate without a browser?
 
-Use `--auth-mode quickjs` (default `auto` prefers it): the website token is minted by an embedded QuickJS sandbox in about 80 ms — no Chromium, no X11. Measured total first call: ~209 ms including the script fetch. Alternative: `--auth-mode api` skips website tokens entirely. Details: [website token rotation](gofile-token-rotation.md).
+Use `--auth-mode quickjs` (default `auto` prefers it): the website token is minted by an embedded QuickJS sandbox in about 80 ms, no Chromium, no X11. Measured total first call: ~209 ms including the script fetch. Alternative: `--auth-mode api` skips website tokens entirely. Details: [website token rotation](gofile-token-rotation.md).
 
 ## Where do tokens and config live?
 
-Tokens: `--token-file FILE` (mode `0600`), `--token-pool FILE`, `--token-keyring service:account`, `GOFILE_TOKEN`, or `--token-stdin` — never raw tokens on `argv`. Config honours `XDG_CONFIG_HOME` (profiles) and `XDG_CACHE_HOME` (temp-download locks); defaults are `~/.config/gofile-tool/` and `~/.cache/`.
+Tokens: `--token-file FILE` (mode `0600`), `--token-pool FILE`, `--token-keyring service:account`, `GOFILE_TOKEN`, or `--token-stdin`, never raw tokens on `argv`. Config honours `XDG_CONFIG_HOME` (profiles) and `XDG_CACHE_HOME` (temp-download locks); defaults are `~/.config/gofile-tool/` and `~/.cache/`.
 
 ## Why do I get `ACCESS_DENIED` with `error-notPremium`?
 
@@ -33,7 +33,7 @@ Because Gofile returns that code both for tier limits **and** for content it wil
 
 ## An upload died halfway. Do I re-run it?
 
-Yes, safely — with the same `--job-dir`:
+Yes, safely, with the same `--job-dir`:
 
 ```bash
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
@@ -68,7 +68,7 @@ Yes. Malformed JSON exits `2` (`INVALID_INPUT`); a valid JSON value that is not 
 
 ## Where should I report bugs or ask questions?
 
-GitHub issues: https://github.com/ifprogod/gofile-tool/issues — include `gft --version`, `gft doctor --local --json`, and the failing `error.code`. Never paste tokens, passwords, or direct URLs.
+GitHub issues: https://github.com/ifprogod/gofile-tool/issues, include `gft --version`, `gft doctor --local --json`, and the failing `error.code`. Never paste tokens, passwords, or direct URLs.
 
 ## Related reading
 

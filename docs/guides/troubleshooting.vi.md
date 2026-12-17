@@ -64,7 +64,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 - `gft login --export-token FILE` không có nguồn token nào (`--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin`, `GOFILE_TOKEN`) sẽ hỏi token ẩn trên terminal; nếu `stdin` không phải terminal thì trả `AUTH_REQUIRED`.
 - HTTP `401`/`403` kèm `error-notPremium` được phân loại là `ACCESS_DENIED` vì Gofile có thể trả mã này cho cả mã nội dung không tồn tại hoặc không đủ quyền. `error-notPremium` không kèm `401`/`403` mới là `PREMIUM_REQUIRED`.
 - Guest `upload`, `archive-upload`, `stream-upload` cần `--export-token FILE`; nếu không có, lệnh trả `INVALID_INPUT` trước khi tạo tài khoản.
-- Kho mã hóa (`gft repo`): `backup`, `snapshots`, `restore` và `check` trả `AUTH_REQUIRED` nếu thiếu `--key-env` — metadata snapshot cũng được mã hóa. Kho không mã hóa lại từ chối passphrase bằng `INVALID_INPUT`.
+- Kho mã hóa (`gft repo`): `backup`, `snapshots`, `restore` và `check` trả `AUTH_REQUIRED` nếu thiếu `--key-env`, metadata snapshot cũng được mã hóa. Kho không mã hóa lại từ chối passphrase bằng `INVALID_INPUT`.
 - Hàng đợi tải xuống: `run`/`drain` cần token tài khoản tường minh, và job gắn với dấu vân tay SHA-256 của token đã chạy nó; đổi tài khoản sẽ bị từ chối.
 - MCP: công cụ mạng cần `--allow-network` cùng `GOFILE_TOKEN`; khi dùng `--scope`, mọi công cụ đã bật phải được phủ bởi phạm vi đã cấp, nếu không launcher in `Invalid MCP policy: …` và thoát `2`.
 
@@ -102,14 +102,14 @@ gft clean-locks ./downloads --json
 
 - `--resume` bị từ chối bằng `INVALID_INPUT` khi nguồn, nội dung, tài khoản hoặc thư mục đích đã thay đổi so với lúc tạo job; bằng `PARTIAL_FAILURE` khi còn bản ghi `inflight` chưa đối soát; bằng `COLLISION` khi job đã tồn tại mà không có `--resume`.
 - `job-reconcile` phân loại từng bản ghi: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Nhiều kết quả khớp là `PARTIAL_FAILURE` (“Ambiguous remote state”), tuyệt đối không tự động chọn.
-- Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu — việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
+- Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu, việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 - Trong hàng đợi, thư mục `.enqueue-<id>` còn sót sau sự cố được bỏ qua an toàn; thư mục job hoàn chỉnh nhưng hỏng sẽ báo lỗi rõ ràng thay vì biến mất.
 
 ## 7. Lỗi giải mã (`INTEGRITY_ERROR`), giải nén archive (`INVALID_INPUT`, `LIMIT_EXCEEDED`) và `COLLISION`
 
 - Với `decrypt` / `archive-download --key-env` / `envelope-decrypt`: sai mật khẩu, sai khóa riêng, dữ liệu bị sửa đổi hoặc luồng bị cắt sẽ báo `INTEGRITY_ERROR` ngay ở frame `1 MiB` đầu tiên sai tag GCM mà không xuất dữ liệu hỏng. `decrypt_filename` sai khóa hoặc sai `context` cũng là `INTEGRITY_ERROR`.
 - `encrypt`, `decrypt` và hai lệnh envelope ghi nguyên tử và từ chối đích đã tồn tại bằng `COLLISION`; đừng xóa đích cũ nếu chưa chắc nó không cần thiết.
-- Với `archive-download` / `archive-extract`: `SafeTarExtractor` từ chối bằng `INVALID_INPUT` (exit `2`) mọi thành viên `..`, đường dẫn tuyệt đối, symlink, hardlink, FIFO/device node, thành viên trùng tên hoặc kiểu lạ; file không phải tar hoàn chỉnh là `INTEGRITY_ERROR`, còn đích đã tồn tại là `COLLISION` (chỉ `archive-download --overwrite` mới ghi đè). Giới hạn mặc định: tối đa `100.000` thành viên, `16 GiB` mỗi file, `64 GiB` tổng dung lượng giải nén — vượt trần là `LIMIT_EXCEEDED`.
+- Với `archive-download` / `archive-extract`: `SafeTarExtractor` từ chối bằng `INVALID_INPUT` (exit `2`) mọi thành viên `..`, đường dẫn tuyệt đối, symlink, hardlink, FIFO/device node, thành viên trùng tên hoặc kiểu lạ; file không phải tar hoàn chỉnh là `INTEGRITY_ERROR`, còn đích đã tồn tại là `COLLISION` (chỉ `archive-download --overwrite` mới ghi đè). Giới hạn mặc định: tối đa `100.000` thành viên, `16 GiB` mỗi file, `64 GiB` tổng dung lượng giải nén, vượt trần là `LIMIT_EXCEEDED`.
 - `INTEGRITY_ERROR` khi upload nghĩa là metadata từ xa không khớp nguồn và file từ xa **có thể đã tồn tại**; khi download nghĩa là kích thước hoặc hash không khớp. Luôn kiểm tra trạng thái từ xa trước khi chạy lại.
 - `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash của audit JSONL bị đứt (kèm vị trí `broken_at` và số bản ghi đã kiểm). `verify-sig` trả `INTEGRITY_ERROR` khi manifest thiếu `gft_signature`, có trường lạ trong envelope, khóa công khai không khớp người ký tin cậy, hoặc chữ ký Ed25519 sai.
 
