@@ -85,6 +85,7 @@ Kiểm tra mẫu theo lô: `upload --verify-sample 5` tải lại mẫu 5% tất
 | Giới hạn tốc độ (HTTP 429) | giảm `--workers`, hoặc `--token-pool ./pool.tokens` để xoay vòng tài khoản, kèm `--adaptive-rate` |
 | Bất biến | `--dry-run` chỉ lập kế hoạch không ghi; `--job-dir` + `--resume` làm việc chạy lại an toàn |
 | Chống cây lỗi thời | `upload --dry-run --sign-plan` → lượt sau `upload --plan-token TOKEN` lập kế hoạch lại và từ chối cây đã đổi trước mọi call mạng |
+| Gửi trùng lặp | `--idempotency-key KEY` (hoặc `--idempotency-key` không giá trị cho khóa tự sinh) phát lại kết quả đã lưu khi chạy lại thay vì upload lần nữa |
 | Tiến trình cho agent | `--stream-json` in JSON Lines `upload_start`/`file_done`/`upload_done` trước envelope cuối (vẫn là dòng stdout cuối) |
 | Kiểm tra ngoại tuyến | upload có `--dry-run`; `gft verify` chạy hoàn toàn không mạng |
 

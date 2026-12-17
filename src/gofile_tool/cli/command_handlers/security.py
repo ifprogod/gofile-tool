@@ -65,6 +65,8 @@ def _env_secret(env_name: Optional[str], flag_label: str) -> Optional[str]:
 
 def run_keygen_command(args: Namespace) -> dict[str, Any]:
     """Generate an `x25519` encryption keypair or `ed25519` signing keypair."""
+    if bool(getattr(args, "audit", False)):
+        return _keygen_audit_signing_key(args)
     alg = getattr(args, "key_type", "x25519")
     if alg == "ed25519":
         from gofile_tool.transfers.signing import generate_ed25519_keypair
@@ -87,6 +89,48 @@ def run_keygen_command(args: Namespace) -> dict[str, Any]:
             "saved_to": str(dst),
         }
     return {"ok": True, **kp}
+
+
+def _keygen_audit_signing_key(args: Namespace) -> dict[str, Any]:
+    """Write an Ed25519 audit-signing keypair to the config directory (mode 0600)."""
+    import stat as stat_module
+
+    from gofile_tool.controlplane.audit import audit_key_path
+    from gofile_tool.transfers.signing import generate_ed25519_keypair
+
+    kp = generate_ed25519_keypair()
+    path = audit_key_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    force = bool(getattr(args, "force", False))
+    if path.exists() or path.is_symlink():
+        if not force:
+            raise GofileError("COLLISION", f"Audit signing key already exists: {path}")
+        if path.is_symlink():
+            raise GofileError(
+                "UNSAFE_PATH", f"Audit signing key path must not be a symlink: {path}"
+            )
+    payload = json.dumps(kp, sort_keys=True, separators=(",", ":")) + "\n"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except OSError as exc:
+        raise GofileError("FILESYSTEM_ERROR", f"Cannot write audit signing key: {exc}") from None
+    os.chmod(path, 0o600)
+    mode = stat_module.S_IMODE(os.stat(path).st_mode)
+    if mode != 0o600:
+        raise GofileError(
+            "FILESYSTEM_ERROR", f"Audit signing key must be mode 0600, got {oct(mode)}"
+        )
+    # The private key stays on disk only; the envelope returns the public half.
+    return {
+        "ok": True,
+        "algorithm": kp["algorithm"],
+        "public_key": kp["public_key"],
+        "saved_to": str(path),
+    }
 
 
 def run_sign_command(args: Namespace) -> dict[str, Any]:

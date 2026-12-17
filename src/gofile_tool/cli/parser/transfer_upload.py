@@ -122,3 +122,12 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         metavar="N",
         help="deterministic sampling seed for --verify-sample (default 0)",
     )
+    transfer.add_argument(
+        "--idempotency-key",
+        nargs="?",
+        const="auto",
+        default=None,
+        metavar="KEY",
+        help="replay a completed upload result instead of sending twice; omit KEY for a "
+        "plan+destination key bucketed over 10 minutes",
+    )

@@ -3,7 +3,7 @@
 import sys
 from argparse import Namespace
 from pathlib import Path
-from typing import Any, Optional, Protocol, Union
+from typing import Any, Optional, Protocol, Union, cast
 
 from gofile_tool import __version__
 from gofile_tool.cli.extended_commands import (
@@ -16,6 +16,7 @@ from gofile_tool.cli.stream_events import emit_event
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import ANCHORED
 from gofile_tool.process_hardening import hardening_report as _hardening_report
+from gofile_tool.transfers import intent as intent_store
 from gofile_tool.transfers.plan_token import compute_plan_hash
 from gofile_tool.transfers.upload_plan import plan_upload
 
@@ -164,6 +165,26 @@ def _verify_upload_sample(
         )
 
 
+def _idempotency_key(args: Namespace, plan_hash: str) -> str:
+    """Resolve the upload idempotency key; callers reach this only with the flag set."""
+    key = intent_store.resolve_key(
+        getattr(args, "idempotency_key", None), plan_hash, str(args.folder_id or "")
+    )
+    return cast(str, key)
+
+
+def _replay_or_none(key: str, envelope: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Return the stored `done` result for `key`, or `None` when a fresh run is needed."""
+    prior = intent_store.load(key)
+    if prior is None or prior.get("state") != "done" or "result" not in prior:
+        return None
+    envelope["warnings"].append(
+        f"Replayed the stored result for idempotency key {key[:16]}...; the upload was not re-sent"
+    )
+    result = prior["result"]
+    return result if isinstance(result, dict) else {"result": result}
+
+
 def _execute_upload(
     client: _DispatchClient, args: Namespace, password: Optional[str], envelope: dict[str, Any]
 ) -> object:
@@ -178,6 +199,9 @@ def _execute_upload(
         raise GofileError("INVALID_INPUT", "--verify-sample-seed requires --verify-sample")
     if sample_percent > 0 and args.dry_run:
         raise GofileError("INVALID_INPUT", "--verify-sample requires a real run")
+    idem_key_arg = getattr(args, "idempotency_key", None)
+    if idem_key_arg is not None and args.dry_run:
+        raise GofileError("INVALID_INPUT", "--idempotency-key requires a real run")
     if sign_plan and not args.dry_run:
         raise GofileError("INVALID_INPUT", "--sign-plan requires --dry-run")
     if plan_token and args.dry_run:
@@ -207,6 +231,23 @@ def _execute_upload(
             tree_extra["reconcile"] = True
         if getattr(args, "journal_backend", "json") != "json":
             tree_extra["journal_backend"] = args.journal_backend
+        tree_plan_hash = None
+        tree_key: Optional[str] = None
+        if idem_key_arg is not None:
+            tree_plan_hash = compute_plan_hash(
+                plan_upload(args.target, recursive=True, **selection_options(args))
+            )
+            tree_key = _idempotency_key(args, tree_plan_hash)
+            replayed = _replay_or_none(tree_key, envelope)
+            if replayed is not None:
+                return replayed
+            intent_store.mark_inflight(
+                tree_key,
+                kind="tree",
+                plan_hash=tree_plan_hash,
+                dest=str(args.folder_id or ""),
+                job_dir=str(args.job_dir or ""),
+            )
         data = client.upload_tree(
             args.target,
             args.folder_id,
@@ -216,6 +257,15 @@ def _execute_upload(
             **tree_extra,
             **selection_options(args),
         )
+        if tree_plan_hash is not None:
+            intent_store.mark_done(
+                tree_key,  # type: ignore[arg-type]
+                data,
+                kind="tree",
+                plan_hash=tree_plan_hash,
+                dest=str(args.folder_id or ""),
+                job_dir=str(args.job_dir or ""),
+            )
         if data["failed"]:
             envelope["data"] = data
             raise GofileError(
@@ -248,7 +298,30 @@ def _execute_upload(
         except OSError:
             total_bytes = None
         emit_event(args, {"event": "upload_start", "total_files": 1, "total_bytes": total_bytes})
+    single_key: Optional[str] = None
+    if idem_key_arg is not None:
+        single_plan_hash = compute_plan_hash(
+            plan_upload(args.target, recursive=False, **selection_options(args))
+        )
+        single_key = _idempotency_key(args, single_plan_hash)
+        replayed = _replay_or_none(single_key, envelope)
+        if replayed is not None:
+            return replayed
+        intent_store.mark_inflight(
+            single_key,
+            kind="single",
+            plan_hash=single_plan_hash,
+            dest=str(args.folder_id or ""),
+        )
     data = client.upload(args.target, folder_id=args.folder_id, public=args.public)
+    if single_key is not None and data.get("ok", True) and data.get("file_id"):
+        intent_store.mark_done(
+            single_key,
+            data,
+            kind="single",
+            plan_hash=single_plan_hash,
+            dest=str(args.folder_id or ""),
+        )
     if getattr(args, "stream_json", False):
         emit_event(
             args,

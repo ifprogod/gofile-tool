@@ -191,6 +191,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
     "unit/controlplane": (
         "test_audit_log_concurrency.py",
         "test_audit_log_shapes.py",
+        "test_audit_signing.py",
         "test_controlplane_cross_process.py",
         "test_controlplane_principal_store.py",
         "test_controlplane_rbac.py",
@@ -299,6 +300,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_download_worker_segments.py",
         "test_envelope.py",
         "test_fastcdc.py",
+        "test_intent.py",
         "test_pack_boundary_branches.py",
         "test_pack_chunk_size_floor.py",
         "test_pack_direct_unpack.py",

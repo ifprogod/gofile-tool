@@ -64,8 +64,10 @@ class ControlPlane:
         self,
         audit_path: str | os.PathLike[str],
         principals_path: Optional[str | os.PathLike[str]] = None,
+        *,
+        audit_signing_key: Optional[str] = None,
     ) -> None:
-        self.audit = AuditLog(audit_path)
+        self.audit = AuditLog(audit_path, signing_key=audit_signing_key)
         self.principals_path = (
             Path(principals_path)
             if principals_path is not None

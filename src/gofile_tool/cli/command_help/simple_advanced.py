@@ -10,8 +10,8 @@ def _configure_advanced_help(
 ) -> tuple[bool, Optional[str]]:
     """Key, backup, schedule, control plane, envelope, web UI, signature, and TUI commands."""
     if canonical == "keygen":
-        usage_args.extend(("[--key-type x25519|ed25519]", "[-o KEY_FILE]"))
-        allowed.update({"key_type", "out", "force"})
+        usage_args.extend(("[--key-type x25519|ed25519]", "[-o KEY_FILE]", "[--audit]"))
+        allowed.update({"key_type", "out", "force", "audit"})
         return True, None
     elif canonical == "backup-run":
         usage_args.append("JOB_SPEC")
@@ -34,7 +34,8 @@ def _configure_advanced_help(
         allowed.update({"role", "audit_log"})
         return True, "SUBJECT"
     elif canonical == "audit-verify":
-        usage_args.append("AUDIT_JSONL")
+        usage_args.extend(("AUDIT_JSONL", "[--verify-pubkey HEX]", "[--strict]"))
+        allowed.update({"verify_pubkey", "strict"})
         return True, "AUDIT_JSONL"
     elif canonical == "envelope-encrypt":
         usage_args.extend(

@@ -133,6 +133,12 @@ Choices: `x25519`, `ed25519`.
 
 Default: `'x25519'`.
 
+#### `--audit`
+
+keygen: sinh keypair Ed25519 ký audit vào thư mục cấu hình (0600)
+
+Default: `False`.
+
 #### `--recipient`
 
 envelope-encrypt: khóa công khai người nhận X25519 (lặp được, hex)
@@ -402,6 +408,10 @@ Default: `0.0`.
 #### `--verify-sample-seed`
 
 seed lấy mẫu tất định cho `--verify-sample` (mặc định 0)
+
+#### `--idempotency-key`
+
+phát lại kết quả upload đã hoàn thành thay vì gửi lần nữa; bỏ KEY để tự sinh khóa theo kế hoạch + đích, chia bucket10 phút
 
 #### `--folder-id`
 

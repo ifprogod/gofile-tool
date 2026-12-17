@@ -289,3 +289,11 @@ def test_verify_rejects_payload_without_plan_hash(config_home):
     token = _signed_raw(b'{"expires_at": 4102444800}')
     with pytest.raises(GofileError, match="plan_hash"):
         pt.verify_plan_token(token, _sample_plan())
+
+
+def test_verify_bytes_rejects_malformed_signatures(config_home):
+    from gofile_tool.transfers.signing import generate_ed25519_keypair, verify_bytes
+
+    kp = generate_ed25519_keypair()
+    assert not verify_bytes(b"msg", "zz", kp["public_key"])  # not hex
+    assert not verify_bytes(b"msg", "ab" * 10, kp["public_key"])  # wrong length

@@ -85,6 +85,7 @@ For a batch-level spot check, `upload --verify-sample 5` re-downloads a determin
 | Rate limits (HTTP 429) | lower `--workers`, or `--token-pool ./pool.tokens` to rotate accounts, plus `--adaptive-rate` |
 | Idempotence | `--dry-run` plans without writing; `--job-dir` + `--resume` makes retries safe |
 | Stale-tree guard | `upload --dry-run --sign-plan` → later `upload --plan-token TOKEN` re-plans and refuses a changed tree before any network call |
+| Duplicate sends | `--idempotency-key KEY` (or bare `--idempotency-key` for an auto key) replays the stored result on retry instead of uploading twice |
 | Progress for agents | `--stream-json` prints `upload_start`/`file_done`/`upload_done` JSON Lines before the final envelope (still the last stdout line) |
 | Offline checks | `gft plan`-style validation lives in `upload --dry-run`; `gft verify` runs with no network |
 
