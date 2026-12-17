@@ -23,6 +23,7 @@ from .limits import (
     REQUEST_TIMEOUT,
 )
 from .models import _non_negative, _positive, configure_argument_validation
+from .prompts import register_prompts
 from .resources import register_resources
 from .tools_local import register_local_tools
 from .tools_remote import register_account_tools, register_network_tools, register_tree_tools
@@ -160,6 +161,8 @@ def _register_enabled_tools(
 ) -> None:
     """Register exactly the tool groups the startup grants enable."""
     register_local_tools(ctx)
+    # Prompts are static procedure text with no data access, so they are always on.
+    register_prompts(ctx)
     if allow_network:
         register_network_tools(ctx)
     if allow_tree:

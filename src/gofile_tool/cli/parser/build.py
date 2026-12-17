@@ -105,6 +105,12 @@ def build_parser() -> Parser:
     _add_management_arguments(parser)
     _add_authentication_arguments(parser)
     _add_limit_arguments(parser)
+    policy = parser.add_argument_group("policy")
+    policy.add_argument(
+        "--policy",
+        metavar="FILE",
+        help="guardrail policy TOML (default: $XDG_CONFIG_HOME/gofile-tool/gft.policy.toml, then ./gft.policy.toml)",
+    )
     _add_output_arguments(parser)
     from gofile_tool.cli.presentation import add_display_arguments
 

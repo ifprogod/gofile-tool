@@ -69,6 +69,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 | `COLLISION` | 2 | false | File đích, export token, thư mục skill, job đã lên lịch hoặc principal control-plane đã tồn tại. |
 | `AUTH_REQUIRED` | 3 | false | Không có token, cần owner token, kho mã hóa thiếu `--key-env`, scope MCP chưa được cấp, hoặc token control-plane không hợp lệ. |
 | `ACCESS_DENIED` | 3 | false | Gofile từ chối: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, hoặc `error-notPremium` kèm `401`/`403`. |
+| `POLICY_DENIED` | 3 | false | `gft.policy.toml` cục bộ từ chối lệnh (danh sách deny, danh sách chỉ-dry-run, cấm ghi đè, hoặc trần byte mỗi lượt); đặt `GFT_POLICY_BYPASS=1` để ghi đè có audit. |
 | `NOT_FOUND` | 3 | false | Nội dung, thư mục, secret keyring hoặc backup không tồn tại (HTTP `404` hoặc `error-notFound`). |
 | `PASSWORD_REQUIRED` | 3 | false | Thư mục cần password; cung cấp qua `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Cổng tier tài khoản không mơ hồ (`error-notPremium` không kèm `401`/`403`). |

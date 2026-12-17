@@ -60,6 +60,7 @@ class GofileError(Exception):
             "PASSWORD_REQUIRED",
             "CONTENT_EXPIRED",
             "CONTENT_FROZEN",
+            "POLICY_DENIED",
         ):
             return 3
         if self.code in ("NETWORK_ERROR", "RATE_LIMIT", "DEADLINE", "BUSY"):

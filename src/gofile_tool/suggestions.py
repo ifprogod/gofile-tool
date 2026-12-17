@@ -26,6 +26,10 @@ SUGGESTIONS: dict[str, str] = {
         "Provide credentials: export GOFILE_TOKEN, or pass --token-file/--token-pool; "
         "owner operations need an owner token."
     ),
+    "POLICY_DENIED": (
+        "Edit gft.policy.toml (or pass --policy FILE) to allow this operation, "
+        "or set GFT_POLICY_BYPASS=1 for an audited one-off override."
+    ),
     "ACCESS_DENIED": (
         "Check the account token, permissions, and content ID; an HTTP 401 does not "
         "confirm whether the content ID exists."

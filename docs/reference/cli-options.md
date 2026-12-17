@@ -681,6 +681,12 @@ also replay guest account creation after a retryable failure (may create extra g
 
 Default: `False`.
 
+### policy
+
+#### `--policy`
+
+guardrail policy TOML (default: $XDG_CONFIG_HOME/gofile-tool/gft.policy.toml, then ./gft.policy.toml)
+
 ### output
 
 #### `--json`

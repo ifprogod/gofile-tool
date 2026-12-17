@@ -121,6 +121,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
     "unit/cli": (
         "test_batch_refresh_links.py",
         "test_cache_commands.py",
+        "test_policy_guardrails.py",
         "test_cli.py",
         "test_cli_engine_supervisor_skill_branches.py",
         "test_cli_error_reporting.py",
@@ -241,6 +242,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_mcp_launcher_preflight.py",
         "test_mcp_policy_and_server_branches.py",
         "test_mcp_policy_boundaries.py",
+        "test_mcp_prompts_resources.py",
         "test_mcp_resource_access.py",
         "test_mcp_scope_approval.py",
         "test_mcp_scopes.py",

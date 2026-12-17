@@ -77,7 +77,15 @@ _HELP_DESCRIPTIONS = {
 }
 
 
-_BASE_HELP_DESTS = {"json", "format", "no_color", "lang", "webhook_url", "webhook_secret_env"}
+_BASE_HELP_DESTS = {
+    "json",
+    "format",
+    "no_color",
+    "lang",
+    "webhook_url",
+    "webhook_secret_env",
+    "policy",
+}
 
 
 _PRESENTATION_DESTS = {"theme", "width", "rows", "compact"}

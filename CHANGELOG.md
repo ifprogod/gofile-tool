@@ -65,6 +65,18 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   `GFT_CACHE_MAX_BYTES` overrides it), `gft cache stats|purge` reports or clears the store, and
   `gft dedup PATH... --against-cache` reports which local files already match cached content.
   Downloads run with `--no-verify` never fill the cache.
+- **Declarative guardrail policy (`gft.policy.toml`).** `--policy FILE` (default
+  `$XDG_CONFIG_HOME/gofile-tool/gft.policy.toml`, then `./gft.policy.toml`) is enforced at a
+  single dispatch choke point before any command runs: `deny` refuses listed commands,
+  `require_dry_run_first` allows listed commands only with `--dry-run`, `allow_overwrite = false`
+  refuses `--force`, and `max_bytes_per_run` caps planned upload/download bytes. Violations raise
+  `POLICY_DENIED` (exit 3); `GFT_POLICY_BYPASS=1` overrides with an audit-log record. Unknown keys
+  and malformed files fail closed.
+- **MCP prompts and local resources.** The MCP server now offers `pre-upload-checklist`,
+  `diagnose-failure`, and `safe-delete` prompts (static procedure text, always registered) plus
+  three `gft://` resources behind `--allow-resources`: `gft://quota` (account quota),
+  `gft://config` (version, active policy, XDG roots — never secrets), and `gft://last-run`
+  (newest upload idempotency intent).
 - **Every error envelope carries a `suggestion`.** The `suggestion` field (additive, schema-validated)
   maps well-known failure codes to a short English next step and appears after the message in rich and
   plain output.
