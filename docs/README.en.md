@@ -35,7 +35,7 @@ Documentation set for **`gofile-tool 0.2.4`**: installation (including QuickJS s
 - [Path map of the `0.2.3 beta thử nghiệm 5` restructure (`131` paths changed)](development/layout-map.md).
 - [Clean build, reproducible sdist and PyPI release procedure](development/releasing.md).
 - [Actual verification scope (offline & live E2E)](development/verification.md).
-- [Changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) · [Compiled PyPI description](PYPI_DESCRIPTION.en.md) · [PyPI source overview](PYPI_OVERVIEW.en.md).
+- [Changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) · [Compiled PyPI description](PYPI_DESCRIPTION.md) · [PyPI source overview](PYPI_OVERVIEW.md).
 - [Apache License 2.0](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE) · [NOTICE](https://github.com/ifprogod/gofile-tool/blob/main/NOTICE) · [Original MIT notice](https://github.com/ifprogod/gofile-tool/blob/main/LICENSES/MIT-original.txt).
 
 ## Reading conventions and automated verification
