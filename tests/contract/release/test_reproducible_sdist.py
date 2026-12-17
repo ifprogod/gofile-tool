@@ -4,6 +4,7 @@ import errno
 import gzip
 import io
 import os
+import stat
 import tarfile
 from pathlib import Path
 
@@ -62,6 +63,38 @@ def test_normalize_falls_back_when_os_has_no_link_api(tmp_path, monkeypatch):
     monkeypatch.delattr(os, "link")
     normalize_sdist(source, output, 42)
     assert output.is_file()
+
+
+@pytest.mark.parametrize("error", [AttributeError("link unavailable"), OSError(errno.EPERM, "no links")])
+def test_fallback_matches_hard_link_bytes_and_mode(tmp_path, monkeypatch, error):
+    source = tmp_path / "source.tar.gz"
+    baseline, fallback = tmp_path / "baseline.tar.gz", tmp_path / "fallback.tar.gz"
+    _archive(source, 100)
+    normalize_sdist(source, baseline, 42)
+
+    def unavailable(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(os, "link", unavailable, raising=False)
+    normalize_sdist(source, fallback, 42)
+    assert fallback.read_bytes() == baseline.read_bytes()
+    assert stat.S_IMODE(fallback.stat().st_mode) == stat.S_IMODE(baseline.stat().st_mode)
+    assert not list(tmp_path.glob(".sdist-*.tmp"))
+
+
+def test_fallback_refuses_output_created_during_publication(tmp_path, monkeypatch):
+    source, output = tmp_path / "source.tar.gz", tmp_path / "existing.tar.gz"
+    _archive(source, 100)
+
+    def unavailable(src, dst):
+        Path(dst).write_bytes(b"another process won")
+        raise AttributeError("link unavailable")
+
+    monkeypatch.setattr(os, "link", unavailable, raising=False)
+    with pytest.raises(FileExistsError):
+        normalize_sdist(source, output, 42)
+    assert output.read_bytes() == b"another process won"
+    assert not list(tmp_path.glob(".sdist-*.tmp"))
 
 
 def test_fallback_copy_failure_removes_only_its_partial_output(tmp_path, monkeypatch):
