@@ -40,7 +40,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Own parser; **always** prints JSON, does not accept `--json`, `--format`, or presentation flags. |
 | `gft check` / `gft ck` (`gft-check-downloads`) | v1 envelope with `command: "check-downloads"` | Own parser; `gft check --help` lists its flags. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` is `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}`; see [MCP guide](../guides/mcp.md). |
-| Control-plane audit log | JSON Lines, hash-chained | `gft audit-verify AUDIT_JSONL` fails with `INTEGRITY_ERROR` when the chain is broken. |
+| Control-plane audit log | JSON Lines, hash-chained, optionally Ed25519-signed per record | `gft audit-verify AUDIT_JSONL` fails with `INTEGRITY_ERROR` when the chain is broken; with `--verify-pubkey HEX` it also fails when a `sig` does not authenticate its record (`--strict` additionally rejects unsigned records). |
 
 ## 2. Deterministic Exit Codes
 

@@ -40,7 +40,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Parser riêng; **luôn** in JSON, không nhận `--json`, `--format` hay cờ trình bày. |
 | `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check-downloads"` | Parser riêng; `gft check --help` liệt kê cờ của nó. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`; xem [hướng dẫn MCP](../guides/mcp.md). |
-| Audit log control-plane | JSON Lines, chuỗi hash | `gft audit-verify AUDIT_JSONL` fail với `INTEGRITY_ERROR` khi chuỗi đứt. |
+| Audit log control-plane | JSON Lines, chuỗi hash, tùy chọn ký Ed25519 từng record | `gft audit-verify AUDIT_JSONL` fail với `INTEGRITY_ERROR` khi chuỗi đứt; kèm `--verify-pubkey HEX` còn fail khi `sig` không khớp record (`--strict` từ chối cả record chưa ký). |
 
 ## 2. Exit code tất định
 

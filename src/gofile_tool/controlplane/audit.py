@@ -15,6 +15,9 @@ from typing import Any, Iterator, Optional
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.locks import lock_file
 
+AUDIT_KEY_ENV = "GFT_AUDIT_KEY"
+_AUDIT_KEY_MAX_BYTES = 8192
+
 _TAIL_WINDOW = 65536
 
 
@@ -50,11 +53,43 @@ def _writer_lock(path: Path) -> Iterator[None]:
         yield
 
 
+def audit_key_path() -> Path:
+    """Return ``~/.config/gofile-tool/audit-signing.key`` (or the XDG equivalent)."""
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".config"
+    return base / "gofile-tool" / "audit-signing.key"
+
+
+def load_audit_signing_key() -> Optional[str]:
+    """Return the Ed25519 private key (hex) for signing audit records, or `None`.
+
+    The environment variable wins over the key file written by ``keygen --audit``; an
+    absent configuration simply leaves records unsigned (the pre-signing behavior).
+    """
+    env_value = os.environ.get(AUDIT_KEY_ENV, "").strip()
+    if env_value:
+        return env_value
+    path = audit_key_path()
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        if path.stat().st_size > _AUDIT_KEY_MAX_BYTES:
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    private = data.get("private_key")
+    return private if isinstance(private, str) and private else None
+
+
 class AuditLog:
     """Hash-chained append-only JSONL audit log with tamper detection."""
 
-    def __init__(self, path: str | os.PathLike[str]) -> None:
+    def __init__(self, path: str | os.PathLike[str], *, signing_key: Optional[str] = None) -> None:
         self.path = Path(path)
+        self.signing_key = signing_key
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock_path = self.path.with_name(self.path.name + ".lock")
         self._lock = threading.Lock()
@@ -149,9 +184,12 @@ class AuditLog:
         return (str(records[-1]["hash"]) if records else "0" * 64), terminated
 
     @staticmethod
-    def _digest(previous: str, payload: dict[str, Any]) -> str:
-        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-        return hashlib.sha256((previous + canonical).encode("utf-8")).hexdigest()
+    def _canonical(payload: dict[str, Any]) -> str:
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+
+    @classmethod
+    def _digest(cls, previous: str, payload: dict[str, Any]) -> str:
+        return hashlib.sha256((previous + cls._canonical(payload)).encode("utf-8")).hexdigest()
 
     def append(self, actor: str, action: str, **details: Any) -> dict[str, Any]:
         """Append one hash-chained audit record and return it."""
@@ -168,6 +206,12 @@ class AuditLog:
             }
             try:
                 record = {**payload, "hash": self._digest(previous, payload)}
+                if self.signing_key:
+                    from gofile_tool.transfers.signing import sign_bytes
+
+                    record["sig"] = sign_bytes(
+                        self._canonical(payload).encode("utf-8"), self.signing_key
+                    )
                 line = json.dumps(record, sort_keys=True, separators=(",", ":"))
             except (TypeError, ValueError):
                 raise GofileError(
@@ -188,10 +232,20 @@ class AuditLog:
             self._last_hash = str(record["hash"])
             return record
 
-    def verify(self) -> dict[str, Any]:
-        """Verify the hash chain and report the record count or the first broken index."""
+    def verify(self, *, pubkey_hex: Optional[str] = None, strict: bool = False) -> dict[str, Any]:
+        """Verify the hash chain (and each Ed25519 signature when `pubkey_hex` is given).
+
+        With `pubkey_hex`, records without a `sig` are counted as unsigned and tolerated
+        unless `strict`; a signature that does not authenticate its record fails the chain
+        check at that index. This catches an operator who rewrites the whole log: the
+        hashes would recompute, but the signatures cannot be forged.
+        """
+        from gofile_tool.transfers.signing import verify_bytes
+
         previous = "0" * 64
         count = 0
+        checked = 0
+        unsigned = 0
         with self._lock:
             records = self._read_records(tolerate_partial_tail=True, require_exists=True)
         for index, record in enumerate(records):
@@ -205,9 +259,33 @@ class AuditLog:
                     "broken_at": index,
                     "reason": "hash mismatch",
                 }
+            if pubkey_hex is not None:
+                signature = record.get("sig")
+                if not isinstance(signature, str) or not signature:
+                    if strict:
+                        return {
+                            "ok": False,
+                            "records": count,
+                            "broken_at": index,
+                            "reason": "missing signature",
+                        }
+                    unsigned += 1
+                else:
+                    canonical = self._canonical(payload).encode("utf-8")
+                    if not verify_bytes(canonical, signature, pubkey_hex):
+                        return {
+                            "ok": False,
+                            "records": count,
+                            "broken_at": index,
+                            "reason": "signature mismatch",
+                        }
+                    checked += 1
             previous = str(claimed)
             count += 1
-        return {"ok": True, "records": count, "head": previous}
+        result: dict[str, Any] = {"ok": True, "records": count, "head": previous}
+        if pubkey_hex is not None:
+            result["signatures"] = {"checked": checked, "unsigned": unsigned}
+        return result
 
     def tail(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return the last `limit` records of the log."""

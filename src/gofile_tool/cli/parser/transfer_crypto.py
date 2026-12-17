@@ -39,6 +39,11 @@ def _add_crypto_options(transfer: argparse._ActionsContainer) -> None:
         help="keygen: asymmetric keypair algorithm (x25519 or ed25519)",
     )
     transfer.add_argument(
+        "--audit",
+        action="store_true",
+        help="keygen: generate an Ed25519 audit-signing keypair into the config directory (0600)",
+    )
+    transfer.add_argument(
         "--recipient",
         action="append",
         default=[],

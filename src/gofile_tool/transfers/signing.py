@@ -71,6 +71,37 @@ def generate_ed25519_keypair() -> dict[str, str]:
     }
 
 
+def sign_bytes(message: bytes, private_key_hex: str) -> str:
+    """Sign raw `message` bytes with an Ed25519 private key; return the hex signature."""
+    ed = _ed25519_module()
+    priv_bytes = _decode_hex_key(private_key_hex, "Ed25519 private key")
+    priv = ed.Ed25519PrivateKey.from_private_bytes(priv_bytes)
+    signature: bytes = priv.sign(message)
+    return signature.hex()
+
+
+def verify_bytes(message: bytes, signature_hex: str, public_key_hex: str) -> bool:
+    """Return whether `signature_hex` authenticates `message` under `public_key_hex`.
+
+    Malformed key material raises `INVALID_INPUT`; a wrong or malformed signature simply
+    returns `False` so callers can report a verification failure per record.
+    """
+    ed = _ed25519_module()
+    pub_bytes = _decode_hex_key(public_key_hex, "Ed25519 public key")
+    try:
+        sig_bytes = binascii.unhexlify(signature_hex.strip())
+    except (binascii.Error, ValueError):
+        return False
+    if len(sig_bytes) != 64:
+        return False
+    pub = ed.Ed25519PublicKey.from_public_bytes(pub_bytes)
+    try:
+        pub.verify(sig_bytes, message)
+    except Exception:
+        return False
+    return True
+
+
 def sign_manifest(payload: Mapping[str, Any], private_key_hex: str) -> dict[str, Any]:
     """Return a copy of `payload` containing an embedded `gft_signature` envelope."""
     ed = _ed25519_module()

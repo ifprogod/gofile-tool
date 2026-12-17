@@ -105,7 +105,9 @@ def run_controlplane_user_add_command(args: Namespace) -> dict[str, Any]:
     if args.role not in ROLES:
         raise GofileError("INVALID_INPUT", f"Unknown role {args.role!r}; choose {sorted(ROLES)}")
     audit_path = args.audit_log or ".gft-controlplane-audit.jsonl"
-    plane = ControlPlane(audit_path)
+    from gofile_tool.controlplane.audit import load_audit_signing_key
+
+    plane = ControlPlane(audit_path, audit_signing_key=load_audit_signing_key())
     return plane.add_principal(args.target, args.role)
 
 
@@ -115,7 +117,10 @@ def run_audit_verify_command(args: Namespace) -> dict[str, Any]:
 
     if not args.target:
         raise GofileError("INVALID_INPUT", "audit-verify requires an audit JSONL path")
-    result = AuditLog(args.target).verify()
+    result = AuditLog(args.target).verify(
+        pubkey_hex=getattr(args, "verify_pubkey", None),
+        strict=bool(getattr(args, "strict", False)),
+    )
     if not result.get("ok", False):
         # A broken chain must fail the command, not just report ok=false with exit 0.
         raise GofileError(

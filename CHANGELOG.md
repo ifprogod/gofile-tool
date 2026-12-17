@@ -47,6 +47,17 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 - **`gft doctor` reports process hardening.** `data.hardening` lists core dumps disabled (unless
   `GFT_ALLOW_CORE=1`), best-effort memory locking, and the secret-wipe helpers; the CLI disables core dumps
   at startup, and buffers holding tokens are zeroized after use.
+- **Signed audit records (`keygen --audit`).** A control-plane audit log written while an
+  Ed25519 key is configured (`keygen --audit` writes it to the config directory with mode
+  `0600`, or `GFT_AUDIT_KEY` supplies the hex key) carries a per-record `sig`;
+  `gft audit-verify FILE --verify-pubkey HEX` checks the hash chain **and** every signature,
+  which exposes an operator who rewrites the whole chain — hashes recompute, signatures do
+  not. Records without `sig` are counted and tolerated unless `--strict` rejects them.
+- **`gft upload --idempotency-key [KEY]` replays completed uploads.** The client keeps an
+  intent record (`inflight` -> `done`) under `~/.local/state/gofile-tool/intents/`; a retry
+  with the same key returns the stored result with a warning instead of uploading twice,
+  and an `inflight` intent after a crash re-runs safely. Omitting `KEY` derives one from
+  the plan hash, destination, and a 10-minute bucket. Corrupt intent files fail closed.
 - **Every error envelope carries a `suggestion`.** The `suggestion` field (additive, schema-validated)
   maps well-known failure codes to a short English next step and appears after the message in rich and
   plain output.

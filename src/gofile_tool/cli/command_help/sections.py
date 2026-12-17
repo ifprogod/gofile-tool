@@ -78,6 +78,7 @@ def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list
                 "stream_json",
                 "verify_sample",
                 "verify_sample_seed",
+                "idempotency_key",
             }
         )
     return target_name

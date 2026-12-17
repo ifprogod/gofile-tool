@@ -1,0 +1,328 @@
+"""Upload idempotency intents: keyed replay of completed results, fail-closed corruption."""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from gofile_tool import Gofile
+from gofile_tool.errors import GofileError
+from gofile_tool.transfers import intent
+
+
+@pytest.fixture(autouse=True)
+def isolated_state(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    return tmp_path / "state"
+
+
+def _job_fixture(tmp_path: Path):
+    root = tmp_path / "source"
+    root.mkdir()
+    (root / "nested").mkdir()
+    (root / "nested/file").write_bytes(b"abc")
+    directory = tmp_path / "job"
+    client = Gofile(token="owner", auth_mode="api")
+    remote = {}
+    client.info = Mock(
+        side_effect=lambda code, **kw: {
+            "data": dict(type="folder", id="dest") if code == "dest" else remote[code]
+        }
+    )
+    client.request = Mock(return_value={"data": {"id": "folder1"}})
+
+    def upload(path, **kw):
+        data = path.read_bytes()
+        import hashlib
+
+        result = dict(
+            ok=True,
+            file_id="file1",
+            size=len(data),
+            md5=hashlib.md5(data).hexdigest(),
+            sha256=hashlib.sha256(data).hexdigest(),
+            verified_remote=True,
+        )
+        remote["file1"] = dict(
+            id="file1", type="file", size=result["size"], md5=result["md5"], canAccess=True
+        )
+        return result
+
+    client.upload = Mock(side_effect=upload)
+    return client, root, directory
+
+
+def test_resolve_key_off_custom_and_auto():
+    assert intent.resolve_key(None, "h", "d") is None
+    assert intent.resolve_key("agent-1", "h", "d") == "agent-1"
+    first = intent.resolve_key("auto", "h", "d", now=1000.0)
+    again = intent.resolve_key("auto", "h", "d", now=1100.0)
+    later = intent.resolve_key("auto", "h", "d", now=7000.0)
+    other_dest = intent.resolve_key("auto", "h", "other", now=1000.0)
+    assert first == again  # same 10-minute bucket
+    assert first != later  # next bucket
+    assert first != other_dest  # destination participates
+
+
+def test_save_and_load_roundtrip_and_permissions():
+    intent.mark_inflight("k1", kind="single", plan_hash="h", dest="")
+    record = intent.load("k1")
+    assert record["state"] == "inflight" and record["kind"] == "single"
+    intent.mark_done("k1", {"file_id": "f1", "ok": True}, kind="single")
+    record = intent.load("k1")
+    assert record["state"] == "done"
+    assert record["result"] == {"file_id": "f1", "ok": True}
+    mode = stat.S_IMODE(os.stat(intent.intent_path("k1")).st_mode)
+    assert mode == 0o600
+    assert intent.load("never-written") is None
+
+
+def test_load_fails_closed_on_corruption():
+    intent.mark_inflight("k2")
+    path = intent.intent_path("k2")
+    path.write_text("{broken", encoding="utf-8")
+    with pytest.raises(GofileError, match="malformed"):
+        intent.load("k2")
+    path.write_text(json.dumps({"key": "other", "state": "done"}), encoding="utf-8")
+    with pytest.raises(GofileError, match="unexpected shape"):
+        intent.load("k2")
+
+
+def test_save_rejects_bad_state_and_symlink(tmp_path):
+    with pytest.raises(GofileError, match="state"):
+        intent.save({"key": "k", "state": "weird"})
+    intent.mark_inflight("k3")
+    path = intent.intent_path("k3")
+    path.unlink()
+    target = tmp_path / "elsewhere.json"
+    target.write_text(json.dumps({"key": "k3", "state": "done", "result": {}}), encoding="utf-8")
+    path.symlink_to(target)
+    with pytest.raises(GofileError, match="symlink"):
+        intent.load("k3")
+
+
+def test_single_upload_replays_stored_result(tmp_path, monkeypatch, fake_service):
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    local = tmp_path / "once.bin"
+    local.write_bytes(b"payload for idempotency")
+
+    first, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--idempotency-key",
+            "agent-retry-1",
+            "--json",
+        ]
+    )
+    assert code == 0 and first["ok"]
+    file_id = first["data"]["file_id"]
+
+    # Same key, same tree: the stored result comes back without a second upload.
+    second, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--idempotency-key",
+            "agent-retry-1",
+            "--json",
+        ]
+    )
+    assert code == 0 and second["ok"]
+    assert second["data"]["file_id"] == file_id
+    assert second["data"] == first["data"]
+    assert any("Replayed" in warning for warning in second["warnings"])
+
+
+def test_single_upload_inflight_intent_reruns(tmp_path, monkeypatch, fake_service):
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    local = tmp_path / "flaky.bin"
+    local.write_bytes(b"crashed mid flight")
+    intent.mark_inflight("crash-key", kind="single", plan_hash="h", dest="")
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--idempotency-key",
+            "crash-key",
+            "--json",
+        ]
+    )
+    assert code == 0 and envelope["ok"]
+    assert intent.load("crash-key")["state"] == "done"
+
+
+def test_idempotency_key_rejected_with_dry_run(tmp_path):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "x.txt"
+    local.write_text("x")
+    envelope, code, _ = engine.run(
+        ["upload", str(local), "--dry-run", "--idempotency-key", "--json"]
+    )
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--idempotency-key" in envelope["error"]["message"]
+
+
+def test_recursive_upload_replays_stored_result(tmp_path, monkeypatch):
+    from gofile_tool.cli import engine
+
+    client, root, directory = _job_fixture(tmp_path)
+    monkeypatch.setattr(engine.runner, "Gofile", lambda **kw: client)
+    args = [
+        "up",
+        str(root),
+        "--recursive",
+        "--folder-id",
+        "dest",
+        "--job-dir",
+        str(directory),
+        "--idempotency-key",
+        "tree-key",
+        "--json",
+    ]
+    first, code, _ = engine.run(args)
+    assert code == 0 and first["ok"]
+    uploads_before = client.upload.call_count
+
+    second, code, _ = engine.run(args)
+    assert code == 0 and second["ok"]
+    assert second["data"] == first["data"]
+    assert client.upload.call_count == uploads_before  # nothing re-sent
+    assert any("Replayed" in warning for warning in second["warnings"])
+
+
+def test_recursive_upload_uses_same_journal_on_retry(tmp_path, monkeypatch):
+    from gofile_tool.cli import engine
+
+    client, root, directory = _job_fixture(tmp_path)
+    monkeypatch.setattr(engine.runner, "Gofile", lambda **kw: client)
+    args = [
+        "up",
+        str(root),
+        "--recursive",
+        "--folder-id",
+        "dest",
+        "--job-dir",
+        str(directory),
+        "--idempotency-key",
+        "resume-key",
+        "--json",
+    ]
+    first, code, _ = engine.run(args)
+    assert code == 0
+    record = intent.load("resume-key")
+    assert record["kind"] == "tree" and record["job_dir"] == str(directory)
+    assert record["state"] == "done"
+    # A different key re-runs the job; the existing journal resumes (files skipped).
+    args2 = [
+        "up",
+        str(root),
+        "--recursive",
+        "--folder-id",
+        "dest",
+        "--job-dir",
+        str(directory),
+        "--resume",
+        "--idempotency-key",
+        "other-key",
+        "--json",
+    ]
+    third, code, _ = engine.run(args2)
+    assert code == 0 and third["ok"]
+    assert intent.load("other-key")["state"] == "done"
+
+
+def test_load_reports_unreadable_and_oversized_files(tmp_path):
+    intent.mark_inflight("k-dir")
+    path = intent.intent_path("k-dir")
+    path.unlink()
+    path.mkdir()  # reading a directory raises OSError
+    with pytest.raises(GofileError, match="Cannot read"):
+        intent.load("k-dir")
+    path.rmdir()
+    monkey_target = intent.intent_path("k-big")
+    monkey_target.write_text("[" + "0" * 64 + "]", encoding="utf-8")
+    import gofile_tool.transfers.intent as mod
+
+    original = mod.MAX_INTENT_BYTES
+    mod.MAX_INTENT_BYTES = 10
+    try:
+        with pytest.raises(GofileError, match="too large"):
+            intent.load("k-big")
+    finally:
+        mod.MAX_INTENT_BYTES = original
+
+
+def test_save_rejects_empty_key_and_oversized_result():
+    with pytest.raises(GofileError, match="non-empty key"):
+        intent.save({"key": "", "state": "done", "result": {}})
+    import gofile_tool.transfers.intent as mod
+
+    original = mod.MAX_INTENT_BYTES
+    mod.MAX_INTENT_BYTES = 10
+    try:
+        with pytest.raises(GofileError, match="too large to store"):
+            intent.mark_done("k-huge", {"blob": "x" * 100})
+    finally:
+        mod.MAX_INTENT_BYTES = original
+
+
+def test_save_reports_directory_and_write_failures(tmp_path, monkeypatch):
+    import gofile_tool.transfers.intent as mod
+
+    # Parent of the state dir is a regular file: mkdir must fail.
+    blocker = tmp_path / "blocker"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(mod, "_state_dir", lambda: blocker / "intents")
+    with pytest.raises(GofileError, match="intent directory"):
+        intent.save({"key": "k", "state": "inflight"})
+    monkeypatch.undo()
+
+    # replace fails and the temp cleanup unlink fails too: still one clear error.
+    def broken_replace(src, dst):
+        raise OSError("replace failed")
+
+    monkeypatch.setattr(os, "replace", broken_replace)
+
+    def broken_unlink(self, *args, **kwargs):
+        raise OSError("unlink failed")
+
+    monkeypatch.setattr(Path, "unlink", broken_unlink)
+    with pytest.raises(GofileError, match="Cannot write idempotency intent"):
+        intent.save({"key": "k2", "state": "inflight"})
+
+
+def test_save_tolerates_chmod_failure(tmp_path, monkeypatch):
+    def broken_chmod(path, mode):
+        raise OSError("chmod unsupported")
+
+    monkeypatch.setattr(os, "chmod", broken_chmod)
+    intent.mark_inflight("k-chmod")  # must not raise
+    assert intent.load("k-chmod")["state"] == "inflight"

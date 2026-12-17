@@ -133,6 +133,12 @@ Choices: `x25519`, `ed25519`.
 
 Default: `'x25519'`.
 
+#### `--audit`
+
+keygen: generate an Ed25519 audit-signing keypair into the config directory (0600)
+
+Default: `False`.
+
 #### `--recipient`
 
 envelope-encrypt: X25519 recipient public key (repeatable, hex)
@@ -402,6 +408,10 @@ Default: `0.0`.
 #### `--verify-sample-seed`
 
 deterministic sampling seed for --verify-sample (default 0)
+
+#### `--idempotency-key`
+
+replay a completed upload result instead of sending twice; omit KEY for a plan+destination key bucketed over 10 minutes
 
 #### `--folder-id`
 
