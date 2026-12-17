@@ -30,6 +30,7 @@ COMMANDS = [
     "encrypt",
     "decrypt",
     "dedup",
+    "cache",
     "clone",
     "pack-inspect",
     "archive-extract",

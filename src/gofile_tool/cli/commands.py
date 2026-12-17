@@ -108,6 +108,10 @@ def _execute_download(
         extra["segments"] = args.segments
     if getattr(args, "resume_segments", False):
         extra["resume_segments"] = True
+    if getattr(args, "use_cache", False):
+        extra["use_cache"] = True
+    if getattr(args, "cache_size", None) is not None:
+        extra["cache_size"] = args.cache_size
     files = client.download(
         args.target,
         args.out,

@@ -138,7 +138,8 @@ Runtime chỉ đọc các biến này. Tên truyền vào `--key-env`, `--passwo
 | `GFT_WEB_TOKEN` | `gft webui` | Access token của web console cục bộ (`>= 32` ký tự và `>= 12` ký tự khác nhau). Token ngẫu nhiên theo tiến trình được sinh khi chưa đặt. |
 | `GFT_TEST_GIT_LFS` | Chỉ suite test | Đường dẫn binary `git-lfs` cho test tích hợp agent thật tùy chọn. |
 | `XDG_CONFIG_HOME` | CLI (`gft profile`) | Thư mục gốc tuyệt đối cho file cấu hình profile; unset hoặc tương đối thì fallback về `~/.config`. |
-| `XDG_CACHE_HOME` | CLI (`gft check` temp-download) | Thư mục gốc tuyệt đối cho mặc định `--lock-dir`; unset hoặc tương đối thì fallback về `~/.cache`. |
+| `XDG_CACHE_HOME` | CLI (`gft check` temp-download, blob `download --use-cache`) | Thư mục gốc tuyệt đối cho mặc định `--lock-dir` và gốc cache blob; unset hoặc tương đối thì fallback về `~/.cache`. |
+| `GFT_CACHE_MAX_BYTES` | CLI (`download --use-cache`, `cache`) | Số byte nguyên dương ghi đè quota LRU blob cache mặc định 5 GiB. |
 
 Thứ tự phân giải token trong SDK là `token` tường minh, rồi `token_pool.current()`, rồi `GOFILE_TOKEN`, rồi mục OS keyring tên `keyring_account`. CLI không xích các nguồn này: nó chỉ nhận một trong `--token-file`, `--token-pool` và `--token-keyring` (nhiều hơn một là `INVALID_INPUT`), từ chối `--token-stdin` cùng `--token-file`, `--token-pool`, `--token-keyring` hoặc `GOFILE_TOKEN`, và chỉ fallback về `GOFILE_TOKEN` khi không có nguồn tường minh nào.
 

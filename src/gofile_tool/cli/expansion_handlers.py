@@ -240,8 +240,54 @@ def run_webui_command(args: Namespace) -> dict[str, Any]:
     return {"ok": True, "serving": False}
 
 
+def run_cache_command(args: Namespace) -> dict[str, Any]:
+    """Dispatch the local `cache` command: usage stats or a full purge."""
+    from gofile_tool.cache import BlobStore
+
+    action = args.target or "stats"
+    if action not in ("stats", "purge"):
+        raise GofileError("INVALID_INPUT", "cache takes ACTION `stats` or `purge`")
+    with BlobStore() as store:
+        if action == "purge":
+            return {"purge": store.purge()}
+        return {"cache": store.stats()}
+
+
+def run_dedup_against_cache(args: Namespace) -> dict[str, Any]:
+    """Hash local PATHs and report which of them already exist in the blob cache."""
+    import hashlib
+
+    from gofile_tool.cache import BlobStore
+
+    targets = [t for t in str(args.target or "").split(",") if t]
+    if not targets:
+        raise GofileError("INVALID_INPUT", "dedup --against-cache requires at least one PATH")
+    entries = []
+    matched = 0
+    with BlobStore() as store:
+        for raw in targets:
+            path = Path(raw)
+            if path.is_symlink() or not path.is_file():
+                raise GofileError("INVALID_INPUT", f"Not a regular file: {raw}")
+            digest = hashlib.sha256()
+            with open(path, "rb") as stream:
+                for chunk in iter(lambda: stream.read(1 << 20), b""):
+                    digest.update(chunk)
+            sha = digest.hexdigest()
+            hit = store.has_blob(sha)
+            matched += int(hit)
+            entries.append(
+                {"file": str(path), "size": path.stat().st_size, "sha256": sha, "in_cache": hit}
+            )
+    return {"files": entries, "total": len(entries), "matched": matched}
+
+
 def dispatch_local(args: Namespace) -> Optional[dict[str, Any]]:
     """Run commands that must not construct a Gofile API client."""
+    if args.cmd == "cache":
+        return run_cache_command(args)
+    if args.cmd == "dedup" and getattr(args, "against_cache", False):
+        return run_dedup_against_cache(args)
     if args.cmd == "clean-locks":
         from gofile_tool.filesystem.store import clean_idle_locks
 

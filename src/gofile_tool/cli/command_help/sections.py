@@ -45,6 +45,8 @@ def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list
                 "max_size",
                 "max_files",
                 "dry_run",
+                "use_cache",
+                "cache_size",
             }
         )
     else:

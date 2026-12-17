@@ -48,6 +48,7 @@ _HELP_DESCRIPTIONS = {
     "encrypt": "Stream-encrypt a local file with GFTENC01 (AES-256-GCM + PBKDF2-SHA256).",
     "decrypt": "Stream-decrypt and authenticate a GFTENC01 encrypted file.",
     "dedup": "Audit or prune duplicate files in an owned folder by (size, MD5).",
+    "cache": "Inspect or purge the local content-addressed blob cache (stats, purge).",
     "clone": "Server-side cloud copy of a public share code/URL or UUID into an owned folder.",
     "pack-inspect": "Inspect a remote .gftpack manifest and optional Ed25519 signature without downloading parts.",
     "archive-extract": "Extract a single member from a remote .tar + .gftidx.json archive via HTTP Range; the target is the folder holding the archive and its index.",
