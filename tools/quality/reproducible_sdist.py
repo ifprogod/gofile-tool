@@ -32,7 +32,7 @@ def _publish_create_only(temp_path: Path, output: Path) -> None:
             return
         except FileExistsError:
             raise
-        except OSError:
+        except (AttributeError, OSError):
             # Some filesystems (and Windows/Termux configurations) disallow hard links while
             # still permitting ordinary file creation. The O_EXCL fallback retains no-clobber.
             pass
