@@ -8,8 +8,9 @@ from typing import Any, Optional, Sequence
 
 from gofile_tool.cli.output import emit, empty_envelope
 from gofile_tool.cli.vocabulary import FRONTEND_NAMES, FrontendParser, frontend_command
+from gofile_tool.errors import GofileError
 
-from .model import _invalid, default_path, load, profile_arguments
+from .model import default_path, load, profile_arguments
 
 
 def profile_parser() -> argparse.ArgumentParser:
@@ -66,12 +67,32 @@ def profile_main(argv: Sequence[str]) -> int:
                 stream.write("\n")
             data = {"created": str(args.config)}
         else:
-            content = load(args.config)
-            data = {"profiles": sorted(content["profiles"])}
-            if args.action in ("show", "resolve"):
-                if args.name not in content["profiles"]:
-                    raise _invalid()
-                data = content["profiles"][args.name]
+            try:
+                content = load(args.config)
+            except FileNotFoundError as cause:
+                if args.action in ("list", "validate"):
+                    data = {"profiles": []}
+                    envelope["warnings"] = ["No profiles yet; run 'gft profile init' to create one"]
+                else:
+                    raise GofileError(
+                        "INVALID_INPUT",
+                        f"Profile config not found: {args.config}; run 'gft profile init' first",
+                    ) from cause
+            else:
+                data = {"profiles": sorted(content["profiles"])}
+                if args.action in ("show", "resolve"):
+                    available = ", ".join(sorted(content["profiles"])) or "(none)"
+                    if args.name is None:
+                        raise GofileError(
+                            "INVALID_INPUT",
+                            f"Profile name required; available: {available}",
+                        )
+                    if args.name not in content["profiles"]:
+                        raise GofileError(
+                            "NOT_FOUND",
+                            f"Unknown profile {args.name!r}; available: {available}",
+                        )
+                    data = content["profiles"][args.name]
                 if args.action == "resolve":
                     command, target, arguments = profile_arguments(data)
                     data = dict(

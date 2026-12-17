@@ -109,6 +109,9 @@ def entrypoint() -> NoReturn:
     try:
         from gofile_tool.cli.profiles import dispatch, expand
 
+        # Configure the message language before profile expansion and early
+        # dispatch so `--lang` / `GFT_LANG` also apply to their errors.
+        i18n.configure_from_argv(argv)
         argv = expand(argv)
         routed = dispatch(argv)
         if routed is not None:

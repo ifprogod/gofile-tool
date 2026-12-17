@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Sequence
 
 from gofile_tool.cli.vocabulary import frontend_command
+from gofile_tool.errors import GofileError
 
 from .model import _invalid, _parser_for, default_path, load, profile_arguments
 
@@ -54,10 +55,31 @@ def expand(argv: Sequence[str]) -> list[str]:
     except argparse.ArgumentError:
         raise _invalid() from None
     if not settings.profile:
-        raise _invalid()
-    profiles = load(settings.config)["profiles"]
+        profile_flag = any(
+            arg in ("-p", "--profile") or arg.startswith(("-p=", "--profile=")) for arg in argv
+        )
+        if profile_flag:
+            raise GofileError(
+                "INVALID_INPUT",
+                "-p/--profile: profile NAME required (see gft profile --help)",
+            ) from None
+        raise GofileError(
+            "INVALID_INPUT",
+            "--config is only valid with -p/--profile NAME (see gft profile --help)",
+        ) from None
+    try:
+        profiles = load(settings.config)["profiles"]
+    except FileNotFoundError as cause:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"Profile config not found: {settings.config}; run 'gft profile init' first",
+        ) from cause
     if settings.profile not in profiles:
-        raise _invalid()
+        available = ", ".join(sorted(profiles)) or "(none)"
+        raise GofileError(
+            "NOT_FOUND",
+            f"Unknown profile {settings.profile!r}; available: {available}",
+        ) from None
     command, target, arguments = profile_arguments(profiles[settings.profile])
     from gofile_tool.cli.parser import ALIASES
 

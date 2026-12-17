@@ -92,6 +92,11 @@ def _set_attribute_payload(
     if attribute not in ATTRIBUTES:
         raise GofileError("INVALID_INPUT", "Unsupported content attribute")
     if attribute == "name":
+        if not isinstance(value, str):
+            raise GofileError(
+                "INVALID_INPUT",
+                """name value must be a JSON string (Example: --value '"new name"')""",
+            )
         component(value)
     payload: dict[str, Any] = dict(attribute=attribute, attributeValue=value, recursive=recursive)
     if delete_after_expiry is not None:
@@ -122,6 +127,11 @@ def _action_payload(
     if action == "register":
         payload = {"email": validate_registration_email(value)}
     elif action == "mkdir":
+        if not isinstance(value, str):
+            raise GofileError(
+                "INVALID_INPUT",
+                """mkdir value must be a JSON string folder name (Example: --value '"folder name"')""",
+            )
         payload = dict(parentFolderId=target, folderName=component(value), public=False)
     elif action in ("rename", "set"):
         payload = _set_attribute_payload(action, attribute, value, recursive, delete_after_expiry)

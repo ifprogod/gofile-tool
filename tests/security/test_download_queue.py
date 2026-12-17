@@ -232,7 +232,8 @@ def test_cli_local_commands_and_runtime_auth(tmp_path, capsys, monkeypatch):
     assert q.main(["list", "--resume", "--queue-dir", directory]) == 2
     capsys.readouterr()
     monkeypatch.setattr(q.DownloadQueue, "list", Mock(side_effect=OSError("SECRET")))
-    assert q.main(["list", "--queue-dir", directory]) == 1
+    # FILESYSTEM_ERROR keeps the shared exit code (6); the cause stays out of the envelope.
+    assert q.main(["list", "--queue-dir", directory]) == 6
     assert "SECRET" not in capsys.readouterr().out
 
 
@@ -316,3 +317,14 @@ DownloadQueue(DIRECTORY).run(IDENTIFIER, Client())
     assert (output / "test.bin").read_bytes() == b"abc"
     assert session.get.call_args.kwargs["headers"]["Range"] == "bytes=1-"
     g.walk.assert_called_once()
+
+
+def test_queue_missing_job_id_names_the_action(tmp_path, capsys):
+    """run/status/cancel without an id must ask for JOB_ID, not complain about its format."""
+    from gofile_tool.jobs.download_queue import cli as queue_cli
+
+    for action in ("run", "status", "cancel"):
+        assert queue_cli.main([action, "--queue-dir", str(tmp_path)]) == 2
+        envelope = json.loads(capsys.readouterr().out)
+        assert envelope["error"]["code"] == "INVALID_INPUT"
+        assert f"queue {action}: JOB_ID required" in envelope["error"]["message"]

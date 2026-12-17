@@ -82,7 +82,10 @@ def translate(text: object) -> object:
     for pattern, build in _RULES:
         match = pattern.match(text)
         if match:
-            return build(match)
+            # Compose with the segment pass so dynamic tails (flags, paths)
+            # that only segments know about still translate after the rule.
+            text = build(match)
+            break
     for english, localized in _SEGMENTS:
         if english in text:
             text = text.replace(english, localized)
