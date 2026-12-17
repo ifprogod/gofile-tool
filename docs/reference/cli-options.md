@@ -377,6 +377,32 @@ refresh denied download links once with identity checks
 
 Default: `False`.
 
+#### `--sign-plan`
+
+dry-run: sign the plan and include plan_token for a later --plan-token run
+
+Default: `False`.
+
+#### `--plan-token`
+
+verify the signed plan token against the current tree before any network call
+
+#### `--stream-json`
+
+emit JSON Lines progress events (upload_start/file_done/upload_done) before the final envelope
+
+Default: `False`.
+
+#### `--verify-sample`
+
+after upload, re-download PCT percent of files (0..100) and compare SHA-256 hashes
+
+Default: `0.0`.
+
+#### `--verify-sample-seed`
+
+deterministic sampling seed for --verify-sample (default 0)
+
 #### `--folder-id`
 
 owned destination folder for upload or sync

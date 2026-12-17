@@ -1,0 +1,291 @@
+"""Signed plan tokens: canonical hashing, HMAC roundtrip, and stale-tree rejection."""
+
+from __future__ import annotations
+
+import os
+import stat
+import time
+
+import pytest
+
+from gofile_tool import __version__
+from gofile_tool.errors import GofileError
+from gofile_tool.transfers import plan_token as pt
+from gofile_tool.transfers.upload_plan import plan_upload
+
+
+@pytest.fixture()
+def config_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    return tmp_path / "xdg"
+
+
+def _sample_plan() -> dict:
+    return {
+        "planned": True,
+        "operation": "upload",
+        "files": [
+            {
+                "ok": True,
+                "planned": True,
+                "name": "a.txt",
+                "path": "a.txt",
+                "file": "a.txt",
+                "size": 3,
+            }
+        ],
+        "directories": [],
+        "total": 1,
+        "total_bytes": 3,
+        "scanned_entries": 1,
+        "failed": 0,
+    }
+
+
+def test_plan_hash_is_stable_and_key_order_independent():
+    first = _sample_plan()
+    second = dict(reversed(list(_sample_plan().items())))
+    assert pt.compute_plan_hash(first) == pt.compute_plan_hash(second)
+
+
+def test_plan_hash_changes_when_tree_changes():
+    before = _sample_plan()
+    after = _sample_plan()
+    after["files"][0]["size"] = 4
+    assert pt.compute_plan_hash(before) != pt.compute_plan_hash(after)
+
+
+def test_sign_and_verify_roundtrip(config_home):
+    plan = _sample_plan()
+    token = pt.sign_plan_token(pt.compute_plan_hash(plan), ttl_seconds=60)
+    payload = pt.verify_plan_token(token, plan)
+    assert payload["plan_hash"] == pt.compute_plan_hash(plan)
+    assert payload["tool_version"] == __version__
+
+
+def test_secret_key_is_created_private_and_reused(config_home):
+    plan = _sample_plan()
+    token = pt.sign_plan_token(pt.compute_plan_hash(plan))
+    key = pt.key_path()
+    assert stat.S_IMODE(os.stat(key).st_mode) == 0o600
+    # A second signing reuses the same secret, so the first token still verifies.
+    pt.sign_plan_token(pt.compute_plan_hash(plan))
+    pt.verify_plan_token(token, plan)
+
+
+def test_verify_rejects_expired_token(config_home):
+    plan = _sample_plan()
+    past = int(time.time()) - 120
+    token = pt.sign_plan_token(pt.compute_plan_hash(plan), ttl_seconds=60, now=past)
+    with pytest.raises(GofileError, match="expired"):
+        pt.verify_plan_token(token, plan)
+
+
+def test_verify_rejects_token_from_other_version(config_home, monkeypatch):
+    plan = _sample_plan()
+    token = pt.sign_plan_token(pt.compute_plan_hash(plan))
+    monkeypatch.setattr(pt, "__version__", "0.0.0-other")
+    with pytest.raises(GofileError, match="different gofile-tool version"):
+        pt.verify_plan_token(token, plan)
+
+
+def test_verify_rejects_tampered_signature(config_home):
+    plan = _sample_plan()
+    prefix, raw, sig = pt.sign_plan_token(pt.compute_plan_hash(plan)).split(".")
+    flipped = ("A" if sig[0] != "A" else "B") + sig[1:]
+    with pytest.raises(GofileError, match="signature mismatch"):
+        pt.verify_plan_token(f"{prefix}.{raw}.{flipped}", plan)
+
+
+def test_verify_rejects_stale_tree(config_home):
+    plan = _sample_plan()
+    token = pt.sign_plan_token(pt.compute_plan_hash(plan))
+    plan["files"][0]["size"] = 999
+    with pytest.raises(GofileError, match="stale"):
+        pt.verify_plan_token(token, plan)
+
+
+def test_sign_rejects_non_positive_ttl(config_home):
+    with pytest.raises(GofileError, match="TTL"):
+        pt.sign_plan_token("0" * 64, ttl_seconds=0)
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "",
+        "not-a-token",
+        "gftplan1.onlytwo",
+        "otherplan1.aa.bb",
+        "gftplan1.!!!.bb",
+        "gftplan1." + pt._b64u_encode(b"not json") + ".bb",
+        "gftplan1." + pt._b64u_encode(b'{"plan_hash": 1}') + ".bb",
+        "gftplan1." + pt._b64u_encode(b"[1,2]") + ".bb",
+        "x" * (pt.MAX_TOKEN_BYTES + 1),
+    ],
+)
+def test_verify_rejects_malformed_tokens(config_home, token):
+    with pytest.raises(GofileError, match="(?i)plan token|Malformed"):
+        pt.verify_plan_token(token, _sample_plan())
+
+
+def test_verify_rejects_non_string_token(config_home):
+    with pytest.raises(GofileError, match="Malformed"):
+        pt.verify_plan_token(12345, _sample_plan())  # type: ignore[arg-type]
+
+
+def test_symlinked_key_is_refused(config_home, tmp_path):
+    pt.key_path().parent.mkdir(parents=True, exist_ok=True)
+    real = tmp_path / "elsewhere.key"
+    real.write_bytes(b"k" * 32)
+    pt.key_path().symlink_to(real)
+    with pytest.raises(GofileError, match="symlink"):
+        pt.sign_plan_token("0" * 64)
+
+
+def test_oversized_key_is_refused(config_home):
+    pt.key_path().parent.mkdir(parents=True, exist_ok=True)
+    pt.key_path().write_bytes(b"k" * (pt.MAX_KEY_BYTES + 1))
+    with pytest.raises(GofileError, match="not a valid key"):
+        pt.sign_plan_token("0" * 64)
+
+
+def test_key_directory_is_refused(config_home):
+    pt.key_path().mkdir(parents=True, exist_ok=True)
+    with pytest.raises(GofileError, match="not a valid key"):
+        pt.sign_plan_token("0" * 64)
+
+
+def test_create_key_race_uses_winner(config_home, tmp_path):
+    path = pt.key_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"w" * 32)
+    # Simulate losing the O_EXCL race: creation path must fall back to reading the winner.
+    winner = pt._create_key(path)
+    assert bytes(winner) == b"w" * 32
+
+
+def test_dry_run_adds_plan_hash_and_token(tmp_path, config_home, monkeypatch):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "note.txt"
+    local.write_text("plan me")
+    envelope, code, _ = engine.run(["upload", str(local), "--dry-run", "--sign-plan", "--json"])
+    assert code == 0 and envelope["ok"]
+    plan = envelope["data"]
+    assert plan["plan_hash"] == pt.compute_plan_hash(
+        {k: v for k, v in plan.items() if k not in {"plan_hash", "plan_token"}}
+    )
+    fresh = plan_upload(str(local))
+    payload = pt.verify_plan_token(plan["plan_token"], fresh)
+    assert payload["plan_hash"] == plan["plan_hash"]
+
+
+def test_dry_run_without_sign_plan_has_hash_only(tmp_path, config_home, monkeypatch):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "note.txt"
+    local.write_text("plan me")
+    envelope, code, _ = engine.run(["upload", str(local), "--dry-run", "--json"])
+    assert code == 0 and envelope["ok"]
+    assert "plan_hash" in envelope["data"]
+    assert "plan_token" not in envelope["data"]
+
+
+def test_sign_plan_requires_dry_run(tmp_path, config_home):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "note.txt"
+    local.write_text("x")
+    envelope, code, _ = engine.run(["upload", str(local), "--sign-plan", "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--sign-plan requires --dry-run" in envelope["error"]["message"]
+
+
+def test_plan_token_rejected_with_dry_run(tmp_path, config_home):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "note.txt"
+    local.write_text("x")
+    envelope, code, _ = engine.run(
+        ["upload", str(local), "--dry-run", "--plan-token", "gftplan1.a.b", "--json"]
+    )
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--plan-token" in envelope["error"]["message"]
+
+
+def test_plan_token_stale_tree_fails_before_upload(tmp_path, config_home, fake_service):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "note.txt"
+    local.write_text("original")
+    signed, code, _ = engine.run(["upload", str(local), "--dry-run", "--sign-plan", "--json"])
+    assert code == 0
+    token = signed["data"]["plan_token"]
+    local.write_text("changed after signing")
+    envelope, code, _ = engine.run(["upload", str(local), "--plan-token", token, "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "stale" in envelope["error"]["message"]
+
+
+def test_plan_token_allows_unchanged_tree_upload(tmp_path, config_home, fake_service):
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0 and created["ok"]
+    local = tmp_path / "note.txt"
+    local.write_text("stable content")
+    signed, code, _ = engine.run(["upload", str(local), "--dry-run", "--sign-plan", "--json"])
+    assert code == 0
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--plan-token",
+            signed["data"]["plan_token"],
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    assert code == 0 and envelope["ok"]
+    assert envelope["data"]["verified_remote"] is True
+
+
+def _signed_raw(raw: bytes) -> str:
+    """Build a token whose signature is valid for arbitrary payload bytes."""
+    import base64 as b64mod
+    import hashlib as hl
+    import hmac as hm
+
+    secret = pt._load_secret()
+    sig = hm.new(bytes(secret), raw, hl.sha256).digest()
+
+    def enc(payload: bytes) -> str:
+        return b64mod.urlsafe_b64encode(payload).rstrip(b"=").decode()
+
+    return f"{pt.TOKEN_PREFIX}.{enc(raw)}.{enc(sig)}"
+
+
+def test_verify_rejects_invalid_base64url(config_home):
+    # A single base64url character can never be valid padding.
+    with pytest.raises(GofileError, match="invalid base64url"):
+        pt.verify_plan_token("gftplan1.A.bb", _sample_plan())
+
+
+def test_verify_rejects_non_json_payload_with_valid_signature(config_home):
+    token = _signed_raw(b"this is not json at all")
+    with pytest.raises(GofileError, match="not JSON"):
+        pt.verify_plan_token(token, _sample_plan())
+
+
+def test_verify_rejects_payload_without_plan_hash(config_home):
+    token = _signed_raw(b'{"expires_at": 4102444800}')
+    with pytest.raises(GofileError, match="plan_hash"):
+        pt.verify_plan_token(token, _sample_plan())

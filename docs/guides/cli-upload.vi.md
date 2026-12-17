@@ -73,6 +73,8 @@ gft info CONTENT_ID --json
 
 `upload()` băm SHA-256 + MD5 trước khi gửi và đối chiếu kích thước/MD5 với phản hồi từ xa; `verified_remote` trong kết quả là bằng chứng dạng máy. Không khớp sau upload raise `INTEGRITY_ERROR` (exit `5`), kiểm tra trạng thái từ xa trước khi chạy lại.
 
+Kiểm tra mẫu theo lô: `upload --verify-sample 5` tải lại mẫu 5% tất định (`--verify-sample-seed` ghim việc chọn mẫu) và đối chiếu SHA-256 với giá trị upload đã ghi; sai lệch còn lại sau một lần thử lại làm lệnh thất bại với `INTEGRITY_ERROR` (exit `5`) và để báo cáo `verify_sample` trong `data`.
+
 ## 6. Mẫu không tương tác (CI, cron, agent)
 
 | Quan tâm | Mẫu |
@@ -82,6 +84,8 @@ gft info CONTENT_ID --json
 | Mã thoát | `2` đầu vào sai · `3` auth/quyền/không tìm thấy · `4` mạng/giới hạn tốc độ · `5` toàn vẹn/một phần · `130` bị hủy |
 | Giới hạn tốc độ (HTTP 429) | giảm `--workers`, hoặc `--token-pool ./pool.tokens` để xoay vòng tài khoản, kèm `--adaptive-rate` |
 | Bất biến | `--dry-run` chỉ lập kế hoạch không ghi; `--job-dir` + `--resume` làm việc chạy lại an toàn |
+| Chống cây lỗi thời | `upload --dry-run --sign-plan` → lượt sau `upload --plan-token TOKEN` lập kế hoạch lại và từ chối cây đã đổi trước mọi call mạng |
+| Tiến trình cho agent | `--stream-json` in JSON Lines `upload_start`/`file_done`/`upload_done` trước envelope cuối (vẫn là dòng stdout cuối) |
 | Kiểm tra ngoại tuyến | upload có `--dry-run`; `gft verify` chạy hoàn toàn không mạng |
 
 ## 7. Khi nào dùng lệnh upload khác

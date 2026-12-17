@@ -289,6 +289,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import sys
 
     from gofile_tool.cli.profiles import dispatch, expand
+    from gofile_tool.process_hardening import harden_process
+
+    harden_process()
 
     try:
         expanded = expand(list(argv) if argv is not None else sys.argv[1:])

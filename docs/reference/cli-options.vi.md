@@ -377,6 +377,32 @@ làm mới link tải bị từ chối một lần với kiểm tra định danh
 
 Default: `False`.
 
+#### `--sign-plan`
+
+dry-run: ký kế hoạch và thêm plan_token cho lượt chạy `--plan-token` về sau
+
+Default: `False`.
+
+#### `--plan-token`
+
+kiểm plan token đã ký với cây hiện tại trước bất kỳ call mạng nào
+
+#### `--stream-json`
+
+phát event JSON Lines (upload_start/file_done/upload_done) trước envelope cuối
+
+Default: `False`.
+
+#### `--verify-sample`
+
+sau upload, tải lại PCT phần trăm file (0..100) và đối chiếu băm SHA-256
+
+Default: `0.0`.
+
+#### `--verify-sample-seed`
+
+seed lấy mẫu tất định cho `--verify-sample` (mặc định 0)
+
 #### `--folder-id`
 
 thư mục đích sở hữu cho upload hoặc sync

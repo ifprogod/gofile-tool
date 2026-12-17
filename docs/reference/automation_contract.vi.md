@@ -1,6 +1,6 @@
 # Hợp đồng tự động hóa v1 (`0.2.4`)
 
-Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
+Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. `gft upload --stream-json` in thêm event JSON Lines (`upload_start`, `file_done`, `upload_done`, mỗi event có `"schema_version": "1"`) trước envelope — envelope luôn là dòng stdout cuối cùng: parse event cho tới dòng cuối, rồi parse dòng đó như envelope thông thường. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
 
 ```json
 {"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}

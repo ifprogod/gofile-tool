@@ -2,7 +2,7 @@
 
 import os
 from dataclasses import replace
-from typing import Any, Optional, Union, cast
+from typing import Any, Callable, Optional, Union, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.jobs.journal import open_journal
@@ -27,6 +27,7 @@ def upload_tree(
     workers: int = 1,
     reconcile: bool = False,
     journal_backend: str = "json",
+    on_event: Optional[Callable[[dict[str, Any]], None]] = None,
     **selection: Any,
 ) -> dict[str, Any]:
     """Upload a directory tree into `destination`, journaled for resume without replay."""
@@ -38,6 +39,14 @@ def upload_tree(
     ):
         raise GofileError("INVALID_INPUT", f"upload workers must be 1..{MAX_UPLOAD_WORKERS}")
     job = prepare_job(client, source, destination, job_dir, workers=workers, **selection)
+    if on_event:
+        on_event(
+            {
+                "event": "upload_start",
+                "total_files": job.plan["total"],
+                "total_bytes": job.plan["total_bytes"],
+            }
+        )
     if resume and reconcile:
         from gofile_tool.jobs.reconcile import reconcile_upload_job
 
@@ -55,6 +64,7 @@ def upload_tree(
             state=state,
             journal=journal,
             results=results,
+            on_event=on_event,
         )
         try:
             _validate_history(state, job.prepared)
@@ -87,6 +97,16 @@ def upload_tree(
             )
         finally:
             _checkpoint(journal, state, force=True)
+        if on_event:
+            skipped = sum(1 for record in results if record.get("skipped"))
+            on_event(
+                {
+                    "event": "upload_done",
+                    "uploaded": len(results) - skipped,
+                    "skipped": skipped,
+                    "failed": 0,
+                }
+            )
         return dict(
             files=results,
             total=job.plan["total"],
