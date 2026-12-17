@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="gofile-tool" width="200">
+</p>
+
 # gofile-tool
 
 **The verified file-transfer CLI, Python SDK and MCP server for Gofile, built for AI agents first, operators second.**
@@ -223,6 +227,8 @@ python -m playwright install chromium
 ```
 
 ## 8. Quick start
+
+![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
 ```bash
 gft info CONTENT_ID --json

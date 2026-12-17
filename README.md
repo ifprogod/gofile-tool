@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="gofile-tool" width="200">
+</p>
+
 # gofile-tool
 
 **CLI, Python SDK và MCP server cho Gofile: truyền file có kiểm chứng, viết cho AI agent trước, cho người vận hành sau.**
@@ -266,6 +270,8 @@ Sau khi di chuyển checkout, cài lại editable package (`.pth`/shebang có th
 đường dẫn cũ).
 
 ## 8. Làm quen nhanh
+
+![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
 
 ```bash
 # Metadata nội dung được phép truy cập
