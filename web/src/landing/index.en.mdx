@@ -7,7 +7,7 @@ hero:
   tagline: Verified file transfer for gofile.io — built for AI agents first, operators second.
   actions:
     - text: Get started in 60 seconds
-      link: /gofile-tool/guides/installation/
+      link: /gofile-tool/en/guides/installation/
       icon: right-arrow
       variant: primary
     - text: View on GitHub
@@ -30,22 +30,22 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 ## What you get
 
 <CardGrid>
-  <Card title="💻 CLI — gft" link="/gofile-tool/reference/cli/">
+  <Card title="💻 CLI — gft" link="/gofile-tool/en/reference/cli/">
     Upload, download, sync, dedup, packs, archives, queues. Stable JSON on stdout, documented exit codes, resumable journals.
   </Card>
-  <Card title="🐍 Python SDK v3" link="/gofile-tool/guides/python-sdk/">
+  <Card title="🐍 Python SDK v3" link="/gofile-tool/en/guides/python-sdk/">
     `Gofile` + `AsyncGofile`, typed, 100 % coverage, `py.typed`. The same output contract as the CLI.
   </Card>
-  <Card title="🖥️ MCP server — gft-mcp" link="/gofile-tool/guides/mcp/">
+  <Card title="🖥️ MCP server — gft-mcp" link="/gofile-tool/en/guides/mcp/">
     Up to 10 scoped tools + 1 resource for Claude, Cursor, any MCP host. Browser-free auth built in.
   </Card>
-  <Card title="🛡️ No browser needed" link="/gofile-tool/guides/gofile-token-rotation/">
+  <Card title="🛡️ No browser needed" link="/gofile-tool/en/guides/gofile-token-rotation/">
     Website tokens minted by embedded QuickJS in ~80 ms — no Chromium, no X11.
   </Card>
-  <Card title="⚡ Machine-friendly by design" link="/gofile-tool/reference/automation_contract/">
+  <Card title="⚡ Machine-friendly by design" link="/gofile-tool/en/reference/automation_contract/">
     Stable JSON envelope, `error.code`, documented exit codes `0–6` + `130`.
   </Card>
-  <Card title="🗄️ Scales to 10 M files" link="/gofile-tool/guides/operations-and-queue/">
+  <Card title="🗄️ Scales to 10 M files" link="/gofile-tool/en/guides/operations-and-queue/">
     Durable journals (JSON/SQLite WAL), `1..256` workers, FastCDC backup repos.
   </Card>
 </CardGrid>
@@ -66,16 +66,16 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 <img class="gft-img" src="/gofile-tool/assets/cli-preview.svg" alt="gofile-tool CLI preview" loading="lazy" />
 
 <CardGrid>
-  <Card title="⬇️ Install & extras" link="/gofile-tool/guides/installation/">
+  <Card title="⬇️ Install & extras" link="/gofile-tool/en/guides/installation/">
     Python 3.9+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, Termux notes.
   </Card>
-  <Card title="🚀 Upload from the command line" link="/gofile-tool/guides/cli-upload/">
+  <Card title="🚀 Upload from the command line" link="/gofile-tool/en/guides/cli-upload/">
     Auth modes, resume/journal, verification, CI patterns.
   </Card>
-  <Card title="❓ FAQ" link="/gofile-tool/guides/faq/">
+  <Card title="❓ FAQ" link="/gofile-tool/en/guides/faq/">
     14 short answers: tokens, exit codes, MCP, Windows, recovery.
   </Card>
-  <Card title="🤖 For AI agents" link="/gofile-tool/guides/mcp/">
+  <Card title="🤖 For AI agents" link="/gofile-tool/en/guides/mcp/">
     Agent Skill (`gft skill`), MCP tools, `llms.txt` full-text dump.
   </Card>
 </CardGrid>
