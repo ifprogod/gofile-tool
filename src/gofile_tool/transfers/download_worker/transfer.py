@@ -67,12 +67,16 @@ def _try_segmented_download(
     md5: Optional[str],
     warnings: list[str],
     dst: Path,
+    *,
+    adaptive_schedule: bool = False,
 ) -> Optional[dict[str, Any]]:
     """Run the segmented download path when applicable; return its result or None."""
     has_bitmap = resume_segments and resumable and store.size(SEGMENT_BITMAP_SUFFIX) is not None
     if segments <= 1 or not ((store.size(tmp) or 0) == 0 or has_bitmap):
         return None
     seg_kw: dict[str, bool] = {"resume_bitmap": True} if (resume_segments and resumable) else {}
+    if adaptive_schedule:
+        seg_kw["adaptive_schedule"] = True
     if not _transfer_segmented(client, store, url, size, segments, end, **seg_kw):
         return None
     if not valid(tmp):
@@ -147,6 +151,7 @@ def transfer_one(
     segments: int = 1,
     resume_segments: bool = False,
     discard_on_cancel: bool = False,
+    adaptive_schedule: bool = False,
     _end: Optional[float] = None,
     _refresh: Optional[Callable[[dict[str, Any], float], str]] = None,
 ) -> dict[str, Any]:
@@ -213,6 +218,7 @@ def transfer_one(
             md5,
             warnings,
             dst,
+            adaptive_schedule=adaptive_schedule,
         )
         if segmented_result is not None:
             return segmented_result

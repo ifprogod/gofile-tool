@@ -301,6 +301,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_crypto_boundary_branches.py",
         "test_crypto_header_authentication.py",
         "test_crypto_streaming_roundtrip.py",
+        "test_adaptive_schedule.py",
         "test_download_worker_segments.py",
         "test_envelope.py",
         "test_fastcdc.py",

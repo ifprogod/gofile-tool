@@ -77,6 +77,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   three `gft://` resources behind `--allow-resources`: `gft://quota` (account quota),
   `gft://config` (version, active policy, XDG roots — never secrets), and `gft://last-run`
   (newest upload idempotency intent).
+- **`download --adaptive-schedule` adds a throughput-aware segment scheduler.** The scheduler
+  watches rolling segment throughput (5 s windows, EWMA baseline) and shrinks download
+  concurrency when a window collapses below 70% of the baseline, growing back additively once
+  throughput recovers. A segment that fails or overruns its 180 s deadline is requeued once at
+  the back of the line with a fresh deadline instead of failing the whole transfer; only its
+  second failure is fatal. The byte-offset map and the HTTP retry budget are unchanged, and the
+  scheduler composes with `--adaptive-rate` pacing.
 - **Every error envelope carries a `suggestion`.** The `suggestion` field (additive, schema-validated)
   maps well-known failure codes to a short English next step and appears after the message in rich and
   plain output.

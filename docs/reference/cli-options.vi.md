@@ -61,6 +61,12 @@ download: lưu bitmap .part.gftseg để tiếp tục tải đa đoạn bị gi�
 
 Default: `False`.
 
+#### `--adaptive-schedule`
+
+download: giảm concurrency segment khi thông lượng sụt giảm; một segment thất bại hoặc quá hạn được xếp lại một lần vào cuối hàng
+
+Default: `False`.
+
 #### `--adaptive-rate`
 
 bật pacing worker/request nhận biết tắc nghẽn AIMD

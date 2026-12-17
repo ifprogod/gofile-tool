@@ -29,6 +29,13 @@ def _add_transport_options(transfer: argparse._ActionsContainer) -> None:
         help="download: persist .part.gftseg bitmap to resume interrupted multi-segment downloads",
     )
     transfer.add_argument(
+        "--adaptive-schedule",
+        dest="adaptive_schedule",
+        action="store_true",
+        help="download: shrink segment concurrency when throughput collapses; a failed or "
+        "overdue segment is requeued once at the back of the line",
+    )
+    transfer.add_argument(
         "--adaptive-rate",
         action="store_true",
         help="enable AIMD congestion-aware worker/request pacing",
