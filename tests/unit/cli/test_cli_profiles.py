@@ -171,9 +171,11 @@ def test_init_list_show_validate_create_only(tmp_path, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out)["data"]["command"] == "check"
     assert profiles.profile_main(["validate"]) == 0
     capsys.readouterr()
-    assert profiles.profile_main(["show", "missing"]) == 2
+    assert profiles.profile_main(["show", "missing"]) == 3
     missing = json.loads(capsys.readouterr().out)
-    assert missing["error"]["code"] == "INVALID_INPUT"
+    assert missing["error"]["code"] == "NOT_FOUND"
+    assert "Unknown profile 'missing'" in missing["error"]["message"]
+    assert "available: fast, weekly" in missing["error"]["message"]
     assert profiles.profile_main(["init"]) == 2
     collision = json.loads(capsys.readouterr().out)
     assert collision["error"]["code"] == "COLLISION"
@@ -199,10 +201,15 @@ def test_frontend_engine_and_entrypoint_dispatch(config, tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["data"]["max_bytes"] == 1073741824
     assert engine.main(["profile", "validate", "--config", str(config)]) == 0
     capsys.readouterr()
-    assert engine.main(["ck", "-p", "absent", "--config", str(config)]) == 2
-    assert json.loads(capsys.readouterr().out)["error"]["code"] == "INVALID_INPUT"
-    assert engine.main(["ck", "-p", "weekly", "--config", str(config / "missing")]) == 2
-    capsys.readouterr()
+    assert engine.main(["ck", "-p", "absent", "--config", str(config)]) == 3
+    absent = json.loads(capsys.readouterr().out)
+    assert absent["error"]["code"] == "NOT_FOUND"
+    assert "Unknown profile 'absent'" in absent["error"]["message"]
+    # A config path under a regular file is ENOTDIR: filesystem error (rc 6),
+    # matching test_profile_not_a_directory_is_reported_as_filesystem_error.
+    assert engine.main(["ck", "-p", "weekly", "--config", str(config / "missing")]) == 6
+    broken = json.loads(capsys.readouterr().out)
+    assert broken["error"]["code"] == "FILESYSTEM_ERROR"
     for command in (
         ["ck", str(links)],
         ["ck", str(links), "-p", "weekly", "--config", str(config)],
@@ -273,3 +280,59 @@ def test_default_path_honors_xdg_config_home(monkeypatch):
     assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")
     monkeypatch.delenv("XDG_CONFIG_HOME")
     assert model.default_path() == Path("/home/fake/.config/gofile-tool/profiles.json")
+
+
+def test_first_run_missing_config_lists_empty_with_init_hint(tmp_path, capsys):
+    """A fresh machine with no profiles.json lists empty instead of erroring."""
+    from gofile_tool.cli.profiles import profile_main
+
+    missing = str(tmp_path / "fresh" / "profiles.json")
+    assert profile_main(["list", "--config", missing]) == 0
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["ok"] is True
+    assert envelope["data"]["profiles"] == []
+    assert any("profile init" in warning for warning in envelope["warnings"])
+    assert profile_main(["validate", "--config", missing]) == 0
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["ok"] is True
+    assert envelope["data"]["profiles"] == []
+    # show/resolve still need a config file and say so actionably.
+    assert profile_main(["show", "weekly", "--config", missing]) == 2
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "Profile config not found" in envelope["error"]["message"]
+    assert "profile init" in envelope["error"]["message"]
+
+
+def test_expand_names_the_missing_profile_flag(config):
+    from gofile_tool.cli.profiles import expand
+
+    with pytest.raises(GofileError) as error:
+        expand(["ck", "--config", str(config)])
+    assert "-p/--profile" in str(error.value)
+    with pytest.raises(GofileError) as error:
+        expand(["ck", "-p", "", "--config", str(config)])
+    assert "-p/--profile: profile NAME required" in str(error.value)
+
+
+def test_expand_missing_config_is_actionable(tmp_path):
+    from gofile_tool.cli.profiles import expand
+
+    missing = str(tmp_path / "fresh" / "profiles.json")
+    with pytest.raises(GofileError) as error:
+        expand(["ck", "-p", "weekly", "--config", missing])
+    assert error.value.code == "INVALID_INPUT"
+    assert "Profile config not found" in str(error.value)
+    assert "profile init" in str(error.value)
+
+
+def test_show_without_name_lists_available(tmp_path, capsys):
+    from gofile_tool.cli.profiles import profile_main
+
+    config = tmp_path / "profiles.json"
+    config.write_text(json.dumps({"version": 1, "profiles": {}}))
+    assert profile_main(["show", "--config", str(config)]) == 2
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "Profile name required" in envelope["error"]["message"]
+    assert "(none)" in envelope["error"]["message"]

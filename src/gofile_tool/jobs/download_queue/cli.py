@@ -58,6 +58,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 raise GofileError(
                     "INVALID_INPUT", "queue run executes exactly one job; --jobs applies to drain"
                 )
+        if args.action in ("run", "status", "cancel") and args.target is None:
+            raise GofileError(
+                "INVALID_INPUT",
+                f"queue {args.action}: JOB_ID required (see gft queue list)",
+            )
         queue = DownloadQueue(args.queue_dir)
         data: object
         if args.action == "add":
@@ -100,9 +105,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             message = error.as_dict()["message"]
             rc = error.exit_code
         else:
+            # Keep the cause out of the envelope (no path/secret leaks) but use
+            # the stable FILESYSTEM_ERROR exit code shared by every command.
             code = "FILESYSTEM_ERROR"
             message = "Queue filesystem operation failed"
-            rc = 1
+            rc = GofileError("FILESYSTEM_ERROR", message).exit_code
         print(
             json.dumps(
                 dict(queue_schema_version=1, ok=False, error=dict(code=code, message=message))

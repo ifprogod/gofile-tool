@@ -233,6 +233,9 @@ CATALOG = {
     "Invalid input": "Đầu vào không hợp lệ",
     "--value-file does not contain valid JSON": "--value-file không chứa JSON hợp lệ",
     # --- warnings ---
+    "No profiles yet; run 'gft profile init' to create one": (
+        "Chưa có profile; chạy 'gft profile init' để tạo"
+    ),
     "Could not close token export file; inspect the export directory": (
         "Không thể đóng file xuất token; hãy kiểm tra thư mục xuất"
     ),

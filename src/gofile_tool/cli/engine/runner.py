@@ -295,13 +295,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         routed = dispatch(expanded)
         if routed is not None:
             return routed
-    except (GofileError, OSError):
+    except GofileError as failure:
+        # Preserve the precise profile/expansion error and its stable exit code.
         envelope = empty_envelope()
-        envelope["error"] = GofileError(
-            "INVALID_INPUT", "Invalid CLI profile or configuration path"
-        ).as_dict()
+        envelope["error"] = failure.as_dict()
         emit(envelope, "json", False)
-        return 2
+        return failure.exit_code
+    except OSError as cause:
+        mapped = _map_exception(cause)
+        envelope = empty_envelope()
+        envelope["error"] = mapped.as_dict()
+        emit(envelope, "json", False)
+        return mapped.exit_code
     envelope, code, args = run(expanded)
     if (
         args is not None

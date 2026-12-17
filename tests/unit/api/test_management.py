@@ -67,6 +67,22 @@ def test_management_rejects_invalid_arguments(kwargs):
         Gofile(token="test-owner").manage(**kwargs)
 
 
+@pytest.mark.parametrize(
+    ("action", "kwargs"),
+    [
+        ("mkdir", {"target": "parent"}),
+        ("rename", {"target": "abc"}),
+    ],
+)
+def test_name_value_requires_a_json_string(action, kwargs):
+    """A non-string name must be an input-shape error with an example, not UNSAFE_PATH."""
+    with pytest.raises(GofileError) as error:
+        Gofile(token="test-owner").manage(action=action, value={"name": "x"}, **kwargs)
+    assert error.value.code == "INVALID_INPUT"
+    assert "JSON string" in str(error.value)
+    assert "Example" in str(error.value)
+
+
 def test_register_uses_the_public_unauthed_account_endpoint_and_redacts_tokens(monkeypatch):
     client = Gofile()
     request = Mock(
