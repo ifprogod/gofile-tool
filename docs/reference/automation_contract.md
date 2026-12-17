@@ -54,7 +54,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, and any unrecognized code | Malformed upstream payload, local I/O failure, worker crash, missing signing runtime, or a hard ceiling |
 | `130` | `CANCELLED` | Interrupted via `SIGINT` / `SIGTERM` |
 
-`GofileError.exit_code` implements exactly this table; a code that is not listed maps to `6`. One deliberate exception exists outside the shared mapping: the `gft queue` parser reports an `OSError` as `FILESYSTEM_ERROR` with exit `1`.
+`GofileError.exit_code` implements exactly this table; a code that is not listed maps to `6`. The `gft queue` parser follows the same table: it reports an `OSError` as `FILESYSTEM_ERROR` with exit `6`.
 
 `retryable: true` is diagnostic metadata for idempotent reads, it is **never** a license to blindly replay uploads, folder creations, or deletions without checking remote state or running `gft job-reconcile`.
 

@@ -123,7 +123,7 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
   `{"queue_schema_version": 1, "ok": false, "error": {"code", "message"}}` (keys sorted). The
   command does not accept `--json`, `--format`, or presentation flags.
 - Exit codes follow the shared map (`2` invalid input, `3` auth/not found, `5` partial failure,
-  …). A filesystem `OSError` becomes `FILESYSTEM_ERROR` with exit `1`. A bad action is
+  …). A filesystem `OSError` becomes `FILESYSTEM_ERROR` with exit `6`. A bad action is
   `INVALID_INPUT` with exit `2`.
 - `drain` returns `{total, completed, failed, jobs}` and raises `PARTIAL_FAILURE` when any job
   did not finish; `run` raises `PARTIAL_FAILURE` unless the job ends in `done`.

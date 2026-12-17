@@ -1,0 +1,165 @@
+# Hợp đồng tự động hóa v1 (`0.2.4`)
+
+Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
+
+```json
+{"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}
+```
+
+## 1. Schema envelope & tính ổn định
+
+JSON Schema chính thức được đóng gói tại `gofile_tool/schema.json` (`gft schema --json`):
+
+```python
+import json
+from importlib.resources import files
+
+schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encoding="utf-8"))
+```
+
+| Trường | Kiểu | Hợp đồng |
+|---|---|---|
+| `schema_version` | `"1"` (const) | Không đổi trong `0.2.x` (`0.2.4`). |
+| `ok` | boolean | `true` ngụ ý `error` là `null`; `false` ngụ ý `error` là object. |
+| `command` | string hoặc `null` | Tên lệnh chuẩn (`download`, `upload`, `check-downloads`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
+| `data` | any | Payload của lệnh; `null` khi fail sớm. |
+| `error` | object hoặc `null` | `code`, `message`, `retryable` là bắt buộc; `http_status` là integer hoặc `null`; `api_status` là string trong allowlist hoặc `null`. Không có khóa khác. |
+| `warnings` | `list[str]` | Có thể khác rỗng (ví dụ: thông báo giữ lại stderr của worker, bỏ qua export token khi `--dry-run`, thông báo kiểm theo size, cảnh báo endpoint thử nghiệm `restore`/`empty-recycle`, tên remote không an toàn bị bỏ). |
+
+- `info` giữ payload `{status, data, metadata}` của Gofile dưới `data.data`; `download` đặt record mỗi file dưới `data.files`; `batch` đặt tóm tắt mỗi đích dưới `data.jobs`.
+- `error.message` và `warnings` được bản địa hóa theo `--lang {en,vi}` / `GFT_LANG`, trong khi `error.code`, `http_status`, `api_status`, exit code và khóa `data` **không bao giờ** đổi theo ngôn ngữ. Luôn branch theo `error.code`.
+- Cờ trình bày (`--theme`, `--width 40..1000`, `--rows 1..100000`, `--compact`, `--no-color`) chỉ ảnh hưởng render Rich TTY và không bao giờ cắt hay đổi JSON.
+- Lỗi usage do parser phát hiện (option lạ, thiếu giá trị, thiếu lệnh) vẫn báo dưới dạng envelope v1: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
+- Deadline CLI cứng (`--deadline`, mặc định `7200 s` cho lệnh truyền tải và `300 s` otherwise) được supervisor ép. Khi hết hạn, envelope mang `DEADLINE` (exit `4`) và có thể thêm cảnh báo stderr của worker bị giữ lại; kiểm trạng thái remo trước khi chạy lại một mutation.
+
+### 1.1. Hợp đồng giao thức riêng
+
+| Surface | Tài liệu | Ghi chú |
+|---|---|---|
+| CLI `gft` | envelope v1 (`schema_version: "1"`) | Trang này. |
+| `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Parser riêng; **luôn** in JSON, không nhận `--json`, `--format` hay cờ trình bày. |
+| `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check-downloads"` | Parser riêng; `gft check --help` liệt kê cờ của nó. |
+| `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`; xem [hướng dẫn MCP](../guides/mcp.md). |
+| Audit log control-plane | JSON Lines, chuỗi hash | `gft audit-verify AUDIT_JSONL` fail với `INTEGRITY_ERROR` khi chuỗi đứt. |
+
+## 2. Exit code tất định
+
+| Exit | Mã lỗi | Ý nghĩa |
+|---:|---|---|
+| `0` | *(không)* | Thao tác thành công (`ok: true`) |
+| `2` | `INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION` | Tham số sai, vi phạm symlink/traversal/quyền, hoặc đích đã tồn tại xung đột |
+| `3` | `AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN` | Credential thiếu/từ chối, nội dung thiếu, cổng tier, password thư mục bắt buộc, nội dung hết hạn hoặc bị đóng băng |
+| `4` | `NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY` | Lỗi kết nối, cạn kiệt HTTP 429, hết deadline, hoặc khóa đang hoạt động / giới hạn admission |
+| `5` | `PARTIAL_FAILURE`, `INTEGRITY_ERROR` | Lỗi theo file/job, lệch SHA-256/MD5/GCM/Merkle, hoặc chuỗi audit đứt |
+| `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, và mọi mã không nhận dạng được | Payload upstream sai cấu trúc, lỗi I/O cục bộ, worker crash, thiếu runtime ký, hoặc trần cứng |
+| `130` | `CANCELLED` | Bị ngắt qua `SIGINT` / `SIGTERM` |
+
+`GofileError.exit_code` thực thi đúng bảng này; mã không được liệt kê ánh xạ về `6`. Parser `gft queue` theo cùng bảng: nó báo `OSError` thành `FILESYSTEM_ERROR` với exit `6`.
+
+`retryable: true` là metadata chẩn đoán cho read tất định, nó **không bao giờ** là giấy phép replay bừa upload, tạo thư mục hay xóa mà không kiểm trạng thái remo hay chạy `gft job-reconcile`.
+
+## 3. Danh mục mã lỗi đầy đủ
+
+Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryable` thường gặp. Cờ được đặt theo từng chỗ ném; bảng liệt kê giá trị mà các subsystem transport và job dùng.
+
+| Mã | Exit | `retryable` | Ném khi |
+|---|---:|---|---|
+| `INVALID_INPUT` | 2 | false | Một tham số, cờ, đường dẫn, đơn vị hay giá trị chính sách bị từ chối trước mọi call remo (gồm lỗi parser, chính sách khởi động MCP, và response `error-field` / `error-contentsId` / `error-tags` của Gofile), hoặc thành viên tar không an toàn bị từ chối khi trích xuất cục bộ. |
+| `UNSAFE_PATH` | 2 | false | Gặp symlink, thành viên traversal, device node, sai chủ sở hữu/quyền, hoặc — với `--strict` — tên remote không an toàn. |
+| `COLLISION` | 2 | false | File đích, export token, thư mục skill, job đã lên lịch hoặc principal control-plane đã tồn tại. |
+| `AUTH_REQUIRED` | 3 | false | Không có token, cần owner token, kho mã hóa thiếu `--key-env`, scope MCP chưa được cấp, hoặc token control-plane không hợp lệ. |
+| `ACCESS_DENIED` | 3 | false | Gofile từ chối: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, hoặc `error-notPremium` kèm `401`/`403`. |
+| `NOT_FOUND` | 3 | false | Nội dung, thư mục, secret keyring hoặc backup không tồn tại (HTTP `404` hoặc `error-notFound`). |
+| `PASSWORD_REQUIRED` | 3 | false | Thư mục cần password; cung cấp qua `--password-env`. |
+| `PREMIUM_REQUIRED` | 3 | false | Cổng tier tài khoản không mơ hồ (`error-notPremium` không kèm `401`/`403`). |
+| `CONTENT_EXPIRED` | 3 | false | Metadata nội dung báo mục đã hết hạn. |
+| `CONTENT_FROZEN` | 3 | false | Server lưu trữ báo file bị đóng băng. |
+| `NETWORK_ERROR` | 4 | true | Lỗi kết nối, DNS, proxy, TLS hoặc read timeout, hoặc HTTP `5xx`. |
+| `RATE_LIMIT` | 4 | true | HTTP `429` hoặc `error-rateLimit` (cũng cả throttling S3 và webhook). |
+| `DEADLINE` | 4 | true | Hết budget theo request, thời gian chờ retry, hoặc deadline CLI cứng. |
+| `BUSY` | 4 | false | Tiến trình khác giữ khóa, hoặc call MCP vượt `--max-concurrent`. |
+| `PARTIAL_FAILURE` | 5 | false | Một số file/job trong queue lỗi; kiểm `data`. |
+| `INTEGRITY_ERROR` | 5 | false | Lệch size, MD5, SHA-256, tag GCM, digest Merkle hoặc hash-chain audit, hoặc stream bị cắt. |
+| `SCHEMA_ERROR` | 6 | false | Payload upstream sai cấu trúc, thiếu field, manifest không đọc được, hoặc chạm trần listing (`1.000.000` trang, độ sâu `1024`). |
+| `API_ERROR` | 6 | false | Response Gofile hoặc webhook không phân loại được. |
+| `FILESYSTEM_ERROR` | 6 | false | Lỗi I/O cục bộ: guarded store, keyring, journal, hash cache, cài skill hoặc khởi động web console. |
+| `WORKER_ERROR` | 6 | false | Supervisor không khởi động được worker, hoặc worker thoát không có kết quả hợp lệ. |
+| `INTERNAL_ERROR` | 6 | false | Lỗi nội bộ bất ngờ, hoặc Agent Skill đóng gói không khớp. |
+| `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | Không có provider `X-Website-Token` (thiếu QuickJS hoặc Chromium, sandbox fail, hoặc timeout). |
+| `LIMIT_EXCEEDED` | 6 | false | Vượt budget hardening, trần thành viên/byte archive, hoặc trần header/frame `GFTENC03`. |
+| `BUDGET_EXCEEDED` | 6 | false | Vượt budget payload download tạm. |
+| `INSUFFICIENT_SPACE` | 6 | false | Không đáp ứng biên an toàn dung lượng lưu trữ tạm. |
+| `RESULT_TOO_LARGE` | 6 | false | Kết quả tool MCP vượt `--max-result-bytes`. |
+| `APPROVAL_REQUIRED` | 6 | false | Tool MCP trong scope bị cổng phê duyệt được gọi không có token phê duyệt dùng một lần. |
+| `CANCELLED` | 130 | false | `SIGINT` / `SIGTERM`, hoặc `cancel_event` do caller đặt. |
+
+`INTEGRITY_ERROR` là ngoại lệ duy nhất của cột `retryable`: download worker ném nó với `retryable: true` khi nó reset một partial cục bộ không hợp lệ (HTTP `416`), khi kiểm size/checksum fail, hoặc khi fallback toàn thân không hoàn chỉnh (`transfers/download_worker/`), vì lượt truyền tải đó có thể replay từ đầu.
+
+`gft doctor --local` báo các mã kiểm tra khuyến nghị trong `data.checks[].code`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, với `status` `ok` hoặc `warning`. Đây là nhãn chẩn đoán, không phải mã `GofileError`, và không bao giờ đổi exit code.
+
+### 3.1. Response của Gofile ánh xạ sang mã thế nào
+
+`decode_response` chỉ chấp nhận response khi HTTP status là `2xx` **và** JSON `status` là `ok`. Mọi response khác được phân loại mà không echo body:
+
+| Điều kiện | Mã | `retryable` |
+|---|---|---:|
+| `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder` | `ACCESS_DENIED` | false |
+| `error-field`, `error-contentsId`, `error-tags` | `INVALID_INPUT` | false |
+| HTTP `429` hoặc `error-rateLimit` | `RATE_LIMIT` | true |
+| HTTP `>= 500` | `NETWORK_ERROR` | true |
+| `error-notPremium` kèm HTTP `401`/`403` | `ACCESS_DENIED` | false |
+| `error-notPremium` còn lại | `PREMIUM_REQUIRED` | false |
+| HTTP `401`/`403`, `error-token`, `error-wrongToken`, `error-accountId` | `ACCESS_DENIED` | false |
+| HTTP `404` hoặc `error-notFound` | `NOT_FOUND` | false |
+| Body không phải JSON | `SCHEMA_ERROR` | false |
+| Còn lại (gồm `2xx` với status không nhận dạng) | `API_ERROR` | false |
+
+## 4. Allowlist status của provider
+
+Để tránh phản chiếu chuỗi proxy/server không đáng tin hay chứa bí mật vào envelope lỗi, `decode_response` chỉ giữ `api_status` **cho allowlist đã xác minh này**:
+
+`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`, `error-field`, `error-contentsId`, `error-tags`, `error-rootFolder`, `error-protectedFolder`.
+
+Mọi status không nhận dạng được đặt `api_status` thành `null`. HTTP `401`/`403` với `error-notPremium` ánh xạ sang `ACCESS_DENIED` vì Gofile có thể trả nó cho ID không tồn tại hoặc không được ủy quyền; `PREMIUM_REQUIRED` dành cho cổng tier không mơ hồ.
+
+## 5. Biến môi trường
+
+Runtime chỉ đọc các biến này. Tên truyền vào `--key-env`, `--password-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env` và `--webhook-secret-env` do operator chọn; ví dụ trong tài liệu dùng `GFT_KEY` và `GFT_SIGN_KEY` chỉ theo quy ước.
+
+| Biến | Được đọc bởi | Hiệu lực |
+|---|---|---|
+| `GOFILE_TOKEN` | CLI, SDK (`resolve_token`), queue, `gft-mcp` | Token tài khoản dùng khi không có `--token-file`, `--token-pool`, `--token-keyring`, `--token-stdin` hay `token` SDK tường minh. |
+| `GOFILE_PROXY` | SDK transport | URL forward-proxy độc quyền khi thiếu `--proxy` / `proxy=`; phải nêu scheme (`http`, `https`, `socks5`, `socks5h`), host và port. |
+| `GOFILE_PROXY_PREFIX` | SDK/CLI transport | Tiền tố HTTPS reverse-proxy tường minh. Proxy đáng tin nhận toàn bộ URL Gofile và header authorization. |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Requests transport | File CA-bundle tùy chọn đọc được; xác thực TLS vẫn bật. Provider token trình duyệt không hỗ trợ bundle tùy chỉnh. |
+| `GFT_LANG` | CLI, SDK (`i18n`) | Ngôn ngữ thông điệp (`en` hoặc `vi`) khi thiếu `--lang`. Mã, exit code và khóa dữ liệu không bao giờ được bản địa hóa. |
+| `NO_COLOR` | CLI output | Tắt màu ANSI trong output Rich; JSON không bị ảnh hưởng. |
+| `GOFILE_PASSWORD` | `gft-mcp` | Password thư mục plaintext dùng bởi mọi tool MCP remote; được băm theo giao thức Gofile trước khi dùng. |
+| `GFT_WEB_TOKEN` | `gft webui` | Access token của web console cục bộ (`>= 32` ký tự và `>= 12` ký tự khác nhau). Token ngẫu nhiên theo tiến trình được sinh khi chưa đặt. |
+| `GFT_TEST_GIT_LFS` | Chỉ suite test | Đường dẫn binary `git-lfs` cho test tích hợp agent thật tùy chọn. |
+| `XDG_CONFIG_HOME` | CLI (`gft profile`) | Thư mục gốc tuyệt đối cho file cấu hình profile; unset hoặc tương đối thì fallback về `~/.config`. |
+| `XDG_CACHE_HOME` | CLI (`gft check` temp-download) | Thư mục gốc tuyệt đối cho mặc định `--lock-dir`; unset hoặc tương đối thì fallback về `~/.cache`. |
+
+Thứ tự phân giải token trong SDK là `token` tường minh, rồi `token_pool.current()`, rồi `GOFILE_TOKEN`, rồi mục OS keyring tên `keyring_account`. CLI không xích các nguồn này: nó chỉ nhận một trong `--token-file`, `--token-pool` và `--token-keyring` (nhiều hơn một là `INVALID_INPUT`), từ chối `--token-stdin` cùng `--token-file`, `--token-pool`, `--token-keyring` hoặc `GOFILE_TOKEN`, và chỉ fallback về `GOFILE_TOKEN` khi không có nguồn tường minh nào.
+
+## 6. Python SDK, Journal bền vững, Queue & ranh giới MCP
+
+```python
+from gofile_tool import Gofile, GofileError, TokenPool
+
+pool = TokenPool(["tok_primary", "tok_secondary"])
+with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as client:
+    try:
+        quota = client.quota()
+        results = client.download("CODE", "downloads", workers=16, segments=8)
+        assert all(item["ok"] for item in results)
+    except GofileError as error:
+        print(error.code, error.retryable, error.as_dict()["message"])
+```
+
+- **Exception SDK**: `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` expose `code`, `retryable`, `http_status`, `api_status`, `exit_code` và `as_dict()`. `str(error)` luôn tiếng Anh; `as_dict()["message"]` tôn trọng `i18n.set_language(...)`.
+- **Làm sạch state bền vững**: `error_summary(exc, limit=200)` chỉ lưu kiểu exception, mã `GofileError` và văn bản với mọi URL bị rút về scheme và host, nên capability link và query string presigned không bao giờ chạm journal, record queue hay entry scheduler.
+- **Journal upload (`json` & `sqlite`)**: `upload --recursive` hỗ trợ tới `10.000.000` file qua `state.part.json` (`<=512 MiB`) hoặc `state.sqlite3` (SQLite WAL O(1)). Mutation `inflight` bị gián đoạn được đối soát qua `gft job-reconcile --job-dir DIR --apply`.
+- **Document queue**: `gft queue` in `{"queue_schema_version": 1, "ok": true, "data": …}` hoặc `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` trên mọi action và không bao giờ phát envelope v1.
+- **Kết quả MCP**: kết quả tool `gft-mcp` mang `structured_content` `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message}}` kèm `is_error`; thông điệp là văn bản khắc phục cố định, không bao giờ là chi tiết exception.
+- **Frontend & trình bày**: `commands`, `examples`, `profile` và `skill` phát envelope CLI v1 (`--theme`, `--width 40..1000`, `--rows 1..100000` và `--compact` chỉ ảnh hưởng render Rich TTY, không bao giờ đổi output JSON).
