@@ -4,7 +4,7 @@ Tài liệu này định nghĩa mỗi cổng kiểm chất lượng trong `gofil
 
 > **Cảnh báo thời gian/bằng chứng (`2026-12-04`):** kho mã này chứa mục dater `2026-12-12`, `2026-12-13`, `2026-12-14` và `2026-12-15`, tức là sau ngày audit ở đây. Chỉ mục web-search của `gofile.io/api` cũng trả về page age `2026-12-14`, sau mốc cắt này. Những đo lường, snapshot nguồn, lượt chạy E2E, bản phát hành và sự kiện registry dated tương lai như vậy không được coi là bằng chứng đã thực hiện vào `2026-12-04`. Các khẳng định live ngày `2026-12-02` là bản ghi kho mã có sẵn; audit này không tái chạy chúng hay kiểm tra log gốc. Audit hiện tại không gọi API/tài khoản Gofile live nào.
 
-**Trạng thái worktree hiện tại:** commit baseline `2e482d2` trước đó có `2.645 passed, 2 skipped`. Lần `tools/dev.py check` mới nhất trên worktree audit đã qua toàn bộ kiểm tra static, docs, structure và security; pytest báo **2.689 passed, 2 skipped** với **coverage statement + branch 100,00%**. Đây là bằng chứng offline/test-double; nó không nâng bất kỳ khẳng định nào thành bằng chứng live. Xem [báo cáo audit API (tiếng Việt)](https://ifprogod.github.io/gofile-tool/vi/reference/gofile_api_audit/).
+**Trạng thái worktree hiện tại:** commit baseline `2e482d2` trước đó có `2.645 passed, 2 skipped`. Lần `tools/dev.py check` mới nhất trên worktree audit đã qua toàn bộ kiểm tra static, docs, structure và security; pytest báo **2.689 passed, 2 skipped** với **coverage statement + branch 100,00%**. Đây là bằng chứng offline/test-double; nó không nâng bất kỳ khẳng định nào thành bằng chứng live. Xem [báo cáo audit API (tiếng Việt)](https://ifprogod.github.io/gofile-tool/reference/gofile_api_audit/).
 
 ## 1. Lớp bằng chứng đã thực thi (baseline + worktree audit)
 

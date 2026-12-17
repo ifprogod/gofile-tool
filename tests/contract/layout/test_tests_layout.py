@@ -49,7 +49,9 @@ SCAN_DIRS = (
 )
 LAYOUT_DOCS = (
     ROOT / "docs/development/layout-map.md",
+    ROOT / "docs/development/layout-map.vi.md",
     ROOT / "docs/development/workspace.md",
+    ROOT / "docs/development/workspace.vi.md",
 )
 
 
