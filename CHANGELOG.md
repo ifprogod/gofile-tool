@@ -25,6 +25,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   propose a change.
 - **`CONTRIBUTING.md` promises a first maintainer response to every new issue within 48 hours**; security
   reports keep the separate 7-day channel in `SECURITY.md`.
+- **Full Vietnamese/English documentation parity.** Every guides, development and reference page now exists
+  in both languages as `.vi.md` / `.en.md` twins (16 new pairs), including the CLI reference, the CLI option
+  catalog, the automation contract, runtime limits, the layout map and the operations guide. Contract-pinned
+  paths (`README`, `ROADMAP`, the PyPI descriptions) keep their exact file names.
+- **The documentation site defaults to Vietnamese.** The root locale now serves Vietnamese at `/`, English
+  moved to `/en/`, and every old `/vi/...` URL redirects to the same path at the root. The language switcher
+  offers Tiếng Việt first; the sitemap and search index follow the new trees automatically.
 
 ### Fixed
 

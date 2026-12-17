@@ -1,9 +1,11 @@
 // Sync the repository's docs/ tree (single source of truth, MkDocs-era suffix
 // structure) into Starlight's locale folders:
-//   docs/X.en.md  -> src/content/docs/X.md        (root locale = English, no /en prefix)
-//   docs/X.vi.md  -> src/content/docs/vi/X.md
-//   docs/X.md     -> both trees (shared English content, mirrors the old
-//                    mkdocs-static-i18n fallback behaviour)
+//   docs/X.vi.md  -> src/content/docs/X.md        (root locale = Vietnamese, no prefix)
+//   docs/X.en.md  -> src/content/docs/en/X.md
+//   docs/X.md     -> classified by twin: a .vi twin means the neutral file is
+//                    the EN copy (-> en/), an .en twin means it is the VI copy
+//                    (-> root/), no twin means bilingual-neutral (-> both,
+//                    contract-pinned PYPI docs)
 // Also: rewrites .md links to locale routes under /gofile-tool, converts
 // Material emoji shortcodes, injects titles + git dates, copies assets.
 // Split: paths/emoji/frontmatter/link rewriting live under scripts/lib/.
@@ -22,7 +24,7 @@ async function writePage({ locale, srcRel, outRel, frontmatter, content, dates }
   const body = applyEmoji(rewriteLinks(content, srcRel, locale));
   const title = frontmatter ? null : extractTitle(content);
   const date = gitDate(path.posix.join('docs', srcRel));
-  const id = (locale === 'vi' ? 'vi/' : '') + outRel.replace(/\.md$/, '').replace(/\/index$/, '');
+  const id = (locale === 'en' ? 'en/' : '') + outRel.replace(/\.md$/, '').replace(/\/index$/, '');
   if (date) dates[id === '' ? 'index' : id] = date;
   const lines = [];
   lines.push('---');
@@ -35,7 +37,7 @@ async function writePage({ locale, srcRel, outRel, frontmatter, content, dates }
     lines.push(`title: ${yamlQuote(title ?? 'gofile-tool')}`);
   }
   lines.push('---');
-  const target = path.join(OUT, locale === 'vi' ? 'vi' : '', outRel);
+  const target = path.join(OUT, locale === 'en' ? 'en' : '', outRel);
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.writeFile(target, lines.join('\n') + '\n' + body, 'utf8');
 }
@@ -45,7 +47,7 @@ async function main() {
 
   // Fresh output trees.
   await fs.rm(OUT, { recursive: true, force: true });
-  await fs.mkdir(path.join(OUT, 'vi'), { recursive: true });
+  await fs.mkdir(path.join(OUT, 'en'), { recursive: true });
   await fs.rm(path.join(PUBLIC, 'assets'), { recursive: true, force: true });
   await fs.mkdir(path.join(PUBLIC, 'assets'), { recursive: true });
 
@@ -63,8 +65,8 @@ async function main() {
   }
 
   // Hand-written landing pages (Starlight Hero + CardGrid).
-  await fs.copyFile(path.join(WEB, 'src', 'landing', 'index.en.mdx'), path.join(OUT, 'index.mdx'));
-  await fs.copyFile(path.join(WEB, 'src', 'landing', 'index.vi.mdx'), path.join(OUT, 'vi', 'index.mdx'));
+  await fs.copyFile(path.join(WEB, 'src', 'landing', 'index.vi.mdx'), path.join(OUT, 'index.mdx'));
+  await fs.copyFile(path.join(WEB, 'src', 'landing', 'index.en.mdx'), path.join(OUT, 'en', 'index.mdx'));
 
   const dates = {};
   let count = 0;
@@ -74,17 +76,22 @@ async function main() {
     const raw = await fs.readFile(path.join(DOCS, rel), 'utf8');
     const { fm, body } = splitFrontmatter(raw);
 
-    let locale; // 'root' | 'vi'
+    let locale; // 'root' | 'en'
     let outRel;
     if (base.endsWith('.vi.md')) {
-      locale = 'vi';
+      locale = 'root';
       outRel = rel.slice(0, -'.vi.md'.length) + '.md';
     } else if (base.endsWith('.en.md')) {
-      locale = 'root';
+      locale = 'en';
       outRel = rel.slice(0, -'.en.md'.length) + '.md';
     } else {
-      // Neutral file: write into BOTH trees.
-      for (const loc of ['root', 'vi']) {
+      // Neutral file: classify by twin — .vi twin => this neutral file is the
+      // EN copy (en/), .en twin => it is the VI copy (root/), no twin =>
+      // bilingual-neutral content shared by both trees (PYPI contract docs).
+      const hasVi = docsIndex.has(rel.replace(/\.md$/, '.vi.md'));
+      const hasEn = docsIndex.has(rel.replace(/\.md$/, '.en.md'));
+      const targets = hasVi && !hasEn ? ['en'] : hasEn && !hasVi ? ['root'] : ['root', 'en'];
+      for (const loc of targets) {
         await writePage({ locale: loc, srcRel: rel, outRel: rel, frontmatter: fm, content: body, dates });
         count++;
       }

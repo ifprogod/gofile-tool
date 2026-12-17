@@ -1,0 +1,199 @@
+# Tham chiếu CLI (`0.2.4`)
+
+![Mẫu output Rich thực tế](../assets/cli-preview.svg)
+
+`gft COMMAND [TARGET] [OPTIONS]` (`gofile-tool` và `gf` là alias đầy đủ). Dùng `gft help COMMAND` hoặc `gft COMMAND --help` cho cú pháp tập trung, cờ bắt buộc và ví dụ, hay `gft commands` / `gft examples` để khám phá offline.
+
+## 1. Nhóm lệnh và khám phá
+
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `62` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục.
+
+| Nhóm | Lệnh (alias) |
+|---|---|
+| `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
+| `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
+| `account` | `guest`, `login`, `register`, `account`, `servers` |
+| `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
+| `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
+| `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
+
+Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
+
+## 2. Output & bản địa hóa
+
+- **Auto** (mặc định): bảng Rich trên TTY tương tác, JSON tinh khiết khi pipe/redirect (`stream-download` ra `stdout` phát byte nhị phân thô trực tiếp, và `git-lfs --lfs-mode transfer` phát Git LFS JSON-Lines không envelope).
+- `--json`: envelope JSON Schema v1 một document, zero ANSI hay spinner. Luôn ghi đè `--format`.
+- `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (mặc định `50` trong bảng Rich; `--json` không bao giờ cắt), `--compact`, `--no-color` / `NO_COLOR`.
+- `--lang {en,vi}` (hoặc `GFT_LANG`): bản địa hóa `error.message` và `warnings`; `error.code`, exit code và khóa dữ liệu không bao giờ đổi.
+- `gft queue` luôn in document JSON riêng (`queue_schema_version: 1`) và không nhận `--json`, `--format` hay cờ trình bày.
+- Các lệnh frontend `check`, `queue`, `profile`, `skill`, `commands` và `examples` có parser riêng: chúng không nhận `--lang`, và truyền nó (hoặc cờ nào chúng không định nghĩa) thoát `2`. Nhãn cột giữ tiếng Anh.
+- Lỗi usage vẫn là envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
+
+## 3. Xác thực, Token Pool, mã hóa & định tuyến
+
+- **Không có `--token` thô trên argv.** Cung cấp credential qua `--token-file FILE` (`0600`), `--token-pool FILE` (`0600` file đa-token tự xoay khi HTTP `429 RATE_LIMIT` và gộp `quota`), `--token-keyring SPEC` (`service:account` trong OS keyring; cả hai phần bắt buộc), `GOFILE_TOKEN`, hoặc `--token-stdin` (một dòng ASCII; bị từ chối khi kết hợp với lệnh stdin/stdout `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs` và `batch -`). Chỉ một trong `--token-file`, `--token-pool`, `--token-keyring` được truyền (không thì `INVALID_INPUT`); `--token-stdin` không được kết hợp với `--token-file`, `--token-pool`, `--token-keyring` hoặc `GOFILE_TOKEN`, và `GOFILE_TOKEN` chỉ được đọc khi không có nguồn tường minh nào.
+- `--auth-mode {browser,quickjs,auto,api}` (mặc định `auto`):
+  - `quickjs`: sandbox QuickJS nhúng (`gofile-tool[quickjs]`, trần RAM `64 MiB`, trần script `8 MiB`, không cần trình duyệt); đánh giá script mất ~80 ms, lần đầu ~210 ms gồm tải `wt.obf.js`, và token được cache tới 10 phút mỗi tiến trình.
+  - `auto`: ưa `quickjs` khi đã cài, fallback sang `browser`; không bao giờ fallback về `api`, chế độ này phải chọn tường minh.
+  - `browser`: Playwright Chromium sandbox tạm thời (`gofile-tool[browser]`); chọn tường minh hoặc làm fallback `auto` khi thiếu QuickJS. `--browser-no-sandbox` là opt-in nguy hiểm cho container đã cách ly.
+  - `api`: bỏ qua sinh `websiteToken`; quyền theo tài khoản/tier vẫn áp dụng.
+- `gft register --email ADDRESS`: request không xác thực để tạo tài khoản chuẩn và gửi link đăng nhập không mật khẩu. Nó không trả/export token tài khoản; đăng ký email không bao giờ bị replay sau lỗi mạng mơ hồ.
+- `--export-token FILE`: chỉ tạo mới (`0600` trên POSIX, `--force` để ghi đè). Bắt buộc cho guest `upload`, `archive-upload` và `stream-upload`; không hợp lệ cho `register`.
+- `--password-env VAR_NAME`: đọc password thư mục plaintext từ `VAR_NAME` và tính hash SHA-256 theo giao thức Gofile.
+- `--key-env VAR_NAME`: đọc passphrase từ `VAR_NAME` cho mã hóa phía client (`encrypt`, `decrypt`, `archive-upload`, `archive-download`, `repo`, `envelope-encrypt`, `envelope-decrypt`).
+- `--kdf {pbkdf2,argon2id}` (mặc định `pbkdf2`), `--recipient-pubkey HEX`, `--identity-key-env VAR_NAME`: tùy chọn Argon2id và khóa công khai X25519 của `GFTENC02`.
+- `--sign-key-env VAR_NAME` / `--verify-pubkey HEX`: ký/xác minh manifest Ed25519 (`sign`, `verify-sig`, `pack-upload`, `pack-download`, `pack-inspect`, `repo`).
+- `--gateway-auth-env VAR_NAME`: secret Bearer/Basic, hoặc `ACCESS_KEY:SECRET_KEY` cho gateway S3 (`serve`).
+- `--webhook-url URL` / `--webhook-secret-env VAR_NAME`: event JSON hoàn tất có chữ ký (HMAC-SHA256).
+- `--proxy URL` / `GOFILE_PROXY`: proxy HTTP/HTTPS/SOCKS5/SOCKS5H độc quyền với host và port tường minh.
+- `--retry-guest`: cũng replay việc tạo tài khoản khách ẩn danh sau lỗi retryable (có thể tạo thêm guest); `register` email không bao giờ bị replay.
+- `--no-tor`: cờ tương thích ẩn; quản lý Tor tự động đã bị loại bỏ, dùng `--proxy`.
+
+## 4. Truyền tải tốc độ cao, streaming, archive, Pack & Sync
+
+- `-o, --out DIR_OR_FILE`: thư mục hoặc file đích (mặc định `.`).
+- `-w, --workers N`: `1..1024` worker file song song (mặc định `4`).
+- `--segments N`: `1..128` đoạn HTTP `Range` song song mỗi file lớn (file `>=2 MiB`, `>=1 MiB` mỗi đoạn, `os.pwrite` không khóa, mặc định `1`); `--resume-segments` lưu bitmap `.part.gftseg` để tiếp tục tải segment bị gián đoạn.
+- `--upload-workers N`: `1..256` worker song song cho `upload --recursive` (mặc định `1`), ghép với pre-hash SHA-256 + MD5 đa lõi.
+- `--upload-region {auto,fastest,eu-par,na-phx,na-nyc,ap-sgp,ap-hkg,ap-tyo,ap-syd,sa-sao}`: `fastest` dò các host upload song song và chọn endpoint độ trễ thấp nhất.
+- `--limit-rate` / `--rate`: trần băng thông (đơn vị `20MiB/s`; `0` không giới hạn); `--adaptive-rate` bật pacing nhận biết tắc nghẽn AIMD.
+- `--hash-cache FILE`: cache SQLite `(dev, inode, size, mtime_ns)` cho `sync`, `watch` và `lifecycle`.
+- `--strict`: fail với `UNSAFE_PATH` thay vì bỏ qua entry remo có tên không an toàn.
+- `--verify` / `--no-verify`: bật kiểm hash (mặc định) hoặc chỉ kiểm theo size tường minh.
+- `stream-upload` (`su`) / `stream-download` (`sd`): truyền pipe UNIX không đĩa tạm (`stdin` → Gofile và Gofile → `stdout`) với kiểm chứng SHA-256 + MD5 đang bay (`--name FILENAME` bắt buộc với `stream-upload`; `--file NAME` chọn file trong share nhiều file với `stream-download`).
+- `archive-upload` (`au`) / `archive-download` (`ad`): đóng gói thư mục tất định (`--archive-compression gzip|zstd|none`; `none` không mã hóa còn xuất index `.gftidx.json` cho `archive-extract`, `zstd` cần extra `[zstd]`) + mã hóa tùy chọn `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`) + trích xuất `SafeTarExtractor` (`--overwrite` opt-in).
+- `pack-upload` (`pu`) / `pack-download` (`pd`): chunking `_SliceStream` không đĩa tạm (`--chunk-size`, mặc định `64MiB`, `ceil(size / chunk-size)` phần không trần số phần; với parity thì chunk size được nâng để tối đa `128` mảnh dữ liệu), parity Reed-Solomon GF(2^8) `--parity-shards 0..64`, manifest Merkle/SHA-256 và tái dựng zero-staging `--direct-unpack`.
+- `sync`: đồng bộ thư mục tăng dần `(size, md5)` hỗ trợ push (mặc định), `--pull`, `--mirror --yes` (xóa mồ côi remo) và `--bidirectional` (hợp nhất hai chiều). Push upload lại file đổi rồi gỡ bản remo cũ, nên mỗi đường dẫn cục bộ ánh xạ đúng một object remo; pull gặp nhiều object remo cho một đường dẫn thì tải bản mới nhất và cảnh báo các bản cũ.
+- `batch FILE_OR_DASH`: danh sách đích UTF-8 hoặc `-` (`stdin`), tối đa `1.000.000` đích và `8.192` ký tự/dòng.
+- `queue` (`q`): `add`, `list`, `status`, `run`, `drain --jobs 1..128`, `cancel` trên tới `1.000.000` job bền vững.
+- `check` (`ck`): download kiểm chứng tạm trên `1..256` job × `1..1024` worker (`<=4096` tổng).
+
+## 5. Journal upload mười triệu file & đối soát
+
+```bash
+gft up ./photos --recursive --dry-run --include '*.jpg' --max-files 500000 --json
+gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./photos.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./owner.token --json
+gft job-status --job-dir ./photos.job --summary --json
+gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-file ./owner.token --json
+```
+
+- `plan_upload` và `upload_tree` quét tới **`10.000.000` file** và độ sâu **`1024`**, còn `select_files` lọc tới `10.000.000` entry metadata; khi bộ lọc chọn (`--include`, `--exclude`, `--min-size`, `--max-size`) làm rỗng một thư mục, `plan_upload` tỉa nó và giữ các thư mục vốn rỗng trong nguồn.
+- `--journal-backend {json,sqlite}`: `json` (`state.part.json`, `<=512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)).
+- `job-status`: giải mã toàn bộ snapshot (`directories`, `files`, `inflight`); `--summary` báo `directory_count`, `file_count`, số theo trạng thái (`states`) và `inflight` không materialize row file (backend SQLite trả lời bằng truy vấn tổng hợp).
+- `job-reconcile` (`reconcile`): phân giải record `inflight` không chắc với metadata thư mục remo (`<=1.000.000` trang) và ghi backup có timestamp trước `--apply`.
+
+## 6. Kiểm tra, chống trùng, Cloud Clone, quản lý owner & Skill
+
+| Lệnh | Tóm tắt & cờ bắt buộc |
+|---|---|
+| `info` (`i`, `ls`) | Một trang metadata (`--page`, `--page-size 1..1000`, `--sort-field`, `--sort-direction`, `--content-filter`, `--max-depth 1..16`) |
+| `tree` / `links` | Danh sách file đệ quy hoặc URL trực tiếp có cấu trúc (`<=1.000.000` trang) |
+| `quota` | Dùng lưu trữ + `ipTraffic` trượt 30 ngày (`--token-file` hoặc `--token-pool`) |
+| `dedup` (`dd`) | Audit (`--recursive`, `--same-name`) hoặc prune (`--apply --yes`) file trùng `(size, md5)` |
+| `clone` (`cl`) | Sao chép phía server không tốn băng thông từ share URL/code hoặc UUID vào `--destination FOLDER_ID` |
+| `mkdir` / `rename` / `set` | Tạo thư mục, đổi tên hoặc cập nhật `name`, `public`, `password`, `expiry` (`--yes`; Premium tùy chọn `--delete-after-expiry`), `tags`, `description`, `modTime` (`--value`, hoặc `--value-file` cho giá trị JSON) |
+| `copy` / `move` / `import` / `search` | Thao tác nội dung của owner (`search` hỗ trợ `--query`, `--created-after`, `--created-before`); tham chiếu API công khai hiện tại gắn các endpoint này sau cổng Premium. Client không vượt cổng; response dịch vụ là quyết định cuối. Audit này không khẳng định kiểm entitlement Premium live. |
+| `public` / `delete` (`rm`) | Đổi thuộc tính public của nội dung đã chọn (`--private` đặt nó thành false) hoặc xóa các ID phân cách phẩy (`--yes`); quyền đọc thực tế do dịch vụ quyết định và nên xác minh bằng reader tay riêng trước khi tin vào tính riêng tư. |
+| `direct-link` / `update-link` / `delete-link` | Tạo/cập nhật/xóa link trực tiếp Premium (`delete-link` yêu cầu `--yes`; `auth` bị redact trong output) |
+| `encrypt` (`enc`) / `decrypt` (`dec`) | Mã hóa/giải mã streaming cục bộ `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
+| `clean-locks` | Quét file khóa runtime/legacy nhàn rỗi |
+| `repo` (`rp`) | Kho backup chống trùng theo nội dung FastCDC (`--repo-action init\|backup\|snapshots\|restore\|check` (mặc định `snapshots`), đích `FOLDER_ID` hoặc `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` tạo kho mã hóa khi có `--key-env`, và kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (không thì `AUTH_REQUIRED`) |
+| `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` remo và `--verify-pubkey` tùy chọn không tải phần |
+| `archive-extract` (`ae`) | Trích một `--member PATH` từ thư mục giữ `.tar` có index và `.gftidx.json` của nó qua HTTP `Range` (index `.tar.zst` seekable được SDK dựng với `with_index=True`; CLI chỉ xuất index với `--archive-compression none`) |
+| `serve` (`sv`) | Gateway cục bộ (`--protocol http\|webdav\|s3`, `--bind-host 127.0.0.1`, `--port` (`0` = tạm), `--bucket` (mặc định `gofile`), `--gateway-auth-env`, `--key-env` / `--identity-key-env` cho nội dung mã hóa, `--serve-requests N` (`0` liên tục, `-1` kiểm tra bind)) |
+| `lifecycle` (`lc`) | `--lifecycle-action audit\|keepalive\|heal` (`--warn-days`, `--extend-days`; `keepalive` yêu cầu `--yes`) |
+| `watch` (`wt`) | Poll thư mục cục bộ và push thay đổi tăng dần (`--folder-id`, `--watch-interval`, `--max-cycles` (`0` liên tục), `--hash-cache`) |
+| `git-lfs` | `--lfs-mode config\|transfer` transfer agent Git LFS tùy chỉnh độc lập |
+| `keygen` (`kg`) / `sign` / `verify-sig` | Sinh khóa `x25519` / `ed25519` (`--key-type`), ký manifest (`--sign-key-env`) và xác minh (`--verify-pubkey`) |
+| `tui` | Trình explorer Rich hai cửa sổ & bảng quota (`--once` hoặc TTY tương tác) |
+| `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
+| `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish` |
+
+## 7. Job backup, plugin lưu trữ, envelope, Web Console & Control Plane
+
+Các lệnh này được parser CLI thực thi nhưng không được `gft commands` liệt kê. Chúng local-first: chỉ `backup-run`, `backup-drill` và `schedule` dựng client Gofile.
+
+| Lệnh | Alias | Mục đích | Tham số chính |
+|---|---|---|---|
+| `backup-run` | `bj` | Chạy một job backup khai báo trên thư mục sở hữu | `JOB_SPEC` (`.json`, hoặc `.toml` trên Python 3.11+ / với `tomli`) |
+| `backup-drill` | `bd` | Khôi phục backup mới nhất vào thư mục cách ly và so từng file bằng SHA-256 | `JOB_SPEC`, `-o/--out WORK_DIRECTORY` (bắt buộc) |
+| `schedule` | `sch` | Chạy job backup theo interval, một lần hoặc số vòng có chặn | `JOB_SPEC` có `schedule`, `--once`, `--max-cycles N` (`0` liên tục), `--watch-interval` giây poll |
+| `plugin-list` | — | Liệt kê plugin lưu trữ và version plugin API semver (offline) | `--json` |
+| `controlplane-user-add` | — | Tạo principal RBAC và in token dùng một lần của nó | `SUBJECT`, `--role viewer\|operator\|admin`, `--audit-log FILE` (mặc định `.gft-controlplane-audit.jsonl`) |
+| `audit-verify` | — | Xác minh chuỗi hash của file audit JSONL control-plane (fail với `INTEGRITY_ERROR` khi đứt) | `AUDIT_JSONL` |
+| `envelope-encrypt` | `encm` | Mã hóa một file thành envelope đa người nhận `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.gftenc03`), `--key-env`, `--passphrase-env` lặp được, `--recipient HEX` lặp được, `--recipient-pubkey HEX`, `--kdf` |
+| `envelope-decrypt` | `decm` | Giải mã một envelope `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.plain`), `--key-env` hoặc `--identity-key-env` |
+| `webui` | `ui` | Chạy web console cục bộ read-only với access token theo tiến trình | `--bind-host` (mặc định `127.0.0.1`), `--port` (`0` tạm), `--once`, `--allow-remote` |
+
+### 7.1. Specification job backup
+
+File job mô tả *cái gì* cần bảo vệ; credential nằm ở cơ chế token/keyring/môi trường và không bao giờ lưu trong spec. Field lạ bị từ chối với `SCHEMA_ERROR`.
+
+| Field | Kiểu | Mặc định | Ghi chú |
+|---|---|---|---|
+| `name` | string | — | Bắt buộc; cũng là tiền tố remo và khóa scheduler. |
+| `source` | string | — | Bắt buộc; đường dẫn tương đối resolve theo thư mục của spec. |
+| `folder_id` | string | — | Bắt buộc; thư mục đích sở hữu. |
+| `compression` | string | `gz` | `gz`, `zst`, `xz` hoặc `none`. |
+| `schedule` | string | — | Interval `30s`, `5m`, `2h`, `1d` hoặc số nguyên dương tính bằng giây; `schedule` bắt buộc. |
+| `include` / `exclude` | string | — | Mẫu chọn. |
+| `min_size` / `max_size` | integer | `0` / unset | Byte; `max_size` phải `>= min_size`. |
+| `max_files` | integer | `1.000.000` | `1..10.000.000`. |
+| `retention` | integer | `0` | `0..10.000`; `0` giữ mọi phiên bản. |
+| `verify` | boolean | `true` | Kiểm hash của archive đã upload. |
+| `storage` | string | `gofile` | `gofile` hoặc tên plugin lưu trữ đã đăng ký. |
+| `storage_options` | object | `{}` | Chỉ data; `client`, `session` và `sftp_client` dành cho dùng programmatic. |
+
+`backup-drill` trả `ok`, `job`, `restore`, `expected_files`, `restored_files`, `missing`, `extra` và `mismatched`; nó không bao giờ ghi đè thư mục nguồn.
+
+### 7.2. Plugin lưu trữ, Control Plane & Web Console
+
+- **Plugin lưu trữ** thực thi `upload(source, key)`, `download(key, destination)`, `list(prefix)`, `delete(key)` và `exists(key)`. Built-in là `local`, `s3`, `sftp` và `webdav`. Plugin bên thứ ba đăng ký `PluginManifest` qua entry-point group `gofile_tool.plugins`; registry bị cổng semver (`PLUGIN_API_VERSION` `1.0.0`: cùng major, plugin minor không mới hơn) và fail-closed với `SCHEMA_ERROR` khi entry point sai cấu trúc.
+- **Vai trò control plane** là `viewer` (`read:jobs`, `read:audit`, `read:metrics`), `operator` (cộng `run:backup`, `run:restore`, `write:jobs`) và `admin` (cộng `manage:users`, `manage:tokens`). Principal nằm trong store JSON `0600` cạnh audit log và chỉ giữ digest SHA-256 của token; principal không ghi được record audit bị rollback. Record audit là JSON Lines chuỗi hash.
+- **Web console** phục vụ `/`, `/static/app.js`, `/static/app.css` và `/api/health`. Endpoint health yêu cầu header `X-GFT-Token` (không bao giờ là query string) và trả `401 {"ok": false, "error": "AUTH_REQUIRED"}` nếu không; đường dẫn lạ trả `404 {"ok": false, "error": "NOT_FOUND"}`. Token đến từ `GFT_WEB_TOKEN` (tối thiểu `32` ký tự với ít nhất `12` ký tự khác nhau) hoặc được sinh theo tiến trình. `--allow-remote` cho đúng một địa chỉ không-loopback phía sau TLS reverse-proxy; bind wildcard luôn bị từ chối.
+
+```bash
+gft plugin-list --json
+gft controlplane-user-add alice --role operator --audit-log ./audit.jsonl --json
+gft audit-verify ./audit.jsonl --json
+gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --passphrase-env GFT_KEY --json
+gft webui --once --json
+```
+
+## 8. Timeout, retry & danh mục option đầy đủ
+
+- `--timeout N` (`-t`): timeout mỗi HTTP request (mặc định `30s`).
+- `--deadline N`: budget cứng của supervisor chuỗi tiến trình (`7200s` cho lệnh truyền tải; `300s` otherwise). Khi hết deadline, supervisor cố terminate chuỗi tiến trình worker; kiểm trạng thái remo trước khi chạy lại mutation.
+- `--retries N` (`-r`): `0..100` (mặc định `2`), áp cho GET tất định và upload bị từ chối HTTP `429`/`5xx` hoặc chưa từng gửi, với backoff/jitter lũy thừa và xử lý `Retry-After`; upload không rõ kết quả và các mutation nội dung khác không bị replay, và tạo tài khoản khách chỉ replay với `--retry-guest`.
+- Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.4`.
+
+## 9. Biến môi trường & đầu vào bí mật
+
+| Biến | Được dùng bởi | Hiệu lực |
+|---|---|---|
+| `GOFILE_TOKEN` | mọi lệnh, SDK, `gft queue`, `gft-mcp` | Token tài khoản khi không truyền `--token-file`, `--token-pool`, `--token-keyring` hay `--token-stdin`. |
+| `GOFILE_PROXY` | transport | URL proxy khi thiếu `--proxy`; scheme, host và port bắt buộc. |
+| `GOFILE_PROXY_PREFIX` | transport | Tiền tố HTTPS reverse-proxy tường minh; proxy đáng tin nhận toàn bộ URL Gofile và header authorization. |
+| `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` | Requests transport | File CA-bundle tùy chọn đọc được; xác thực TLS vẫn bật. Provider token `browser` không hỗ trợ bundle tùy chỉnh. |
+| `GFT_LANG` | CLI, SDK | Ngôn ngữ thông điệp (`en`, `vi`) khi thiếu `--lang`. |
+| `NO_COLOR` | CLI output | Tắt màu ANSI; JSON không đổi. |
+| `GOFILE_PASSWORD` | `gft-mcp` | Password thư mục cho mọi tool MCP remote. |
+| `GFT_WEB_TOKEN` | `gft webui` | Access token web console; dùng token ngẫu nhiên theo tiến trình khi unset. |
+
+Mọi bí mật ngoài token được truyền bằng **tên biến**: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env` và `--passphrase-env` lặp được. Tài liệu dùng `GFT_KEY` và `GFT_SIGN_KEY` chỉ làm ví dụ; runtime không bao giờ tự đọc các tên này.
+
+## 10. Mã lỗi & exit code
+
+| Exit | Mã |
+|---:|---|
+| `0` | *(thành công)* |
+| `2` | `INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION` |
+| `3` | `AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN` |
+| `4` | `NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY` |
+| `5` | `PARTIAL_FAILURE`, `INTEGRITY_ERROR` |
+| `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, và mọi mã không nhận dạng được |
+| `130` | `CANCELLED` |
+
+[Hợp đồng tự động hóa](automation_contract.md) tài liệu hóa mọi mã, ánh xạ response→mã, allowlist `api_status` và ngữ nghĩa `retryable`.

@@ -1,0 +1,65 @@
+# Roadmap
+
+> **Tóm tắt tiếng Việt.** Bản đồ đường đi này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`: những gì
+> được hoạch định, những gì chủ động nằm ngoài phạm vi, và cách đề xuất thay đổi. Đây là tuyên bố định hướng,
+> không phải lịch cam kết; không mục nào được hứa cho một bản phát hành cụ thể.
+
+This document describes the direction of `gofile-tool` after `0.2.4`. It is a **direction, not a committed
+schedule**: the order may change and some items may be dropped. Every proposal is considered through an
+[issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
+
+> **Date caveat (`2026-12-04`):** this document records release/state `2026-12-14` and activity `2026-12-15`,
+> i.e. dates in the future relative to the audit day. Those items are not verified and must not be read as
+> releases, registrations or verifications that already happened.
+
+## Current state, `0.2.4` (document date: 2026-12-14; unverified at audit time)
+
+- The `gft` CLI with `62` commands, Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
+- Linux and macOS support; Python `3.9+` (MCP requires `3.10+`).
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
+
+## Priority 1, Releases and reliability
+
+| Item | Status | Notes |
+|---|---|---|
+| PyPI Trusted Publishing with provenance | Registered (2026-12-15) | Publisher on PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`. The next release goes through OIDC, no API token |
+| Maintainer commits show **Verified** | Done (2026-12-15) | The SSH key was added as a **Signing Key**; commits `6810fd0`, `18f5a06` and `4d9d899` now show Verified |
+| Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
+| Fix upload under macOS system symlinks | Fixed | Ships in the next release |
+| Next release (`0.2.5`) | Not released | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
+| `gft-mcp --version` | Open — [#1](https://github.com/ifprogod/gofile-tool/issues/1) | `gft-mcp` has no version flag yet; a "good first issue" |
+| `tools/quality/reproducible_sdist.py` when hard links are missing | Open — [#2](https://github.com/ifprogod/gofile-tool/issues/2) | The tool still calls `os.link`; a "good first issue" |
+
+## Priority 2, Documentation and community
+
+- **English translations for the five Vietnamese-only guides:** `installation`
+  ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
+  ([#4](https://github.com/ifprogod/gofile-tool/issues/4)), `mcp`, `python-sdk` and `gofile-api-compatibility`.
+  Each guide is an independent "good first issue".
+- **More "good first issues"** for small tasks with clear acceptance criteria; see
+  [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
+- **Refresh the ecosystem snapshot** in the [Gofile project list](ecosystem/gofile-projects.en.md) when major changes land.
+
+## Priority 3, Features
+
+- **Native Windows.** The source uses POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) so it does not run on
+  Windows yet. A feasibility pass is needed before any promise; until then Windows is supported only through containers or WSL.
+- **Local gateway `gft serve` (HTTP 206 / WebDAV / S3).** Keep stabilizing and add tests against real clients.
+- **i18n.** Vietnamese and English exist today; more languages only land with a maintainer for them.
+- **Official Docker image.** Publishing to GitHub Container Registry is under consideration; today the `Dockerfile`
+  is verified in CI and users build it themselves.
+
+## Not planned
+
+- **Going beyond Gofile's limits.** No bypass mode, no password spraying, no exploit work, no unpublished endpoints.
+  The tool only does what your account is allowed to do.
+- **Background daemons.** `sync`, `queue drain` and `check` run explicitly by command or by the system scheduler.
+- **Content deletion or publication tools over MCP.** MCP only offers read tools, bounded downloads and uploads into
+  operator-specified folders.
+
+## How to propose a change
+
+1. Open an issue with the [right template](https://github.com/ifprogod/gofile-tool/issues/new/choose) and describe the problem before the solution.
+2. For large changes (CLI, file formats, MCP protocol), discuss in the issue before writing code.
+3. Read [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md) for how to run the quality gates and the
+   [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) to see what has changed.

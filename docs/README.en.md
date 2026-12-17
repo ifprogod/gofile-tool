@@ -1,0 +1,45 @@
+# gofile-tool documentation `0.2.4`
+
+[README in English](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) · [Tiếng Việt README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
+
+Documentation set for **`gofile-tool 0.2.4`**: installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), and the security/verification standards.
+
+## Start by need
+
+- **New users**: [Installation, extras and upgrading guide](guides/installation.en.md), [Upload to Gofile from the command line](guides/cli-upload.en.md) · [Short FAQ](guides/faq.en.md), then read the [main README](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) and the [CLI reference](reference/cli.md).
+- **Advanced CLI, high-speed transfers & sync**: [CLI workflows](guides/cli-workflows.en.md) · [Workflow tiếng Việt](guides/cli-workflows.vi.md) (`--auth-mode quickjs`, `--segments 1..128`, `--upload-workers 1..256`, `stream-upload`/`stream-download`, `archive-upload`/`archive-download`, `pack-upload`/`pack-download`, `sync`, `dedup`, `clone`, `token-pool`, profiles, themes, scheduler).
+- **Durable jobs, SQLite WAL & the download queue (`gft queue`)**: [Offline operations, journal reconciliation and the download queue](guides/operations-and-queue.en.md).
+- **Python SDK v3 integration**: [Python SDK guide](guides/python-sdk.en.md) and the [Automation Contract](reference/automation_contract.md).
+- **AI agents, MCP hosts & the Agent Skill**: [MCP guide (`gft-mcp`, up to 10 tools + 1 resource)](guides/mcp.en.md) and the [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md).
+- **Diagnostics & security**: [Error handling and recovery](guides/troubleshooting.en.md) · [When website tokens rotate and why tools break](guides/gofile-token-rotation.en.md) · [FAQ](guides/faq.en.md) · [Security policy](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
+- **Direction & comparisons**: [Roadmap](ROADMAP.en.md) · [Gofile tool ecosystem: full list](ecosystem/gofile-projects.en.md) · [Credits in the README](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md#5-credits).
+
+## Full technical reference
+
+- [CLI Reference: every command, alias, permission and example (`0.2.4`)](reference/cli.md).
+- [CLI Options Catalog: generated from the full runtime parsers (`0.2.4`)](reference/cli-options.md).
+- [Automation Contract: JSON Schema v1, exit codes, EN/VI i18n and SDK errors](reference/automation_contract.md).
+- [Runtime limits: every numeric ceiling, flag scope and buffer size (`0.2.4`)](reference/limits.md).
+- [Gofile API cross-check and dependency compatibility](guides/gofile-api-compatibility.en.md).
+- [Public Gofile endpoint inventory and client support level](reference/gofile_api_inventory.en.md).
+- [Migration & Compatibility to `0.2.4`](guides/migration.md).
+- [Docker, QuickJS/Chromium sandbox and container limits](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
+
+## Development, testing and release
+
+- [Contribution guide and quality gates](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
+- [Developer workflow: setup, `tools/dev.py check` and CI](development/workflow.md).
+- [System architecture, `0.2.4` modules, state protocols and lazy imports](development/architecture.md).
+- [Testing strategy, fixtures, 100% coverage and the Python matrix](development/testing.md).
+- [Workspace layout and artifact hygiene](development/workspace.md).
+- [Path map of the `0.2.3 beta thử nghiệm 5` restructure (`131` paths changed)](development/layout-map.md).
+- [Clean build, reproducible sdist and PyPI release procedure](development/releasing.md).
+- [Actual verification scope (offline & live E2E)](development/verification.md).
+- [Changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) · [Compiled PyPI description](PYPI_DESCRIPTION.md) · [PyPI source overview](PYPI_OVERVIEW.md).
+- [Apache License 2.0](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE) · [NOTICE](https://github.com/ifprogod/gofile-tool/blob/main/NOTICE) · [Original MIT notice](https://github.com/ifprogod/gofile-tool/blob/main/LICENSES/MIT-original.txt).
+
+## Reading conventions and automated verification
+
+The identifiers `CONTENT_ID`, `FOLDER_ID`, `SHARE_CODE`, `JOB_ID` and paths like `/ABS/...` are placeholders: replace them with real resources you own or are allowed to access. Shell blocks in the documentation never run on their own; `tools/quality/check_docs.py` automatically checks Bash/Python/JSON syntax, the `gft` CLI grammar, internal links and Markdown anchors across the whole repository.
+
+`docs/PYPI_OVERVIEW.md` is the independently authored PyPI source (absolute URLs or `#anchor` links only); `tools/quality/build_pypi_description.py` generates `docs/PYPI_DESCRIPTION.md`. `docs/reference/cli-options.md` is generated by `tools/quality/generate_cli_reference.py` from the runtime parsers.

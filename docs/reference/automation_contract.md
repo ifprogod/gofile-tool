@@ -54,9 +54,9 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, and any unrecognized code | Malformed upstream payload, local I/O failure, worker crash, missing signing runtime, or a hard ceiling |
 | `130` | `CANCELLED` | Interrupted via `SIGINT` / `SIGTERM` |
 
-`GofileError.exit_code` implements exactly this table; a code that is not listed maps to `6`. One deliberate exception exists outside the shared mapping: the `gft queue` parser reports an `OSError` as `FILESYSTEM_ERROR` with exit `1`.
+`GofileError.exit_code` implements exactly this table; a code that is not listed maps to `6`. The `gft queue` parser follows the same table: it reports an `OSError` as `FILESYSTEM_ERROR` with exit `6`.
 
-`retryable: true` is diagnostic metadata for idempotent reads — it is **never** a license to blindly replay uploads, folder creations, or deletions without checking remote state or running `gft job-reconcile`.
+`retryable: true` is diagnostic metadata for idempotent reads, it is **never** a license to blindly replay uploads, folder creations, or deletions without checking remote state or running `gft job-reconcile`.
 
 ## 3. Complete Error-Code Catalog
 
@@ -95,7 +95,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 `INTEGRITY_ERROR` is the one exception to the `retryable` column: the download worker raises it with `retryable: true` when it reset an invalid local partial (HTTP `416`), when size or checksum verification failed, or when a full-body fallback was incomplete (`transfers/download_worker/`), because that transfer can be replayed from the start.
 
-`gft doctor --local` reports advisory check identifiers in `data.checks[].code` — `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` — with `status` `ok` or `warning`. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
+`gft doctor --local` reports advisory check identifiers in `data.checks[].code`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, with `status` `ok` or `warning`. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
 
 ### 3.1. How Gofile Responses Map to Codes
 

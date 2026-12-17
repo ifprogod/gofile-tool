@@ -5,9 +5,9 @@ hide:
 
 # gofile-tool {.hero-title}
 
-### Verified file transfer for gofile.io — built for AI agents first, operators second. {.hero-subtitle}
+### Verified file transfer for gofile.io, built for AI agents first, operators second. {.hero-subtitle}
 
-**Unofficial** client: stable JSON output, documented exit codes, browser-free auth, and one implementation behind four names — CLI `gft`, Python SDK, MCP server `gft-mcp`, and an Agent Skill.
+**Unofficial** client: stable JSON output, documented exit codes, browser-free auth, and one implementation behind four names, CLI `gft`, Python SDK, MCP server `gft-mcp`, and an Agent Skill.
 
 <p class="hero-badges" markdown>
 [![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
@@ -22,7 +22,7 @@ hide:
 
 <div class="grid cards" markdown>
 
-- :material-console: **CLI — `gft`**
+- :material-console: **CLI, `gft`**
 
   Upload, download, sync, dedup, packs, archives, queues.
 
@@ -34,7 +34,7 @@ hide:
 
   [SDK guide](guides/python-sdk.md)
 
-- :material-server: **MCP server — `gft-mcp`**
+- :material-server: **MCP server, `gft-mcp`**
 
   Up to 10 scoped tools + 1 resource for Claude, Cursor, any MCP host.
 
@@ -42,7 +42,7 @@ hide:
 
 - :material-shield-check: **No browser needed**
 
-  Website tokens minted by embedded QuickJS in ~80 ms — no Chromium, no X11.
+  Website tokens minted by embedded QuickJS in ~80 ms, no Chromium, no X11.
 
   [How token minting works](guides/gofile-token-rotation.md)
 
@@ -105,12 +105,12 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
 !!! warning "Unofficial client"
     `gofile-tool` is an independent project, **not affiliated with or endorsed by gofile.io**.
-    Content codes, folders and tokens are placeholders (`CONTENT_ID`, `FOLDER_ID`) —
+    Content codes, folders and tokens are placeholders (`CONTENT_ID`, `FOLDER_ID`) , 
     replace them with resources you own or are allowed to access.
 
 !!! success "Documentation is bilingual"
     Use the **language switcher** (top-right) to jump between English and Vietnamese
-    on any page — one site, one switcher, no separate "English site"/"Vietnamese site".
+    on any page, one site, one switcher, no separate "English site"/"Vietnamese site".
     Machine consumers: [`llms.txt`](llms.txt) ·
     [full dump `llms-full.txt`](https://ifprogod.github.io/gofile-tool/llms-full.txt) ·
     [sitemap](https://ifprogod.github.io/gofile-tool/sitemap.xml).

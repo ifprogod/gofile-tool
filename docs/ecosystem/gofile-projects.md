@@ -1,4 +1,4 @@
-# Hệ sinh thái công cụ Gofile — danh sách đầy đủ
+# Hệ sinh thái công cụ Gofile, danh sách đầy đủ
 
 **Ảnh chụp được ghi ngày 2026-12-15.** Đây là ngày sau ngày audit hiện tại `2026-12-04`; dữ liệu, stars, giấy phép, commit dates và số lượng chưa được xác minh trong audit này. Không dùng như snapshot đã kiểm chứng cho ngày hiện tại cho đến khi nguồn/ngày được làm rõ.
 
@@ -7,11 +7,11 @@ Tài liệu này là **danh sách tra cứu**, không phải khuyến nghị s�
 ## Cách thu thập
 
 - **Nguồn:** GitHub Search API (14 truy vấn theo tên, mô tả, chủ đề, nội dung README và `api.gofile.io`), PyPI,
-  npm, crates.io, pkg.go.dev, GitLab và MCP registry — tất cả truy vấn trong ngày 2026-12-15.
+  npm, crates.io, pkg.go.dev, GitLab và MCP registry, tất cả truy vấn trong ngày 2026-12-15.
 - **Quy trình:** `1.585` kho mã được quét → `632` kho có dấu hiệu là công cụ Gofile → `575` kho được clone nông
   (`--depth 1`) để đọc mã nguồn → giữ lại kho **có mã hoặc tài liệu làm việc trực tiếp với `gofile.io`**
   (endpoint `api.gofile.io` / `upload.gofile.io`, link `gofile.io/d/…`, hoặc import thư viện client Gofile).
-- **Kết quả:** `353` dự án — `241` dự án lấy Gofile làm chủ đề chính và `112` công cụ
+- **Kết quả:** `353` dự án, `241` dự án lấy Gofile làm chủ đề chính và `112` công cụ
   đa dịch vụ có hỗ trợ Gofile. Trong đó `25` dự án có từ 10 sao trở lên và `198` dự án không có
   giấy phép.
 - **Ngôn ngữ phổ biến nhất:** Python (177), Shell (35), JavaScript (33), TypeScript (19), Go (17), HTML (15), Rust (9), .py (7).

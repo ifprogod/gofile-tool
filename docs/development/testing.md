@@ -37,27 +37,27 @@ The default offline suite (`2,613` collected tests) requires **zero** network ac
 
 Release-gate coverage for the `0.2.3 beta thử nghiệm` upgrades sits with the feature it covers:
 
-- `authentication/test_token_providers.py` — `QuickJSTokenProvider` `64 MiB` sandbox / `8 MiB` script ceiling, `TokenPool` `429` rotation, pooled `quota`.
-- `api/test_transport_connection_pool.py` — `HTTPAdapter(64, 1024)` pooling.
-- `transfers/download/test_segmented_range_download.py` — `1..128` HTTP `Range` segments.
-- `jobs/test_journal_parallel_and_reconcile.py` — `SQLiteJournal` WAL, `reconcile_upload_job`, parallel `queue drain --jobs`.
-- `transfers/test_crypto_streaming_roundtrip.py` — `GFTENC01` tamper and truncation.
-- `transfers/test_pack_roundtrip.py` — zero-disk `_SliceStream`.
-- `transfers/test_archive_roundtrip.py` — `SafeTarExtractor`.
-- `transfers/test_stream_roundtrip.py` — supervisor binary pipes.
-- `transfers/test_sync_modes.py` — four-mode `sync`.
-- `client/test_dedup_and_clone_methods.py` and `cli/test_dedup_clone_cli_guards.py` — `dedup`, `clone`.
-- `skill/test_skill_install_and_scripts.py` — `gft skill`.
-- `client/test_progress_callback.py` — byte-level progress.
-- `integrations/mcp/` — the `gft-mcp` tools, scopes, resources, and launcher policy.
+- `authentication/test_token_providers.py`, `QuickJSTokenProvider` `64 MiB` sandbox / `8 MiB` script ceiling, `TokenPool` `429` rotation, pooled `quota`.
+- `api/test_transport_connection_pool.py`, `HTTPAdapter(64, 1024)` pooling.
+- `transfers/download/test_segmented_range_download.py`, `1..128` HTTP `Range` segments.
+- `jobs/test_journal_parallel_and_reconcile.py`, `SQLiteJournal` WAL, `reconcile_upload_job`, parallel `queue drain --jobs`.
+- `transfers/test_crypto_streaming_roundtrip.py`, `GFTENC01` tamper and truncation.
+- `transfers/test_pack_roundtrip.py`, zero-disk `_SliceStream`.
+- `transfers/test_archive_roundtrip.py`, `SafeTarExtractor`.
+- `transfers/test_stream_roundtrip.py`, supervisor binary pipes.
+- `transfers/test_sync_modes.py`, four-mode `sync`.
+- `client/test_dedup_and_clone_methods.py` and `cli/test_dedup_clone_cli_guards.py`, `dedup`, `clone`.
+- `skill/test_skill_install_and_scripts.py`, `gft skill`.
+- `client/test_progress_callback.py`, byte-level progress.
+- `integrations/mcp/`, the `gft-mcp` tools, scopes, resources, and launcher policy.
 
 ### 2.2. `tests/contract/`
 
-- `docs/` — link and anchor integrity, README table-of-contents agreement, parseable examples, the limits reference, PyPI badge links, and the type-docs scope.
-- `layout/` — exact membership of every test group, the package chain, descriptive file names, the mirror of `tests/unit/` against `src/gofile_tool/`, anchored tooling paths, and the bundled-skill mirror.
-- `release/` — package version, release artifacts, provenance, SBOM, version sync, reproducible sdist, supply-chain pins.
-- `security/` — container security updates, Docker build context, Bandit waivers.
-- `tooling/` — CI actions, developer workflow, generated-report hygiene, local profile, maintenance tools, optional-extra import guards, proxy-environment isolation, Python 3.9 compatibility, quality locks, type gate.
+- `docs/`, link and anchor integrity, README table-of-contents agreement, parseable examples, the limits reference, PyPI badge links, and the type-docs scope.
+- `layout/`, exact membership of every test group, the package chain, descriptive file names, the mirror of `tests/unit/` against `src/gofile_tool/`, anchored tooling paths, and the bundled-skill mirror.
+- `release/`, package version, release artifacts, provenance, SBOM, version sync, reproducible sdist, supply-chain pins.
+- `security/`, container security updates, Docker build context, Bandit waivers.
+- `tooling/`, CI actions, developer workflow, generated-report hygiene, local profile, maintenance tools, optional-extra import guards, proxy-environment isolation, Python 3.9 compatibility, quality locks, type gate.
 
 ### 2.3. Shared harnesses
 

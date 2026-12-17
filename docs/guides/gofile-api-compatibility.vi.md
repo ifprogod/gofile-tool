@@ -2,7 +2,7 @@
 
 Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit là **chưa phát hành** trên nền source `0.2.4`.
 
-> **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14` — sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Không có live API/authenticated call trong lượt này. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
+> **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14`, sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Không có live API/authenticated call trong lượt này. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
 
 Danh mục endpoint và ma trận CLI/SDK/MCP/web: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md); [báo cáo audit](../reference/gofile_api_audit.vi.md) tách findings và evidence classes. Trạng thái kiểm chứng: [verification.md](../development/verification.md).
 
@@ -40,7 +40,7 @@ Thứ tự kiểm tra trong `decode_response` (dòng đầu tiên khớp sẽ qu
 | Thân không phải JSON | `SCHEMA_ERROR` | không |
 | Mọi trường hợp còn lại | `API_ERROR` | không |
 
-Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy cập chung chung — nó **không** xác nhận mã nội dung có tồn tại và không xác định nguyên nhân chính xác.
+Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy cập chung chung, nó **không** xác nhận mã nội dung có tồn tại và không xác định nguyên nhân chính xác.
 
 ## 3. Tương thích Dependency & Python Matrix
 

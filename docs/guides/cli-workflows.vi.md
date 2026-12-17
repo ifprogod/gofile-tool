@@ -43,11 +43,11 @@ gft login --token-file ./owner.token --export-token ./owner.copy.token --json
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
 
-- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, `8 MiB` trần script; thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải `wt.obf.js`, token được cache tối đa 10 phút trong tiến trình) — không cần Chromium cùng các thư viện X11/GTK trên server/container.
+- `--auth-mode quickjs` (hoặc `auto`): thực thi `wt.obf.js` trong sandbox nhúng QuickJS (`64 MiB` RAM, `8 MiB` trần script; thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải `wt.obf.js`, token được cache tối đa 10 phút trong tiến trình), không cần Chromium cùng các thư viện X11/GTK trên server/container.
 - `--token-pool FILE`: tự động xoay sang token tiếp theo an toàn đa luồng ngay khi một token chạm giới hạn HTTP `429 RATE_LIMIT`. File pool phải là file thường `0600`, tối đa `1 MiB` và `10.000` token.
 - `--token-file FILE` (một token, `0600`), `--token-keyring service:account` (OS keyring, cần extra `[keyring]`), `--token-stdin` (một dòng ASCII, không dùng được với các lệnh đọc `stdin`/`stdout`), hoặc biến môi trường `GOFILE_TOKEN`. Chỉ dùng một trong `--token-file`, `--token-pool`, `--token-keyring` (truyền nhiều nguồn là `INVALID_INPUT`); `--token-stdin` không kết hợp được với `--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN`; `GOFILE_TOKEN` chỉ được dùng khi không có nguồn tường minh nào.
 - `--export-token FILE` là **create-only** (`0600` trên POSIX); dùng `--force` để ghi đè. Guest `upload`, `archive-upload` và `stream-upload` bắt buộc có `--export-token` để giữ credential quản lý. Với `upload --dry-run`, cờ này bị bỏ qua kèm cảnh báo vì việc lập kế hoạch không tạo credential.
-- `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng. `gft register --email` yêu cầu gửi sign-in link; nếu response mơ hồ, client không tự replay — hãy kiểm tra mailbox và tránh gửi lại mù.
+- `gft guest` luôn tạo tài khoản guest mới bất kể token sẵn có trong môi trường; `gft login` xác minh token hiện có rồi lưu vào file riêng. `gft register --email` yêu cầu gửi sign-in link; nếu response mơ hồ, client không tự replay, hãy kiểm tra mailbox và tránh gửi lại mù.
 
 ## 3. Truyền tải tốc độ tối đa, UNIX Pipes, Archive mã hóa & Zero-Disk Pack
 

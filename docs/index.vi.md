@@ -5,9 +5,9 @@ hide:
 
 # gofile-tool {.hero-title}
 
-### Tải tệp ổn định cho gofile.io — dành cho tác nhân AI trước, vận hành viên sau. {.hero-subtitle}
+### Tải tệp ổn định cho gofile.io, dành cho tác nhân AI trước, vận hành viên sau. {.hero-subtitle}
 
-**Không phải** client chính thức: đầu ra JSON ổn định, mã lỗi có tài liệu, xác thực không cần trình duyệt, và một triển khai duy nhất sau bốn tên — CLI `gft`, Python SDK, MCP server `gft-mcp`, và Agent Skill.
+**Không phải** client chính thức: đầu ra JSON ổn định, mã lỗi có tài liệu, xác thực không cần trình duyệt, và một triển khai duy nhất sau bốn tên, CLI `gft`, Python SDK, MCP server `gft-mcp`, và Agent Skill.
 
 <p class="hero-badges" markdown>
 [![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
@@ -22,7 +22,7 @@ hide:
 
 <div class="grid cards" markdown>
 
-- :material-console: **CLI — `gft`**
+- :material-console: **CLI, `gft`**
 
   Tải lên, tải xuống, đồng bộ, khử trùng lặp, pack, archive, hàng đợi.
 
@@ -34,7 +34,7 @@ hide:
 
   [Hướng dẫn SDK](guides/python-sdk.md)
 
-- :material-server: **MCP server — `gft-mcp`**
+- :material-server: **MCP server, `gft-mcp`**
 
   Tới 10 công cụ theo phạm vi + 1 resource cho Claude, Cursor, mọi host MCP.
 
@@ -42,7 +42,7 @@ hide:
 
 - :material-shield-check: **Không cần trình duyệt**
 
-  Website token tạo bởi QuickJS nhúng trong ~80 ms — không Chromium, không X11.
+  Website token tạo bởi QuickJS nhúng trong ~80 ms, không Chromium, không X11.
 
   [Cách tạo token hoạt động](guides/gofile-token-rotation.md)
 
@@ -105,12 +105,12 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
 !!! warning "Không phải client chính thức"
     `gofile-tool` là dự án độc lập, **không liên kết và không được gofile.io bảo trợ**.
-    Content code, thư mục và token trong ví dụ đều là placeholder (`CONTENT_ID`, `FOLDER_ID`) —
+    Content code, thư mục và token trong ví dụ đều là placeholder (`CONTENT_ID`, `FOLDER_ID`) , 
     thay bằng tài nguyên bạn sở hữu hoặc được phép truy cập.
 
 !!! success "Tài liệu song ngữ"
     Dùng **nút chuyển ngôn ngữ** (góc trên bên phải) để qua lại giữa tiếng Anh và
-    tiếng Việt trên mọi trang — một site, một switcher, không tách trang Anh/Việt.
+    tiếng Việt trên mọi trang, một site, một switcher, không tách trang Anh/Việt.
     Dành cho máy: [`llms.txt`](llms.txt) ·
     [full dump `llms-full.txt`](https://ifprogod.github.io/gofile-tool/llms-full.txt) ·
     [sitemap](https://ifprogod.github.io/gofile-tool/sitemap.xml).

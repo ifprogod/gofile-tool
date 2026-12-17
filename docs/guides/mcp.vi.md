@@ -41,7 +41,7 @@ Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạ
 
 ### Chế độ đầy đủ 10 công cụ + resource, có kiểm soát phạm vi (QuickJS + Scoped Upload)
 
-Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager của môi trường host — không bao giờ truyền token trong `args`:
+Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager của môi trường host, không bao giờ truyền token trong `args`:
 
 ```json
 {
@@ -149,7 +149,7 @@ Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON
 
 ## 6. Phạm vi (scopes) và phê duyệt
 
-Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **khi không truyền `--scope`, không có kiểm tra phạm vi** — quyền chỉ do các cờ `--allow-*` quyết định.
+Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **khi không truyền `--scope`, không có kiểm tra phạm vi**, quyền chỉ do các cờ `--allow-*` quyết định.
 
 | Phạm vi | Ý nghĩa | Công cụ được phủ |
 |---|---|---|

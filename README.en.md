@@ -1,6 +1,10 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="gofile-tool" width="200">
+</p>
+
 # gofile-tool
 
-**The verified file-transfer CLI, Python SDK and MCP server for Gofile — built for AI agents first, operators second.**
+**The verified file-transfer CLI, Python SDK and MCP server for Gofile, built for AI agents first, operators second.**
 
 > **Tiếng Việt:** `gofile-tool` là CLI, Python SDK và MCP server truyền file có kiểm chứng cho gofile.io, viết cho AI agent trước, cho người vận hành sau. → [README tiếng Việt](README.md)
 
@@ -14,7 +18,7 @@
 
 ![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
-*A real screen recording of `gft 0.2.4` in `--dry-run` mode — no bytes were sent over the network.*
+*A real screen recording of `gft 0.2.4` in `--dry-run` mode, no bytes were sent over the network.*
 
 ## Start in 30 seconds
 
@@ -28,7 +32,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD
 
 For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
-**Version `0.2.4` · Beta · Python ≥3.9 · Linux/macOS · Apache-2.0** — [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
+**Version `0.2.4` · Beta · Python ≥3.9 · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -78,7 +82,7 @@ I tried every tool I could find. Most of them failed in one of five ways:
 4. **Unusable by an agent.** Interactive menus, password prompts, colour-only progress bars, no stable JSON, no exit codes: an agent cannot answer a terminal prompt and cannot parse the result.
 5. **Tied to a real browser.** Some tools drive Chromium through Playwright to upload, while containers and CI runners have no browser.
 
-I got frustrated enough to write my own — and I wrote it **for agents first, for humans second**. That produced the four principles gofile-tool still follows:
+I got frustrated enough to write my own, and I wrote it **for agents first, for humans second**. That produced the four principles gofile-tool still follows:
 
 - **Agent-first.** Every command is non-interactive, returns JSON against a stable schema with `--json`, exits with a documented code, and offers an offline plan (`--dry-run`) before touching the network.
 - **Resilient to service changes.** `websiteToken` authentication runs in an embedded QuickJS sandbox (no browser), with `api` and `browser` fallbacks; transfers keep a journal so you can stop and rerun.
@@ -98,7 +102,7 @@ The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` (12/2026
 | `gft skill` (`sk`) | Inspect, validate, and install the bundled official Agent Skill |
 
 This is an **unofficial client**, not endorsed by Gofile. It never bypasses
-private/password/Premium/frozen gates or account limits — access is
+private/password/Premium/frozen gates or account limits, access is
 **server-authoritative**.
 
 ## 3. Features and limits
@@ -126,7 +130,7 @@ Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by defa
 
 ## 4. Comparison with other tools
 
-The table below compares `gofile-tool` with the most popular Gofile tools I could find, **by capability only** — deliberately no star counts or dates, so nothing here goes stale. Details of third-party projects are not audit-verified; before treating any figure as current, check the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md), which records snapshot dates and collection criteria. Every third-party project belongs to its own authors.
+The table below compares `gofile-tool` with the most popular Gofile tools I could find, **by capability only**, deliberately no star counts or dates, so nothing here goes stale. Details of third-party projects are not audit-verified; before treating any figure as current, check the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md), which records snapshot dates and collection criteria. Every third-party project belongs to its own authors.
 
 | Project | Language · Licence | What it does | Strengths | When to choose it |
 |---|---|---|---|---|
@@ -150,7 +154,7 @@ The table below compares `gofile-tool` with the most popular Gofile tools I coul
 | [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Library and CLI | Streaming uploads for very large files, JSON output | When you need a Python library with JSON output |
 | [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Python/Bash · MIT | Agent skill: guest token, upload, quota, REST reference | Ready-made for agents, simple shell scripts | When an agent only needs guest uploads and quota checks |
 
-### When to use gofile-tool — and when not to
+### When to use gofile-tool, and when not to
 
 | Situation | Use gofile-tool? | Use instead |
 |---|---|---|
@@ -170,7 +174,7 @@ The table below compares `gofile-tool` with the most popular Gofile tools I coul
 
 ## 5. Credits
 
-`gofile-tool` is an independent implementation — it is not a fork or a port of any project below.
+`gofile-tool` is an independent implementation, it is not a fork or a port of any project below.
 These projects are the **references and inspiration** I drew on while designing gofile-tool: how they frame the problem,
 how they package it, and the lessons about what not to do. Each project keeps its authors' copyright and licence; if
 gofile-tool is useful to you, please give them a star.
@@ -198,8 +202,8 @@ gofile-tool is useful to you, please give them a star.
 | [londarks/Unofficial-gofile.io-API-Documentation](https://github.com/londarks/Unofficial-gofile.io-API-Documentation) | Gabriel (londarks) | MIT per README badge | Community API documentation to cross-check endpoints when the official docs were thin |
 | [Gofile](https://gofile.io/api) | WOJTEK SAS (Gofile) | — | Gofile's public API is the foundation of every client; gofile-tool is an unofficial client and is not endorsed by Gofile |
 
-Thanks as well to every project in the [full ecosystem list](docs/ecosystem/gofile-projects.md) — including the small,
-unlicensed or unmaintained ones — for showing me how many ways there are to solve this problem.
+Thanks as well to every project in the [full ecosystem list](docs/ecosystem/gofile-projects.md): including the small,
+unlicensed or unmaintained ones, for showing me how many ways there are to solve this problem.
 
 ## 6. Requirements
 
@@ -207,7 +211,7 @@ unlicensed or unmaintained ones — for showing me how many ways there are to so
 - Python **3.9+** (MCP needs **3.10+** and extra `[mcp]`).
 - Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
-- Read access to upload sources; write access to output/job directories — on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
+- Read access to upload sources; write access to output/job directories, on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
 - Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
 
 ## 7. Installation
@@ -223,6 +227,8 @@ python -m playwright install chromium
 ```
 
 ## 8. Quick start
+
+![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
 ```bash
 gft info CONTENT_ID --json
@@ -304,7 +310,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 12. Journal, resume, dedup
 
-`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3` — atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
+`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3`, atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
 
 ## 13. Bandwidth, retries, timeouts, cancellation
 
@@ -405,7 +411,7 @@ with Gofile(
 
 ## 17. MCP stdio server
 
-Real MCP via MCP Python SDK 2.3.x — `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
+Real MCP via MCP Python SDK 2.3.x, `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
 - Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
 - With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
 - With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).
@@ -436,15 +442,15 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 19. Project layout
 
-`src/gofile_tool/` — `244` runtime modules in `43` packages: `api/`, `authentication/`,
+`src/gofile_tool/`, `244` runtime modules in `43` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/` — `292` modules: unit (`232`), contract (`28`), security (`20`), integration (`12`),
-plus `fixtures/` and `support/`. `tools/` — `dev.py`, `quality/` checks, benchmarks and
-provenance, and opt-in `smoke/` tests. `typings/` — stubs for `requests-toolbelt`.
-`docs/` — reference, guides, development, release. `examples/` — CLI subprocess and SDK samples.
+`tests/`, `292` modules: unit (`232`), contract (`28`), security (`20`), integration (`12`),
+plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
+provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
+`docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.
 
 ## 20. Testing
 
@@ -497,7 +503,7 @@ wheel, sdist, SBOM, `PROVENANCE.json` and `SHA256SUMS` to the release, and
 uploads to PyPI through **Trusted Publishing** (OIDC, no stored token) with
 attestation provenance. Trusted Publishing needs a one-time publisher on PyPI
 (Manage → Publishing → GitHub: owner `ifprogod`, repository `gofile-tool`,
-workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** —
+workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** , 
 fixes ship as a new version (e.g. `0.2.0` → `0.2.1`), old releases are yanked,
 never reused.
 
@@ -520,7 +526,7 @@ never reused.
 
 ## 23. Documentation and license
 
-Full documentation set (guides, contracts, release notes) lives in `docs/` —
+Full documentation set (guides, contracts, release notes) lives in `docs/` , 
 see the [documentation index](docs/README.md); the Vietnamese README remains the
 default document for deeper topics. The [runtime limits reference](docs/reference/limits.md)
 lists every numeric cap and range bound with the module that defines it.
@@ -791,7 +797,7 @@ Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure
 
 Version `0.2.3` (2026-12-13): every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`291` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, the recursive-upload journal checkpoints at most every `0.2 s`, FastCDC chunking is about `1.7x` faster, every public definition of the internal modules has a docstring, and `docs/reference/limits.md` lists every runtime limit; this release adds `gft job-status --summary` and the performance, journal, reliability, and documentation fixes. See the top section of the [CHANGELOG](CHANGELOG.md).
 
-Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Termux on Android) — `gofile_tool` no longer reads `os.link` at import, so `gft tui` and every other command start; every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key files, storage) goes through `link_noreplace` and still never replaces an existing destination. No flag, default, exit code, file format, or public import path changed. See the top section of the [CHANGELOG](CHANGELOG.md).
+Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Termux on Android), `gofile_tool` no longer reads `os.link` at import, so `gft tui` and every other command start; every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key files, storage) goes through `link_noreplace` and still never replaces an existing destination. No flag, default, exit code, file format, or public import path changed. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
 # FastCDC content-defined deduplicated snapshots:

@@ -1,7 +1,7 @@
 # Roadmap
 
 > **English summary.** This roadmap describes the direction of `gofile-tool` after `0.2.4`: what is planned, what is
-> deliberately out of scope, and how to propose a change. It is a statement of direction, not a schedule — no item is
+> deliberately out of scope, and how to propose a change. It is a statement of direction, not a schedule, no item is
 > promised for a specific release.
 
 Tài liệu này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`. Đây là **định hướng, không phải lịch cam kết**:
@@ -10,13 +10,13 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 > **Caveat ngày tháng (`2026-12-04`):** tài liệu ghi release/state `2026-12-14` và hoạt động `2026-12-15`, tức là ở tương lai so với ngày audit. Những mục này chưa được xác minh và không được xem là release, đăng ký hoặc kiểm chứng đã xảy ra.
 
-## Trạng thái hiện tại — `0.2.4` (ngày ghi trong tài liệu: 2026-12-14; chưa xác minh tại audit)
+## Trạng thái hiện tại, `0.2.4` (ngày ghi trong tài liệu: 2026-12-14; chưa xác minh tại audit)
 
 - CLI `gft` với `62` lệnh, Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Hỗ trợ Linux và macOS; Python `3.9+` (MCP cần `3.10+`).
 - Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
 
-## Ưu tiên 1 — Phát hành và độ tin cậy
+## Ưu tiên 1, Phát hành và độ tin cậy
 
 | Việc | Trạng thái | Ghi chú |
 |---|---|---|
@@ -28,7 +28,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 | `gft-mcp --version` | Đang mở — [#1](https://github.com/ifprogod/gofile-tool/issues/1) | Hiện `gft-mcp` chưa có cờ phiên bản; đây là "good first issue" |
 | `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Đang mở — [#2](https://github.com/ifprogod/gofile-tool/issues/2) | Công cụ vẫn gọi `os.link`; đây là "good first issue" |
 
-## Ưu tiên 2 — Tài liệu và cộng đồng
+## Ưu tiên 2, Tài liệu và cộng đồng
 
 - **Bản dịch tiếng Anh cho năm hướng dẫn chỉ có tiếng Việt:** `installation`
   ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
@@ -37,7 +37,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 - **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.md) khi có thay đổi lớn.
 
-## Ưu tiên 3 — Tính năng
+## Ưu tiên 3, Tính năng
 
 - **Windows native.** Mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên chưa chạy được trên
   Windows. Cần một đợt rà soát khả thi trước khi hứa hẹn; cho tới lúc đó, Windows chỉ được hỗ trợ qua container hoặc WSL.

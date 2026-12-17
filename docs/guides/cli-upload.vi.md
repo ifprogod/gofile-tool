@@ -27,7 +27,7 @@ gft guest --export-token ./acc1.token --json
 gft upload ./photo.jpg --folder-id FOLDER_ID --json
 ```
 
-Phong bì JSON giống mọi lệnh khác (`schema_version`, `ok`, `command`, `data` hoặc `error` — xem [automation contract](../reference/automation_contract.md)). Payload `data` mang `file_id`, `size`, `md5`, `sha256` và `verified_remote`, để script ghi lại chính xác cái gì đã lên mà không phải đọc văn bản.
+Phong bì JSON giống mọi lệnh khác (`schema_version`, `ok`, `command`, `data` hoặc `error`, xem [automation contract](../reference/automation_contract.md)). Payload `data` mang `file_id`, `size`, `md5`, `sha256` và `verified_remote`, để script ghi lại chính xác cái gì đã lên mà không phải đọc văn bản.
 
 Dùng `gft help upload` để liệt kê mọi cờ ngoại tuyến; `gft examples upload` in một ví dụ chạy được ngay.
 
@@ -60,7 +60,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --
 
 Quy tắc quan trọng:
 
-- Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` — việc đó upload lại toàn bộ và nhân bản file phía xa. Nếu lỡ có bản trùng, kiểm tra bằng `gft dedup FOLDER_ID --recursive --json`.
+- Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3`, việc đó upload lại toàn bộ và nhân bản file phía xa. Nếu lỡ có bản trùng, kiểm tra bằng `gft dedup FOLDER_ID --recursive --json`.
 - `--resume` từ chối bằng `INVALID_INPUT` khi nguồn, tài khoản hoặc đích đã thay đổi từ khi tạo job, và bằng `PARTIAL_FAILURE` khi còn bản ghi `inflight` chưa đối soát.
 - `job-reconcile` báo `confirmed_done` / `absent_reset_pending` / `confirmed_folder` / `absent_folder`; hàng mơ hồ không bao giờ được tự chọn.
 
@@ -71,7 +71,7 @@ gft verify ./photo.jpg --sha256 EXPECTED_SHA256 --json
 gft info CONTENT_ID --json
 ```
 
-`upload()` băm SHA-256 + MD5 trước khi gửi và đối chiếu kích thước/MD5 với phản hồi từ xa; `verified_remote` trong kết quả là bằng chứng dạng máy. Không khớp sau upload raise `INTEGRITY_ERROR` (exit `5`) — kiểm tra trạng thái từ xa trước khi chạy lại.
+`upload()` băm SHA-256 + MD5 trước khi gửi và đối chiếu kích thước/MD5 với phản hồi từ xa; `verified_remote` trong kết quả là bằng chứng dạng máy. Không khớp sau upload raise `INTEGRITY_ERROR` (exit `5`), kiểm tra trạng thái từ xa trước khi chạy lại.
 
 ## 6. Mẫu không tương tác (CI, cron, agent)
 

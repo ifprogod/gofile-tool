@@ -4,7 +4,7 @@ Câu trả lời ngắn trước, link sau.
 
 ## `gofile-tool` là gì?
 
-CLI truyền file có kiểm chứng, Python SDK và MCP server **không chính thức** cho gofile.io: upload, download, sync, thư mục mã hóa, sao lưu chống trùng FastCDC, cổng cục bộ HTTP/WebDAV/S3, Git LFS và Agent Skill — tất cả với JSON ổn định và mã thoát có tài liệu để script cùng AI agent điều khiển. Không liên kết với gofile.io.
+CLI truyền file có kiểm chứng, Python SDK và MCP server **không chính thức** cho gofile.io: upload, download, sync, thư mục mã hóa, sao lưu chống trùng FastCDC, cổng cục bộ HTTP/WebDAV/S3, Git LFS và Agent Skill, tất cả với JSON ổn định và mã thoát có tài liệu để script cùng AI agent điều khiển. Không liên kết với gofile.io.
 
 ## Tên lệnh là gì?
 
@@ -21,19 +21,19 @@ Core cần Python 3.9+, `[mcp]` cần 3.10+. Extras: `[quickjs]` sinh token khô
 
 ## Xác thực không cần trình duyệt thế nào?
 
-Dùng `--auth-mode quickjs` (mặc định `auto` ưu tiên nó): website token sinh bằng sandbox QuickJS nhúng khoảng `80 ms` — không Chromium, không X11. Đo tổng lần đầu ~`209 ms` gồm tải script. Cách khác: `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết: [website token đổi khi nào](gofile-token-rotation.md).
+Dùng `--auth-mode quickjs` (mặc định `auto` ưu tiên nó): website token sinh bằng sandbox QuickJS nhúng khoảng `80 ms`, không Chromium, không X11. Đo tổng lần đầu ~`209 ms` gồm tải script. Cách khác: `--auth-mode api` bỏ qua website token hoàn toàn. Chi tiết: [website token đổi khi nào](gofile-token-rotation.md).
 
 ## Token và cấu hình nằm ở đâu?
 
-Token: `--token-file FILE` (chế độ `0600`), `--token-pool FILE`, `--token-keyring service:account`, `GOFILE_TOKEN` hoặc `--token-stdin` — không bao giờ token thô trên `argv`. Cấu hình tôn trọng `XDG_CONFIG_HOME` (profiles) và `XDG_CACHE_HOME` (khóa tải tạm); mặc định `~/.config/gofile-tool/` và `~/.cache/`.
+Token: `--token-file FILE` (chế độ `0600`), `--token-pool FILE`, `--token-keyring service:account`, `GOFILE_TOKEN` hoặc `--token-stdin`, không bao giờ token thô trên `argv`. Cấu hình tôn trọng `XDG_CONFIG_HOME` (profiles) và `XDG_CACHE_HOME` (khóa tải tạm); mặc định `~/.config/gofile-tool/` và `~/.cache/`.
 
 ## Tại sao tôi nhận `ACCESS_DENIED` với `error-notPremium`?
 
 Vì Gofile trả mã đó cả cho hạn mức hạng **và** cho nội dung nó không muốn xác nhận là tồn tại. Chỉ `error-notPremium` *không kèm* `401`/`403` mới là `PREMIUM_REQUIRED`. Xem [bảng mã lỗi](troubleshooting.md).
 
-## Upload chết giữa chừng — chạy lại không?
+## Upload chết giữa chừng, chạy lại không?
 
-Được, và an toàn — với cùng `--job-dir`:
+Được, và an toàn, với cùng `--job-dir`:
 
 ```bash
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
@@ -68,7 +68,7 @@ Có. JSON hỏng exit `2` (`INVALID_INPUT`); giá trị JSON hợp lệ nhưng k
 
 ## Báo lỗi hay đặt câu hỏi ở đâu?
 
-GitHub issues: https://github.com/ifprogod/gofile-tool/issues — kèm `gft --version`, `gft doctor --local --json` và `error.code` thất bại. Không dán token, mật khẩu hay URL trực tiếp.
+GitHub issues: https://github.com/ifprogod/gofile-tool/issues, kèm `gft --version`, `gft doctor --local --json` và `error.code` thất bại. Không dán token, mật khẩu hay URL trực tiếp.
 
 ## Đọc tiếp
 

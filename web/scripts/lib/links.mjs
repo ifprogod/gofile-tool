@@ -49,13 +49,13 @@ function resolveDocsTarget(fromRel, target) {
 }
 
 /**
- * Rewrite every local link in `body` for `locale` ('root' | 'vi'): docs links
- * become /gofile-tool routes (with the /vi prefix for the VI tree), docs
+ * Rewrite every local link in `body` for `locale` ('root' | 'en'): docs links
+ * become /gofile-tool routes (with the /en prefix for the EN tree), docs
  * images become public assets, repo files become GitHub blob URLs. External
  * links, anchors and fenced code stay verbatim.
  */
 export function rewriteLinks(body, fromRel, locale) {
-  const prefix = locale === 'vi' ? '/vi' : '';
+  const prefix = locale === 'en' ? '/en' : '';
   const lines = body.split('\n');
   let fence = null;
   const outLines = lines.map((line) => {
