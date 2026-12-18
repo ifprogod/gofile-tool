@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
@@ -944,3 +945,33 @@ def test_resolve_folder_id_forwards_password() -> None:
     spy = _SpyClient()
     assert heal_mod._resolve_folder_id(spy, "SHARE", "hunter2") == "fid-1"
     assert spy.seen == "hunter2"
+
+
+def test_manifest_part_names_cannot_escape_the_staging_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Remote manifest filenames are untrusted: only the basename is used."""
+    from gofile_tool.transfers.pack import transport
+
+    client = InMemoryGofileRepoClient()
+    captured: list[str] = []
+    real_upload = client.upload
+
+    def _spy_upload(path, **kw):
+        captured.append(str(path))
+        return real_upload(path, **kw)
+
+    client.upload = _spy_upload  # type: ignore[method-assign]
+    with tempfile.TemporaryDirectory() as tdir:
+        inside = Path(tdir) / "payload.bin"
+        inside.write_bytes(b"stage-me")
+        transport._upload_raw_buffer(
+            client, b"stage-me", "../../escape.bin", "root1", end=9_999_999_999.0, direct=False
+        )
+        transport._upload_raw_file(
+            client, inside, "../../escape-raw.bin", "root1", end=9_999_999_999.0, direct=False
+        )
+    assert captured, "spy saw no uploads"
+    for recorded in captured:
+        assert ".." not in Path(recorded).parts, recorded
+        assert Path(recorded).name in {"escape.bin", "escape-raw.bin"}, recorded

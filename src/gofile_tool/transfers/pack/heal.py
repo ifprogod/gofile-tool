@@ -248,7 +248,7 @@ def _upload_local_part(
         return
     digest = hashlib.sha256()
     with tempfile.TemporaryDirectory(prefix="gft-heal-") as tmpdir:
-        part_file = Path(tmpdir) / name
+        part_file = Path(tmpdir) / Path(name).name  # manifest names stay basenames
         with open_source(src) as rfh, open(part_file, "wb") as wfh:
             rfh.seek(offset)
             remaining = length
