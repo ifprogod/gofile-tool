@@ -84,7 +84,10 @@ def test_audit_append_retries_until_the_lock_is_released(tmp_path: Path) -> None
     lock_file(holder)
 
     def release() -> None:
-        time.sleep(0.05)
+        # Hold past lock_file's internal transient-retry budget (5 x 20 ms) so
+        # the audit writer loop observably retries instead of succeeding on
+        # the first flock attempt.
+        time.sleep(0.15)
         os.close(holder)
 
     thread = threading.Thread(target=release)
