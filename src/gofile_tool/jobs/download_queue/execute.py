@@ -32,7 +32,7 @@ def _execute_job(
         failed = sum(f.get("ok") is not True for f in files)
         state.update(
             status="cancelled" if signal.is_set() else "failed" if failed else "done",
-            summary=dict(total=len(files), failed=failed),
+            summary={"total": len(files), "failed": failed},
         )
         journal.write(state)
     except BaseException:

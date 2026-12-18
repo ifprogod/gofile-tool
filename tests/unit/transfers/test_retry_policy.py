@@ -106,7 +106,7 @@ def test_guest_creation_replay_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> Non
     created = {"n": 0}
 
     class Session:
-        def __enter__(self) -> "Session":
+        def __enter__(self) -> Session:
             return self
 
         def __exit__(self, *a: object) -> None:

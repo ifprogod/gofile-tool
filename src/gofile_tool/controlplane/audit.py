@@ -9,8 +9,9 @@ import os
 import re
 import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional
+from typing import Any, Callable
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.locks import lock_file
@@ -63,7 +64,7 @@ def audit_key_path() -> Path:
     return base / "gofile-tool" / "audit-signing.key"
 
 
-def load_audit_signing_key() -> Optional[str]:
+def load_audit_signing_key() -> str | None:
     """Return the Ed25519 private key (hex) for signing audit records, or `None`.
 
     The environment variable wins over the key file written by ``keygen --audit``; an
@@ -94,8 +95,8 @@ class AuditLog:
         self,
         path: str | os.PathLike[str],
         *,
-        signing_key: Optional[str] = None,
-        key_loader: Optional[Callable[[], Optional[str]]] = None,
+        signing_key: str | None = None,
+        key_loader: Callable[[], str | None] | None = None,
     ) -> None:
         self.path = Path(path)
         self.signing_key = signing_key
@@ -117,7 +118,7 @@ class AuditLog:
     @staticmethod
     def _parse_line(
         raw: bytes, line_number: int, *, tolerate_partial_tail: bool
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Parse one log line; `None` means "an in-flight final fragment, stop reading"."""
         try:
             record = json.loads(raw.decode("utf-8"))
@@ -246,7 +247,7 @@ class AuditLog:
             self._last_hash = str(record["hash"])
             return record
 
-    def verify(self, *, pubkey_hex: Optional[str] = None, strict: bool = False) -> dict[str, Any]:
+    def verify(self, *, pubkey_hex: str | None = None, strict: bool = False) -> dict[str, Any]:
         """Verify the hash chain (and each Ed25519 signature when `pubkey_hex` is given).
 
         With `pubkey_hex`, records without a `sig` are counted as unsigned and tolerated

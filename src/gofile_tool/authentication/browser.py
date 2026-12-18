@@ -16,7 +16,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        launch: dict[str, Any] = dict(headless=True, chromium_sandbox=data.get("sandbox", True))
+        launch: dict[str, Any] = {"headless": True, "chromium_sandbox": data.get("sandbox", True)}
         if data.get("proxy"):
             u = urlsplit(data["proxy"])
             # Use Chromium's socks5 spelling for remote DNS; Requests uses socks5h.

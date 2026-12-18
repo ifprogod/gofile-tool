@@ -38,7 +38,7 @@ class FakeResp:
         self.headers = headers or {}
         self._chunks = chunks
 
-    def __enter__(self) -> "FakeResp":
+    def __enter__(self) -> FakeResp:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -214,7 +214,7 @@ class GatewayClient:
         outer = self
 
         class FakeSession:
-            def __enter__(self) -> "FakeSession":
+            def __enter__(self) -> FakeSession:
                 return self
 
             def __exit__(self, *args: object) -> None:

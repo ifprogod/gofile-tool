@@ -3,8 +3,9 @@
 import os
 import stat
 import threading
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
-from typing import Iterable, Iterator, Optional, Sequence, Union
+from typing import Optional, Union
 
 from gofile_tool.errors import GofileError
 

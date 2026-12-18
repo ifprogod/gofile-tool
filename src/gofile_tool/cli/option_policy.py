@@ -6,7 +6,7 @@ The shared parser stays flat; each command accepts only the options listed by `g
 from __future__ import annotations
 
 import argparse
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from gofile_tool.errors import GofileError
 
@@ -18,7 +18,7 @@ _OWN_PARSER_COMMANDS = frozenset(
 
 def reject_unused_options(
     parser: argparse.ArgumentParser,
-    argv: Optional[Sequence[str]],
+    argv: Sequence[str] | None,
     canonical: str,
 ) -> None:
     """Raise INVALID_INPUT when `argv` passes options the command never reads."""

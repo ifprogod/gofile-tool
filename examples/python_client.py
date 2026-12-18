@@ -3,7 +3,8 @@
 import argparse
 import json
 import sys
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool import Gofile, GofileError
 

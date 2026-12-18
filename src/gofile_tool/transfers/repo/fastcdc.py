@@ -1,7 +1,8 @@
 """Gear-hash content-defined chunking (FastCDC)."""
 
 import hashlib
-from typing import BinaryIO, Iterator
+from collections.abc import Iterator
+from typing import BinaryIO
 
 from gofile_tool.errors import GofileError
 

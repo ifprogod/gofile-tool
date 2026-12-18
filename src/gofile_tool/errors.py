@@ -36,14 +36,14 @@ class GofileError(Exception):
         from gofile_tool.i18n import translate
         from gofile_tool.suggestions import suggestion_for
 
-        return dict(
-            code=self.code,
-            message=translate(str(self)),
-            retryable=self.retryable,
-            http_status=self.http_status,
-            api_status=self.api_status,
-            suggestion=suggestion_for(self.code),
-        )
+        return {
+            "code": self.code,
+            "message": translate(str(self)),
+            "retryable": self.retryable,
+            "http_status": self.http_status,
+            "api_status": self.api_status,
+            "suggestion": suggestion_for(self.code),
+        }
 
     @property
     def exit_code(self) -> int:

@@ -1,7 +1,8 @@
 """Refresh a read URL without changing credentials or accepting a new file identity."""
 
 import re
-from typing import Any, Mapping, Optional, Protocol
+from collections.abc import Mapping
+from typing import Any, Optional, Protocol
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import trusted_download_url

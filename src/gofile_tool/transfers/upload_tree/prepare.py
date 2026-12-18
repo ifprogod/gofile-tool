@@ -4,10 +4,11 @@ import hashlib
 import json
 import os
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Union, cast
+from typing import Any, Callable, Optional, Union, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -121,8 +122,7 @@ def prepare_job(
     if workers > 1 and len(plan["files"]) > 1:
         hash_workers = min(workers, os.cpu_count() or 4, 32, len(plan["files"]))
         with ThreadPoolExecutor(max_workers=hash_workers) as hash_pool:
-            for p_rel, rec_val in windowed_map(hash_pool, _hash_item, plan["files"], hash_workers):
-                prepared[p_rel] = rec_val
+            prepared = dict(windowed_map(hash_pool, _hash_item, plan["files"], hash_workers))
     else:
         for item in plan["files"]:
             p_rel, rec_val = _hash_item(item)

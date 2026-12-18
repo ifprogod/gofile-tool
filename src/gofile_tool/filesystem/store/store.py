@@ -7,7 +7,8 @@ import json
 import os
 import stat
 import uuid
-from typing import IO, Any, BinaryIO, Literal, Mapping, Optional, Union, overload
+from collections.abc import Mapping
+from typing import IO, Any, BinaryIO, Literal, Optional, Union, overload
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.locks import lock_file
@@ -52,14 +53,14 @@ class SafeStore:
         try:
             if ANCHORED:
                 # These POSIX attributes are omitted from Windows typeshed stubs.
-                fd = os.open("/", os.O_RDONLY | getattr(os, "O_DIRECTORY"))
+                fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
                 try:
                     for part in self.parent.absolute().parts[1:]:
                         with contextlib.suppress(FileExistsError):
                             os.mkdir(part, mode=0o700, dir_fd=fd)
                         new = os.open(
                             part,
-                            os.O_RDONLY | getattr(os, "O_DIRECTORY") | getattr(os, "O_NOFOLLOW"),
+                            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
                             dir_fd=fd,
                         )
                         # Adopt the new descriptor before closing the previous one: a failed close
@@ -69,7 +70,7 @@ class SafeStore:
                         fd = new
                         os.close(previous)
                     info = os.fstat(fd)
-                    if info.st_uid != getattr(os, "getuid")() or info.st_mode & 0o022:
+                    if info.st_uid != os.getuid() or info.st_mode & 0o022:
                         raise GofileError(
                             "UNSAFE_PATH",
                             "Download directory must be owned by this user and not group/world writable",

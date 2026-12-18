@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from gofile_tool.errors import GofileError
@@ -94,8 +94,8 @@ class WebUIState:
         self,
         metrics: Metrics,
         *,
-        token: Optional[str] = None,
-        extra: Optional[dict[str, Any]] = None,
+        token: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         self.metrics = metrics
         self.token_explicit = token is not None
@@ -140,8 +140,8 @@ class WebUIServer:
         self.state = state
         self.host = host
         self.port = port
-        self._httpd: Optional[ThreadingHTTPServer] = None
-        self._thread: Optional[threading.Thread] = None
+        self._httpd: ThreadingHTTPServer | None = None
+        self._thread: threading.Thread | None = None
 
     def _handler(self) -> type[BaseHTTPRequestHandler]:
         state = self.state
@@ -204,7 +204,7 @@ class WebUIServer:
 
         return Handler
 
-    def start(self, *, background: bool = True) -> "WebUIServer":
+    def start(self, *, background: bool = True) -> WebUIServer:
         """Bind the server and, by default, serve it on a background thread."""
         self._httpd = ThreadingHTTPServer((self.host, self.port), self._handler())
         self.port = int(self._httpd.server_address[1])
@@ -237,6 +237,6 @@ class WebUIServer:
         return f"http://{self.host}:{self.port}/#token={self.state.token}"
 
 
-def create_app(metrics: Optional[Metrics] = None, **kwargs: Any) -> WebUIServer:
+def create_app(metrics: Metrics | None = None, **kwargs: Any) -> WebUIServer:
     """Application factory used by the CLI and tests."""
     return WebUIServer(WebUIState(metrics or Metrics(), **kwargs))

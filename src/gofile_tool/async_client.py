@@ -10,7 +10,8 @@ import asyncio
 import os
 import re
 import time
-from typing import Any, Mapping, Optional, Sequence, Union, cast
+from collections.abc import Mapping, Sequence
+from typing import Any, Optional, Union, cast
 
 from gofile_tool.api import transport as _transport
 from gofile_tool.api.management import redact, validate_registration_email

@@ -8,9 +8,10 @@ import contextlib
 import os
 import sqlite3
 import threading
+from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Iterator, Mapping, Optional, Sequence, Union
+from typing import Callable, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.source import hashes, identity, open_source

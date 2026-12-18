@@ -1,8 +1,9 @@
 """Parallel (`workers>1`) directory upload executor: level-by-level mkdir, then a file pool."""
 
 import threading
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Mapping, cast
+from typing import Any, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -57,7 +58,7 @@ def run_parallel(run: _JobRun) -> None:
         p = item["path"]
         rec = state["files"][p]
         if rec["state"] == "done":
-            ordered_results[p] = dict(file=p, ok=True, skipped=True, file_id=rec["id"])
+            ordered_results[p] = {"file": p, "ok": True, "skipped": True, "file_id": rec["id"]}
             if run.on_event:
                 run.on_event(
                     {

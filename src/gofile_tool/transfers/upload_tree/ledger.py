@@ -1,7 +1,8 @@
 """Durable mutation ledger: checkpoints, history validation, and remote verification."""
 
 import time
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any, Optional
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code

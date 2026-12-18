@@ -2,9 +2,10 @@
 
 import threading
 import unicodedata
+from collections.abc import Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Optional
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import NameGuard, normalize_code, safe_destination

@@ -164,8 +164,8 @@ def _direct_pwrite_unpack(
             return shard_folders.get(scode, {}).get(nm)
         return by_name.get(nm)
 
-    pwrite_fn = getattr(os, "pwrite")
-    pread_fn = getattr(os, "pread")
+    pwrite_fn = os.pwrite
+    pread_fn = os.pread
 
     with SafeStore(out_root, {"name": orig_name}) as store:
         rw_fd = store.open_rw_fd(".part")

@@ -1,6 +1,7 @@
 """Read-only S3 verbs: `HeadObject` and `GetObject`, including `Range`."""
 
-from typing import Iterator, cast
+from collections.abc import Iterator
+from typing import cast
 
 from gofile_tool.gateways.http_errors import guard
 from gofile_tool.gateways.range_util import iter_remote_slices, parse_http_range

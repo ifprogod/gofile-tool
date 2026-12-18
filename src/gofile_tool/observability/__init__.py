@@ -6,7 +6,7 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Any, Optional, TextIO
+from typing import Any, TextIO
 
 
 class Metrics:
@@ -87,7 +87,7 @@ class Timer:
         self.name = name
         self.started = 0.0
 
-    def __enter__(self) -> "Timer":
+    def __enter__(self) -> Timer:
         self.started = time.monotonic()
         return self
 
@@ -115,6 +115,6 @@ class JsonEventLogger:
         return None
 
 
-def health_snapshot(metrics: Metrics, *, extra: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def health_snapshot(metrics: Metrics, *, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return a health payload with the metric snapshot and optional extra fields."""
     return {"ok": True, "metrics": metrics.snapshot(), "extra": extra or {}}

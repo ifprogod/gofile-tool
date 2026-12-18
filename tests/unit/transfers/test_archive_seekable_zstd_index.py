@@ -137,4 +137,4 @@ def test_seekable_zstd_truncated_frame_cleans_part(tmp_path: Path) -> None:
     out = tmp_path / "truncated"
     with pytest.raises(GofileError, match="Truncated HTTP Range"):
         archive.archive_extract_member(client, "zst-trunc", "big.bin", out)
-    assert [p for p in out.rglob("*.part")] == []
+    assert list(out.rglob("*.part")) == []

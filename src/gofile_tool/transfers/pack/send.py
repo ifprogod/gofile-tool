@@ -6,9 +6,10 @@ import os
 import tempfile
 import threading
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence, Union
+from typing import Any, Callable, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, normalize_code

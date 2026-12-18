@@ -1,8 +1,9 @@
 """Bounded submission to a thread pool."""
 
 from collections import deque
+from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Callable, Deque, Iterable, Iterator, TypeVar
+from typing import Callable, TypeVar
 
 _T = TypeVar("_T")
 _R = TypeVar("_R")
@@ -22,7 +23,7 @@ def windowed_map(
     raised it, exactly as with `Executor.map`.
     """
     window = max(1, workers * _WINDOW_FACTOR)
-    queued: Deque[Future[_R]] = deque()
+    queued: deque[Future[_R]] = deque()
     for item in items:
         queued.append(pool.submit(fn, item))
         if len(queued) >= window:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, BinaryIO, Optional, Union
+from typing import Any, BinaryIO
 
 from gofile_tool.transfers.archive import archive_download, archive_extract_member, archive_upload
 from gofile_tool.transfers.pack import (
@@ -23,14 +23,14 @@ class PackOps:
 
     def pack_upload(
         self: _OpsClient,
-        source_path: Union[str, os.PathLike[str]],
+        source_path: str | os.PathLike[str],
         *,
-        folder_id: Optional[str] = None,
+        folder_id: str | None = None,
         chunk_size: int = DEFAULT_CHUNK_BYTES,
         workers: int = 4,
         public: bool = False,
         parity_shards: int = 0,
-        sign_private_key: Optional[str] = None,
+        sign_private_key: str | None = None,
     ) -> dict[str, Any]:
         """Split a large file into verified chunks (+ optional RS parity) and upload."""
         return pack_upload(
@@ -47,13 +47,13 @@ class PackOps:
     def pack_download(
         self: _OpsClient,
         code: str,
-        outdir: Union[str, os.PathLike[str]] = ".",
+        outdir: str | os.PathLike[str] = ".",
         *,
         workers: int = 4,
         segments: int = 1,
-        password: Optional[str] = None,
+        password: str | None = None,
         direct_unpack: bool = False,
-        verify_pubkey: Optional[str] = None,
+        verify_pubkey: str | None = None,
     ) -> dict[str, Any]:
         """Download and reassemble a `.gftpack` folder with Merkle/SHA-256 verification."""
         return pack_download(
@@ -71,8 +71,8 @@ class PackOps:
         self: _OpsClient,
         code: str,
         *,
-        password: Optional[str] = None,
-        verify_pubkey: Optional[str] = None,
+        password: str | None = None,
+        verify_pubkey: str | None = None,
     ) -> dict[str, Any]:
         """Inspect a remote `.gftpack` manifest without downloading data parts."""
         return pack_inspect(self, code, password=password, verify_pubkey=verify_pubkey)
@@ -81,10 +81,10 @@ class PackOps:
         self: _OpsClient,
         code: str,
         *,
-        password: Optional[str] = None,
-        verify_pubkey: Optional[str] = None,
+        password: str | None = None,
+        verify_pubkey: str | None = None,
         source: str = "auto",
-        source_file: Optional[Union[str, os.PathLike[str]]] = None,
+        source_file: str | os.PathLike[str] | None = None,
         dry_run: bool = False,
         yes: bool = False,
         verify: bool = True,
@@ -106,18 +106,18 @@ class PackOps:
 
     def archive_upload(
         self: _OpsClient,
-        source_dir: Union[str, os.PathLike[str]],
+        source_dir: str | os.PathLike[str],
         *,
-        folder_id: Optional[str] = None,
-        archive_name: Optional[str] = None,
-        passphrase: Optional[str] = None,
-        chunk_size: Optional[int] = None,
+        folder_id: str | None = None,
+        archive_name: str | None = None,
+        passphrase: str | None = None,
+        chunk_size: int | None = None,
         workers: int = 4,
         public: bool = False,
         compression: str = "gz",
         with_index: bool = False,
         kdf: str = "pbkdf2",
-        recipient_pubkey: Optional[str] = None,
+        recipient_pubkey: str | None = None,
         **selection: Any,
     ) -> dict[str, Any]:
         """Pack `source_dir` into `.tar.{gz,zst,xz}` or `.tar` (optionally `GFTENC01/02` + `gftpack`)."""
@@ -140,11 +140,11 @@ class PackOps:
     def archive_download(
         self: _OpsClient,
         code: str,
-        outdir: Union[str, os.PathLike[str]] = ".",
+        outdir: str | os.PathLike[str] = ".",
         *,
-        passphrase: Optional[str] = None,
-        private_key: Optional[str] = None,
-        password: Optional[str] = None,
+        passphrase: str | None = None,
+        private_key: str | None = None,
+        password: str | None = None,
         workers: int = 4,
         segments: int = 1,
         overwrite: bool = False,
@@ -166,9 +166,9 @@ class PackOps:
         self: _OpsClient,
         code: str,
         member: str,
-        outdir: Union[str, os.PathLike[str]] = ".",
+        outdir: str | os.PathLike[str] = ".",
         *,
-        password: Optional[str] = None,
+        password: str | None = None,
     ) -> dict[str, Any]:
         """Extract a single file from a remote `.gftidx`-indexed `.tar` (or seekable `.tar.zst`) via HTTP Range."""
         return archive_extract_member(self, code, member, outdir, password=password)
@@ -178,9 +178,9 @@ class PackOps:
         stream: BinaryIO,
         name: str,
         *,
-        folder_id: Optional[str] = None,
+        folder_id: str | None = None,
         public: bool = False,
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
     ) -> dict[str, Any]:
         """Stream an arbitrary binary reader directly to Gofile with zero disk staging."""
         return stream_upload(
@@ -192,8 +192,8 @@ class PackOps:
         code: str,
         sink: BinaryIO,
         *,
-        file_name: Optional[str] = None,
-        password: Optional[str] = None,
+        file_name: str | None = None,
+        password: str | None = None,
         verify: bool = True,
     ) -> dict[str, Any]:
         """Stream a single Gofile file directly to `sink` while verifying size and MD5."""

@@ -6,8 +6,9 @@ import contextlib
 import os
 import secrets
 import stat
+from collections.abc import Iterable
 from pathlib import Path
-from typing import BinaryIO, Iterable
+from typing import BinaryIO
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.publish import link_noreplace

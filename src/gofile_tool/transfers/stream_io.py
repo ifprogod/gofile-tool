@@ -8,7 +8,8 @@ length and MD5 at EOF.
 import hashlib
 import secrets
 import time
-from typing import Any, BinaryIO, Iterator, Optional, cast
+from collections.abc import Iterator
+from typing import Any, BinaryIO, Optional, cast
 
 import requests
 
@@ -53,7 +54,7 @@ def _multipart_chunk_generator(
         b"--"
         + b_bytes
         + f'\r\nContent-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
-        f"Content-Type: application/octet-stream\r\n\r\n".encode("utf-8")
+        f"Content-Type: application/octet-stream\r\n\r\n".encode()
     )
 
     sha = hashlib.sha256()
@@ -90,7 +91,7 @@ def _resolve_upload_target(client: Any, end: float) -> str:
             _, cached = probe_fastest_region(
                 client.session, timeout=min(4.0, client.remaining(end))
             )
-            setattr(client, "_resolved_upload_url", cached)
+            client._resolved_upload_url = cached
         return cached
     return REGIONAL_UPLOAD_URLS[region]
 
@@ -165,7 +166,9 @@ def stream_upload(
         # Prime first header frame so `stats["content_type"]` is populated before headers are sent.
         first_frame = next(body_iter)
 
-        def _chained() -> Iterator[bytes]:
+        def _chained(
+            first_frame: bytes = first_frame, body_iter: Iterator[bytes] = body_iter
+        ) -> Iterator[bytes]:
             yield first_frame
             yield from body_iter
 

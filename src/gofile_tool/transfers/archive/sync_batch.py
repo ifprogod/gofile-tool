@@ -3,7 +3,8 @@
 import os
 import sys
 import time
-from typing import Callable, Sequence
+from collections.abc import Sequence
+from typing import Callable
 
 # Linux `sync(2)` waits for I/O completion, so one call gives every file of a batch the same
 # guarantee as `fsync` on each of them (see the sync(2) manual page). Elsewhere every member is

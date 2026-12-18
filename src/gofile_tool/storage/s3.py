@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import importlib
 import os
+from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable
 
 from gofile_tool.errors import GofileError
 from gofile_tool.storage.base import (
@@ -65,8 +67,8 @@ class S3Storage:
         bucket: str,
         *,
         prefix: str = "",
-        client: Optional[Any] = None,
-        region: Optional[str] = None,
+        client: Any | None = None,
+        region: str | None = None,
     ) -> None:
         if not bucket:
             raise GofileError("INVALID_INPUT", "S3 bucket is required")
@@ -164,12 +166,12 @@ class S3Storage:
         # A collection prefix already ends in "/"; a bare key needs an explicit boundary.
         boundary = "" if not base or base.endswith("/") else f"{base}/"
         found: list[str] = []
-        token: Optional[str] = None
+        token: str | None = None
         while True:
             kwargs: dict[str, Any] = {"Bucket": self.bucket, "Prefix": base}
             if token:
                 kwargs["ContinuationToken"] = token
-            response = self._call("list", lambda: self.client.list_objects_v2(**kwargs))
+            response = self._call("list", partial(self.client.list_objects_v2, **kwargs))
             for item in response.get("Contents", []):
                 key = str(item["Key"])
                 if key.endswith("/"):

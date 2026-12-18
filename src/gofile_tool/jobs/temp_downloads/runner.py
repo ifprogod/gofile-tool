@@ -5,9 +5,10 @@ import math
 import os
 import tempfile
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any, Optional
 
 from gofile_tool.cli.extended_commands import read_targets, selection_options
 from gofile_tool.cli.output import emit, output_mode
@@ -78,14 +79,22 @@ def _download_target(
     password: Optional[str],
 ) -> dict[str, Any]:
     if signal.is_set() or limiter.exhausted():
-        return dict(
-            index=index, target=target, ok=False, status="not_started", error_code="RUN_LIMIT"
-        )
+        return {
+            "index": index,
+            "target": target,
+            "ok": False,
+            "status": "not_started",
+            "error_code": "RUN_LIMIT",
+        }
     from gofile_tool import Gofile
 
-    result: dict[str, Any] = dict(
-        index=index, target=target, ok=False, status="failed", retention_reset=None
-    )
+    result: dict[str, Any] = {
+        "index": index,
+        "target": target,
+        "ok": False,
+        "status": "failed",
+        "retention_reset": None,
+    }
     try:
         # One client per target: never share mutable authentication sessions across callers.
         client = Gofile(
@@ -170,23 +179,28 @@ def _execute(args: argparse.Namespace, targets: list[str]) -> dict[str, Any]:
                 except BaseException:
                     signal.event.set()
                     raise
-            result = dict(
-                jobs=results,
-                failed=sum(not row["ok"] for row in results),
-                admitted_payload_bytes=limiter.admitted,
-                observed_payload_bytes=limiter.observed,
-                deadline_reached=time.monotonic() >= signal.end,
-                retention_reset=None,
-            )
+            result = {
+                "jobs": results,
+                "failed": sum(not row["ok"] for row in results),
+                "admitted_payload_bytes": limiter.admitted,
+                "observed_payload_bytes": limiter.observed,
+                "deadline_reached": time.monotonic() >= signal.end,
+                "retention_reset": None,
+            }
     result["temporary_payload_removed"] = True
     return result
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the disposable download check, print its envelope, and return the exit code."""
-    envelope: dict[str, Any] = dict(
-        schema_version="1", ok=False, command="check-downloads", data=None, error=None, warnings=[]
-    )
+    envelope: dict[str, Any] = {
+        "schema_version": "1",
+        "ok": False,
+        "command": "check-downloads",
+        "data": None,
+        "error": None,
+        "warnings": [],
+    }
     args = None
     code = 0
     try:
@@ -201,17 +215,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.report and os.path.lexists(args.report):
             raise GofileError("COLLISION", "Report exists; choose a new path")
         if not args.execute:
-            envelope["data"] = dict(
-                preview=True,
-                targets=targets,
-                jobs=args.jobs,
-                workers=args.workers,
-                max_bytes=args.max_bytes,
-                unlimited=args.unlimited,
-                metadata_inspected=False,
-                network_access=False,
-                retention_reset=None,
-            )
+            envelope["data"] = {
+                "preview": True,
+                "targets": targets,
+                "jobs": args.jobs,
+                "workers": args.workers,
+                "max_bytes": args.max_bytes,
+                "unlimited": args.unlimited,
+                "metadata_inspected": False,
+                "network_access": False,
+                "retention_reset": None,
+            }
         else:
             envelope["data"] = _execute(args, targets)
             if envelope["data"]["failed"]:

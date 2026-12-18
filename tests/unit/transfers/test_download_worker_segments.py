@@ -40,7 +40,7 @@ def test_download_worker_resumable_segment_bitmap(tmp_path: Path) -> None:
                     self._body = body
                     self.headers = hdrs
 
-                def __enter__(self) -> "R":
+                def __enter__(self) -> R:
                     return self
 
                 def __exit__(self, *args: object) -> None:
@@ -53,7 +53,7 @@ def test_download_worker_resumable_segment_bitmap(tmp_path: Path) -> None:
                     yield self._body
 
             class S:
-                def __enter__(self) -> "S":
+                def __enter__(self) -> S:
                     return self
 
                 def __exit__(self, *args: object) -> None:

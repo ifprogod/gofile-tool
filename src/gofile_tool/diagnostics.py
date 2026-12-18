@@ -21,11 +21,11 @@ def local_report(
     path = Path(output)
     ready = path.is_dir() and os.access(path, os.W_OK)
     checks.append(
-        dict(
-            code="OUTPUT_DIRECTORY",
-            status="ok" if ready else "warning",
-            remediation="Use an existing writable output directory; no write probe was performed.",
-        )
+        {
+            "code": "OUTPUT_DIRECTORY",
+            "status": "ok" if ready else "warning",
+            "remediation": "Use an existing writable output directory; no write probe was performed.",
+        }
     )
     valid_proxy = True
     if proxy:
@@ -41,37 +41,37 @@ def local_report(
         except ValueError:
             valid_proxy = False
     checks.append(
-        dict(
-            code="PROXY_CONFIGURATION",
-            status="ok" if valid_proxy else "warning",
-            remediation="Use an HTTP(S) or SOCKS5(h) proxy URL with a valid host/port; no connection was attempted.",
-        )
+        {
+            "code": "PROXY_CONFIGURATION",
+            "status": "ok" if valid_proxy else "warning",
+            "remediation": "Use an HTTP(S) or SOCKS5(h) proxy URL with a valid host/port; no connection was attempted.",
+        }
     )
     checks.append(
-        dict(
-            code="BROWSER_SANDBOX",
-            status="ok" if sandbox else "warning",
-            remediation="Keep the browser sandbox enabled; local checks do not launch Chromium.",
-        )
+        {
+            "code": "BROWSER_SANDBOX",
+            "status": "ok" if sandbox else "warning",
+            "remediation": "Keep the browser sandbox enabled; local checks do not launch Chromium.",
+        }
     )
-    return dict(
-        diagnostic_version=1,
-        diagnostic_id=uuid.uuid4().hex,
-        version=__version__,
-        python=".".join(map(str, sys.version_info[:3])),
-        platform=sys.platform,
-        filesystem_guard="posix-dirfd-nofollow" if ANCHORED else "portable-private-directory",
-        extras={
+    return {
+        "diagnostic_version": 1,
+        "diagnostic_id": uuid.uuid4().hex,
+        "version": __version__,
+        "python": ".".join(map(str, sys.version_info[:3])),
+        "platform": sys.platform,
+        "filesystem_guard": "posix-dirfd-nofollow" if ANCHORED else "portable-private-directory",
+        "extras": {
             name: importlib.util.find_spec(name) is not None
             for name in ("playwright", "quickjs", "cryptography", "mcp")
         },
-        proxy_configured=bool(proxy),
-        checks=checks,
-        advisory=True,
-        network_access=False,
-        credential_access=False,
-        telemetry=False,
-    )
+        "proxy_configured": bool(proxy),
+        "checks": checks,
+        "advisory": True,
+        "network_access": False,
+        "credential_access": False,
+        "telemetry": False,
+    }
 
 
 def export_report(

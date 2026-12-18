@@ -148,13 +148,13 @@ def _load_schema() -> dict[str, Any]:
 
 def selection_options(args: Namespace) -> _Selection:
     """Return the file-selection options carried by parsed arguments."""
-    return dict(
-        include=args.include,
-        exclude=args.exclude,
-        min_size=args.min_size,
-        max_size=args.max_size,
-        max_files=args.max_files,
-    )
+    return {
+        "include": args.include,
+        "exclude": args.exclude,
+        "min_size": args.min_size,
+        "max_size": args.max_size,
+        "max_files": args.max_files,
+    }
 
 
 def _read_lines(source: TextIO) -> list[str]:

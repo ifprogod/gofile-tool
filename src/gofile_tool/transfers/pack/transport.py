@@ -5,8 +5,9 @@ import io
 import os
 import shutil
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence, cast
+from typing import Any, cast
 
 import requests
 from requests_toolbelt.multipart.encoder import MultipartEncoder
@@ -83,7 +84,7 @@ def _resolve_upload_url(client: Any, end: float) -> str:
             _, cached = probe_fastest_region(
                 client.session, timeout=min(4.0, client.remaining(end))
             )
-            setattr(client, "_resolved_upload_url", cached)
+            client._resolved_upload_url = cached
         return cached
     return REGIONAL_UPLOAD_URLS[region]
 

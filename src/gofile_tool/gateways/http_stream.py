@@ -7,8 +7,9 @@ chunked or encrypted remote artifacts, without local staging.
 import hmac
 import json
 import mimetypes
+from collections.abc import Iterator
 from http.server import ThreadingHTTPServer
-from typing import Any, Iterator, Optional, cast
+from typing import Any, Optional, cast
 from urllib.parse import unquote
 
 from gofile_tool.gateways.http_errors import GuardedHandler, guard

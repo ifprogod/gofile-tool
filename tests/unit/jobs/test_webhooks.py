@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 import requests
@@ -36,14 +36,14 @@ def test_webhook_delivery_signing_and_redaction() -> None:
         status_code = 204
         headers: dict[str, str] = {}
 
-        def __enter__(self) -> "Resp":
+        def __enter__(self) -> Resp:
             return self
 
         def __exit__(self, *args: object) -> None:
             pass
 
     class Session:
-        def __enter__(self) -> "Session":
+        def __enter__(self) -> Session:
             return self
 
         def __exit__(self, *args: object) -> None:
@@ -148,11 +148,11 @@ def test_webhook_delivery_signing_and_redaction() -> None:
 
 
 class _HookResponse:
-    def __init__(self, status: int, headers: Optional[dict[str, str]] = None) -> None:
+    def __init__(self, status: int, headers: dict[str, str] | None = None) -> None:
         self.status_code = status
         self.headers = headers or {}
 
-    def __enter__(self) -> "_HookResponse":
+    def __enter__(self) -> _HookResponse:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -160,13 +160,13 @@ class _HookResponse:
 
 
 class _HookSession:
-    def __init__(self, statuses: list[Any], headers: Optional[dict[str, str]] = None) -> None:
+    def __init__(self, statuses: list[Any], headers: dict[str, str] | None = None) -> None:
         self.statuses = list(statuses)
         self.headers = headers or {}
         self.posts = 0
         self.redirects: list[bool] = []
 
-    def __enter__(self) -> "_HookSession":
+    def __enter__(self) -> _HookSession:
         return self
 
     def __exit__(self, *args: object) -> None:

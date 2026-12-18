@@ -86,15 +86,15 @@ def upload_tree(
                 error = GofileError(
                     "FILESYSTEM_ERROR", "Job persistence failed; completion may be unknown"
                 )
-            return dict(
-                files=results,
-                total=job.plan["total"],
-                completed=len(results),
-                failed=1,
-                inflight=state.get("inflight"),
-                error=error.as_dict(),
-                job_dir=str(job.job),
-            )
+            return {
+                "files": results,
+                "total": job.plan["total"],
+                "completed": len(results),
+                "failed": 1,
+                "inflight": state.get("inflight"),
+                "error": error.as_dict(),
+                "job_dir": str(job.job),
+            }
         finally:
             _checkpoint(journal, state, force=True)
         if on_event:
@@ -107,10 +107,10 @@ def upload_tree(
                     "failed": 0,
                 }
             )
-        return dict(
-            files=results,
-            total=job.plan["total"],
-            completed=len(results),
-            failed=0,
-            job_dir=str(job.job),
-        )
+        return {
+            "files": results,
+            "total": job.plan["total"],
+            "completed": len(results),
+            "failed": 0,
+            "job_dir": str(job.job),
+        }

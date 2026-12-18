@@ -5,7 +5,8 @@ import hmac
 import json
 import secrets
 import time
-from typing import Any, Callable, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
 import requests

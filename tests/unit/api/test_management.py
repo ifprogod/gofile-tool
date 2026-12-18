@@ -184,7 +184,11 @@ def test_owner_required_and_anonymous_servers(monkeypatch):
 
 
 def test_selection_rules():
-    files = [dict(name="a.txt", size=1), dict(name="b.jpg", size=3), dict(name="c.txt", size=9)]
+    files = [
+        {"name": "a.txt", "size": 1},
+        {"name": "b.jpg", "size": 3},
+        {"name": "c.txt", "size": 9},
+    ]
     assert len(select_files(files)) == 3
     assert select_files(files, include="*.txt", exclude="c*") == files[:1]
     assert select_files(files, min_size=2, max_size=5) == files[1:2]

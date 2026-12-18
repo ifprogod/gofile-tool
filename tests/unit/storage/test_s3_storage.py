@@ -7,7 +7,7 @@ import io
 import sys
 import types
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -170,9 +170,9 @@ class _ClosableBody(_S3Body):
 class _S3:
     def __init__(self, keys: dict[str, bytes]) -> None:
         self.objects = dict(keys)
-        self.get_error: Optional[Exception] = None
-        self.head_error: Optional[Exception] = None
-        self.upload_file_error: Optional[Exception] = None
+        self.get_error: Exception | None = None
+        self.head_error: Exception | None = None
+        self.upload_file_error: Exception | None = None
         self.uploaded: list[tuple[str, str, str]] = []
         self.put_bodies: list[Any] = []
         self.closable_body = True

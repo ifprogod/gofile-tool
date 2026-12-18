@@ -88,10 +88,10 @@ def test_upload_requires_export_and_preserves_partial(monkeypatch):
 
 @pytest.mark.parametrize("mode", ["plain", "rich"])
 def test_render_failures_warnings_and_nonfile_data(mode, capsys):
-    envelope = dict(
-        ok=False,
-        command="download",
-        data={
+    envelope = {
+        "ok": False,
+        "command": "download",
+        "data": {
             "files": [
                 {
                     "file": "bad",
@@ -101,9 +101,9 @@ def test_render_failures_warnings_and_nonfile_data(mode, capsys):
                 }
             ]
         },
-        error={"code": "TEST", "message": "error"},
-        warnings=["top warning"],
-    )
+        "error": {"code": "TEST", "message": "error"},
+        "warnings": ["top warning"],
+    }
     output.emit(envelope, mode, no_color=True)
     envelope["data"] = {"metadata": 1}
     output.emit(envelope, mode, no_color=True)
@@ -214,13 +214,13 @@ def test_worker_main_rejects_invalid_stdin_envelopes(monkeypatch, worker_payload
 
 
 def test_plain_output_includes_warnings(capsys):
-    envelope = dict(
-        ok=False,
-        command="doctor",
-        data=None,
-        error={"code": "INVALID_INPUT", "message": "bad input"},
-        warnings=["important safety warning"],
-    )
+    envelope = {
+        "ok": False,
+        "command": "doctor",
+        "data": None,
+        "error": {"code": "INVALID_INPUT", "message": "bad input"},
+        "warnings": ["important safety warning"],
+    }
     output.emit(envelope, "plain")
     assert "important safety warning" in capsys.readouterr().out
 

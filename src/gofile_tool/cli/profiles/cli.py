@@ -3,8 +3,9 @@
 import argparse
 import json
 import os
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any, Optional
 
 from gofile_tool.cli.output import emit, empty_envelope
 from gofile_tool.cli.vocabulary import FRONTEND_NAMES, FrontendParser, frontend_command
@@ -95,13 +96,13 @@ def profile_main(argv: Sequence[str]) -> int:
                     data = content["profiles"][args.name]
                 if args.action == "resolve":
                     command, target, arguments = profile_arguments(data)
-                    data = dict(
-                        command=command,
-                        target=target,
-                        options=[value for _, values in arguments for value in values],
-                        execution_consent_saved=False,
-                        network_access=False,
-                    )
+                    data = {
+                        "command": command,
+                        "target": target,
+                        "options": [value for _, values in arguments for value in values],
+                        "execution_consent_saved": False,
+                        "network_access": False,
+                    }
         envelope.update(ok=True, data=data)
     except Exception as cause:
         from gofile_tool.cli.engine.runner import _map_exception

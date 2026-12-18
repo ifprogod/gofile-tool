@@ -10,7 +10,8 @@ from __future__ import annotations
 import secrets
 import threading
 import time
-from typing import Any, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any
 
 from gofile_tool.errors import GofileError
 
@@ -87,7 +88,7 @@ class ScopePolicy:
             raise GofileError("INVALID_INPUT", f"No MCP scope registered for tool {tool!r}")
         return scope
 
-    def authorize(self, tool: str, *, approval_token: Optional[str] = None) -> None:
+    def authorize(self, tool: str, *, approval_token: str | None = None) -> None:
         """Raise unless the tool's scope is granted and any required approval token is valid."""
         scope = self.scope_for(tool)
         if scope not in self.granted:
@@ -112,7 +113,7 @@ class ScopePolicy:
             del self._approvals[approval_token]
 
     def issue_approval(
-        self, tool: str, *, ttl_seconds: Optional[int] = None, admin_scope: str = "gofile:admin"
+        self, tool: str, *, ttl_seconds: int | None = None, admin_scope: str = "gofile:admin"
     ) -> dict[str, Any]:
         """Issue a short-lived single-use token for a high-risk tool."""
         if admin_scope not in self.granted:

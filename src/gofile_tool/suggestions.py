@@ -7,8 +7,6 @@ so it is safe to print in every output mode.
 
 from __future__ import annotations
 
-from typing import Optional
-
 SUGGESTIONS: dict[str, str] = {
     "INVALID_INPUT": (
         "Check the arguments, paths, and operator limits (for example --max-files); "
@@ -102,7 +100,7 @@ SUGGESTIONS: dict[str, str] = {
 }
 
 
-def suggestion_for(code: Optional[str]) -> Optional[str]:
+def suggestion_for(code: str | None) -> str | None:
     """Return the fixed hint for `code`, or None when the code has no hint."""
     if not code:
         return None

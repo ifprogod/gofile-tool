@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable
 
 from gofile_tool.jobs.lifecycle import lifecycle_audit, lifecycle_heal, lifecycle_keepalive
 from gofile_tool.jobs.watcher import watch_directory
@@ -19,7 +19,7 @@ class JobsOps:
         folder_id: str,
         *,
         warn_within_seconds: int = 7 * 86400,
-        local_mirror: Optional[Union[str, os.PathLike[str]]] = None,
+        local_mirror: str | os.PathLike[str] | None = None,
     ) -> dict[str, Any]:
         """Audit folder expiry timestamps and optional local mirror drift."""
         return lifecycle_audit(
@@ -37,25 +37,25 @@ class JobsOps:
 
     def lifecycle_heal(
         self: _OpsClient,
-        local_dir: Union[str, os.PathLike[str]],
+        local_dir: str | os.PathLike[str],
         folder_id: str,
         *,
         workers: int = 4,
-        hash_cache: Optional[Union[str, os.PathLike[str]]] = None,
+        hash_cache: str | os.PathLike[str] | None = None,
     ) -> dict[str, Any]:
         """Re-upload missing/expired local mirror files back into `folder_id`."""
         return lifecycle_heal(self, local_dir, folder_id, workers=workers, hash_cache=hash_cache)
 
     def watch(
         self: _OpsClient,
-        local_dir: Union[str, os.PathLike[str]],
+        local_dir: str | os.PathLike[str],
         folder_id: str,
         *,
         interval: float = 2.0,
         max_cycles: int = 1,
         workers: int = 4,
-        hash_cache: Optional[Union[str, os.PathLike[str]]] = None,
-        on_error: Optional[Callable[[Exception], None]] = None,
+        hash_cache: str | os.PathLike[str] | None = None,
+        on_error: Callable[[Exception], None] | None = None,
         **selection: Any,
     ) -> dict[str, Any]:
         """Poll `local_dir` for changes and incrementally sync to `folder_id`."""

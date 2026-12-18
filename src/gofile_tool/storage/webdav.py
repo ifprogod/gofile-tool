@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 from urllib.parse import quote, unquote, urlsplit
 
 import requests
@@ -35,9 +35,9 @@ class WebDAVStorage:
         self,
         base_url: str,
         *,
-        username: Optional[str] = None,
-        password: Optional[str] = None,
-        session: Optional[Any] = None,
+        username: str | None = None,
+        password: str | None = None,
+        session: Any | None = None,
         timeout: float = 60,
     ) -> None:
         if not base_url.startswith(("https://", "http://")):
@@ -66,7 +66,7 @@ class WebDAVStorage:
         except Exception as exc:
             raise GofileError("NETWORK_ERROR", f"WebDAV {action} failed") from exc
 
-    def _href_key(self, href: str) -> Optional[str]:
+    def _href_key(self, href: str) -> str | None:
         """Map a PROPFIND href to a key relative to the base collection.
 
         Hrefs are percent-encoded and may be absolute URLs or absolute paths, so the base path is

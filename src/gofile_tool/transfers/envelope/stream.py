@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import secrets
 import struct
-from typing import Any, BinaryIO, Iterable, Optional
+from collections.abc import Iterable
+from typing import Any, BinaryIO
 
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers.crypto import _x25519_decapsulate
@@ -109,7 +110,7 @@ def _entry_bytes(entry: dict[str, Any], field: str, size: int) -> bytes:
 
 
 def _unwrap_data_key(
-    header: dict[str, Any], *, passphrase: Optional[str], private_key: Optional[str]
+    header: dict[str, Any], *, passphrase: str | None, private_key: str | None
 ) -> bytes:
     errors = 0
     for entry in header["recipients"]:
@@ -140,8 +141,8 @@ def decrypt_stream(
     source: BinaryIO,
     destination: BinaryIO,
     *,
-    passphrase: Optional[str] = None,
-    private_key: Optional[str] = None,
+    passphrase: str | None = None,
+    private_key: str | None = None,
 ) -> dict[str, Any]:
     """Decrypt a `GFTENC03` stream from `source` into `destination`."""
     header, nonce_prefix, aad = read_header(source)

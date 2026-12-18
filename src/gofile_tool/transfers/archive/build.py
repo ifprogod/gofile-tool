@@ -5,8 +5,9 @@ import hashlib
 import lzma
 import os
 import tarfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.source import open_source

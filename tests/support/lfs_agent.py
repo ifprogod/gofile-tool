@@ -13,8 +13,9 @@ import json
 import os
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator, Optional, Union
+from typing import Any
 
 
 class _Response:
@@ -22,7 +23,7 @@ class _Response:
         self.status_code = status
         self._body = body
 
-    def __enter__(self) -> "_Response":
+    def __enter__(self) -> _Response:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -34,16 +35,16 @@ class _Response:
 
 
 class _Session:
-    def __init__(self, client: "FileBackedGofile") -> None:
+    def __init__(self, client: FileBackedGofile) -> None:
         self._client = client
 
-    def __enter__(self) -> "_Session":
+    def __enter__(self) -> _Session:
         return self
 
     def __exit__(self, *args: object) -> None:
         return None
 
-    def get(self, url: str, headers: Optional[dict[str, str]] = None, **kw: Any) -> _Response:
+    def get(self, url: str, headers: dict[str, str] | None = None, **kw: Any) -> _Response:
         body = self._client.blob_for_url(url)
         return _Response(200 if body is not None else 404, body or b"")
 
@@ -54,7 +55,7 @@ class FileBackedGofile:
     token = "tok-lfs"
     deadline = 600.0
 
-    def __init__(self, root: Union[str, os.PathLike[str]], root_folder_id: str) -> None:
+    def __init__(self, root: str | os.PathLike[str], root_folder_id: str) -> None:
         self.root = Path(root)
         (self.root / "blobs").mkdir(parents=True, exist_ok=True)
         self.state_path = self.root / "state.json"
@@ -89,7 +90,7 @@ class FileBackedGofile:
     def close(self) -> None:
         return None
 
-    def manage(self, action: str, target: Optional[str] = None, **kw: Any) -> dict[str, Any]:
+    def manage(self, action: str, target: str | None = None, **kw: Any) -> dict[str, Any]:
         if action != "mkdir":
             raise ValueError(f"unsupported management action: {action}")
         folder_id = f"dir{len(self.folders) + 1}"
@@ -117,8 +118,8 @@ class FileBackedGofile:
 
     def upload(
         self,
-        path: Union[str, os.PathLike[str]],
-        folder_id: Optional[str] = None,
+        path: str | os.PathLike[str],
+        folder_id: str | None = None,
         public: bool = False,
         **kw: Any,
     ) -> dict[str, Any]:
@@ -144,7 +145,7 @@ class FileBackedGofile:
     def session(self) -> _Session:
         return _Session(self)
 
-    def blob_for_url(self, url: str) -> Optional[bytes]:
+    def blob_for_url(self, url: str) -> bytes | None:
         for entry in self.files.values():
             if entry["link"] == url:
                 return (self.root / "blobs" / str(entry["id"])).read_bytes()

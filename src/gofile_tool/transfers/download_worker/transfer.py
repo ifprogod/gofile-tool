@@ -86,15 +86,15 @@ def _try_segmented_download(
     if store.size("") is not None:
         raise GofileError("COLLISION", "Destination appeared during download")
     store.commit()
-    return dict(
-        file=f["name"],
-        path=str(dst),
-        size=size,
-        ok=True,
-        md5_ok=True if verify and md5 else None,
-        segments=segments,
-        warnings=warnings,
-    )
+    return {
+        "file": f["name"],
+        "path": str(dst),
+        "size": size,
+        "ok": True,
+        "md5_ok": True if verify and md5 else None,
+        "segments": segments,
+        "warnings": warnings,
+    }
 
 
 def _gofile_failure_result(
@@ -112,16 +112,16 @@ def _gofile_failure_result(
                 store.remove(leftover)
         except OSError:
             pass
-    return dict(file=f.get("name"), ok=False, error=e.as_dict())
+    return {"file": f.get("name"), "ok": False, "error": e.as_dict()}
 
 
 def _os_failure_result(f: dict[str, Any]) -> dict[str, Any]:
     """Build the failure envelope for filesystem errors."""
-    return dict(
-        file=f.get("name"),
-        ok=False,
-        error=GofileError("FILESYSTEM_ERROR", "Cannot write download output").as_dict(),
-    )
+    return {
+        "file": f.get("name"),
+        "ok": False,
+        "error": GofileError("FILESYSTEM_ERROR", "Cannot write download output").as_dict(),
+    }
 
 
 def _close_store_after_transfer(
@@ -168,7 +168,7 @@ def transfer_one(
         url = trusted_download_url(f.get("link"))
         size, md5 = _metadata(f, verify, warnings)
         tmp = ".part"
-        identity = dict(id=f.get("id"), size=size, md5=md5)
+        identity = {"id": f.get("id"), "size": size, "md5": md5}
         file_id = identity["id"]
         resumable = isinstance(file_id, str) and bool(file_id.strip())
 
@@ -190,14 +190,14 @@ def transfer_one(
 
         if store.size("") is not None:
             if valid(""):
-                return dict(
-                    file=f["name"],
-                    path=str(dst),
-                    size=size,
-                    ok=True,
-                    skipped=True,
-                    warnings=warnings,
-                )
+                return {
+                    "file": f["name"],
+                    "path": str(dst),
+                    "size": size,
+                    "ok": True,
+                    "skipped": True,
+                    "warnings": warnings,
+                }
             raise GofileError(
                 "COLLISION",
                 "Existing destination differs; move it or choose another output directory",
@@ -304,14 +304,14 @@ def transfer_one(
         if store.size("") is not None:
             raise GofileError("COLLISION", "Destination appeared during download")
         store.commit()
-        return dict(
-            file=f["name"],
-            path=str(dst),
-            size=size,
-            ok=True,
-            md5_ok=True if verify and md5 else None,
-            warnings=warnings,
-        )
+        return {
+            "file": f["name"],
+            "path": str(dst),
+            "size": size,
+            "ok": True,
+            "md5_ok": True if verify and md5 else None,
+            "warnings": warnings,
+        }
     except GofileError as e:
         failure_result = _gofile_failure_result(e, store, f, discard_on_cancel)
         return failure_result

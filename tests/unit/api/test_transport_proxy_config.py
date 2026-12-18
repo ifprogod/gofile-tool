@@ -111,7 +111,7 @@ def test_quickjs_uses_configured_proxy_prefix_proxy_and_ca_bundle(
     class Response:
         status_code = 200
 
-        def __enter__(self) -> "Response":
+        def __enter__(self) -> Response:
             return self
 
         def __exit__(self, *_: object) -> None:
@@ -127,7 +127,7 @@ def test_quickjs_uses_configured_proxy_prefix_proxy_and_ca_bundle(
             self.headers: dict[str, str] = {}
             self.verify: Any = True
 
-        def __enter__(self) -> "Session":
+        def __enter__(self) -> Session:
             return self
 
         def __exit__(self, *_: object) -> None:

@@ -9,11 +9,11 @@ import os as os
 import secrets as secrets
 import tempfile as tempfile
 import threading as threading
+from collections.abc import Mapping as Mapping
 from dataclasses import dataclass
 from pathlib import Path as Path
 from typing import Any as Any
 from typing import Callable
-from typing import Mapping as Mapping
 from typing import Optional as Optional
 
 from gofile_tool.errors import GofileError as GofileError
@@ -64,10 +64,10 @@ class ControlPlane:
     def __init__(
         self,
         audit_path: str | os.PathLike[str],
-        principals_path: Optional[str | os.PathLike[str]] = None,
+        principals_path: str | os.PathLike[str] | None = None,
         *,
-        audit_signing_key: Optional[str] = None,
-        audit_signing_key_loader: Optional[Callable[[], Optional[str]]] = None,
+        audit_signing_key: str | None = None,
+        audit_signing_key_loader: Callable[[], str | None] | None = None,
     ) -> None:
         self.audit = AuditLog(
             audit_path,
@@ -125,7 +125,7 @@ class ControlPlane:
                 for p in principals.values()
             ],
         }
-        tmp: Optional[Path] = None
+        tmp: Path | None = None
         try:
             self.principals_path.parent.mkdir(parents=True, exist_ok=True)
             fd, name = tempfile.mkstemp(

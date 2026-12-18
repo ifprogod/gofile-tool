@@ -3,8 +3,9 @@
 import contextlib
 import os
 import threading
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional, Union
+from typing import Any, Callable, Optional, Union
 
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations

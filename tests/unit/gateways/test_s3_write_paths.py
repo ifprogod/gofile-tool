@@ -74,10 +74,10 @@ def test_s3_gateway_put_delete_and_multipart(tmp_path: Path) -> None:
         assert status == 404
 
         complete = (
-            "<CompleteMultipartUpload>"
-            "<Part><PartNumber>1</PartNumber></Part>"
-            "</CompleteMultipartUpload>"
-        ).encode("utf-8")
+            b"<CompleteMultipartUpload>"
+            b"<Part><PartNumber>1</PartNumber></Part>"
+            b"</CompleteMultipartUpload>"
+        )
         status, _, body = http_request(
             host,
             port,
@@ -287,12 +287,10 @@ def test_s3_gateway_rejects_chunked_and_invalid_lengths() -> None:
         chunked_complete = (
             f"POST /mybucket/mp.bin?uploadId={upload_id} HTTP/1.1\r\nHost: h\r\n"
             "Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
-        ).encode("utf-8")
+        ).encode()
         assert b"411" in status_line(raw_request(host, port, chunked_complete))
 
-        raw = f"PUT /mybucket/mp.bin?uploadId={upload_id}&partNumber=1 HTTP/1.1\r\nHost: h\r\nContent-Length: 50\r\n\r\nshort".encode(
-            "utf-8"
-        )
+        raw = f"PUT /mybucket/mp.bin?uploadId={upload_id}&partNumber=1 HTTP/1.1\r\nHost: h\r\nContent-Length: 50\r\n\r\nshort".encode()
         assert b"400" in status_line(raw_request(host, port, raw, half_close=True))
     finally:
         server.shutdown()

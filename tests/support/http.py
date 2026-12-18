@@ -42,13 +42,13 @@ def g():
 
 @pytest.fixture
 def metadata():
-    return dict(
-        id="file-id",
-        name="test.bin",
-        link="https://store1.gofile.io/a",
-        size=3,
-        md5=hashlib.md5(b"abc").hexdigest(),
-    )
+    return {
+        "id": "file-id",
+        "name": "test.bin",
+        "link": "https://store1.gofile.io/a",
+        "size": 3,
+        "md5": hashlib.md5(b"abc").hexdigest(),
+    }
 
 
 def network(monkeypatch, g, responses):

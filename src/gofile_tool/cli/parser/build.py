@@ -2,7 +2,8 @@
 
 import argparse
 import sys
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool import __version__
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS

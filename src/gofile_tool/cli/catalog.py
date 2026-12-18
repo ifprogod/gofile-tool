@@ -1,7 +1,7 @@
 """Discover commands and runnable examples without credentials or network."""
 
 import argparse
-from typing import Sequence
+from collections.abc import Sequence
 
 from gofile_tool.cli.command_help import _help_example
 from gofile_tool.cli.output import emit, empty_envelope, output_mode
@@ -116,14 +116,14 @@ def catalog_main(command: str, argv: Sequence[str]) -> int:
             if args.search.casefold() not in (name + " " + example).casefold():
                 continue
             rows.append(
-                dict(
-                    command=name,
-                    group=group,
-                    aliases=sorted(key for key, value in aliases.items() if value == name),
-                    example=example,
-                )
+                {
+                    "command": name,
+                    "group": group,
+                    "aliases": sorted(key for key, value in aliases.items() if value == name),
+                    "example": example,
+                }
             )
     envelope = empty_envelope()
-    envelope.update(ok=True, command=command, data=dict(commands=rows, network_access=False))
+    envelope.update(ok=True, command=command, data={"commands": rows, "network_access": False})
     emit(envelope, output_mode(args), args.no_color, **display_options(args))
     return 0

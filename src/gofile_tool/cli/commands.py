@@ -3,8 +3,9 @@
 import math
 import sys
 from argparse import Namespace
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, Optional, Protocol, Union, cast
+from typing import Any, Optional, Protocol, Union, cast
 
 from gofile_tool import __version__
 from gofile_tool.cli.extended_commands import (

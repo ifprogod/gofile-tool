@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Callable, Optional
+from typing import Callable
 from urllib.parse import urlsplit, urlunsplit
 
 import requests
@@ -34,7 +34,7 @@ def candidate_hosts(link: str, servers: object) -> list[str]:
     hosts: list[str] = []
     seen: set[str] = set()
 
-    def add(host: Optional[str]) -> None:
+    def add(host: str | None) -> None:
         if host and host not in seen:
             seen.add(host)
             hosts.append(host)
@@ -55,8 +55,8 @@ def pick_fastest_host(
     end: float,
     session: Callable[[], requests.Session],
     remaining: Callable[[float], float],
-    fetch: Optional[Callable[[str, float], Optional[float]]] = None,
-) -> Optional[str]:
+    fetch: Callable[[str, float], float | None] | None = None,
+) -> str | None:
     """Probe candidates and return the lowest-latency host, or None to keep the link.
 
     `fetch(host, timeout)` returns the RTT in seconds or None on failure; tests
@@ -89,10 +89,10 @@ def _https_rtt(
     session: Callable[[], requests.Session],
     remaining: Callable[[float], float],
     end: float,
-) -> Callable[[str, float], Optional[float]]:
+) -> Callable[[str, float], float | None]:
     """Build an unauthenticated HTTPS time-to-response-headers probe."""
 
-    def fetch(host: str, timeout: float) -> Optional[float]:
+    def fetch(host: str, timeout: float) -> float | None:
         budget = min(timeout, max(0.0, remaining(end)))
         if budget <= 0:
             return None

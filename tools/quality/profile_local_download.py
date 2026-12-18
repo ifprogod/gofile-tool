@@ -7,9 +7,10 @@ import cProfile
 import json
 import platform
 import pstats
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from tools.quality.benchmark_local_download import run
 
@@ -47,7 +48,7 @@ def profile_local(multipliers: Sequence[int], repetitions: int) -> dict[str, Any
     }
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--multipliers", nargs="+", type=int, default=[10, 100, 1000])
     parser.add_argument("--repetitions", type=int, default=3)

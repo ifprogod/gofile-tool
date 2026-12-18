@@ -1,9 +1,10 @@
 """Pure file selection and network-free transfer plans."""
 
+from collections.abc import Iterable, Mapping
 from fnmatch import fnmatchcase
 from os import PathLike
 from pathlib import PurePosixPath
-from typing import Iterable, Mapping, Optional, TypeVar, Union, cast
+from typing import Optional, TypeVar, Union, cast
 
 from gofile_tool.errors import GofileError
 

@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -30,7 +30,7 @@ sys.exit(main(sys.argv[1:]))
 """
 
 
-def _git_lfs_binary() -> Optional[str]:
+def _git_lfs_binary() -> str | None:
     explicit = os.environ.get("GFT_TEST_GIT_LFS")
     if explicit:
         return explicit if Path(explicit).is_file() else None
@@ -70,7 +70,7 @@ def _run(
     env: dict[str, str],
     *,
     check: bool = True,
-    extra: Optional[dict[str, str]] = None,
+    extra: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     process = subprocess.run(
         args,

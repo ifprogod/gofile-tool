@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Union
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNTIME = ROOT / "src" / "gofile_tool"
@@ -22,7 +22,7 @@ _REQUIRED = (
 )
 
 Number = Union[int, float]
-Cache = Dict[Path, Dict[str, Number]]
+Cache = dict[Path, dict[str, Number]]
 
 
 def _parse_value(raw: str) -> Number:
@@ -38,8 +38,8 @@ def _parse_value(raw: str) -> Number:
     return int(number) * _UNITS[unit]
 
 
-def _documented_rows() -> List[Tuple[str, str, Number]]:
-    rows: List[Tuple[str, str, Number]] = []
+def _documented_rows() -> list[tuple[str, str, Number]]:
+    rows: list[tuple[str, str, Number]] = []
     for line in PAGE.read_text(encoding="utf-8").splitlines():
         match = _ROW.match(line)
         if match is None:
@@ -49,7 +49,7 @@ def _documented_rows() -> List[Tuple[str, str, Number]]:
     return rows
 
 
-def _first_party_module(module: str) -> Optional[Path]:
+def _first_party_module(module: str) -> Path | None:
     prefix = "gofile_tool."
     if not module.startswith(prefix):
         return None
@@ -63,11 +63,11 @@ def _first_party_module(module: str) -> Optional[Path]:
 
 def _evaluate(
     node: ast.AST,
-    scope: Dict[str, Number],
-    imported: Dict[str, Path],
+    scope: dict[str, Number],
+    imported: dict[str, Path],
     cache: Cache,
-    pending: Tuple[Path, ...],
-) -> Optional[Number]:
+    pending: tuple[Path, ...],
+) -> Number | None:
     if isinstance(node, ast.Constant):
         value = node.value
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -108,8 +108,8 @@ def _evaluate(
 
 
 def _module_constants(
-    path: Path, cache: Optional[Cache] = None, pending: Tuple[Path, ...] = ()
-) -> Dict[str, Number]:
+    path: Path, cache: Cache | None = None, pending: tuple[Path, ...] = ()
+) -> dict[str, Number]:
     """Return the numeric module-level constants of `path`, following first-party imports."""
     if cache is None:
         cache = {}
@@ -118,14 +118,14 @@ def _module_constants(
     if path in pending:
         return {}
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    imported: Dict[str, Path] = {}
+    imported: dict[str, Path] = {}
     for node in tree.body:
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             source = _first_party_module(node.module)
             if source is not None:
                 for alias in node.names:
                     imported[alias.asname or alias.name] = source
-    constants: Dict[str, Number] = {}
+    constants: dict[str, Number] = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
             targets = [target.id for target in node.targets if isinstance(target, ast.Name)]
@@ -153,7 +153,7 @@ def test_documented_limits_match_the_runtime_constants() -> None:
     rows = _documented_rows()
     assert rows, "the limits reference must document at least one constant"
     cache: Cache = {}
-    mismatches: List[str] = []
+    mismatches: list[str] = []
     for module, name, documented in rows:
         actual = _module_constants(RUNTIME / module, cache).get(name)
         if actual != documented:
@@ -170,11 +170,13 @@ def test_documented_limits_are_unique_and_cover_the_shard_ceiling() -> None:
 
 def test_every_cap_constant_is_documented() -> None:
     documented = {(module, name) for module, name, _ in _documented_rows()}
-    missing: List[str] = []
+    missing: list[str] = []
     cache: Cache = {}
     for path in sorted(RUNTIME.rglob("*.py")):
         module = path.relative_to(RUNTIME).as_posix()
-        for name in _module_constants(path, cache):
-            if _CAP_NAME.match(name) and (module, name) not in documented:
-                missing.append(f"{module}:{name}")
+        missing.extend(
+            f"{module}:{name}"
+            for name in _module_constants(path, cache)
+            if _CAP_NAME.match(name) and (module, name) not in documented
+        )
     assert missing == []

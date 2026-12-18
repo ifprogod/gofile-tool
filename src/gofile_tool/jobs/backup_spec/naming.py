@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component
@@ -46,7 +47,7 @@ def _archive_suffix(name: str) -> str:
     return ""
 
 
-def _classify_backup_name(job: BackupJob, name: str) -> Optional[tuple[str, str, bool]]:
+def _classify_backup_name(job: BackupJob, name: str) -> tuple[str, str, bool] | None:
     """Return `(kind, base_name, versioned)` when `name` is a backup of this job.
 
     Both the legacy fixed name (`nightly.tar.gz`) and timestamped names

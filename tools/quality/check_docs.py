@@ -6,8 +6,9 @@ import argparse
 import ast
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 # Direct execution (``python tools/quality/check_docs.py``) does not put the
@@ -28,7 +29,7 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
     for path in files:
         text = path.read_text(encoding="utf-8")
         label = str(path.relative_to(root))
-        active: Optional[tuple[str, str, int]] = None
+        active: tuple[str, str, int] | None = None
         body: list[str] = []
         prose: list[str] = []
         for number, line in enumerate(text.splitlines(), 1):
@@ -124,7 +125,7 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
     }
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)

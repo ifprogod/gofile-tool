@@ -98,7 +98,11 @@ def _set_attribute_payload(
                 """name value must be a JSON string (Example: --value '"new name"')""",
             )
         component(value)
-    payload: dict[str, Any] = dict(attribute=attribute, attributeValue=value, recursive=recursive)
+    payload: dict[str, Any] = {
+        "attribute": attribute,
+        "attributeValue": value,
+        "recursive": recursive,
+    }
     if delete_after_expiry is not None:
         if action != "set" or attribute != "expiry" or type(delete_after_expiry) is not bool:
             raise GofileError(
@@ -132,15 +136,15 @@ def _action_payload(
                 "INVALID_INPUT",
                 """mkdir value must be a JSON string folder name (Example: --value '"folder name"')""",
             )
-        payload = dict(parentFolderId=target, folderName=component(value), public=False)
+        payload = {"parentFolderId": target, "folderName": component(value), "public": False}
     elif action in ("rename", "set"):
         payload = _set_attribute_payload(action, attribute, value, recursive, delete_after_expiry)
     elif action in ("copy", "move"):
-        payload = dict(contentsId=target, folderId=destination)
+        payload = {"contentsId": target, "folderId": destination}
     elif action in ("import", "restore"):
-        payload = dict(contentsId=target)
+        payload = {"contentsId": target}
     elif action == "search":
-        payload = dict(contentId=target, searchedString=query)
+        payload = {"contentId": target, "searchedString": query}
         if created_after is not None:
             payload["createTimeFrom"] = created_after
         if created_before is not None:
@@ -222,14 +226,14 @@ class ManagementMixin:
             raise GofileError("INVALID_INPUT", "Unknown management operation")
         validate_search_bounds(action, created_after, created_before)
         method, path, required = OPERATIONS[action]
-        arguments: dict[str, Optional[str]] = dict(
-            target=target,
-            destination=destination,
-            value=value,
-            attribute=attribute,
-            link_id=link_id,
-            query=query,
-        )
+        arguments: dict[str, Optional[str]] = {
+            "target": target,
+            "destination": destination,
+            "value": value,
+            "attribute": attribute,
+            "link_id": link_id,
+            "query": query,
+        }
         for field in required:
             if arguments[field] is None:
                 raise GofileError("INVALID_INPUT", f"{action} requires {field}")

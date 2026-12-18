@@ -121,7 +121,7 @@ def test_upload_bytes_zero_disk_checks_server_md5() -> None:
         def json(self) -> dict[str, Any]:
             return {"status": "ok", "data": {"id": "fid", "md5": self._md5}}
 
-        def __enter__(self) -> "_Resp":
+        def __enter__(self) -> _Resp:
             return self
 
         def __exit__(self, *_exc: object) -> bool:
@@ -134,7 +134,7 @@ def test_upload_bytes_zero_disk_checks_server_md5() -> None:
         def post(self, *_a: Any, **_k: Any) -> _Resp:
             return _Resp(self._md5)
 
-        def __enter__(self) -> "_Session":
+        def __enter__(self) -> _Session:
             return self
 
         def __exit__(self, *_exc: object) -> bool:

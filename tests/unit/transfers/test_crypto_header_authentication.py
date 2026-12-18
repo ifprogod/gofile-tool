@@ -74,7 +74,7 @@ def test_every_v2_passphrase_header_byte_is_authenticated() -> None:
             _decrypt(_flip(blob, index))
         with pytest.raises(GofileError, match="unexpected ephemeral public key"):
             crypto.decrypt_range(
-                lambda off, n: _flip(blob, index)[off : off + n],
+                lambda off, n, index=index: _flip(blob, index)[off : off + n],
                 len(blob),
                 0,
                 10,

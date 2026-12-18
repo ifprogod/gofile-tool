@@ -170,7 +170,7 @@ class _Resp:
     def __init__(self, payload: bytes) -> None:
         self.payload = payload
 
-    def __enter__(self) -> "_Resp":
+    def __enter__(self) -> _Resp:
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -187,7 +187,7 @@ class _Session:
     def get(self, url: str, **kw: Any) -> _Resp:
         return _Resp(self.payload)
 
-    def __enter__(self) -> "_Session":
+    def __enter__(self) -> _Session:
         return self
 
     def __exit__(self, *exc: object) -> None:

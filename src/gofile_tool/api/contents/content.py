@@ -45,12 +45,12 @@ class ContentMixin:
             content_filter=content_filter,
             max_depth=max_depth,
         )
-        params: dict[str, Any] = dict(
-            page=page,
-            pageSize=page_size,
-            sortField=sort_field if sort_field is not None else "name",
-            sortDirection=sort_direction if sort_direction is not None else 1,
-        )
+        params: dict[str, Any] = {
+            "page": page,
+            "pageSize": page_size,
+            "sortField": sort_field if sort_field is not None else "name",
+            "sortDirection": sort_direction if sort_direction is not None else 1,
+        }
         if content_filter is not None:
             params["contentFilter"] = content_filter
         if max_depth is not None:

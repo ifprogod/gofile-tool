@@ -15,18 +15,18 @@ def completed_job(tmp_path, parent="nested"):
     (root / parent / "file").write_bytes(b"a")
     directory = tmp_path / "job"
     client = Gofile(token="synthetic-owner", auth_mode="api")
-    remote = dict(id="file1", type="file", size=1, md5=hashlib.md5(b"a").hexdigest())
+    remote = {"id": "file1", "type": "file", "size": 1, "md5": hashlib.md5(b"a").hexdigest()}
     client.info = Mock(
         side_effect=lambda code, **kw: {"data": {"type": "folder"} if code == "dest" else remote}
     )
     client.request = Mock(return_value={"data": {"id": "folder1"}})
     client.upload = Mock(
-        return_value=dict(
-            ok=True,
-            file_id="file1",
-            verified_remote=True,
-            sha256=hashlib.sha256(b"a").hexdigest(),
-        )
+        return_value={
+            "ok": True,
+            "file_id": "file1",
+            "verified_remote": True,
+            "sha256": hashlib.sha256(b"a").hexdigest(),
+        }
     )
     assert client.upload_tree(root, "dest", directory)["failed"] == 0
     client.info.reset_mock()

@@ -166,7 +166,7 @@ def test_put_skips_copy_when_blob_present_and_cleans_up_on_write_failure(
             store.put_file(other, source_id="fail-id")
         monkeypatch.undo()
         # The failed copy left no temp file and no index row.
-        temps = [q for q in store.root.rglob("*.tmp*")]
+        temps = list(store.root.rglob("*.tmp*"))
         assert temps == []
         assert store.lookup_source("fail-id") is None
         assert store.stats()["blobs"] == 1
