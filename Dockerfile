@@ -13,11 +13,15 @@ COPY docs/PYPI_DESCRIPTION.md ./docs/PYPI_DESCRIPTION.md
 # 26.3.1 or newer: 26.0.1 does not apply the constraint pins to the wheel's
 # dependencies and stops with "all requirements must have their versions pinned
 # with ==".
+# Playwright's bundled driver node links libatomic, which the slim base image lacks;
+# without it the playwright CLI cannot even start to run "--with-deps".
 RUN python -m pip install --no-cache-dir --upgrade pip==26.3.1 \
     && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /wheels . \
     && python -c "import hashlib, pathlib; wheel = next(pathlib.Path('/wheels').glob('gofile_tool-*.whl')); pathlib.Path('/wheels/requirement.txt').write_text(wheel.as_posix() + '[browser] --hash=sha256:' + hashlib.sha256(wheel.read_bytes()).hexdigest() + '\n')" \
     && python -m pip install --no-cache-dir -c constraints/quality-py313-linux.txt -r /wheels/requirement.txt \
     && rm -rf /wheels \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
     && python -m playwright install --with-deps chromium \
     && python -m pip uninstall -y pip \
     && apt-get update \
