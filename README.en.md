@@ -125,6 +125,7 @@ private/password/Premium/frozen gates or account limits, access is
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
 | i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
+| Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 
 Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#20-testing) for platform validation.
 
@@ -292,6 +293,8 @@ cat ./targets.txt | gft batch - -o ./downloads --workers 8 --auth-mode quickjs -
 ```
 
 - Up to **`1..1024` workers** (`-w`) and **`1..128` HTTP `Range` segments** (`--segments`, `>=1 MiB` per segment via `os.pwrite`).
+- `--resume-segments` persists the `.part.gftseg` bitmap; `--adaptive-schedule` shrinks segment concurrency when throughput collapses (a failed segment is requeued once); `--region-probe` downloads from the lowest-latency store host (host rewrite only, no mid-transfer failover).
+- `--use-cache` reuses verified blobs from the content-addressed cache (`~/.cache/gofile-tool/blobs`, `--cache-size` LRU quota, default `5G`, env `GFT_CACHE_MAX_BYTES`); `--adaptive-rate` paces requests with AIMD.
 - One glob per `--include`/`--exclude` (POSIX relative paths, case-sensitive), `--max-files` default **`10,000,000`**.
 - Destination collisions fail loudly (`COLLISION`); `--refresh-links` refreshes denied links at most once per file.
 - Batch lists (`targets.txt` or `-` for `stdin`): UTF-8, `#` comments, max **`1,000,000` targets**, **`8,192` characters per line**.
@@ -565,6 +568,7 @@ Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs p
 - [Queue operations and recovery](docs/guides/operations-and-queue.en.md).
 - [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
 - [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md).
+- [Download guide](docs/guides/downloads.en.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.en.md).
 - [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
 
 There is no configured public repository/docs host yet. Source-relative documentation links

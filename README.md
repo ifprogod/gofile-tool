@@ -132,6 +132,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks` |
 | i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http`); `gft skill` |
 | Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
+| Chính sách & Guardrail | `gft.policy.toml` khai báo chạy trước mọi lệnh: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive dùng chung), `require_dry_run_first`, `allow_overwrite=false`; sai khóa = fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` được ghi vào nhật ký kiểm toán |
 
 ### Giới hạn được công bố
 
@@ -490,6 +491,11 @@ gft dl CONTENT_ID -o ./downloads \
 |---|---|
 | `--workers` / `-w` | Số file tải đồng thời (`1..1024`, mặc định `4`) |
 | `--segments` | Số phân đoạn HTTP `Range` song song trên mỗi file lớn (`1..128`, tối thiểu `1 MiB`/đoạn, ghi qua `os.pwrite`) |
+| `--resume-segments` | Ghi bitmap `.part.gftseg` để tiếp tục tải đa đoạn bị ngắt đúng chỗ dừng |
+| `--adaptive-schedule` | Giảm song song phân đoạn khi thông lượng sụp; phân đoạn lỗi/quá hạn được xếp lại một lần ở cuối hàng |
+| `--region-probe` | Dò host lưu trữ ứng viên qua HTTPS lúc bắt đầu và tải từ host độ trễ thấp nhất (chỉ đổi host, không failover giữa chừng) |
+| `--use-cache` / `--cache-size` | Tái sử dụng blob đã xác minh từ cache theo nội dung (`~/.cache/gofile-tool/blobs`, trần LRU mặc định `5G`, env `GFT_CACHE_MAX_BYTES`) |
+| `--adaptive-rate` | Pace worker/request theo AIMD chống nghẽn thay vì trần tốc độ cứng |
 | `--include` / `--exclude` | Một glob mỗi flag trên đường dẫn tương đối POSIX (`fnmatchcase`, phân biệt hoa/thường) |
 | `--min-size` / `--max-size` | Kích thước tối thiểu/tối đa (byte hoặc đơn vị `MiB`/`GiB`) |
 | `--max-files` | Giới hạn số file chọn (mặc định `10.000.000`; vượt quá → lỗi rõ ràng) |
@@ -961,6 +967,8 @@ Thay `JOB_ID` bằng ID trả từ `add`/`list`. Giới hạn **`1.000.000` job/
 - Cần mọi flag/default: [catalog parser](docs/reference/cli-options.md).
 - Tích hợp Python: [SDK lifecycle và exception](docs/guides/python-sdk.vi.md).
 - Chẩn đoán/recovery: [troubleshooting](docs/guides/troubleshooting.vi.md).
+- Tải xuống chi tiết (segments, cache, region-probe): [downloads](docs/guides/downloads.vi.md).
+- Chính sách bảo vệ `gft.policy.toml`: [policy & guardrails](docs/guides/policy-and-guardrails.vi.md).
 - Chuyển từ 0.2.1: [migration](docs/guides/migration.md); MCP dependency đổi SDK 1.30 → 2.3.
 - Phát hành: [release procedure](docs/development/releasing.md), build từ commit sạch,
   kiểm artifact và cài wheel trong môi trường riêng trước khi publish.

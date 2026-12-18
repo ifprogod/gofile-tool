@@ -13,6 +13,16 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Two new guides close the last documentation gaps.** `docs/guides/policy-and-guardrails.{en,vi}.md`
+  documents `gft.policy.toml` end to end (discovery order, `deny` / `max_bytes_per_run` /
+  `require_dry_run_first` / `allow_overwrite`, fail-closed loading, `POLICY_DENIED` exit `3`,
+  `GFT_POLICY_BYPASS` auditing) and `docs/guides/downloads.{en,vi}.md` covers the download surface
+  (`--segments` / `--resume-segments` / `--adaptive-schedule` / `--region-probe`, the
+  content-addressed `--use-cache` cache, rate control and filters). Both pages are wired into the
+  README feature table, the site sidebar, `docs/llms.txt` and the documentation index; the
+  `cli-workflows` English page regained the sync/mirror/lifecycle examples its Vietnamese
+  counterpart already had.
+
 - **`gft pack-heal CODE` repairs a remote `.gftpack` whose shards went missing.** The command plans
   from a fresh inspect (`--dry-run` prints the `{part, state, source}` plan without touching
   anything), then re-uploads every missing shard client-side — the public API has no repair or
