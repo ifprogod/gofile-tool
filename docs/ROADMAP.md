@@ -25,15 +25,15 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 | Xác nhận hiển thị của issue forms khi đăng nhập | Đang chờ | Schema đã hợp lệ; cần kiểm tra trên trình duyệt |
 | Sửa lỗi upload dưới symlink hệ thống trên macOS | Đã sửa | Sẽ có trong bản phát hành kế tiếp |
 | Bản phát hành kế tiếp (`0.2.5`) | Chưa phát hành | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
-| `gft-mcp --version` | Đang mở — [#1](https://github.com/ifprogod/gofile-tool/issues/1) | Hiện `gft-mcp` chưa có cờ phiên bản; đây là "good first issue" |
-| `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Đang mở — [#2](https://github.com/ifprogod/gofile-tool/issues/2) | Công cụ vẫn gọi `os.link`; đây là "good first issue" |
+| `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
+| `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
 
 ## Ưu tiên 2, Tài liệu và cộng đồng
 
-- **Bản dịch tiếng Anh cho năm hướng dẫn chỉ có tiếng Việt:** `installation`
-  ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
-  ([#4](https://github.com/ifprogod/gofile-tool/issues/4)), `mcp`, `python-sdk` và `gofile-api-compatibility`.
-  Mỗi hướng dẫn là một "good first issue" độc lập.
+- **Bản dịch tiếng Anh cho năm hướng dẫn:** hoàn tất — `installation`
+  ([#3](https://github.com/ifprogod/gofile-tool/issues/3) đã đóng), `troubleshooting`
+  ([#4](https://github.com/ifprogod/gofile-tool/issues/4) đã đóng), `mcp`, `python-sdk` và
+  `gofile-api-compatibility` đều có bản `.en.md` song song.
 - **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.md) khi có thay đổi lớn.
 

@@ -27,15 +27,15 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 | Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
 | Fix upload under macOS system symlinks | Fixed | Ships in the next release |
 | Next release (`0.2.5`) | Not released | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
-| `gft-mcp --version` | Open — [#1](https://github.com/ifprogod/gofile-tool/issues/1) | `gft-mcp` has no version flag yet; a "good first issue" |
-| `tools/quality/reproducible_sdist.py` when hard links are missing | Open — [#2](https://github.com/ifprogod/gofile-tool/issues/2) | The tool still calls `os.link`; a "good first issue" |
+| `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
+| `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 
 ## Priority 2, Documentation and community
 
-- **English translations for the five Vietnamese-only guides:** `installation`
-  ([#3](https://github.com/ifprogod/gofile-tool/issues/3)), `troubleshooting`
-  ([#4](https://github.com/ifprogod/gofile-tool/issues/4)), `mcp`, `python-sdk` and `gofile-api-compatibility`.
-  Each guide is an independent "good first issue".
+- **English translations for the five guides:** complete — `installation`
+  ([#3](https://github.com/ifprogod/gofile-tool/issues/3) closed), `troubleshooting`
+  ([#4](https://github.com/ifprogod/gofile-tool/issues/4) closed), `mcp`, `python-sdk` and
+  `gofile-api-compatibility` all ship a parallel `.en.md`.
 - **More "good first issues"** for small tasks with clear acceptance criteria; see
   [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - **Refresh the ecosystem snapshot** in the [Gofile project list](ecosystem/gofile-projects.en.md) when major changes land.

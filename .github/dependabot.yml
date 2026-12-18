@@ -21,3 +21,15 @@ updates:
     labels:
       - dependencies
       - python
+
+  # The docs site (Astro/Starlight) has its own lockfile under web/; without
+  # this entry npm advisories arrive as security alerts but never as bump PRs
+  # (that is how css-what stayed at 7.0.0 until it was triaged by hand).
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - npm
