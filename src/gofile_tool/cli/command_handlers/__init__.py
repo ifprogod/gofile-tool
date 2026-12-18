@@ -1,5 +1,5 @@
 """CLI execution handlers for `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`,
-`pack-inspect`, `archive-extract`, `keygen`, `sign`, `verify-sig`, and `tui`.
+`pack-inspect`, `pack-heal`, `archive-extract`, `keygen`, `sign`, `verify-sig`, and `tui`.
 """
 
 from gofile_tool.errors import GofileError as GofileError
@@ -15,5 +15,6 @@ from .security import run_verify_sig_command as run_verify_sig_command
 from .serve import run_serve_command as run_serve_command
 from .serve import run_tui_command as run_tui_command
 from .transfers import run_archive_extract_command as run_archive_extract_command
+from .transfers import run_pack_heal_command as run_pack_heal_command
 from .transfers import run_pack_inspect_command as run_pack_inspect_command
 from .transfers import run_repo_command as run_repo_command

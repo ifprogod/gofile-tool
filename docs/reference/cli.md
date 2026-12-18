@@ -6,11 +6,11 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `62` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue.
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `64` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue.
 
 | Group | Commands (aliases) |
 |---|---|
-| `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
+| `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `pack-heal`, `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
 | `account` | `guest`, `login`, `register`, `account`, `servers` |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
@@ -44,7 +44,7 @@ The parser additionally accepts nine **expansion commands** that are not part of
 - `--password-env VAR_NAME`: reads plaintext folder password from `VAR_NAME` and computes its SHA-256 hash per Gofile's protocol.
 - `--key-env VAR_NAME`: reads a passphrase from `VAR_NAME` for client-side encryption (`encrypt`, `decrypt`, `archive-upload`, `archive-download`, `repo`, `envelope-encrypt`, `envelope-decrypt`).
 - `--kdf {pbkdf2,argon2id}` (default `pbkdf2`), `--recipient-pubkey HEX`, `--identity-key-env VAR_NAME`: `GFTENC02` Argon2id and X25519 public-key options.
-- `--sign-key-env VAR_NAME` / `--verify-pubkey HEX`: Ed25519 manifest signing and verification (`sign`, `verify-sig`, `pack-upload`, `pack-download`, `pack-inspect`, `repo`).
+- `--sign-key-env VAR_NAME` / `--verify-pubkey HEX`: Ed25519 manifest signing and verification (`sign`, `verify-sig`, `pack-upload`, `pack-download`, `pack-inspect`, `pack-heal`, `repo`).
 - `--gateway-auth-env VAR_NAME`: Bearer/Basic secret, or `ACCESS_KEY:SECRET_KEY` for the S3 gateway (`serve`).
 - `--webhook-url URL` / `--webhook-secret-env VAR_NAME`: signed (HMAC-SHA256) JSON completion event.
 - `--proxy URL` / `GOFILE_PROXY`: exclusive HTTP/HTTPS/SOCKS5/SOCKS5H proxy with explicit host and port.
@@ -101,6 +101,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `clean-locks` | Sweep idle runtime/legacy lockfiles |
 | `repo` (`rp`) | FastCDC content-defined deduplicated backup repository (`--repo-action init\|backup\|snapshots\|restore\|check` (default `snapshots`), `FOLDER_ID` target or `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` creates an encrypted repository when `--key-env` is given, and an encrypted repository then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise) |
 | `pack-inspect` (`pi`) | Inspect remote `.gftpack.json` manifest and optional `--verify-pubkey` without downloading parts |
+| `pack-heal` | Repair a remote `.gftpack` by re-uploading the shards the manifest lists but the folders lack: `--source local --source-file FILE` re-slices the intact original, `--source parity` reconstructs from Reed-Solomon parity (`auto` prefers the file), `--dry-run` prints the plan, `--yes` is required, and the post-heal presence check (`--no-verify` to skip) exits `5` when shards are still missing |
 | `archive-extract` (`ae`) | Extract one `--member PATH` from the folder holding an indexed `.tar` and its `.gftidx.json` via HTTP `Range` (a seekable `.tar.zst` index is built by the SDK with `with_index=True`; the CLI publishes the index only with `--archive-compression none`) |
 | `serve` (`sv`) | Local gateway (`--protocol http\|webdav\|s3`, `--bind-host 127.0.0.1`, `--port` (`0` = ephemeral), `--bucket` (default `gofile`), `--gateway-auth-env`, `--key-env` / `--identity-key-env` for encrypted content, `--serve-requests N` (`0` continuous, `-1` bind test)) |
 | `lifecycle` (`lc`) | `--lifecycle-action audit\|keepalive\|heal` (`--warn-days`, `--extend-days`; `keepalive` requires `--yes`) |

@@ -33,6 +33,7 @@ COMMANDS = [
     "cache",
     "clone",
     "pack-inspect",
+    "pack-heal",
     "archive-extract",
     "repo",
     "serve",

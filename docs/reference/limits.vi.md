@@ -140,6 +140,7 @@ lớn như vậy vẫn bị thu thập.
 | `MAX_PACK_WORKERS` | 256 | `transfers/pack/limits.py` | Phạm vi `-w/--workers` của `pack-upload`. |
 | `MAX_DATA_SHARDS` | 128 | `transfers/erasure.py` | Số mảnh dữ liệu mỗi dải Reed–Solomon. |
 | `MAX_PARITY_SHARDS` | 64 | `transfers/erasure.py` | Phạm vi `--parity-shards` (`0..64`). |
+| `MAX_PARITY_HEAL_BYTES` | 4 GiB | `transfers/pack/heal.py` | Trần dải Reed–Solomon nạp vào RAM cho `pack-heal --source parity`; gói lớn hơn cần `--source-file`. |
 | `MAX_TOTAL_SHARDS` | 255 | `transfers/erasure.py` | Trần của mảnh `data + parity`: GF(2^8) có 255 phần tử khác không, nên dải không thể rộng hơn. |
 | `DEFAULT_MIN_CHUNK` | 64 KiB | `transfers/repo/common.py` | Chunk size nhỏ nhất của FastCDC. |
 | `DEFAULT_AVG_CHUNK` | 256 KiB | `transfers/repo/common.py` | Chunk size trung bình của FastCDC. |

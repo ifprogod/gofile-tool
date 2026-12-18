@@ -34,6 +34,7 @@ def _transfer_password(args: Namespace) -> Optional[str]:
         "public",
         "pack-download",
         "pack-inspect",
+        "pack-heal",
         "archive-download",
         "archive-extract",
         "stream-download",

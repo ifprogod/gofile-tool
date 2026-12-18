@@ -13,6 +13,17 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **`gft pack-heal CODE` repairs a remote `.gftpack` whose shards went missing.** The command plans
+  from a fresh inspect (`--dry-run` prints the `{part, state, source}` plan without touching
+  anything), then re-uploads every missing shard client-side — the public API has no repair or
+  overwrite endpoint: `--source local --source-file FILE` re-slices the intact original and
+  verifies each part's SHA-256 before upload, while `--source parity` reconstructs the stripe from
+  the pack's own Reed-Solomon parity (RAM-capped by `MAX_PARITY_HEAL_BYTES`; `auto` prefers the
+  file). Every attempt is journaled as `{code, part, state}` in `$XDG_STATE_HOME/gofile-tool/gft.heal.jsonl`
+  so interrupted heals rerun safely (remote presence is the source of truth), `--yes` is required
+  for any mutation, and the post-heal presence check (`--no-verify` to skip) exits `5`
+  (`PARTIAL_FAILURE`/`INTEGRITY_ERROR`) while shards are still missing.
+
 - **The README opens with a one-line pitch, a real terminal recording and a 30-second quick start.** The first
   install command moved from line 114 to line 22 of the Vietnamese README; `docs/assets/quickstart.gif` is a
   recording of `gft 0.2.4` running `--dry-run` and `verify` offline. CI and Docker validation badges were added,

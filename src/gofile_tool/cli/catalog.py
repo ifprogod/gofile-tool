@@ -19,6 +19,7 @@ GROUPS = {
         "repo",
         "pack-upload",
         "pack-download",
+        "pack-heal",
         "archive-upload",
         "archive-download",
         "archive-extract",

@@ -142,6 +142,7 @@ listing that large are still collected.
 | `MAX_PACK_WORKERS` | 256 | `transfers/pack/limits.py` | `-w/--workers` range of `pack-upload`. |
 | `MAX_DATA_SHARDS` | 128 | `transfers/erasure.py` | Data shards per Reed–Solomon stripe. |
 | `MAX_PARITY_SHARDS` | 64 | `transfers/erasure.py` | `--parity-shards` range (`0..64`). |
+| `MAX_PARITY_HEAL_BYTES` | 4 GiB | `transfers/pack/heal.py` | In-memory Reed–Solomon stripe ceiling for `pack-heal --source parity`; larger packs need `--source-file`. |
 | `MAX_TOTAL_SHARDS` | 255 | `transfers/erasure.py` | Ceiling of `data + parity` shards: GF(2^8) has 255 non-zero elements, so a stripe cannot be wider. |
 | `DEFAULT_MIN_CHUNK` | 64 KiB | `transfers/repo/common.py` | FastCDC minimum chunk size. |
 | `DEFAULT_AVG_CHUNK` | 256 KiB | `transfers/repo/common.py` | FastCDC average chunk size. |

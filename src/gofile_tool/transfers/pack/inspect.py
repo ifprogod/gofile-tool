@@ -71,6 +71,62 @@ def _index_remote_pack_files(
     return by_name
 
 
+def _load_remote_manifest(
+    client: Any,
+    code: str,
+    password: Optional[str],
+    verify_pubkey: Optional[str],
+    end: float,
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Fetch, decode, and optionally verify the pack manifest; return it with the file index."""
+    by_name = _index_remote_pack_files(client, code, password, end)
+    manifest_items = [v for k, v in by_name.items() if k.endswith(MANIFEST_SUFFIX)]
+    if len(manifest_items) != 1:
+        raise GofileError("SCHEMA_ERROR", "Expected exactly one .gftpack.json manifest")
+    manifest = _load_manifest(_fetch_remote_bytes(client, manifest_items[0], end))
+    if verify_pubkey:
+        verify_manifest(manifest, verify_pubkey)
+    return manifest, by_name
+
+
+def _shard_presence(
+    client: Any,
+    manifest: Mapping[str, Any],
+    by_name: Mapping[str, Mapping[str, Any]],
+    end: float,
+) -> tuple[dict[str, dict[str, Any]], list[str], list[str]]:
+    """Index every shard folder once and report `(present_by_name, missing_parts, missing_parity)`."""
+    shard_cache: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def shard_meta(entry: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+        """Return the remote record for a manifest shard, or `None` when it is missing."""
+        nm = component(entry["name"])
+        scode = entry.get("shard_code")
+        if isinstance(scode, str) and scode:
+            if scode not in shard_cache:
+                shard_cache[scode] = _index_remote_pack_files(client, scode, None, end)
+            return shard_cache[scode].get(nm)
+        meta = by_name.get(nm)
+        return dict(meta) if meta is not None else None
+
+    present: dict[str, dict[str, Any]] = {}
+    missing_parts: list[str] = []
+    for part in manifest["parts"]:
+        meta = shard_meta(part)
+        if meta is None:
+            missing_parts.append(component(part["name"]))
+        else:
+            present[component(part["name"])] = meta
+    missing_parity: list[str] = []
+    for p_entry in manifest.get("parity") or []:
+        meta = shard_meta(p_entry)
+        if meta is None:
+            missing_parity.append(component(p_entry["name"]))
+        else:
+            present[component(p_entry["name"])] = meta
+    return present, missing_parts, missing_parity
+
+
 def pack_inspect(
     client: Any,
     code: str,
@@ -82,40 +138,12 @@ def pack_inspect(
     if not client.token:
         client.new_account()
     end = time.monotonic() + float(getattr(client, "deadline", 300))
-    by_name = _index_remote_pack_files(client, code, password, end)
-    manifest_items = [v for k, v in by_name.items() if k.endswith(MANIFEST_SUFFIX)]
-    if len(manifest_items) != 1:
-        raise GofileError("SCHEMA_ERROR", "Expected exactly one .gftpack.json manifest")
-    raw_manifest = _fetch_remote_bytes(client, manifest_items[0], end)
-    manifest = _load_manifest(raw_manifest)
-    sig_verified = False
-    if verify_pubkey:
-        verify_manifest(manifest, verify_pubkey)
-        sig_verified = True
+    manifest, by_name = _load_remote_manifest(client, code, password, verify_pubkey, end)
+    sig_verified = bool(verify_pubkey)
 
-    shard_cache: dict[str, dict[str, dict[str, Any]]] = {}
-
-    def shard_present(entry: Mapping[str, Any]) -> bool:
-        """Report whether a manifest entry exists in its shard folder or the main folder."""
-        nm = component(entry["name"])
-        scode = entry.get("shard_code")
-        if isinstance(scode, str) and scode:
-            if scode not in shard_cache:
-                shard_cache[scode] = _index_remote_pack_files(client, scode, None, end)
-            return nm in shard_cache[scode]
-        return nm in by_name
-
-    missing_parts: list[str] = []
-    for part in manifest["parts"]:
-        if not shard_present(part):
-            missing_parts.append(component(part["name"]))
-
+    _present, missing_parts, missing_parity = _shard_presence(client, manifest, by_name, end)
     parity_count = int(manifest.get("parity_shards") or 0)
-    parity_list: list[dict[str, Any]] = manifest.get("parity") or []
-    missing_parity: list[str] = []
-    for p_entry in parity_list:
-        if not shard_present(p_entry):
-            missing_parity.append(component(p_entry["name"]))
+    parity_list = manifest.get("parity") or []
     part_count = len(manifest["parts"])
     # Reed-Solomon needs any `part_count` intact shards, so lost parity shards reduce what the pack
     # can still heal as much as lost data parts do.

@@ -77,6 +77,16 @@ def _add_pack_and_archive_options(transfer: argparse._ActionsContainer) -> None:
         help="pack-download: zero-staging parallel pwrite reconstruction",
     )
     transfer.add_argument(
+        "--source",
+        choices=("auto", "local", "parity"),
+        default="auto",
+        help="pack-heal: repair source (auto: --source-file when given, else parity; default auto)",
+    )
+    transfer.add_argument(
+        "--source-file",
+        help="pack-heal: intact local original to re-slice missing parts from",
+    )
+    transfer.add_argument(
         "--archive-compression",
         choices=("gzip", "zstd", "none"),
         default="gzip",

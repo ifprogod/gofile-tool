@@ -90,6 +90,22 @@ def _configure_crypto_help(
         usage_args.append("CONTENT_ID")
         allowed.update(_NETWORK_HELP_DESTS | {"password_env", "verify_pubkey"})
         return True, "CONTENT_ID"
+    elif canonical == "pack-heal":
+        usage_args.extend(("CONTENT_ID", "[--source local|parity]", "[--source-file FILE]"))
+        allowed.update(
+            _NETWORK_HELP_DESTS
+            | {
+                "password_env",
+                "verify_pubkey",
+                "source",
+                "source_file",
+                "dry_run",
+                "yes",
+                "no_verify",
+                "workers",
+            }
+        )
+        return True, "CONTENT_ID"
     elif canonical == "archive-extract":
         usage_args.extend(("FOLDER_ID", "--member PATH"))
         allowed.update(_NETWORK_HELP_DESTS | {"member", "out", "password_env"})

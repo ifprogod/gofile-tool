@@ -32,6 +32,7 @@ def configure_deadline(args: argparse.Namespace) -> None:
                 "sync",
                 "pack-upload",
                 "pack-download",
+                "pack-heal",
                 "archive-upload",
                 "archive-download",
                 "stream-upload",
@@ -57,7 +58,7 @@ def build_parser() -> Parser:
             "Gofile file transfers and content management\n\n"
             "COMMANDS\n"
             "  Transfer    download (dl, d) · upload (up, u) · sync · watch (wt) · repo (rp)\n"
-            "              pack-upload (pu) · pack-download (pd) · archive-upload (au)\n"
+            "              pack-upload (pu) · pack-download (pd) · pack-heal · archive-upload (au)\n"
             "              archive-download (ad) · archive-extract (ae) · stream-upload (su)\n"
             "              stream-download (sd) · git-lfs · batch · queue (q) · check (ck)\n"
             "  Inspect     info (i, ls) · tree · links · pack-inspect (pi) · verify · quota · tui\n"
