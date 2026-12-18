@@ -119,10 +119,17 @@ def _transfer_segmented(
             seg_end: int,
             allow_200_fallback: bool = False,
             deadline: Optional[float] = None,
+            deadline_from_grant: bool = False,
         ) -> str:
             """Download one segment into its offset and return how it was satisfied."""
             if str(seg_idx) in completed:
                 return "cached_206"
+            if deadline_from_grant:
+                # The caller (adaptive worker) grants both the scheduler and the
+                # AIMD controller slots before this runs: start the segment
+                # budget at function entry so queueing behind a shrunken
+                # window cannot burn it.
+                deadline = time.monotonic() + SEGMENT_DEADLINE_S
             hard_end = min(end, deadline) if deadline is not None else end
             expected_len = seg_end - seg_start + 1
             headers = {
@@ -222,7 +229,7 @@ def _transfer_segmented(
             allow_200_fallback=not completed,
             deadline=seg_deadline,
         )
-        telemetry.finish_segment(0)
+        telemetry.finish_segment((seg_scope, 0))
         if first_mode == "full_200":
             store.remove(SEGMENT_BITMAP_SUFFIX)
             os.fsync(rw_fd)
@@ -239,7 +246,7 @@ def _transfer_segmented(
                 gated(
                     controller, fetch_range, s_idx, bounds[0], bounds[1], allow_200_fallback=False
                 )
-                telemetry.finish_segment(s_idx)
+                telemetry.finish_segment((seg_scope, s_idx))
             except BaseException as exc:
                 with err_lock:
                     if not errors:
@@ -269,12 +276,13 @@ def _transfer_segmented(
                             return
                         item = pending.popleft()
                     s_idx, bounds = item
-                    # Start the segment deadline only after a slot is granted:
-                    # a worker queued behind the adaptive limit must not burn
-                    # its attempt budget while waiting.
                     scheduler.acquire()
-                    seg_deadline = time.monotonic() + SEGMENT_DEADLINE_S
                     try:
+                        # `deadline_from_grant` starts the budget inside
+                        # `fetch_range`, i.e. after BOTH the scheduler slot and
+                        # the AIMD controller slot have been granted — a worker
+                        # queued behind a shrunken window must not burn its
+                        # attempt budget while waiting.
                         gated(
                             controller,
                             fetch_range,
@@ -282,9 +290,9 @@ def _transfer_segmented(
                             bounds[0],
                             bounds[1],
                             allow_200_fallback=False,
-                            deadline=seg_deadline,
+                            deadline_from_grant=True,
                         )
-                        telemetry.finish_segment(s_idx)
+                        telemetry.finish_segment((seg_scope, s_idx))
                         scheduler.observe(bounds[1] - bounds[0] + 1)
                     except BaseException as exc:
                         with queue_lock:

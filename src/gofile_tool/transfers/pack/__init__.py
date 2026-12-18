@@ -53,6 +53,7 @@ from .manifest import _manifest_error as _manifest_error
 from .manifest import _optional_str as _optional_str
 from .manifest import _validate_manifest_schema as _validate_manifest_schema
 from .send import _prepare_shard_targets as _prepare_shard_targets
+from .send import pack_extra_bytes as pack_extra_bytes
 from .send import pack_upload as pack_upload
 from .transport import _can_stream_directly as _can_stream_directly
 from .transport import _merkle_root as _merkle_root

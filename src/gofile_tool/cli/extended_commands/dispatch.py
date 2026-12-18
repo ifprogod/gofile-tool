@@ -53,13 +53,33 @@ def _cmd_job_reconcile(client: _ExtendedClient, args: Namespace) -> dict[str, An
 
 def _cmd_pack_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]:
     """Dispatch `pack-upload` to its focused handler."""
-    from gofile_tool.policy import assert_path_bytes_planned
-    from gofile_tool.transfers.pack import pack_upload
+    from gofile_tool.policy import (
+        assert_bytes_planned,
+        assert_path_bytes_planned,
+        planned_bytes_cap,
+    )
+    from gofile_tool.transfers.pack import pack_extra_bytes, pack_upload
+    from gofile_tool.transfers.upload_plan import plan_upload
 
-    assert_path_bytes_planned(args.target, getattr(args, "policy", None), recursive=True)
+    policy_file = getattr(args, "policy", None)
+    assert_path_bytes_planned(args.target, policy_file, recursive=True)
+    parity_shards = int(getattr(args, "parity_shards", 0) or 0)
+    if parity_shards and planned_bytes_cap(policy_file) is not None:
+        # Parity shards are padded to the chunk size: a small source can
+        # upload many times its own bytes, so budget the generated payload.
+        pack_plan = plan_upload(args.target, recursive=True)
+        assert_bytes_planned(
+            int(pack_plan.get("total_bytes") or 0)
+            + pack_extra_bytes(
+                int(pack_plan.get("total_bytes") or 0),
+                int(args.chunk_size),
+                parity_shards,
+            ),
+            policy_file,
+        )
     pu_extra: dict[str, Any] = {}
-    if getattr(args, "parity_shards", 0):
-        pu_extra["parity_shards"] = int(args.parity_shards)
+    if parity_shards:
+        pu_extra["parity_shards"] = parity_shards
     sign_env = getattr(args, "sign_key_env", None)
     if sign_env:
         if not os.environ.get(sign_env):
@@ -105,7 +125,12 @@ def _cmd_archive_upload(client: _ExtendedClient, args: Namespace) -> dict[str, A
     from gofile_tool.policy import assert_path_bytes_planned
     from gofile_tool.transfers.archive import archive_upload
 
-    assert_path_bytes_planned(args.target, getattr(args, "policy", None), recursive=True)
+    assert_path_bytes_planned(
+        args.target,
+        getattr(args, "policy", None),
+        recursive=True,
+        selection=selection_options(args),
+    )
     if not getattr(client, "token", None) and not args.export_token:
         raise GofileError(
             "INVALID_INPUT",
@@ -134,6 +159,7 @@ def _cmd_archive_upload(client: _ExtendedClient, args: Namespace) -> dict[str, A
         chunk_size=None,
         workers=min(args.workers, 256),
         public=args.public,
+        policy_file=getattr(args, "policy", None),
         **au_extra,
         **selection_options(args),
     )

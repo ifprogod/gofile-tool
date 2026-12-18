@@ -160,3 +160,17 @@ def test_upload_bytes_zero_disk_checks_server_md5() -> None:
         _upload_bytes_zero_disk(_Client("f" * 32), payload, "p.bin", "root1", 60.0)
     assert excinfo.value.code == "INTEGRITY_ERROR"
     assert "MD5 mismatch" in str(excinfo.value)
+
+
+def test_pack_extra_bytes_mirrors_parity_and_chunk_raise() -> None:
+    """Byte-cap preflights must budget padded parity exactly as pack-upload sends it."""
+    from gofile_tool.transfers.pack.send import MAX_DATA_SHARDS, MIN_CHUNK_BYTES, pack_extra_bytes
+
+    assert pack_extra_bytes(10, MIN_CHUNK_BYTES, 0) == 0  # no parity, nothing extra
+    assert pack_extra_bytes(0, MIN_CHUNK_BYTES, 4) == 0  # empty source sends nothing
+    assert pack_extra_bytes(1, MIN_CHUNK_BYTES, 4) == 4 * MIN_CHUNK_BYTES
+    # Too many data shards: the chunk size is raised, so parity grows with it.
+    total = MAX_DATA_SHARDS * MIN_CHUNK_BYTES + 1
+    needed = -(-total // MAX_DATA_SHARDS)  # ceil division, as in _plan_pack_parts
+    raised = -(-needed // MIN_CHUNK_BYTES) * MIN_CHUNK_BYTES
+    assert pack_extra_bytes(total, MIN_CHUNK_BYTES, 3) == 3 * raised

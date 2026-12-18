@@ -27,6 +27,7 @@ def sync_pull(
     segments: int = 1,
     password: Optional[str] = None,
     dry_run: bool = False,
+    policy: Optional[str] = None,
 ) -> dict[str, Any]:
     """Pull missing remote files from `remote_code` into `local_dir`.
 
@@ -80,6 +81,15 @@ def sync_pull(
         }
 
     out_root.mkdir(parents=True, exist_ok=True)
+    if to_fetch:
+        # `_get_one` bypasses the `Gofile.download` path, so the download cap
+        # must be enforced here against the exact bytes this pull will fetch.
+        from gofile_tool.policy import assert_bytes_planned
+
+        assert_bytes_planned(
+            sum(int(f.get("size") or 0) for f in to_fetch),
+            policy,
+        )
     results: list[dict[str, Any]] = []
     if to_fetch:
         with ThreadPoolExecutor(max_workers=min(workers, len(to_fetch))) as pool:
@@ -113,6 +123,7 @@ def sync_bidirectional(
     dry_run: bool = False,
     hash_cache: Optional[Union[str, os.PathLike[str]]] = None,
     checksum: bool = False,
+    policy: Optional[str] = None,
     **selection: Any,
 ) -> dict[str, Any]:
     """Two-way merge between `local_dir` and owned Gofile `folder_id`.
@@ -132,6 +143,7 @@ def sync_bidirectional(
         segments=segments,
         password=password,
         dry_run=dry_run,
+        policy=policy,
     )
     push_res = sync_push(
         client,

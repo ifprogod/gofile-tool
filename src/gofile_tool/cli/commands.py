@@ -4,7 +4,7 @@ import math
 import sys
 from argparse import Namespace
 from pathlib import Path
-from typing import Any, Optional, Protocol, Union, cast
+from typing import Any, Mapping, Optional, Protocol, Union, cast
 
 from gofile_tool import __version__
 from gofile_tool.cli.extended_commands import (
@@ -19,7 +19,7 @@ from gofile_tool.filesystem.store import ANCHORED
 from gofile_tool.process_hardening import hardening_report as _hardening_report
 from gofile_tool.transfers import intent as intent_store
 from gofile_tool.transfers.plan_token import compute_plan_hash
-from gofile_tool.transfers.upload_plan import plan_upload
+from gofile_tool.transfers.upload_plan import UploadPlan, plan_upload
 
 # Expose stable diagnostic states; never use these values as website credentials.
 PROVIDER_READY = "ok"
@@ -63,7 +63,12 @@ class _DispatchClient(_ExtendedClient, Protocol):
         ...
 
     def upload(
-        self, source: str, folder_id: Optional[str] = None, public: bool = False
+        self,
+        source: str,
+        folder_id: Optional[str] = None,
+        public: bool = False,
+        *,
+        expected: Optional[Mapping[str, int]] = None,
     ) -> dict[str, Any]:
         """Upload one local file and return its remote record."""
         ...
@@ -311,15 +316,17 @@ def _execute_upload(
         verify_plan_token(str(plan_token), fresh_plan)
         verified_plan_hash = compute_plan_hash(fresh_plan)
 
-    def _reject_source_drift() -> None:
+    def _reject_source_drift() -> Optional[UploadPlan]:
         """Re-plan just before sending so execution matches the verified token.
 
         Without this, another process could change the source between token
         verification and the actual upload: the token would be accepted for
-        different content than what is sent.
+        different content than what is sent. The fresh plan is returned so the
+        caller can bind its per-file identities to the descriptors the upload
+        actually opens (closing the remaining check-then-open gap).
         """
         if verified_plan_hash is None:
-            return
+            return None
         current = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
         if compute_plan_hash(current) != verified_plan_hash:
             raise GofileError(
@@ -327,6 +334,7 @@ def _execute_upload(
                 "Source changed after --plan-token verification; "
                 "re-run --dry-run --sign-plan and retry",
             )
+        return current
 
     if args.dry_run:
         plan: dict[str, Any] = dict(
@@ -382,6 +390,12 @@ def _execute_upload(
                 job_dir=str(args.job_dir or ""),
             )
         _reject_source_drift()
+        tree_upload_extra: dict[str, Any] = {}
+        if verified_plan_hash is not None:
+            # Bind the token-verified plan to the identities `prepare_job`
+            # stats: a source change between the recheck and the tree's own
+            # plan must fail instead of uploading unverified content.
+            tree_upload_extra["expected_plan_hash"] = verified_plan_hash
         data = client.upload_tree(
             args.target,
             args.folder_id,
@@ -389,6 +403,7 @@ def _execute_upload(
             resume=args.resume,
             on_event=lambda event: emit_event(args, event),
             **tree_extra,
+            **tree_upload_extra,
             **selection_options(args),
         )
         if data["failed"]:
@@ -440,6 +455,9 @@ def _execute_upload(
             plan_upload(args.target, recursive=False, **selection_options(args))
         )
         single_key = _idempotency_key(args, single_plan_hash)
+        # Visibility is part of the request: replaying a stored result while
+        # toggling `--public` would report success for a flag that never ran.
+        single_public = bool(getattr(args, "public", False))
         replayed = _replay_or_none(
             single_key,
             envelope,
@@ -447,6 +465,7 @@ def _execute_upload(
                 "plan_hash": single_plan_hash,
                 "dest": str(args.folder_id or ""),
                 "kind": "single",
+                "public": single_public,
             },
         )
         if replayed is not None:
@@ -457,9 +476,24 @@ def _execute_upload(
             kind="single",
             plan_hash=single_plan_hash,
             dest=str(args.folder_id or ""),
+            public=single_public,
         )
-    _reject_source_drift()
-    data = client.upload(args.target, folder_id=args.folder_id, public=args.public)
+    drift_plan = _reject_source_drift()
+    planned_first: Optional[Any] = None
+    if drift_plan is not None:
+        planned_first = next((f for f in drift_plan.get("files") or [] if f.get("ok")), None)
+    upload_expected: Optional[dict[str, int]] = None
+    if planned_first is not None:
+        # Bind the verified identities to the descriptor `upload` opens so a
+        # swap between this check and `open_source` fails instead of sending
+        # content the token never covered.
+        upload_expected = cast(
+            dict[str, int],
+            dict(planned_first["source_identity"], size=int(planned_first["size"])),
+        )
+    data = client.upload(
+        args.target, folder_id=args.folder_id, public=args.public, expected=upload_expected
+    )
     if getattr(args, "stream_json", False):
         emit_event(
             args,
@@ -486,6 +520,7 @@ def _execute_upload(
             kind="single",
             plan_hash=single_plan_hash,
             dest=str(args.folder_id or ""),
+            public=single_public,
         )
     return data
 

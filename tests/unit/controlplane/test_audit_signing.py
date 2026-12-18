@@ -155,6 +155,7 @@ def test_keygen_audit_writes_private_key_file(tmp_path, monkeypatch):
 
     monkeypatch.delenv(AUDIT_KEY_ENV, raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)  # rotation takes the default log's writer lock in cwd
     envelope, code, _ = engine.run(["keygen", "--audit", "--json"])
     assert code == 0 and envelope["ok"]
     data = envelope["data"]
@@ -322,3 +323,75 @@ def test_keygen_audit_force_refuses_while_log_holds_records(tmp_path, monkeypatc
     log.unlink()
     envelope, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
     assert code == 0 and envelope["ok"]
+
+
+def test_keygen_audit_rotation_warns_about_custom_logs(tmp_path, monkeypatch):
+    """A forced rotation checks only the default log and says so."""
+    from gofile_tool.cli import engine
+
+    monkeypatch.delenv(AUDIT_KEY_ENV, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    created, code, _ = engine.run(["keygen", "--audit", "--json"])
+    assert code == 0, created
+    rotated, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
+    assert code == 0, rotated
+    warnings = rotated["data"].get("warnings") or []
+    assert any("custom --audit-log" in w for w in warnings), warnings
+
+
+def test_keygen_audit_rotation_refusal_mentions_custom_logs(tmp_path, monkeypatch):
+    """The refusal tells the operator the custom --audit-log files unchecked."""
+    from gofile_tool.cli import engine
+
+    monkeypatch.delenv(AUDIT_KEY_ENV, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    created, code, _ = engine.run(["keygen", "--audit", "--json"])
+    assert code == 0, created
+    (tmp_path / ".gft-controlplane-audit.jsonl").write_text('{"hash": "x"}\n', encoding="utf-8")
+    envelope, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
+    assert code == 2 and envelope["error"]["code"] == "COLLISION"
+    assert "--audit-log" in envelope["error"]["message"]
+
+
+def test_keygen_audit_rotation_holds_the_append_writer_lock(tmp_path, monkeypatch):
+    """Rotation must serialize with `AuditLog.append` on the same sidecar lock."""
+    from pathlib import Path as _Path
+
+    from gofile_tool.cli import engine
+    from gofile_tool.controlplane import audit as audit_mod
+
+    monkeypatch.delenv(AUDIT_KEY_ENV, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    created, code, _ = engine.run(["keygen", "--audit", "--json"])
+    assert code == 0, created
+
+    held: list[str] = []
+    real_writer_lock = audit_mod._writer_lock
+
+    def _spy(path):
+        held.append(_Path(path).name)
+        return real_writer_lock(path)
+
+    monkeypatch.setattr(audit_mod, "_writer_lock", _spy)
+    rotated, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
+    assert code == 0, rotated
+    assert ".gft-controlplane-audit.jsonl.lock" in held
+
+
+def test_audit_append_signs_with_the_key_loader_result(keypair, tmp_path):
+    """A key reloaded under the writer lock replaces a constructor-time key."""
+    from gofile_tool.transfers.signing import generate_ed25519_keypair
+
+    old = keypair
+    new = generate_ed25519_keypair()
+    log_path = tmp_path / "log.jsonl"
+    log = AuditLog(log_path, signing_key=old["private_key"], key_loader=lambda: new["private_key"])
+    record = log.append("alice", "controlplane.user.add", subject="bob")
+    assert record.get("sig")
+    # The record authenticates with the freshly loaded key, not the stale one.
+    assert AuditLog(log_path).verify(pubkey_hex=new["public_key"])["ok"]
+    stale = AuditLog(log_path).verify(pubkey_hex=old["public_key"])
+    assert not stale["ok"]

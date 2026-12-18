@@ -258,3 +258,60 @@ def test_transfer_one_integrity_and_collision_branches(
     )
     assert r_race["ok"] is False
     assert r_race["error"]["code"] == "COLLISION"
+
+
+def test_segmented_adaptive_starts_the_deadline_after_both_gates(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The adaptive path must start its segment budget inside `fetch_range`.
+
+    The scheduler slot and the AIMD controller slot are both granted before
+    the function runs; pre-computing the deadline would let a queued worker
+    burn its whole budget while waiting.
+    """
+    monkeypatch.setattr(dw_mod.segmented, "MIN_SEGMENT_SIZE", 4)
+    monkeypatch.setattr(
+        dw_mod.segmented, "_follow_redirects", lambda self, s, url, headers, end: s.get(headers)
+    )
+
+    def _ok(headers: dict[str, str]) -> CtxResponse:
+        rng = headers["Range"].split("=")[1]
+        lo, hi = (int(x) for x in rng.split("-"))
+        return CtxResponse(
+            206,
+            headers={"Content-Range": f"bytes {lo}-{hi}/12"},
+            chunks=[b"a" * (hi - lo + 1)],
+        )
+
+    class Sess:
+        def __enter__(self) -> Sess:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def get(self, headers: dict[str, str]) -> Any:
+            return _ok(headers)
+
+    client = SimpleNamespace(
+        token="tok",
+        retries=0,
+        cancel_event=None,
+        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        remaining=lambda end: 30.0,
+        pause=lambda *a, **k: None,
+        session=Sess,
+    )
+    with SafeStore(tmp_path, {"name": "adaptive.bin"}) as store:
+        assert (
+            _transfer_segmented(
+                client,
+                store,
+                "u",
+                12,
+                3,
+                time.monotonic() + 30,
+                adaptive_schedule=True,
+            )
+            is True
+        )

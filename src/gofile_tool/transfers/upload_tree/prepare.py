@@ -93,7 +93,17 @@ def prepare_job(
     if job == root.resolve() or root.resolve() in job.parents:
         raise GofileError("INVALID_INPUT", "Job directory must be outside the upload source")
     end = time.monotonic() + client.deadline
+    expected_plan_hash = selection.pop("expected_plan_hash", None)
     plan = plan_upload(root, recursive=True, **selection)
+    if expected_plan_hash is not None:
+        from gofile_tool.transfers.plan_token import compute_plan_hash
+
+        if compute_plan_hash(plan) != expected_plan_hash:
+            raise GofileError(
+                "INVALID_INPUT",
+                "Source changed after --plan-token verification; "
+                "re-run --dry-run --sign-plan and retry",
+            )
     if plan["total"] > MAX_DURABLE_FILES:
         raise GofileError(
             "INVALID_INPUT", f"A durable upload job is limited to {MAX_DURABLE_FILES} files"
