@@ -52,6 +52,18 @@ class _UploadClient(_UploadStreamClient, Protocol):
         ...
 
 
+def _telemetry_bytes(raw: Any) -> int:
+    """Coerce an untrusted server `size` for telemetry; never raises.
+
+    A malformed value (dict, NaN, negative) must not crash the upload path with
+    TypeError/ValueError before `_verified_upload_metadata` can report its
+    structured INTEGRITY_ERROR for the same response.
+    """
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0:
+        return int(raw)
+    return 0
+
+
 def _validated_upload_response(
     j: dict[str, Any],
 ) -> tuple[dict[str, Any], Optional[str], Optional[str]]:
@@ -222,7 +234,7 @@ class UploadMixin:
         d, page, code = _validated_upload_response(j)
         telemetry.append_event(
             "upload",
-            bytes=int(d.get("size") or 0),
+            bytes=_telemetry_bytes(d.get("size")),
             duration_ms=int((time.monotonic() - started) * 1000),
         )
         verified = _verified_upload_metadata(d, snapshot, digest)

@@ -140,3 +140,160 @@ def test_fill_warns_instead_of_failing(cache_env: Path) -> None:
     _cache_fill(store, {"id": "s"}, result)
     assert result["warnings"] and "Blob cache fill failed" in result["warnings"][0]
     store.close()
+
+
+def test_cache_hit_rejects_denied_and_frozen_records(cache_env: Path) -> None:
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "access.bin"
+    payload.write_bytes(b"access check payload")
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_acc", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    with BlobStore() as store:
+        base = {"id": file_id, "name": "access.bin", "size": payload.stat().st_size}
+        assert _cache_hit(store, dict(base, canAccess=False), cache_env / "d1") is None
+        assert _cache_hit(store, dict(base, isFrozen=True), cache_env / "d2") is None
+        # A record that passes the checks still hits.
+        hit = _cache_hit(store, dict(base, canAccess=True), cache_env / "d3")
+        assert hit is not None and hit["cached"] is True
+
+
+def test_cache_hit_detects_corrupted_blob_bytes(cache_env: Path) -> None:
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "corrupt.bin"
+    payload.write_bytes(b"A" * 5000)
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_cor", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    with BlobStore() as store:
+        sha = store.lookup_source(file_id)
+        assert sha
+        blob = store.blob_path(sha)
+        raw = bytearray(blob.read_bytes())
+        raw[10] ^= 0xFF  # same size, different bytes
+        blob.write_bytes(bytes(raw))
+        hit = _cache_hit(
+            store,
+            {"id": file_id, "name": "corrupt.bin", "size": payload.stat().st_size},
+            cache_env / "dl_cor2",
+        )
+        assert hit is None  # network path decides; bad bytes are never published
+
+
+def test_cache_hit_honors_cancel_and_deadline(cache_env: Path) -> None:
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.errors import GofileError
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "slow.bin"
+    payload.write_bytes(b"s" * 4000)
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_slow", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+
+    class _CancelledClient:
+        deadline = 60.0
+
+        def remaining(self, end: float) -> float:
+            raise GofileError("CANCELLED", "Transfer cancelled")
+
+    class _ExpiredClient:
+        deadline = -1.0
+
+        def remaining(self, end: float) -> float:
+            raise GofileError("DEADLINE", "Operation deadline exceeded", retryable=True)
+
+    with BlobStore() as store:
+        record = {"id": file_id, "name": "slow.bin", "size": payload.stat().st_size}
+        with pytest.raises(GofileError) as cancelled:
+            _cache_hit(store, record, cache_env / "dl_c1", client=_CancelledClient())
+        assert cancelled.value.code == "CANCELLED"
+        with pytest.raises(GofileError) as expired:
+            _cache_hit(store, record, cache_env / "dl_c2", client=_ExpiredClient())
+        assert expired.value.code == "DEADLINE"
+
+
+def test_cache_hit_refreshes_lru_access(cache_env: Path) -> None:
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "lru.bin"
+    payload.write_bytes(b"lru payload bytes")
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_lru", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    with BlobStore() as store:
+        sha = store.lookup_source(file_id)
+        assert sha
+        with store._lock:
+            store._conn.execute("UPDATE blobs SET last_access = 1 WHERE sha256 = ?", (sha,))
+            store._conn.commit()
+        hit = _cache_hit(
+            store,
+            {"id": file_id, "name": "lru.bin", "size": payload.stat().st_size},
+            cache_env / "dl_lru2",
+        )
+        assert hit is not None
+        with store._lock:
+            row = store._conn.execute(
+                "SELECT last_access FROM blobs WHERE sha256 = ?", (sha,)
+            ).fetchone()
+        assert row is not None and int(row[0]) > 1
+
+
+def test_cache_hit_falls_back_when_destination_is_unsafe(cache_env: Path) -> None:
+    """A GofileError inside the hit (e.g. UNSAFE_PATH) degrades to the network path."""
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "unsafe.bin"
+    payload.write_bytes(b"unsafe destination bytes")
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_uns", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    with BlobStore() as store:
+        hit = _cache_hit(
+            store,
+            {"id": file_id, "name": "unsafe.bin", "size": 1, "_parts": "not-a-list"},
+            cache_env / "dl_uns2",
+        )
+        assert hit is None

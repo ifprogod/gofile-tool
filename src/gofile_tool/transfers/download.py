@@ -72,16 +72,32 @@ class _DownloadPlanner(_DownloadClient, Protocol):
     ) -> dict[str, Any]: ...
 
 
-def _cache_hit(blob_store: Any, f: dict[str, Any], root: Path) -> Optional[dict[str, Any]]:
+def _cache_hit(
+    blob_store: Any,
+    f: dict[str, Any],
+    root: Path,
+    client: Any = None,
+) -> Optional[dict[str, Any]]:
     """Materialize `f` from the blob cache when its source was downloaded before.
 
     Returns the result record on a hit, or `None` to run the network path (unknown
-    source, missing blob, an existing destination, or a store collision).
+    source, missing blob, an existing destination, a store collision, a stale
+    access decision, or blob bytes that no longer match their pinned SHA-256).
+
+    When `client` is given, cancellation and the transfer deadline are honored
+    during the copy exactly as on the network path.
     """
+    import hashlib
+
     from gofile_tool.errors import GofileError as _GofileError
     from gofile_tool.filesystem.store import SafeStore
     from gofile_tool.transfers.download_worker.common import SEGMENT_BITMAP_SUFFIX
 
+    # A cached child the API marks denied or frozen must fail the same way the
+    # uncached path does; serving it here would turn ACCESS_DENIED/CONTENT_FROZEN
+    # into a silent success.
+    if f.get("canAccess") is False or f.get("isFrozen"):
+        return None
     try:
         source_id = f.get("id")
         if not isinstance(source_id, str) or not source_id:
@@ -90,19 +106,36 @@ def _cache_hit(blob_store: Any, f: dict[str, Any], root: Path) -> Optional[dict[
         if not sha or not blob_store.has_blob(sha):
             return None
         dst = safe_destination(root, f)
+        deadline = time.monotonic() + float(getattr(client, "deadline", 3600.0) or 3600.0)
         with SafeStore(root, f) as store:
             if store.size("") is not None:
                 return None
             blob = blob_store.blob_path(sha)
+            hasher = hashlib.sha256()
             with store.open(".part", "wb") as out, open(blob, "rb") as src:
                 for chunk in iter(lambda: src.read(1 << 20), b""):
+                    if client is not None:
+                        # Raises CANCELLED/DEADLINE; the copy must not keep
+                        # reading (or publish) once the transfer is over.
+                        client.remaining(deadline)
+                    hasher.update(chunk)
                     out.write(chunk)
+            if hasher.hexdigest() != str(sha):
+                # Corrupt blob (size may be unchanged): fall through to the
+                # network path instead of publishing bad bytes.
+                return None
             store.remove(SEGMENT_BITMAP_SUFFIX)
             store.commit()
-    except (_GofileError, OSError):
-        # A collision, unsafe destination, or unreadable blob is the network path's
-        # decision to make; the download proceeds exactly as without the cache.
+    except _GofileError as exc:
+        if getattr(exc, "code", "") in ("CANCELLED", "DEADLINE"):
+            raise
+        # A collision or unsafe destination is the network path's decision to
+        # make; the download proceeds exactly as without the cache.
         return None
+    except OSError:
+        # Unreadable blob or failed write: same fallback as above.
+        return None
+    blob_store.touch(str(sha))
     return dict(
         file=f["name"],
         path=str(dst),
@@ -209,7 +242,7 @@ class DownloadMixin:
 
         def one(f: dict[str, Any]) -> dict[str, Any]:
             if blob_store is not None:
-                hit = _cache_hit(blob_store, f, root)
+                hit = _cache_hit(blob_store, f, root, client=self)
                 if hit is not None:
                     return hit
             started = time.monotonic()

@@ -224,3 +224,37 @@ def test_last_run_resource_truncates_oversized_and_flags_malformed(
         assert data["malformed"] is True
 
     asyncio.run(exercise_malformed())
+
+
+def test_last_run_resource_ignores_symlinked_intents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A symlink planted in the state dir must never be followed by gft://last-run."""
+    state = tmp_path / "state" / "gofile-tool" / "intents"
+    state.mkdir(parents=True)
+    secret = tmp_path / "secret.json"
+    secret.write_text(json.dumps({"key": "outside"}), encoding="utf-8")
+    (state / "aaaa.json").write_text(
+        json.dumps({"key": "real", "state": "done", "result": {"ok": True}}),
+        encoding="utf-8",
+    )
+    (state / "zzzz.json").symlink_to(secret)  # newest mtime, but a symlink
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    mcp = _server(tmp_path)
+
+    async def exercise() -> None:
+        text = _text(await mcp.read_resource("gft://last-run"))
+        data = json.loads(text)
+        assert data["present"] is True
+        assert data["record"]["key"] == "real"
+
+    asyncio.run(exercise())
+
+    # Only the symlink left: absence, not the secret's contents.
+    (state / "aaaa.json").unlink()
+
+    async def exercise_only_symlink() -> None:
+        text = _text(await mcp.read_resource("gft://last-run"))
+        assert json.loads(text) == {"present": False}
+
+    asyncio.run(exercise_only_symlink())

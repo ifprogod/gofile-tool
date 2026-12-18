@@ -1,5 +1,6 @@
 """Dispatch commands without terminal or UI concerns."""
 
+import math
 import sys
 from argparse import Namespace
 from pathlib import Path
@@ -194,6 +195,61 @@ def _replay_or_none(key: str, envelope: dict[str, Any]) -> Optional[dict[str, An
     return result if isinstance(result, dict) else {"result": result}
 
 
+def _emit_replay_events(args: Namespace, result: dict[str, Any]) -> None:
+    """Re-emit completion progress for a replayed idempotency result.
+
+    A replay returns the stored outcome without re-sending anything, so without
+    this the ``--stream-json`` consumer sees ``upload_start`` but never the
+    matching per-file completion events a fresh run would have produced.
+    """
+    if not getattr(args, "stream_json", False):
+        return
+    files = result.get("files")
+    if isinstance(files, list):
+        skipped = 0
+        recorded = 0
+        for record in files:
+            if not isinstance(record, dict):
+                continue
+            recorded += 1
+            if record.get("skipped"):
+                skipped += 1
+            emit_event(
+                args,
+                {
+                    "event": "file_done",
+                    "file": record.get("file"),
+                    "ok": bool(record.get("ok", True)),
+                    "skipped": bool(record.get("skipped", False)),
+                    "file_id": record.get("file_id"),
+                    "size": record.get("size"),
+                    "sha256": record.get("sha256"),
+                },
+            )
+        emit_event(
+            args,
+            {
+                "event": "upload_done",
+                "uploaded": recorded - skipped,
+                "skipped": skipped,
+                "failed": int(result.get("failed", 0) or 0),
+            },
+        )
+        return
+    emit_event(
+        args,
+        {
+            "event": "file_done",
+            "file": str(getattr(args, "target", "")),
+            "ok": bool(result.get("ok", True)),
+            "skipped": True,
+            "file_id": result.get("file_id"),
+            "size": result.get("size"),
+            "sha256": result.get("sha256"),
+        },
+    )
+
+
 def _execute_upload(
     client: _DispatchClient, args: Namespace, password: Optional[str], envelope: dict[str, Any]
 ) -> object:
@@ -202,7 +258,8 @@ def _execute_upload(
     plan_token = getattr(args, "plan_token", None)
     sample_percent = float(getattr(args, "verify_sample", 0.0) or 0.0)
     sample_seed = getattr(args, "verify_sample_seed", None)
-    if sample_percent < 0 or sample_percent > 100:
+    # NaN slips through both range comparisons, so reject non-finite values first.
+    if not math.isfinite(sample_percent) or sample_percent < 0 or sample_percent > 100:
         raise GofileError("INVALID_INPUT", "--verify-sample must be between 0 and 100")
     if sample_seed is not None and sample_percent <= 0:
         raise GofileError("INVALID_INPUT", "--verify-sample-seed requires --verify-sample")
@@ -213,9 +270,11 @@ def _execute_upload(
         raise GofileError("INVALID_INPUT", "--idempotency-key requires a real run")
     if sign_plan and not args.dry_run:
         raise GofileError("INVALID_INPUT", "--sign-plan requires --dry-run")
-    if plan_token and args.dry_run:
+    # A supplied-but-empty token (``--plan-token "$TOKEN"`` with an empty
+    # variable) must reach verification instead of silently disabling the guard.
+    if plan_token is not None and args.dry_run:
         raise GofileError("INVALID_INPUT", "--plan-token cannot be combined with --dry-run")
-    if plan_token:
+    if plan_token is not None:
         from gofile_tool.transfers.plan_token import verify_plan_token
 
         fresh_plan = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
@@ -256,6 +315,7 @@ def _execute_upload(
             tree_key = _idempotency_key(args, tree_plan_hash)
             replayed = _replay_or_none(tree_key, envelope)
             if replayed is not None:
+                _emit_replay_events(args, replayed)
                 return replayed
             intent_store.mark_inflight(
                 tree_key,
@@ -273,6 +333,13 @@ def _execute_upload(
             **tree_extra,
             **selection_options(args),
         )
+        if data["failed"]:
+            # Leave the intent `inflight`: marking a partial run `done` would make
+            # a retry replay it as a success and block resuming with the same key.
+            envelope["data"] = data
+            raise GofileError(
+                "PARTIAL_FAILURE", "Upload job stopped; inspect journal before resuming"
+            )
         if tree_plan_hash is not None:
             intent_store.mark_done(
                 tree_key,  # type: ignore[arg-type]
@@ -281,11 +348,6 @@ def _execute_upload(
                 plan_hash=tree_plan_hash,
                 dest=str(args.folder_id or ""),
                 job_dir=str(args.job_dir or ""),
-            )
-        if data["failed"]:
-            envelope["data"] = data
-            raise GofileError(
-                "PARTIAL_FAILURE", "Upload job stopped; inspect journal before resuming"
             )
         _verify_upload_sample(client, args, data, sample_percent, sample_seed, envelope)
         return data
@@ -322,6 +384,7 @@ def _execute_upload(
         single_key = _idempotency_key(args, single_plan_hash)
         replayed = _replay_or_none(single_key, envelope)
         if replayed is not None:
+            _emit_replay_events(args, replayed)
             return replayed
         intent_store.mark_inflight(
             single_key,
@@ -330,14 +393,6 @@ def _execute_upload(
             dest=str(args.folder_id or ""),
         )
     data = client.upload(args.target, folder_id=args.folder_id, public=args.public)
-    if single_key is not None and data.get("ok", True) and data.get("file_id"):
-        intent_store.mark_done(
-            single_key,
-            data,
-            kind="single",
-            plan_hash=single_plan_hash,
-            dest=str(args.folder_id or ""),
-        )
     if getattr(args, "stream_json", False):
         emit_event(
             args,
@@ -355,6 +410,16 @@ def _execute_upload(
         envelope["data"] = data
         raise GofileError("PARTIAL_FAILURE", "Upload completed, but publishing failed")
     _verify_upload_sample(client, args, data, sample_percent, sample_seed, envelope)
+    # Persist success only after sampled verification passes; a mismatch must not
+    # leave a `done` intent that a retry would replay without re-checking.
+    if single_key is not None and data.get("ok", True) and data.get("file_id"):
+        intent_store.mark_done(
+            single_key,
+            data,
+            kind="single",
+            plan_hash=single_plan_hash,
+            dest=str(args.folder_id or ""),
+        )
     return data
 
 

@@ -73,6 +73,18 @@ def test_secret_key_is_created_private_and_reused(config_home):
     pt.verify_plan_token(token, plan)
 
 
+def test_read_key_rejects_group_readable_permissions(config_home):
+    """A world/group-readable signing key must fail closed, not be used as-is."""
+    key = pt.key_path()
+    key.parent.mkdir(parents=True, exist_ok=True)
+    key.write_bytes(b"k" * 32)
+    key.chmod(0o644)
+    with pytest.raises(GofileError, match="group or others"):
+        pt._read_key(key)
+    key.chmod(0o600)
+    assert bytes(pt._read_key(key)) == b"k" * 32
+
+
 def test_verify_rejects_expired_token(config_home):
     plan = _sample_plan()
     past = int(time.time()) - 120
@@ -160,6 +172,9 @@ def test_create_key_race_uses_winner(config_home, tmp_path):
     path = pt.key_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"w" * 32)
+    # A real race winner is created 0600 (O_CREAT mode); mirror that so the
+    # permission check in `_read_key` accepts the file.
+    path.chmod(0o600)
     # Simulate losing the O_EXCL race: creation path must fall back to reading the winner.
     winner = pt._create_key(path)
     assert bytes(winner) == b"w" * 32
@@ -297,3 +312,31 @@ def test_verify_bytes_rejects_malformed_signatures(config_home):
     kp = generate_ed25519_keypair()
     assert not verify_bytes(b"msg", "zz", kp["public_key"])  # not hex
     assert not verify_bytes(b"msg", "ab" * 10, kp["public_key"])  # wrong length
+
+
+def test_empty_plan_token_is_rejected_not_ignored(tmp_path):
+    """`--plan-token "$TOKEN"` with an empty variable must reach verification.
+
+    The old truthiness check skipped the guard entirely, uploading without the
+    stale-plan protection the flag promises.
+    """
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "guarded.txt"
+    local.write_text("guarded payload")
+    envelope, code, _ = engine.run(["upload", str(local), "--plan-token", "", "--json"])
+    assert code != 0
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+def test_empty_plan_token_blocks_dry_run(tmp_path):
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "guarded2.txt"
+    local.write_text("guarded payload")
+    envelope, code, _ = engine.run(
+        ["upload", str(local), "--plan-token", "", "--dry-run", "--json"]
+    )
+    assert code != 0
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--plan-token" in envelope["error"]["message"]

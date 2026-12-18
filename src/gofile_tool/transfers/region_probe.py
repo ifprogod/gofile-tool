@@ -98,7 +98,10 @@ def _https_rtt(
             return None
         started = time.monotonic()
         with session() as s:
-            response = s.get(f"https://{host}/", timeout=budget, stream=True)
+            # Redirects are never followed: a 30x could send the probe (and any
+            # cookies/headers) outside the `*.gofile.io` host allowlist, so a
+            # redirecting store simply counts as unreachable here.
+            response = s.get(f"https://{host}/", timeout=budget, stream=True, allow_redirects=False)
             with response:
                 return time.monotonic() - started
 

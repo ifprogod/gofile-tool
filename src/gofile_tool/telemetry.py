@@ -31,7 +31,18 @@ MARKER_TTL_S = 30.0
 SPARK_BLOCKS = "▁▂▃▄▅▆▇█"
 
 _lock = threading.Lock()
-_active: dict[str, Any] = {"op": None, "total": 0, "live": 0, "delta": 0, "t_sample": 0.0}
+_active: dict[str, Any] = {
+    "op": None,
+    "total": 0,
+    "live": 0,
+    "delta": 0,
+    "t_sample": 0.0,
+    # Concurrent sessions share the marker; the last one to finish clears it.
+    "sessions": 0,
+}
+# Bytes streamed per segment (keyed by segment index) so a retried segment can
+# roll its failed-attempt bytes back out of the logical progress counter.
+_seg_bytes: dict[Any, int] = {}
 
 
 def state_dir() -> Path:
@@ -85,24 +96,42 @@ def begin_session(op: str, total: int) -> None:
     with _lock:
         if _active["op"] is None:
             _active.update(
-                op=op, total=max(0, int(total)), live=0, delta=0, t_sample=time.monotonic()
+                op=op,
+                total=max(0, int(total)),
+                live=0,
+                delta=0,
+                t_sample=time.monotonic(),
+                sessions=1,
             )
         else:
             _active["total"] = int(_active["total"]) + max(0, int(total))
+            _active["sessions"] = int(_active.get("sessions", 0)) + 1
 
 
 def end_session() -> None:
-    """Drop the session and remove the marker (best-effort; stale markers also expire)."""
+    """Drop one session and remove the marker once the last one finishes."""
     with _lock:
-        _active.update(op=None, total=0, live=0, delta=0, t_sample=0.0)
+        remaining = int(_active.get("sessions", 0)) - 1
+        if remaining > 0:
+            # Another transfer is still running: keep the marker and totals so
+            # its progress does not vanish mid-download.
+            _active["sessions"] = remaining
+            return
+        _active.update(op=None, total=0, live=0, delta=0, t_sample=0.0, sessions=0)
+        _seg_bytes.clear()
         try:
             _marker_path().unlink(missing_ok=True)
         except OSError:
             pass
 
 
-def note_chunk(nbytes: int) -> None:
-    """Record streamed bytes; throttled to one sample + marker write per second."""
+def note_chunk(nbytes: int, segment: Any = None) -> None:
+    """Record streamed bytes; throttled to one sample + marker write per second.
+
+    When `segment` identifies the range being fetched, the bytes are also
+    tracked per segment so a failed attempt can be rolled back from the
+    logical progress counter (`rollback_segment`).
+    """
     if nbytes <= 0:
         return
     with _lock:
@@ -110,6 +139,8 @@ def note_chunk(nbytes: int) -> None:
             return
         _active["live"] = int(_active["live"]) + int(nbytes)
         _active["delta"] = int(_active["delta"]) + int(nbytes)
+        if segment is not None:
+            _seg_bytes[segment] = int(_seg_bytes.get(segment, 0)) + int(nbytes)
         now = time.monotonic()
         if now - float(_active["t_sample"]) < SAMPLE_INTERVAL_S:
             return
@@ -118,6 +149,29 @@ def note_chunk(nbytes: int) -> None:
         _active["delta"] = 0
         _append_line({"t": time.time(), "op": "sample", "bytes": pending})
         _write_marker()
+
+
+def rollback_segment(segment: Any) -> None:
+    """Remove a failed segment attempt's bytes from logical progress.
+
+    The physical throughput samples stay recorded (the bytes did move), but the
+    marker's `done` must not count bytes that will be re-downloaded — otherwise
+    ETA shrinks too early or `done` overshoots `total` while retries run.
+    """
+    with _lock:
+        if _active["op"] is None:
+            _seg_bytes.pop(segment, None)
+            return
+        rolled = int(_seg_bytes.pop(segment, 0))
+        if rolled:
+            _active["live"] = max(0, int(_active["live"]) - rolled)
+            _write_marker()
+
+
+def finish_segment(segment: Any) -> None:
+    """Drop per-segment accounting after a segment succeeds (bytes stay in `live`)."""
+    with _lock:
+        _seg_bytes.pop(segment, None)
 
 
 def append_event(op: str, *, bytes: int = 0, duration_ms: int = 0, **extra: Any) -> None:
@@ -170,18 +224,44 @@ def read_activity(window_s: float = WINDOW_S, now: Optional[float] = None) -> di
 
     def feed(items: list[dict[str, Any]]) -> None:
         for item in items:
+            raw = item.get("bytes")
+            if not (isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0):
+                continue
+            # A completion event spans the transfer's duration: spreading its
+            # bytes keeps a multi-minute upload from appearing as a one-bucket
+            # throughput spike. Samples have no duration and bucket normally.
+            duration = item.get("duration_ms")
+            span_buckets = 1
+            if (
+                isinstance(duration, (int, float))
+                and not isinstance(duration, bool)
+                and duration > 0
+            ):
+                span_buckets = max(
+                    1, min(len(buckets), int(float(duration) / 1000 / (span / len(buckets))) + 1)
+                )
+                first = min(
+                    int((float(item["t"]) - float(duration) / 1000 - start) / span * len(buckets)),
+                    len(buckets) - 1,
+                )
+                first = max(0, first)
+                share = float(raw) / span_buckets
+                for bucket in range(first, min(len(buckets), first + span_buckets)):
+                    buckets[bucket] += share
+                continue
             # Events are pre-filtered to t >= start, so the index only needs the
             # upper clamp for an event stamped exactly at `now`.
             idx = min(int((float(item["t"]) - start) / span * len(buckets)), len(buckets) - 1)
-            raw = item.get("bytes")
-            if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
-                buckets[idx] += float(raw)
+            buckets[idx] += float(raw)
 
+    # Upload completions are always kept: uploads emit no chunk samples, so a
+    # window containing any download sample used to drop them entirely.
+    feed([e for e in events if e.get("op") == "upload"])
     samples = [e for e in events if e.get("op") == "sample"]
     if samples:
         feed(samples)
     else:
-        feed([e for e in events if e.get("op") in ("download", "upload")])
+        feed([e for e in events if e.get("op") == "download"])
     retries = sum(1 for e in events if e.get("op") == "segment_retry")
     ewma = 0.0
     seen = False

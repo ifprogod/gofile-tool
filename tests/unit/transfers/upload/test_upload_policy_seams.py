@@ -47,3 +47,22 @@ def test_valid_policies_preserve_payload_identity_and_case_insensitive_checksum(
     result, page, code = upload._validated_upload_response({"data": data})
     assert result is data and page is None and code == "abc"
     assert upload._verified_upload_metadata(result, {"size": 1}, {"md5": "a" * 32}) is True
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        (123, 123),
+        (12.9, 12),
+        (0, 0),
+        ({"bytes": 5}, 0),
+        ("999", 0),
+        (True, 0),
+        (-5, 0),
+        (float("nan"), 0),
+        (None, 0),
+    ],
+)
+def test_telemetry_size_coercion_never_raises(raw, expected):
+    """Malformed server sizes cannot raise before the structured integrity check."""
+    assert upload._telemetry_bytes(raw) == expected

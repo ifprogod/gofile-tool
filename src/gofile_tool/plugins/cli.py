@@ -12,8 +12,16 @@ from gofile_tool.plugins.store import install_plugin, load_allowed, verify_allow
 
 class _PluginParser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
-        """Reject invalid arguments with `GofileError` instead of echoing them."""
-        raise GofileError("INVALID_INPUT", message)
+        """Reject invalid arguments with `GofileError` instead of echoing them.
+
+        argparse's message embeds the offending argv (e.g. ``unrecognized
+        arguments: --token SECRET``); forwarding it would print the secret into
+        the JSON envelope, so the response is a fixed safe hint instead.
+        """
+        raise GofileError(
+            "INVALID_INPUT",
+            "Invalid gft plugin arguments; run `gft plugin --help` for usage",
+        )
 
 
 def plugin_parser() -> argparse.ArgumentParser:

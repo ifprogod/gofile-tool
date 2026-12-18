@@ -199,6 +199,20 @@ class BlobStore:
         except OSError:
             return False
 
+    def touch(self, sha256: str) -> None:
+        """Refresh the blob's last-access time for LRU accounting (best-effort).
+
+        Hit paths that materialize a blob without ``copy_to`` must call this,
+        or a heavily reused blob keeps its insertion time and becomes the first
+        candidate for eviction when the quota is exceeded.
+        """
+        with self._lock:
+            self._conn.execute(
+                "UPDATE blobs SET last_access = ? WHERE sha256 = ?",
+                (int(time.time()), sha256),
+            )
+            self._conn.commit()
+
     def copy_to(self, sha256: str, dest: Union[str, os.PathLike[str]]) -> int:
         """Copy the blob for `sha256` to `dest` (caller ensures `dest` does not exist)."""
         src_path = self.blob_path(sha256)

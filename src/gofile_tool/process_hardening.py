@@ -54,8 +54,16 @@ def lock_memory(buffer: bytearray) -> bool:
         return False
     view = (ctypes.c_char * len(buffer)).from_buffer(buffer)
     try:
-        ctypes.CDLL(None).mlock(ctypes.addressof(view), len(buffer))
-    except (OSError, AttributeError, ctypes.ArgumentError):
+        libc = ctypes.CDLL(None, use_errno=True)
+        mlock = libc.mlock
+        # Untyped ctypes converts the address to a C int, truncating pointers on
+        # 64-bit platforms; declare the POSIX signature and check the result so a
+        # failed lock is reported instead of silently leaving the buffer pageable.
+        mlock.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        mlock.restype = ctypes.c_int
+        if mlock(ctypes.c_void_p(ctypes.addressof(view)), len(buffer)) != 0:
+            return False
+    except (OSError, AttributeError, ctypes.ArgumentError, TypeError):
         return False
     return True
 

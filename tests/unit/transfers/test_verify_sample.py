@@ -165,6 +165,26 @@ def test_cli_rejects_out_of_range_percent(tmp_path):
     assert "between 0 and 100" in envelope["error"]["message"]
 
 
+def test_cli_rejects_non_finite_percent(tmp_path):
+    """NaN slips through both range comparisons; it must fail before uploading."""
+    from gofile_tool.cli import engine
+
+    local = tmp_path / "x.txt"
+    local.write_text("x")
+    # `nan`/`inf` parse as floats and must be range-rejected; `-inf` reads as an
+    # option token to argparse and is rejected one layer earlier — either way
+    # the command exits 2 with INVALID_INPUT, never reaching the upload.
+    for bad in ("nan", "inf"):
+        envelope, code, _ = engine.run(["upload", str(local), "--verify-sample", bad, "--json"])
+        assert code == 2, bad
+        assert envelope["error"]["code"] == "INVALID_INPUT", bad
+        assert "between 0 and 100" in envelope["error"]["message"]
+    envelope, code, _ = engine.run(["upload", str(local), "--verify-sample", "-inf", "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--verify-sample" in envelope["error"]["message"]
+
+
 def test_cli_upload_reports_verified_sample(tmp_path, fake_service, monkeypatch):
     from gofile_tool.cli import engine
 

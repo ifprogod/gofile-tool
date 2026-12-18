@@ -69,6 +69,28 @@ def _string_list(raw: Any, key: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
+def _command_list(raw: Any, key: str) -> tuple[str, ...]:
+    """Validate a policy command list against the real command vocabulary.
+
+    Enforcement matches exact command names, so a mistyped entry (`delte`)
+    would silently never fire; reject unknown names instead.
+    """
+    names = _string_list(raw, key)
+    # Imported lazily: the parser package must stay importable without the CLI.
+    from gofile_tool.cli.extended_commands import COMMANDS as _EXTENDED
+    from gofile_tool.cli.parser import ALIASES as _ALIASES
+    from gofile_tool.cli.parser import COMMANDS as _CORE
+
+    known = set(_CORE) | set(_EXTENDED) | set(_ALIASES)
+    unknown = sorted({name for name in names if name not in known})
+    if unknown:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"gft.policy.toml `{key}` contains unknown command name(s): {', '.join(unknown)}",
+        )
+    return names
+
+
 def policy_path(explicit: Optional[str] = None) -> Optional[Path]:
     """Return the policy file to enforce, or `None` when none exists."""
     if explicit:
@@ -110,9 +132,9 @@ def load_policy(explicit: Optional[str] = None) -> Optional[Policy]:
             "INVALID_INPUT", "gft.policy.toml `allow_overwrite` must be true or false"
         )
     return Policy(
-        deny=_string_list(data.get("deny", []), "deny"),
+        deny=_command_list(data.get("deny", []), "deny"),
         max_bytes_per_run=raw_bytes,
-        require_dry_run_first=_string_list(
+        require_dry_run_first=_command_list(
             data.get("require_dry_run_first", []), "require_dry_run_first"
         ),
         allow_overwrite=allow,

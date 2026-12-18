@@ -135,8 +135,16 @@ def register_resources(ctx: _ServerContext) -> None:
             """Return the newest intent record, bounding oversized results."""
             from gofile_tool.transfers.intent import _state_dir
 
+            # A writable state directory must not be able to redirect this read:
+            # skip symlinks outright (the glob and `stat` would otherwise follow
+            # them) so `gft://last-run` only ever serves regular intent files.
+            candidates = [
+                path
+                for path in (_state_dir()).glob("*.json")
+                if not path.is_symlink() and path.is_file()
+            ]
             intents = sorted(
-                (_state_dir()).glob("*.json"),
+                candidates,
                 key=lambda path: path.stat().st_mtime,
                 reverse=True,
             )
