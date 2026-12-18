@@ -24,6 +24,7 @@ FRONTEND_NAMES = (
     "q",
     "skill",
     "sk",
+    "plugin",
     "commands",
     "examples",
 )

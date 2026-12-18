@@ -58,6 +58,7 @@ GROUPS = {
         "schema",
         "completion",
         "profile",
+        "plugin",
         "commands",
         "examples",
     ),
@@ -68,6 +69,7 @@ EXAMPLES = {
     "queue": "gft queue list --queue-dir ./queue",
     "profile": "gft profile list",
     "skill": "gft skill check",
+    "plugin": "gft plugin install ./my_plugin.py",
     "commands": "gft commands --group transfer",
     "examples": "gft examples download",
 }

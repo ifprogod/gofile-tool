@@ -77,6 +77,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   three `gft://` resources behind `--allow-resources`: `gft://quota` (account quota),
   `gft://config` (version, active policy, XDG roots — never secrets), and `gft://last-run`
   (newest upload idempotency intent).
+- **`gft plugin install|list|verify` manages hash-pinned local plugins.** `install FILE`
+  pins the file's absolute path and SHA-256 into
+  `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json` (re-install refreshes the pin);
+  `verify` re-hashes every pin and reports `ok`/`missing`/`mismatch`; `list` shows the
+  built-ins, every `gofile_tool.plugins` entry point, and the allowlist status — only
+  hash-verified files are ever loaded, and a corrupted allowlist fails closed with
+  `SCHEMA_ERROR`. The `gofile_tool.plugins` entry-point group is now declared in
+  `pyproject.toml` with the four built-in storage plugins, and `PluginManifest` gains an
+  optional `requires_api` minimum-host-API gate (same major, host minor/patch ≥ required).
 - **The TUI gains a one-line throughput panel.** `gft tui` frames now include a rolling
   sparkline of the last 10 seconds of transfer throughput (EWMA), the current rate, an ETA
   while a download is running, and a `segment retries` count fed by `--adaptive-schedule`

@@ -93,6 +93,7 @@ def test_fish_completion_covers_commands_and_flags_for_all_entrypoints():
             "q",
             "skill",
             "sk",
+            "plugin",
             "commands",
             "examples",
         ]

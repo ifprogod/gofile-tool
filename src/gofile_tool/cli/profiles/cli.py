@@ -136,6 +136,10 @@ def dispatch(argv: Sequence[str]) -> Optional[int]:
         from gofile_tool.cli.skill_cli import skill_main
 
         return skill_main(argv[1:])
+    if argv and frontend_command(argv[0]) == "plugin":
+        from gofile_tool.plugins.cli import main as plugin_main
+
+        return plugin_main(argv[1:])
     if len(argv) == 2 and argv[0] == "help" and argv[1] in FRONTEND_NAMES:
         return dispatch([argv[1], "--help"])
     return None

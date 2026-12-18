@@ -16,7 +16,7 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
 
 Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
@@ -28,7 +28,7 @@ Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft
 - `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (mặc định `50` trong bảng Rich; `--json` không bao giờ cắt), `--compact`, `--no-color` / `NO_COLOR`.
 - `--lang {en,vi}` (hoặc `GFT_LANG`): bản địa hóa `error.message` và `warnings`; `error.code`, exit code và khóa dữ liệu không bao giờ đổi.
 - `gft queue` luôn in document JSON riêng (`queue_schema_version: 1`) và không nhận `--json`, `--format` hay cờ trình bày.
-- Các lệnh frontend `check`, `queue`, `profile`, `skill`, `commands` và `examples` có parser riêng: chúng không nhận `--lang`, và truyền nó (hoặc cờ nào chúng không định nghĩa) thoát `2`. Nhãn cột giữ tiếng Anh.
+- Các lệnh frontend `check`, `queue`, `profile`, `skill`, `plugin`, `commands` và `examples` có parser riêng: chúng không nhận `--lang`, và truyền nó (hoặc cờ nào chúng không định nghĩa) thoát `2`. Nhãn cột giữ tiếng Anh.
 - Lỗi usage vẫn là envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
 
 ## 3. Xác thực, Token Pool, mã hóa & định tuyến
@@ -109,6 +109,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `keygen` (`kg`) / `sign` / `verify-sig` | Sinh khóa `x25519` / `ed25519` (`--key-type`), ký manifest (`--sign-key-env`) và xác minh (`--verify-pubkey`) |
 | `tui` | Trình explorer Rich hai cửa sổ & bảng quota (`--once` hoặc TTY tương tác) |
 | `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
+| `plugin` | `install FILE` (ghim SHA-256 vào `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (built-in, entry point, trạng thái ghim allowlist), `verify` (băm lại từng ghim; `missing`/`mismatch` fail-closed và file bị sửa không bao giờ được nạp) |
 | `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish` |
 
 ## 7. Job backup, plugin lưu trữ, envelope, Web Console & Control Plane
@@ -150,7 +151,7 @@ File job mô tả *cái gì* cần bảo vệ; credential nằm ở cơ chế to
 
 ### 7.2. Plugin lưu trữ, Control Plane & Web Console
 
-- **Plugin lưu trữ** thực thi `upload(source, key)`, `download(key, destination)`, `list(prefix)`, `delete(key)` và `exists(key)`. Built-in là `local`, `s3`, `sftp` và `webdav`. Plugin bên thứ ba đăng ký `PluginManifest` qua entry-point group `gofile_tool.plugins`; registry bị cổng semver (`PLUGIN_API_VERSION` `1.0.0`: cùng major, plugin minor không mới hơn) và fail-closed với `SCHEMA_ERROR` khi entry point sai cấu trúc.
+- **Plugin lưu trữ** thực thi `upload(source, key)`, `download(key, destination)`, `list(prefix)`, `delete(key)` và `exists(key)`. Built-in là `local`, `s3`, `sftp` và `webdav`. Plugin bên thứ ba đăng ký `PluginManifest` qua entry-point group `gofile_tool.plugins` (khai báo trong `pyproject.toml` cùng bốn built-in) hoặc file cục bộ được ghim hash qua `gft plugin install`; registry bị cổng semver (`PLUGIN_API_VERSION` `1.0.0`: cùng major, plugin minor không mới hơn), tôn trọng `requires_api` tối thiểu (cùng major, host minor/patch ≥ yêu cầu) và fail-closed với `SCHEMA_ERROR` khi entry point hoặc allowlist sai cấu trúc.
 - **Vai trò control plane** là `viewer` (`read:jobs`, `read:audit`, `read:metrics`), `operator` (cộng `run:backup`, `run:restore`, `write:jobs`) và `admin` (cộng `manage:users`, `manage:tokens`). Principal nằm trong store JSON `0600` cạnh audit log và chỉ giữ digest SHA-256 của token; principal không ghi được record audit bị rollback. Record audit là JSON Lines chuỗi hash.
 - **Web console** phục vụ `/`, `/static/app.js`, `/static/app.css` và `/api/health`. Endpoint health yêu cầu header `X-GFT-Token` (không bao giờ là query string) và trả `401 {"ok": false, "error": "AUTH_REQUIRED"}` nếu không; đường dẫn lạ trả `404 {"ok": false, "error": "NOT_FOUND"}`. Token đến từ `GFT_WEB_TOKEN` (tối thiểu `32` ký tự với ít nhất `12` ký tự khác nhau) hoặc được sinh theo tiến trình. `--allow-remote` cho đúng một địa chỉ không-loopback phía sau TLS reverse-proxy; bind wildcard luôn bị từ chối.
 
