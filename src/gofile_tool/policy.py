@@ -204,18 +204,28 @@ def planned_bytes_cap(policy_file: Optional[str]) -> Optional[int]:
     return policy.max_bytes_per_run
 
 
-def assert_bytes_planned(total_bytes: int, policy_file: Optional[str]) -> None:
-    """Enforce `max_bytes_per_run` once a transfer plan's byte total is known."""
+def assert_bytes_planned(
+    total_bytes: int, policy_file: Optional[str], *, cap: Optional[int] = None
+) -> None:
+    """Enforce `max_bytes_per_run` once a transfer plan's byte total is known.
+
+    `cap` overrides the policy's own limit with a remaining budget: combined
+    runs (for example bidirectional sync) check each direction against what is
+    left of the per-run allowance instead of reusing the full limit twice.
+    """
     if os.environ.get(POLICY_ENV_BYPASS) == "1":
         return
     policy = load_policy(policy_file)
-    if policy is None or policy.max_bytes_per_run is None:
+    if policy is None:
         return
-    if total_bytes > policy.max_bytes_per_run:
+    limit = cap if cap is not None else policy.max_bytes_per_run
+    if limit is None:
+        return
+    if total_bytes > limit:
         raise GofileError(
             "POLICY_DENIED",
             f"Planned {total_bytes} bytes exceeds max_bytes_per_run "
-            f"{policy.max_bytes_per_run} in {policy.source or 'gft.policy.toml'}; "
+            f"{limit} in {policy.source or 'gft.policy.toml'}; "
             f"set {POLICY_ENV_BYPASS}=1 to override",
         )
 

@@ -179,10 +179,15 @@ def archive_upload(
         )
         # The generated archive (tar headers, padding, optional index, and any
         # encryption envelope) is what actually crosses the wire: enforce the
-        # byte cap against its real size, not the pre-build source total.
+        # byte cap against its real size, not the pre-build source total. The
+        # `.gftidx` sidecar is a second upload in the same run, so its bytes
+        # count against the cap too.
         from gofile_tool.policy import assert_bytes_planned
 
-        assert_bytes_planned(upload_target.stat().st_size, policy_file)
+        upload_bytes = upload_target.stat().st_size
+        if index_doc is not None:
+            upload_bytes += len(json.dumps(index_doc, indent=2).encode("utf-8"))
+        assert_bytes_planned(upload_bytes, policy_file)
 
         if chunk_size is not None:
             res = pack_upload(

@@ -107,8 +107,10 @@ def _parity_capacity(manifest: dict[str, Any]) -> tuple[bool, str]:
         return False, "pack declares no Reed-Solomon parity"
     # Peak resident bytes: `rs_reconstruct` reuses intact data-shard objects
     # (no copy) and the fetched stripe is dropped before parity encoding, so
-    # the simultaneous set never exceeds the full stripe (data + parity).
-    budget = (len(manifest["parts"]) + parity_count) * shard_unit
+    # the payload set is one full stripe (data + parity). On top of that,
+    # `_linear_combination` holds about four shard-sized GF temporaries (a
+    # translated copy, two big-int operands, and the result buffer).
+    budget = (len(manifest["parts"]) + parity_count + 4) * shard_unit
     if budget > MAX_PARITY_HEAL_BYTES:
         return False, (
             f"parity reconstruction peak needs {budget} bytes of RAM "

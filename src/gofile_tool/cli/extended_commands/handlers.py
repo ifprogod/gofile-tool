@@ -224,6 +224,7 @@ def _run_sync(client: _ExtendedClient, args: Namespace, password: Optional[str])
             segments=getattr(args, "segments", 1),
             password=password,
             dry_run=args.dry_run,
+            policy=getattr(args, "policy", None),
         )
     if not args.folder_id:
         raise GofileError("INVALID_INPUT", "sync push requires --folder-id FOLDER_ID (or --pull)")

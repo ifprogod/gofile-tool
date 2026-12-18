@@ -216,6 +216,15 @@ def _replay_or_none(
     if expect:
         for field, current in expect.items():
             stored = prior.get(field)
+            if stored is None and field == "public":
+                # Intents written before visibility was recorded cannot prove
+                # the stored result matches `--public`; replaying would report
+                # success for a flag that never ran.
+                raise GofileError(
+                    "INVALID_INPUT",
+                    f"Idempotency key {key[:16]}... was already used before visibility "
+                    "was recorded; choose a new --idempotency-key",
+                )
             if stored is not None and stored != current:
                 raise GofileError(
                     "INVALID_INPUT",
