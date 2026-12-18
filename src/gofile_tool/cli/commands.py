@@ -110,6 +110,8 @@ def _execute_download(
         extra["resume_segments"] = True
     if getattr(args, "adaptive_schedule", False):
         extra["adaptive_schedule"] = True
+    if getattr(args, "region_probe", False):
+        extra["region_probe"] = True
     if getattr(args, "use_cache", False):
         extra["use_cache"] = True
     if getattr(args, "cache_size", None) is not None:

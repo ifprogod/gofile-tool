@@ -36,6 +36,13 @@ def _add_transport_options(transfer: argparse._ActionsContainer) -> None:
         "overdue segment is requeued once at the back of the line",
     )
     transfer.add_argument(
+        "--region-probe",
+        dest="region_probe",
+        action="store_true",
+        help="download: probe the file's candidate store hosts over HTTPS at transfer start "
+        "and download from the lowest-latency one (host rewrite only; no mid-transfer failover)",
+    )
+    transfer.add_argument(
         "--adaptive-rate",
         action="store_true",
         help="enable AIMD congestion-aware worker/request pacing",

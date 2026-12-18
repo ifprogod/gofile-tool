@@ -77,6 +77,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   three `gft://` resources behind `--allow-resources`: `gft://quota` (account quota),
   `gft://config` (version, active policy, XDG roots — never secrets), and `gft://last-run`
   (newest upload idempotency intent).
+- **`download --region-probe` picks the fastest store host at transfer start.** Gofile file
+  metadata lists candidate storage servers (`servers`) beside the selected download link; with
+  the flag the transfer probes each candidate with an unauthenticated HTTPS round-trip (SSRF-
+  safe: single DNS labels under `gofile.io`, no credentials, deadline-aware) and rewrites the
+  link host to the lowest-latency one. Probe failures keep the original link; mid-transfer
+  failover with `REGION_INCONSISTENT` hash verification stays out of scope until a live-API
+  survey confirms cross-store path equivalence.
 - **`gft plugin install|list|verify` manages hash-pinned local plugins.** `install FILE`
   pins the file's absolute path and SHA-256 into
   `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json` (re-install refreshes the pin);

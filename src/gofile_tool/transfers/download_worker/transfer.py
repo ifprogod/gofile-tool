@@ -152,6 +152,7 @@ def transfer_one(
     resume_segments: bool = False,
     discard_on_cancel: bool = False,
     adaptive_schedule: bool = False,
+    region_probe: bool = False,
     _end: Optional[float] = None,
     _refresh: Optional[Callable[[dict[str, Any], float], str]] = None,
 ) -> dict[str, Any]:
@@ -165,6 +166,21 @@ def transfer_one(
         dst = safe_destination(outdir, f)
         store = SafeStore(outdir, f).__enter__()
         url = trusted_download_url(f.get("link"))
+        if region_probe:
+            from gofile_tool.transfers.region_probe import (
+                pick_fastest_host,
+                rewrite_link_host,
+            )
+
+            probed = pick_fastest_host(
+                url,
+                f.get("servers"),
+                end=end,
+                session=self.session,
+                remaining=self.remaining,
+            )
+            if probed:
+                url = rewrite_link_host(url, probed)
         size, md5 = _metadata(f, verify, warnings)
         tmp = ".part"
         identity = dict(id=f.get("id"), size=size, md5=md5)
