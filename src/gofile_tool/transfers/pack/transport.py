@@ -201,7 +201,9 @@ def _upload_raw_buffer(
     sha_hex = hashlib.sha256(payload).hexdigest()
     md5_hex = hashlib.md5(payload, usedforsecurity=False).hexdigest()
     with tempfile.TemporaryDirectory(prefix="gft-pack-buf-") as tmpdir:
-        pfile = Path(tmpdir) / filename
+        # `filename` can come from a remote manifest: keep only its basename so
+        # a crafted "../" name cannot escape the staging directory.
+        pfile = Path(tmpdir) / Path(filename).name
         pfile.write_bytes(payload)
         res = client.upload(pfile, folder_id=folder_id, public=False)
     remote_md5 = res.get("md5")
@@ -233,7 +235,7 @@ def _upload_raw_file(
         page = None
     else:
         with tempfile.TemporaryDirectory(prefix="gft-raw-") as tmpdir:
-            named = Path(tmpdir) / filename
+            named = Path(tmpdir) / Path(filename).name
             link = getattr(os, "link", None)
             if link is None:
                 # A build without hard links (Termux on Android) always copies.
