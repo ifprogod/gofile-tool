@@ -244,6 +244,41 @@ def test_worker_result_reemits_streamed_json_lines(capsys):
     assert [ev.get("event") for ev in emitted] == ["upload_start", "file_done"]
 
 
+def test_worker_result_prefers_envelope_over_trailing_progress(capsys):
+    """A progress event printed after the envelope must not replace it."""
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    stdout = (
+        json.dumps({"schema_version": "1", "event": "upload_start", "total_files": 1})
+        + "\n"
+        + json.dumps({"schema_version": "1", "ok": True, "data": {"file_id": "f1"}})
+        + "\n"
+        + json.dumps({"schema_version": "1", "event": "file_done", "file": "a.bin"})
+        + "\n"
+    )
+    envelope, code = _process_worker_result(stdout, "", 0, engine.empty_envelope())
+    assert code == 0
+    assert envelope["ok"] is True and envelope["data"]["file_id"] == "f1"
+    # Both progress events are re-emitted for the CLI consumer.
+    replayed = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e.get("event") for e in replayed] == ["upload_start", "file_done"]
+
+
+def test_worker_result_rejects_progress_only_output():
+    """Events without any envelope-shaped line must take the WORKER_ERROR path."""
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    stdout = (
+        json.dumps({"schema_version": "1", "event": "upload_start", "total_files": 1})
+        + "\n"
+        + json.dumps({"schema_version": "1", "event": "file_done", "file": "a.bin"})
+        + "\n"
+    )
+    envelope, code = _process_worker_result(stdout, "", 0, engine.empty_envelope())
+    assert code == 6
+    assert envelope["error"]["code"] == "WORKER_ERROR"
+
+
 def test_worker_result_still_rejects_non_json_output():
     from gofile_tool.cli.supervisor.worker import _process_worker_result
 

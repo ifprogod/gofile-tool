@@ -180,11 +180,14 @@ def _upload_bytes_zero_disk(
         except requests.RequestException:
             raise GofileError("NETWORK_ERROR", "Pack buffer upload failed") from None
     d, page, _ = _validated_upload_response(j)
+    remote_md5 = d.get("md5")
+    if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != md5_hex:
+        raise GofileError("INTEGRITY_ERROR", "Uploaded pack buffer MD5 mismatch")
     return {
         "file_id": d["id"],
         "page": page,
         "sha256": sha_hex,
-        "md5": d.get("md5") or md5_hex,
+        "md5": remote_md5 or md5_hex,
     }
 
 
@@ -201,11 +204,14 @@ def _upload_raw_buffer(
         pfile = Path(tmpdir) / filename
         pfile.write_bytes(payload)
         res = client.upload(pfile, folder_id=folder_id, public=False)
+    remote_md5 = res.get("md5")
+    if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != md5_hex:
+        raise GofileError("INTEGRITY_ERROR", "Uploaded pack part MD5 mismatch")
     return {
         "file_id": res["file_id"],
         "page": res.get("link") or res.get("page"),
         "sha256": sha_hex,
-        "md5": res.get("md5") or md5_hex,
+        "md5": remote_md5 or md5_hex,
     }
 
 

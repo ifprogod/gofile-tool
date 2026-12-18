@@ -1,5 +1,6 @@
 """Download planning and verified concurrent transfers (up to 1024 workers & 128 segments/file)."""
 
+import logging
 import os
 import time
 import unicodedata
@@ -13,6 +14,8 @@ from gofile_tool.filesystem.paths import safe_destination
 from gofile_tool.transfers.download_worker import MAX_SEGMENTS, _DownloadClient
 
 MAX_DOWNLOAD_WORKERS = 1024
+
+log = logging.getLogger(__name__)
 
 
 def _validate_download_options(workers: int, segments: int) -> None:
@@ -77,6 +80,8 @@ def _cache_hit(
     f: dict[str, Any],
     root: Path,
     client: Any = None,
+    *,
+    end: Optional[float] = None,
 ) -> Optional[dict[str, Any]]:
     """Materialize `f` from the blob cache when its source was downloaded before.
 
@@ -106,7 +111,14 @@ def _cache_hit(
         if not sha or not blob_store.has_blob(sha):
             return None
         dst = safe_destination(root, f)
-        deadline = time.monotonic() + float(getattr(client, "deadline", 3600.0) or 3600.0)
+        # Reuse the caller's absolute transfer deadline when given: a fresh
+        # `monotonic() + client.deadline` budget here could outlive the run
+        # that scheduled the cache copy.
+        deadline = (
+            end
+            if end is not None
+            else time.monotonic() + float(getattr(client, "deadline", 3600.0) or 3600.0)
+        )
         with SafeStore(root, f) as store:
             if store.size("") is not None:
                 return None
@@ -135,7 +147,12 @@ def _cache_hit(
     except OSError:
         # Unreadable blob or failed write: same fallback as above.
         return None
-    blob_store.touch(str(sha))
+    try:
+        blob_store.touch(str(sha))
+    except OSError as exc:
+        # The destination is already published: a locked or full state dir
+        # must not fail a successful cache hit (same policy as `_cache_fill`).
+        log.warning("blob cache touch failed for %s: %s", sha, exc)
     return dict(
         file=f["name"],
         path=str(dst),
@@ -242,7 +259,7 @@ class DownloadMixin:
 
         def one(f: dict[str, Any]) -> dict[str, Any]:
             if blob_store is not None:
-                hit = _cache_hit(blob_store, f, root, client=self)
+                hit = _cache_hit(blob_store, f, root, client=self, end=end)
                 if hit is not None:
                     return hit
             started = time.monotonic()
