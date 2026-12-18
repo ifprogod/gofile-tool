@@ -124,6 +124,49 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Fixed
 
+- **Security hardening across the transfer stack.** Region probes refuse redirects outside
+  `*.gofile.io`; plan-signing keys with group/other permissions fail closed; `deny` /
+  `require_dry_run_first` policy entries are validated against the real command vocabulary;
+  plugins compile from the verified source bytes (a writable `__pycache__` can no longer
+  substitute bytecode) and never echo raw argv; MCP `gft://last-run` skips symlinked intents;
+  a failed `mlock`/`munlock` is no longer reported as OK; pack part staging keeps only the
+  basename of manifest-supplied names, so a crafted `../` name from a remote pack manifest
+  cannot escape the staging directory (CodeQL path injection).
+- **The byte cap covers every path that sends data.** `sync --pull` and bidirectional sync now
+  enforce `max_bytes_per_run` against the exact bytes they fetch — both directions share one
+  per-run budget instead of each passing the full limit — and archive uploads count both the
+  built archive (tar headers, padding, encryption envelope) and the generated `.gftidx`
+  sidecar; `pack` parity shards are budgeted before send. Violations report `POLICY_DENIED`
+  before any upload starts.
+- **Idempotency replays fail closed on visibility.** Toggling `--public` under an existing key
+  raises `INVALID_INPUT` (`public mismatch`), a completed key reused for a different plan hash,
+  destination, or kind is rejected instead of replaying the old result, and intents stored
+  before visibility was recorded are refused rather than replayed blind. Resuming an
+  `inflight` key still re-runs but warns that the prior outcome is unknown.
+- **Signed plan tokens bind the file that is opened.** Single uploads pass the recheck plan's
+  `source_identity` into the descriptor open; recursive uploads forward `expected_plan_hash`
+  into `prepare_job`, whose fresh plan must match the token — closing the verify→send window
+  (execution re-plans immediately before sending and rejects source drift).
+- **Pack-heal safety.** Heal rejects runs that would upload into auxiliary shard-account
+  folders, forwards folder passwords to `client.info`, verifies the server-echoed MD5 on both
+  buffer upload paths, budgets the honest reconstruction peak, keeps its dry-run preview under
+  an auxiliary-shard rejection, and returns `ok: false` when any shard failed.
+- **Audit rotation is synchronized with appends.** `keygen --audit --force` takes the same
+  sidecar lock as `AuditLog.append`, unchecked `--audit-log` files are named in refusals, and a
+  successful rotation warns about them.
+- **Download cache correctness.** Cache hits skip `canAccess: false` / `isFrozen` records,
+  verify blob SHA-256 while copying, refresh `last_access` (LRU), honor cancellation and the
+  caller's absolute deadline, and a locked or full cache database no longer fails an already
+  published hit (the touch catches `sqlite3.Error` alongside `OSError`).
+- **Progress reporting stays truthful.** Retried segments roll their bytes back out of logical
+  progress, parallel files no longer subtract each other's segment bytes, upload completions
+  are retained beside download samples, completion events spread bytes over `duration_ms`, and
+  a trailing `--stream-json` progress event can no longer mask (or trigger) a `WORKER_ERROR`
+  envelope.
+- **Adaptive scheduling recovers after a throughput collapse.** The window limit now grows
+  when throughput holds or recovers versus the previous window (the old `rate >= baseline`
+  check stranded the limit after a collapse), and the 180 s segment deadline starts after the
+  adaptive slot is granted so a queued worker no longer spends its budget waiting.
 - **Upload sources below a system symlink open on macOS.** `open_source` refused every path with a
   symlinked ancestor, so files under `/var` or `/tmp` (both system symlinks on macOS) failed with
   `Cannot safely open upload source`, including the tool's own temporary archives. Ancestors above
