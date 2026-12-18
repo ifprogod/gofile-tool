@@ -4,6 +4,7 @@ import os
 import re
 from typing import Any, Callable, Optional, Protocol
 
+from gofile_tool import telemetry
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import trusted_download_url as trusted_download_url
 from gofile_tool.filesystem.store import SafeStore
@@ -119,6 +120,7 @@ def _write_chunks(
                 if done > range_end:
                     raise GofileError("INTEGRITY_ERROR", "Response exceeds advertised range")
                 self.limiter.consume(len(chunk), end, self.cancel_event)
+                telemetry.note_chunk(len(chunk))
                 fh.write(chunk)
         fh.flush()
         os.fsync(fh.fileno())

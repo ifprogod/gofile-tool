@@ -15,6 +15,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from gofile_tool import telemetry
 from gofile_tool.api.quota import compute_quota
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import NameGuard, normalize_code
@@ -59,6 +60,8 @@ def collect_tui_snapshot(
         "remote_name": remote_name,
         "remote_entries": remote_entries,
         "quota": quota_info,
+        "activity": telemetry.read_activity(),
+        "active": telemetry.read_active(),
     }
 
 
@@ -179,7 +182,50 @@ def render_tui_snapshot(
         used = _human_bytes(_coerce_size(quota.get("storage_bytes")))
         traffic = _human_bytes(_coerce_size(quota.get("ip_traffic_30d_bytes")))
         buf_console.print(Panel(f"Storage: {used} · 30d IP Traffic: {traffic}", title="Quota"))
+    throughput = _throughput_line(snapshot)
+    if throughput:
+        buf_console.print(Panel(throughput, title="Throughput"))
     return buf_console.export_text(styles=not no_color)
+
+
+def _format_eta(seconds: float) -> str:
+    """Format an ETA as `47s`, `3m20s`, or `1h05m`."""
+    total = max(0, int(seconds))
+    if total < 60:
+        return f"{total}s"
+    if total < 3600:
+        return f"{total // 60}m{total % 60:02d}s"
+    return f"{total // 3600}h{(total % 3600) // 60:02d}m"
+
+
+def _throughput_line(snapshot: dict[str, Any]) -> str:
+    """Build the one-line throughput canvas: sparkline, rate, ETA, segment retries.
+
+    Returns an empty string when the window has nothing to show, so frames without
+    transfer activity stay byte-identical to earlier releases.
+    """
+    activity = snapshot.get("activity")
+    if not isinstance(activity, dict):
+        return ""
+    points = [p for p in activity.get("points", []) if isinstance(p, int)]
+    ewma = activity.get("ewma_bps")
+    ewma_f = float(ewma) if isinstance(ewma, (int, float)) and not isinstance(ewma, bool) else 0.0
+    retries = activity.get("retries")
+    retries_i = int(retries) if isinstance(retries, int) and not isinstance(retries, bool) else 0
+    parts: list[str] = []
+    if any(points):
+        parts.append(telemetry.sparkline([float(p) for p in points]))
+    if ewma_f > 0:
+        parts.append(f"{_human_bytes(int(ewma_f))}/s")
+    active = snapshot.get("active")
+    if isinstance(active, dict) and ewma_f > 0:
+        total = active.get("total")
+        done = active.get("done")
+        if isinstance(total, int) and isinstance(done, int) and total > done > 0:
+            parts.append(f"ETA {_format_eta((total - done) / ewma_f)}")
+    if retries_i > 0:
+        parts.append(f"segment retries {retries_i}")
+    return " · ".join(parts)
 
 
 def run_interactive_tui(

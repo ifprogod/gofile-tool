@@ -11,6 +11,7 @@ from typing import Optional
 
 import requests
 
+from gofile_tool import telemetry
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import SafeStore
 from gofile_tool.transfers.aimd import gated, transfer_window
@@ -146,6 +147,7 @@ def _transfer_segmented(
                                         self.limiter.consume(
                                             len(chunk), hard_end, self.cancel_event
                                         )
+                                        telemetry.note_chunk(len(chunk))
                                         pwrite(rw_fd, chunk, pos)
                                         pos += len(chunk)
                                 if pos != size:
@@ -181,6 +183,7 @@ def _transfer_segmented(
                                             "INTEGRITY_ERROR", "Segment exceeds expected range"
                                         )
                                     self.limiter.consume(len(chunk), hard_end, self.cancel_event)
+                                    telemetry.note_chunk(len(chunk))
                                     pwrite(rw_fd, chunk, seg_start + written)
                                     seg_sha.update(chunk)
                                     written += len(chunk)
@@ -274,6 +277,7 @@ def _transfer_segmented(
                             if used < 1 and not errors:
                                 attempts[s_idx] = used + 1
                                 pending.append(item)
+                                telemetry.append_event("segment_retry", segment=s_idx)
                             elif not errors:
                                 errors.append(exc)
                     finally:

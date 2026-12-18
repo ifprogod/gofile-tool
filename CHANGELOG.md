@@ -77,6 +77,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   three `gft://` resources behind `--allow-resources`: `gft://quota` (account quota),
   `gft://config` (version, active policy, XDG roots — never secrets), and `gft://last-run`
   (newest upload idempotency intent).
+- **The TUI gains a one-line throughput panel.** `gft tui` frames now include a rolling
+  sparkline of the last 10 seconds of transfer throughput (EWMA), the current rate, an ETA
+  while a download is running, and a `segment retries` count fed by `--adaptive-schedule`
+  requeues. Transfers record activity to a best-effort journal under
+  `$XDG_STATE_HOME/gofile-tool/` (throughput samples, per-file completions, segment
+  retries) plus a stale-expiring active-transfer marker; a missing, corrupt, or empty
+  journal simply hides the panel.
 - **`download --adaptive-schedule` adds a throughput-aware segment scheduler.** The scheduler
   watches rolling segment throughput (5 s windows, EWMA baseline) and shrinks download
   concurrency when a window collapses below 70% of the baseline, growing back additively once

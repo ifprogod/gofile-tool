@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import http.server
+import json
 import os
 import re
 import socketserver
@@ -244,6 +245,17 @@ def test_failed_segment_is_requeued_once_then_succeeds(
     assert len(denied) == 1
     out = tmp_path / "seg_out" / "big.bin"
     assert out.read_bytes() == payload
+    # The requeue is visible to the TUI as a segment_retry event, and the finished
+    # file lands in the activity journal with the session marker cleared.
+    from gofile_tool import telemetry
+
+    events = telemetry.read_activity(window_s=3600.0)["events"]
+    journal = telemetry.state_dir() / telemetry.JOURNAL_NAME
+    lines = [json.loads(x) for x in journal.read_text(encoding="utf-8").splitlines() if x.strip()]
+    assert events >= 1
+    assert any(e.get("op") == "segment_retry" for e in lines)
+    assert any(e.get("op") == "download" and e.get("bytes") == len(payload) for e in lines)
+    assert telemetry.read_active() is None
 
 
 def test_second_failure_of_a_segment_fails_the_transfer(
