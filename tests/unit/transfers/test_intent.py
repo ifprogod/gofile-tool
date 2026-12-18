@@ -593,6 +593,40 @@ def test_idempotency_public_toggle_is_rejected(tmp_path, monkeypatch, fake_servi
     assert "public mismatch" in envelope["error"]["message"]
 
 
+def test_idempotency_replay_rejects_intent_without_visibility(tmp_path, monkeypatch, fake_service):
+    """Intents stored before visibility was recorded must not replay blind."""
+    from gofile_tool.cli import engine
+    from gofile_tool.transfers import intent
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    payload = tmp_path / "legacy.bin"
+    payload.write_bytes(b"legacy visibility payload")
+    args_base = [
+        "upload",
+        str(payload),
+        "--token-file",
+        str(key),
+        "--auth-mode",
+        "api",
+        "--idempotency-key",
+        "legacy-vis-key",
+        "--json",
+    ]
+    first, code, _ = engine.run(args_base)
+    assert code == 0 and first["ok"]
+    # Simulate a record written before `public` was part of the fingerprint.
+    record = intent.load("legacy-vis-key")
+    assert record is not None
+    record.pop("public", None)
+    intent.save(record)
+    envelope, code, _ = engine.run(args_base)
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "visibility" in envelope["error"]["message"]
+
+
 def test_inflight_rerun_warns_about_uncertain_prior_attempt(tmp_path, monkeypatch, fake_service):
     """Resuming an inflight key works, but the operator is told it may already exist."""
     from gofile_tool.cli import engine

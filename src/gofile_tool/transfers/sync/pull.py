@@ -28,6 +28,7 @@ def sync_pull(
     password: Optional[str] = None,
     dry_run: bool = False,
     policy: Optional[str] = None,
+    budget: Optional[int] = None,
 ) -> dict[str, Any]:
     """Pull missing remote files from `remote_code` into `local_dir`.
 
@@ -84,11 +85,14 @@ def sync_pull(
     if to_fetch:
         # `_get_one` bypasses the `Gofile.download` path, so the download cap
         # must be enforced here against the exact bytes this pull will fetch.
+        # `budget` is the per-run allowance left after the push side (a
+        # bidirectional run must not pass each direction separately).
         from gofile_tool.policy import assert_bytes_planned
 
         assert_bytes_planned(
             sum(int(f.get("size") or 0) for f in to_fetch),
             policy,
+            cap=budget,
         )
     results: list[dict[str, Any]] = []
     if to_fetch:
@@ -134,6 +138,18 @@ def sync_bidirectional(
     client.require_owner()
     root = Path(local_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
+    pull_budget: Optional[int] = None
+    if not dry_run:
+        from gofile_tool.policy import planned_bytes_cap
+
+        cap = planned_bytes_cap(policy)
+        if cap is not None:
+            # Both directions share one per-run allowance: reserve the push
+            # side's bytes first and let the pull check what remains.
+            from gofile_tool.transfers.upload_plan import plan_upload
+
+            push_bytes = int(plan_upload(root, recursive=True, **selection).get("total_bytes") or 0)
+            pull_budget = cap - push_bytes
     push_workers = min(workers, MAX_SYNC_PUSH_WORKERS)
     pull_res = sync_pull(
         client,
@@ -144,6 +160,7 @@ def sync_bidirectional(
         password=password,
         dry_run=dry_run,
         policy=policy,
+        budget=pull_budget,
     )
     push_res = sync_push(
         client,

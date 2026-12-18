@@ -480,6 +480,27 @@ def test_heal_parity_capacity_is_ram_capped(
     assert "--source-file" in str(excinfo.value)
 
 
+def test_heal_parity_budget_includes_reconstruction_temporaries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GF temporaries (~4 shard-sized buffers) sit on top of the stripe payload."""
+    _isolate_state(tmp_path, monkeypatch)
+    client, _src, folder = _make_pack(tmp_path, parity_shards=2)
+    _delete_remote_shard(client, folder, ".part.000001")
+
+    # Nominal stripe = (4 parts + 2 parity) x 1 MiB = 6 MiB; with the four
+    # shard-sized temporaries the honest peak is 10 MiB. A 8 MiB cap sits
+    # between the two: only the temporary-aware budget refuses the run.
+    nominal = 6 * (1 << 20)
+    monkeypatch.setattr(heal_mod, "MAX_PARITY_HEAL_BYTES", nominal + 2 * (1 << 20))
+    preview = pack.pack_heal(client, folder, dry_run=True)["heal"]
+    assert preview["source_used"] == "none"
+    assert "RAM" in preview["unavailable_reason"]
+    with pytest.raises(GofileError) as excinfo:
+        pack.pack_heal(client, folder, yes=True)
+    assert "--source-file" in str(excinfo.value)
+
+
 def test_heal_reports_missing_pack_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _isolate_state(tmp_path, monkeypatch)
     client, src, folder = _make_pack(tmp_path, parity_shards=2)

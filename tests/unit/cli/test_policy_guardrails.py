@@ -342,6 +342,14 @@ def test_sync_dry_run_reaches_its_handler_without_the_cap_preflight(
     assert seen == ["push", "bidir"]
 
 
+def test_assert_bytes_planned_skips_policies_without_a_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A policy that only denies commands has no byte limit to enforce."""
+    _write_policy(tmp_path, monkeypatch, 'deny = ["delete"]\n')
+    assert_bytes_planned(10**12, None)  # no max_bytes_per_run configured
+
+
 def test_pack_upload_parity_counts_against_the_byte_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -414,3 +422,35 @@ def test_archive_upload_caps_the_generated_archive_bytes(
     )
     assert code == 3, envelope
     assert envelope["error"]["code"] == "POLICY_DENIED"
+
+
+def test_archive_upload_counts_the_index_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The `.gftidx` sidecar is a second upload in the same run and counts too."""
+    from gofile_tool.transfers.archive.upload import archive_upload
+
+    src = tmp_path / "archive-index-src"
+    src.mkdir()
+    (src / "data.bin").write_bytes(b"d" * 4000)
+
+    class _SpyClient:
+        def __init__(self) -> None:
+            self.sizes: list[int] = []
+
+        def upload(self, path, folder_id=None, public=False, **kw):
+            self.sizes.append(Path(path).stat().st_size)
+            return {"file_id": f"f{len(self.sizes)}", "folder_id": folder_id or "root1"}
+
+    # Phase 1 (bypass): measure the real archive + index payload sizes.
+    monkeypatch.setenv("GFT_POLICY_BYPASS", "1")
+    spy = _SpyClient()
+    archive_upload(spy, src, compression="none", with_index=True, policy_file=None)
+    assert len(spy.sizes) == 2, spy.sizes
+    total = sum(spy.sizes)
+
+    # Phase 2: a cap one byte below the combined payload must deny the run.
+    _write_policy(tmp_path, monkeypatch, f"max_bytes_per_run = {total - 1}\n")
+    with pytest.raises(GofileError) as excinfo:
+        archive_upload(_SpyClient(), src, compression="none", with_index=True, policy_file=None)
+    assert excinfo.value.code == "POLICY_DENIED"
