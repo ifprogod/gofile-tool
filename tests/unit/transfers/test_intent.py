@@ -529,3 +529,86 @@ def test_emit_replay_events_handles_skipped_junk_and_single_results(capsys):
     quiet = Namespace(target="x", stream_json=False)
     _emit_replay_events(quiet, {"files": [{"file": "c.bin"}], "failed": 0})
     assert capsys.readouterr().out == ""
+
+
+def test_idempotency_key_reuse_for_different_upload_is_rejected(
+    tmp_path, monkeypatch, fake_service
+):
+    """A key that already completed another request must not replay its result."""
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    first_file = tmp_path / "one.bin"
+    first_file.write_bytes(b"first payload")
+    args_base = [
+        "upload",
+        "--token-file",
+        str(key),
+        "--auth-mode",
+        "api",
+        "--idempotency-key",
+        "shared-key",
+        "--json",
+    ]
+    first, code, _ = engine.run([args_base[0], str(first_file), *args_base[1:]])
+    assert code == 0 and first["ok"]
+
+    # Different content under the same key: plan_hash mismatches → reject.
+    second_file = tmp_path / "two.bin"
+    second_file.write_bytes(b"second payload, different bytes")
+    envelope, code, _ = engine.run([args_base[0], str(second_file), *args_base[1:]])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "idempotency-key" in envelope["error"]["message"]
+
+
+def test_inflight_rerun_warns_about_uncertain_prior_attempt(tmp_path, monkeypatch, fake_service):
+    """Resuming an inflight key works, but the operator is told it may already exist."""
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    local = tmp_path / "maybe.bin"
+    local.write_bytes(b"crashed mid flight before")
+    intent.mark_inflight("uncertain-key", kind="single", plan_hash="h", dest="")
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--idempotency-key",
+            "uncertain-key",
+            "--json",
+        ]
+    )
+    assert code == 0 and envelope["ok"]
+    assert any("unfinished prior attempt" in w for w in envelope["warnings"])
+    assert intent.load("uncertain-key")["state"] == "done"
+
+
+def test_replay_or_none_handles_odd_states_and_missing_expect():
+    """A done record without a result falls back to a fresh run; `expect` is optional."""
+    from gofile_tool.cli.commands import _replay_or_none
+
+    envelope: dict = {"warnings": []}
+    # Craft a record the store would never write: `done` but no `result`.
+    path = intent.intent_path("odd-state")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"key": "odd-state", "state": "done"}), encoding="utf-8")
+    assert _replay_or_none("odd-state", envelope) is None
+
+    # Well-formed record without fingerprint expectations: replay succeeds and
+    # the fingerprint loop (expect falsy) is skipped.
+    intent.mark_inflight("plain-key", kind="single", plan_hash="h", dest="")
+    intent.mark_done(
+        "plain-key", {"ok": True, "file_id": "f9"}, kind="single", plan_hash="h", dest=""
+    )
+    replayed = _replay_or_none("plain-key", envelope)
+    assert replayed is not None and replayed["file_id"] == "f9"
+    assert any("Replayed" in w for w in envelope["warnings"])

@@ -109,6 +109,19 @@ def _keygen_audit_signing_key(args: Namespace) -> dict[str, Any]:
             raise GofileError(
                 "UNSAFE_PATH", f"Audit signing key path must not be a symlink: {path}"
             )
+        # Rotating while signed records exist would strand them: `audit-verify
+        # --verify-pubkey` checks the whole log against a single key, so a
+        # mixed-signature log verifies with neither. Refuse until the operator
+        # archives (or verifies and removes) the existing log.
+        # `is_file()` already swallows stat errors (missing/unreadable → False).
+        log = Path(".gft-controlplane-audit.jsonl")
+        has_records = log.is_file() and log.stat().st_size > 0
+        if has_records:
+            raise GofileError(
+                "COLLISION",
+                f"Refusing to replace the audit signing key while {log} holds "
+                "signed records; verify or archive the log first, then retry",
+            )
     payload = json.dumps(kp, sort_keys=True, separators=(",", ":")) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
     try:

@@ -255,3 +255,88 @@ def test_policy_lists_accept_core_extended_and_alias_names(
     )
     envelope, code, _ = engine_run(["cache", "stats", "--json"])
     assert code == 0 and envelope["ok"]
+
+
+def test_byte_cap_covers_sync_pack_archive_and_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`max_bytes_per_run` must apply to every transfer path, not only `upload`.
+
+    The plain upload path checked the cap; sync push, pack-upload,
+    archive-upload and stream-upload reached the wire without ever consulting
+    the policy.
+    """
+    source = tmp_path / "big.bin"
+    source.write_bytes(b"x" * 4096)
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 100\n")
+
+    commands = [
+        ["sync", str(source), "--folder-id", "dest"],
+        ["pack-upload", str(source), "--folder-id", "dest"],
+        ["archive-upload", str(source), "--folder-id", "dest"],
+        ["stream-upload", str(source), "--name", "big.bin", "--folder-id", "dest"],
+    ]
+    for argv in commands:
+        envelope, code, _ = engine_run([*argv, "--json"])
+        assert code == 3, argv
+        assert envelope["error"]["code"] == "POLICY_DENIED", argv
+
+    # stdin streams cannot be measured at all: fail closed under a cap.
+    envelope, code, _ = engine_run(
+        ["stream-upload", "-", "--name", "piped.bin", "--folder-id", "dest", "--json"]
+    )
+    assert code == 3
+    assert envelope["error"]["code"] == "POLICY_DENIED"
+    assert "stdin" in envelope["error"]["message"]
+
+
+def test_byte_cap_allows_small_transfers_and_no_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "small.bin"
+    source.write_bytes(b"tiny")
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 100000\n")
+    # Under the cap the preflight passes; the run then needs a real service, so
+    # only assert that the policy layer does not deny it.
+    from gofile_tool.policy import assert_path_bytes_planned
+
+    assert_path_bytes_planned(str(source), None)  # no policy file → no scan, no error
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 0 and envelope["ok"]
+
+
+def test_sync_dry_run_reaches_its_handler_without_the_cap_preflight(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--dry-run` sync skips the byte scan but still dispatches to sync handlers."""
+
+    source = tmp_path / "big.bin"
+    source.write_bytes(b"x" * 4096)
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 100\n")
+
+    seen: list[str] = []
+
+    def fake_push(*args, **kwargs):
+        seen.append("push")
+        return {"ok": True, "dry_run": True}
+
+    def fake_bidir(*args, **kwargs):
+        seen.append("bidir")
+        return {"ok": True, "dry_run": True}
+
+    import gofile_tool.transfers.sync as sync_mod
+
+    monkeypatch.setattr(sync_mod, "sync_push", fake_push)
+    monkeypatch.setattr(sync_mod, "sync_bidirectional", fake_bidir)
+
+    envelope, code, _ = engine_run(
+        ["sync", str(source), "--folder-id", "dest", "--dry-run", "--json"]
+    )
+    assert code == 0 and envelope["ok"]
+    assert seen == ["push"]
+
+    envelope, code, _ = engine_run(
+        ["sync", str(source), "--folder-id", "dest", "--bidirectional", "--dry-run", "--json"]
+    )
+    assert code == 0 and envelope["ok"]
+    assert seen == ["push", "bidir"]

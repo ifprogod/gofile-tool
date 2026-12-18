@@ -340,3 +340,52 @@ def test_empty_plan_token_blocks_dry_run(tmp_path):
     assert code != 0
     assert envelope["error"]["code"] == "INVALID_INPUT"
     assert "--plan-token" in envelope["error"]["message"]
+
+
+def test_plan_token_rejects_source_drift_between_verify_and_send(
+    tmp_path, config_home, fake_service, monkeypatch
+):
+    """Execution must re-plan and match the verified token right before sending.
+
+    Verification alone leaves a window where another process can change the
+    source: the token is accepted, then different content is uploaded.
+    """
+    from gofile_tool.cli import commands as commands_mod
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0 and created["ok"]
+    local = tmp_path / "drift.txt"
+    local.write_text("original content")
+    signed, code, _ = engine.run(["upload", str(local), "--dry-run", "--sign-plan", "--json"])
+    assert code == 0
+    token = signed["data"]["plan_token"]
+
+    real_plan_upload = commands_mod.plan_upload
+    calls = {"n": 0}
+
+    def mutating_plan(target, **kwargs):
+        calls["n"] += 1
+        if calls["n"] >= 2:
+            # Between verification and the pre-send recheck, the file changes.
+            local.write_text("swapped content, same path")
+        return real_plan_upload(target, **kwargs)
+
+    monkeypatch.setattr(commands_mod, "plan_upload", mutating_plan)
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--plan-token",
+            token,
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "changed after --plan-token verification" in envelope["error"]["message"]

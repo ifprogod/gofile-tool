@@ -294,3 +294,31 @@ def test_keygen_audit_rejects_wrong_final_mode(tmp_path, monkeypatch):
     envelope, code, _ = engine.run(["keygen", "--audit", "--json"])
     assert code == 6
     assert "mode 0600" in envelope["error"]["message"]
+
+
+def test_keygen_audit_force_refuses_while_log_holds_records(tmp_path, monkeypatch):
+    """Rotating the signing key under an existing signed log would strand it.
+
+    `audit-verify --verify-pubkey` checks every signature against one key, so a
+    mixed-signature log verifies with neither key — refuse until the log is
+    archived.
+    """
+    from gofile_tool.cli import engine
+
+    monkeypatch.delenv(AUDIT_KEY_ENV, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    envelope, code, _ = engine.run(["keygen", "--audit", "--json"])
+    assert code == 0 and envelope["ok"]
+
+    log = tmp_path / ".gft-controlplane-audit.jsonl"
+    log.write_text('{"seq": 1, "action": "test"}\n', encoding="utf-8")
+    envelope, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "COLLISION"
+    assert "signed records" in envelope["error"]["message"]
+
+    # Archiving the log unblocks the rotation.
+    log.unlink()
+    envelope, code, _ = engine.run(["keygen", "--audit", "--force", "--json"])
+    assert code == 0 and envelope["ok"]

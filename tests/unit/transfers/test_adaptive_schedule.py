@@ -291,3 +291,41 @@ def test_overdue_segment_is_requeued_with_a_fresh_deadline(
     assert len(slowed) == 1
     out = tmp_path / "seg_out" / "big.bin"
     assert out.read_bytes() == payload
+
+
+def test_scheduler_grows_back_when_rate_stabilizes_below_old_baseline() -> None:
+    """A stable recovery under the pre-collapse baseline must still grow the limit.
+
+    Comparing against `baseline` strands the limit: after a collapse the
+    baseline only asymptotically approaches the new rate from above, so
+    `rate >= baseline` never becomes true and the limit never returns.
+    """
+    clock = FakeClock()
+    sched = AdaptiveScheduler(8, clock=clock, window_s=1.0, collapse_ratio=0.5)
+    clock.advance(1.0)
+    sched.observe(200 * 1024)  # baseline window: 200 KB/s
+    clock.advance(1.0)
+    sched.observe(10 * 1024)  # collapse → limit 4
+    assert sched.limit == 4
+    # Stable 120 KB/s: healthy (never within 50% of baseline) but below the
+    # ~143 KB/s baseline the collapse left behind.
+    for _ in range(8):
+        clock.advance(1.0)
+        sched.observe(120 * 1024)
+    assert sched.limit == 8
+    assert sched.snapshot()["grows"] >= 4
+
+
+def test_scheduler_does_not_grow_while_rate_keeps_falling() -> None:
+    """A slow decline (no collapse yet) must not additively grow the limit."""
+    clock = FakeClock()
+    sched = AdaptiveScheduler(4, clock=clock, window_s=1.0, collapse_ratio=0.5)
+    clock.advance(1.0)
+    sched.observe(200 * 1024)
+    clock.advance(1.0)
+    sched.observe(180 * 1024)
+    grows_before = sched.snapshot()["grows"]
+    for rate in (160, 150, 140, 130):
+        clock.advance(1.0)
+        sched.observe(rate * 1024)
+    assert sched.snapshot()["grows"] == grows_before

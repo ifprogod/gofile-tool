@@ -183,11 +183,40 @@ def _idempotency_key(args: Namespace, plan_hash: str) -> str:
     return cast(str, key)
 
 
-def _replay_or_none(key: str, envelope: dict[str, Any]) -> Optional[dict[str, Any]]:
-    """Return the stored `done` result for `key`, or `None` when a fresh run is needed."""
+def _replay_or_none(
+    key: str,
+    envelope: dict[str, Any],
+    expect: Optional[dict[str, Any]] = None,
+) -> Optional[dict[str, Any]]:
+    """Return the stored `done` result for `key`, or `None` when a fresh run is needed.
+
+    When `expect` maps request fingerprints (plan hash, destination, kind) to
+    their current values, a stored result for a *different* request is rejected
+    instead of replayed — otherwise a reused key would report success for
+    content that was never uploaded.
+    """
     prior = intent_store.load(key)
-    if prior is None or prior.get("state") != "done" or "result" not in prior:
+    if prior is None:
         return None
+    if prior.get("state") == "inflight":
+        # The previous attempt's outcome is unknown (crash between send and
+        # mark_done); say so instead of silently re-sending.
+        envelope["warnings"].append(
+            f"Idempotency key {key[:16]}... has an unfinished prior attempt; "
+            "the file may already exist on the server"
+        )
+        return None
+    if prior.get("state") != "done" or "result" not in prior:
+        return None
+    if expect:
+        for field, current in expect.items():
+            stored = prior.get(field)
+            if stored is not None and stored != current:
+                raise GofileError(
+                    "INVALID_INPUT",
+                    f"Idempotency key {key[:16]}... was already used for a different "
+                    f"upload ({field} mismatch); choose a new --idempotency-key",
+                )
     envelope["warnings"].append(
         f"Replayed the stored result for idempotency key {key[:16]}...; the upload was not re-sent"
     )
@@ -274,11 +303,31 @@ def _execute_upload(
     # variable) must reach verification instead of silently disabling the guard.
     if plan_token is not None and args.dry_run:
         raise GofileError("INVALID_INPUT", "--plan-token cannot be combined with --dry-run")
+    verified_plan_hash: Optional[str] = None
     if plan_token is not None:
         from gofile_tool.transfers.plan_token import verify_plan_token
 
         fresh_plan = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
         verify_plan_token(str(plan_token), fresh_plan)
+        verified_plan_hash = compute_plan_hash(fresh_plan)
+
+    def _reject_source_drift() -> None:
+        """Re-plan just before sending so execution matches the verified token.
+
+        Without this, another process could change the source between token
+        verification and the actual upload: the token would be accepted for
+        different content than what is sent.
+        """
+        if verified_plan_hash is None:
+            return
+        current = plan_upload(args.target, recursive=args.recursive, **selection_options(args))
+        if compute_plan_hash(current) != verified_plan_hash:
+            raise GofileError(
+                "INVALID_INPUT",
+                "Source changed after --plan-token verification; "
+                "re-run --dry-run --sign-plan and retry",
+            )
+
     if args.dry_run:
         plan: dict[str, Any] = dict(
             plan_upload(args.target, recursive=args.recursive, **selection_options(args))
@@ -313,7 +362,15 @@ def _execute_upload(
                 plan_upload(args.target, recursive=True, **selection_options(args))
             )
             tree_key = _idempotency_key(args, tree_plan_hash)
-            replayed = _replay_or_none(tree_key, envelope)
+            replayed = _replay_or_none(
+                tree_key,
+                envelope,
+                expect={
+                    "plan_hash": tree_plan_hash,
+                    "dest": str(args.folder_id or ""),
+                    "kind": "tree",
+                },
+            )
             if replayed is not None:
                 _emit_replay_events(args, replayed)
                 return replayed
@@ -324,6 +381,7 @@ def _execute_upload(
                 dest=str(args.folder_id or ""),
                 job_dir=str(args.job_dir or ""),
             )
+        _reject_source_drift()
         data = client.upload_tree(
             args.target,
             args.folder_id,
@@ -382,7 +440,15 @@ def _execute_upload(
             plan_upload(args.target, recursive=False, **selection_options(args))
         )
         single_key = _idempotency_key(args, single_plan_hash)
-        replayed = _replay_or_none(single_key, envelope)
+        replayed = _replay_or_none(
+            single_key,
+            envelope,
+            expect={
+                "plan_hash": single_plan_hash,
+                "dest": str(args.folder_id or ""),
+                "kind": "single",
+            },
+        )
         if replayed is not None:
             _emit_replay_events(args, replayed)
             return replayed
@@ -392,6 +458,7 @@ def _execute_upload(
             plan_hash=single_plan_hash,
             dest=str(args.folder_id or ""),
         )
+    _reject_source_drift()
     data = client.upload(args.target, folder_id=args.folder_id, public=args.public)
     if getattr(args, "stream_json", False):
         emit_event(

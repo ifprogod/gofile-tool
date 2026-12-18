@@ -53,8 +53,10 @@ def _cmd_job_reconcile(client: _ExtendedClient, args: Namespace) -> dict[str, An
 
 def _cmd_pack_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]:
     """Dispatch `pack-upload` to its focused handler."""
+    from gofile_tool.policy import assert_path_bytes_planned
     from gofile_tool.transfers.pack import pack_upload
 
+    assert_path_bytes_planned(args.target, getattr(args, "policy", None), recursive=True)
     pu_extra: dict[str, Any] = {}
     if getattr(args, "parity_shards", 0):
         pu_extra["parity_shards"] = int(args.parity_shards)
@@ -100,8 +102,10 @@ def _cmd_pack_download(
 
 def _cmd_archive_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]:
     """Dispatch `archive-upload` to its focused handler."""
+    from gofile_tool.policy import assert_path_bytes_planned
     from gofile_tool.transfers.archive import archive_upload
 
+    assert_path_bytes_planned(args.target, getattr(args, "policy", None), recursive=True)
     if not getattr(client, "token", None) and not args.export_token:
         raise GofileError(
             "INVALID_INPUT",
@@ -164,6 +168,7 @@ def _cmd_archive_download(
 
 def _cmd_stream_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]:
     """Dispatch `stream-upload` to its focused handler."""
+    from gofile_tool.policy import assert_path_bytes_planned, planned_bytes_cap
     from gofile_tool.transfers.stream_io import stream_upload
 
     stream_name = getattr(args, "name", None) or (
@@ -171,6 +176,18 @@ def _cmd_stream_upload(client: _ExtendedClient, args: Namespace) -> dict[str, An
     )
     if not stream_name:
         raise GofileError("INVALID_INPUT", "stream-upload requires --name FILENAME")
+    # Byte-budget preflight: a file target is measurable, stdin is not — with a
+    # cap configured the unverifiable stream must fail closed, not slip through.
+    # The condition mirrors the file-reading branch below.
+    if planned_bytes_cap(getattr(args, "policy", None)) is not None:
+        if args.target and args.target != "-" and getattr(args, "name", None):
+            assert_path_bytes_planned(args.target, getattr(args, "policy", None), recursive=False)
+        else:
+            raise GofileError(
+                "POLICY_DENIED",
+                "stream-upload from stdin cannot be verified against "
+                "max_bytes_per_run; pass a file target or relax the policy",
+            )
     if not getattr(client, "token", None) and not args.export_token:
         raise GofileError(
             "INVALID_INPUT",
