@@ -207,6 +207,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_publish.py",
     ),
     "unit/filesystem/store": (
+        "test_lock_retry.py",
         "test_runtime_lock_branches.py",
         "test_store_close_failures.py",
         "test_store_fd_failures.py",

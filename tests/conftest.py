@@ -1,4 +1,7 @@
+import atexit
 import os
+import shutil
+import tempfile
 
 import pytest
 
@@ -7,6 +10,19 @@ from gofile_tool.transfers import download_worker as transfers
 from gofile_tool.transfers import upload as uploads
 from tests.fixtures.service import service
 from tests.support.http import g, metadata  # noqa: F401 -- shared pytest fixtures
+
+# Give this pytest process a private temp root. The runtime lock directory
+# (`{tempdir}/gft-locks-{uid}`) and every TemporaryDirectory share it, so two
+# concurrent test runs used to meet on the same inode-keyed lock files and
+# fail each other with a spurious BUSY (observed once under a parallel gate).
+# Isolating temp per process makes cross-process lock collisions impossible;
+# child processes inherit TMPDIR and stay inside the same private root.
+# Setting `tempfile.tempdir` directly also overrides any earlier gettempdir()
+# cache, so the block stays correct regardless of import order.
+_PROCESS_TMP = tempfile.mkdtemp(prefix="gft-tests-")
+os.environ["TMPDIR"] = _PROCESS_TMP
+tempfile.tempdir = _PROCESS_TMP
+atexit.register(shutil.rmtree, _PROCESS_TMP, ignore_errors=True)
 
 os.environ.setdefault("HYPOTHESIS_STORAGE_DIRECTORY", ".cache/hypothesis")
 
