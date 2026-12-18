@@ -53,6 +53,22 @@ def _prepare_shard_targets(
     return targets
 
 
+def pack_extra_bytes(total_size: int, chunk_size: int, parity_shards: int) -> int:
+    """Bytes `pack-upload` sends beyond the source file (padded parity shards).
+
+    Mirrors `_plan_pack_parts` (including the chunk-size raise for packs with
+    too many data shards) so byte-cap preflights budget what is actually sent:
+    every parity shard is padded up to `shard_unit == chunk_size`.
+    """
+    if parity_shards <= 0 or total_size <= 0:
+        return 0
+    count = (total_size + chunk_size - 1) // chunk_size
+    if count > MAX_DATA_SHARDS:
+        needed = -(-total_size // MAX_DATA_SHARDS)
+        chunk_size = -(-needed // MIN_CHUNK_BYTES) * MIN_CHUNK_BYTES
+    return parity_shards * chunk_size
+
+
 def _validate_pack_upload(
     chunk_size: Any, workers: Any, parity_shards: Any, source_path: Union[str, os.PathLike[str]]
 ) -> Path:

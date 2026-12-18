@@ -564,6 +564,35 @@ def test_idempotency_key_reuse_for_different_upload_is_rejected(
     assert "idempotency-key" in envelope["error"]["message"]
 
 
+def test_idempotency_public_toggle_is_rejected(tmp_path, monkeypatch, fake_service):
+    """Toggling --public under the same key must not replay the old result."""
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    payload = tmp_path / "vis.bin"
+    payload.write_bytes(b"visibility payload")
+    args_base = [
+        "upload",
+        str(payload),
+        "--token-file",
+        str(key),
+        "--auth-mode",
+        "api",
+        "--idempotency-key",
+        "vis-key",
+        "--json",
+    ]
+    first, code, _ = engine.run([*args_base, "--public"])
+    assert code == 0 and first["ok"]
+    # Same source, same destination, flipped visibility: reject, do not replay.
+    envelope, code, _ = engine.run(args_base)
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "public mismatch" in envelope["error"]["message"]
+
+
 def test_inflight_rerun_warns_about_uncertain_prior_attempt(tmp_path, monkeypatch, fake_service):
     """Resuming an inflight key works, but the operator is told it may already exist."""
     from gofile_tool.cli import engine

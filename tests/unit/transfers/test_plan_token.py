@@ -389,3 +389,164 @@ def test_plan_token_rejects_source_drift_between_verify_and_send(
     assert code == 2
     assert envelope["error"]["code"] == "INVALID_INPUT"
     assert "changed after --plan-token verification" in envelope["error"]["message"]
+
+
+def test_plan_token_binds_identities_to_the_opened_file(
+    tmp_path, config_home, fake_service, monkeypatch
+):
+    """A swap AFTER the pre-send recheck must fail at open, not upload silently.
+
+    The drift recheck returns fresh identities; `upload` binds them to the
+    descriptor it opens, closing the check-then-open window.
+    """
+    from gofile_tool.cli import commands as commands_mod
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0 and created["ok"]
+    local = tmp_path / "bound.txt"
+    local.write_text("original content")
+    signed, code, _ = engine.run(["upload", str(local), "--dry-run", "--sign-plan", "--json"])
+    assert code == 0
+    token = signed["data"]["plan_token"]
+
+    real_plan_upload = commands_mod.plan_upload
+    calls = {"n": 0}
+
+    def mutating_plan(target, **kwargs):
+        calls["n"] += 1
+        plan = real_plan_upload(target, **kwargs)
+        if calls["n"] >= 2:
+            # After the recheck computed the plan, the file is replaced.
+            local.write_text("swapped after the recheck")
+        return plan
+
+    monkeypatch.setattr(commands_mod, "plan_upload", mutating_plan)
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--plan-token",
+            token,
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    assert code != 0
+    assert envelope["error"]["code"] == "INTEGRITY_ERROR"
+    assert "upload plan" in envelope["error"]["message"]
+
+
+def test_prepare_job_rejects_plan_hash_drift(tmp_path):
+    """`expected_plan_hash` binds prepare_job's fresh plan to the verified token.
+
+    The token is verified (and re-checked) before `upload_tree` runs, but the
+    tree plans again inside `prepare_job`: a change in that window must fail
+    instead of uploading content the token never covered.
+    """
+    from gofile_tool.errors import GofileError
+    from gofile_tool.transfers.plan_token import compute_plan_hash
+    from gofile_tool.transfers.upload_tree.prepare import prepare_job
+    from tests.support.repo_client import InMemoryGofileRepoClient
+
+    src = tmp_path / "tree"
+    src.mkdir()
+    (src / "a.txt").write_text("verified content")
+    client = InMemoryGofileRepoClient()
+    verified = compute_plan_hash(plan_upload(src, recursive=True))
+
+    # Unchanged source: the binding accepts the plan (hashing included).
+    job = prepare_job(
+        client,
+        str(src),
+        "DEST1",
+        str(tmp_path / "job-ok"),
+        workers=1,
+        expected_plan_hash=verified,
+    )
+    assert job.plan["total"] == 1
+
+    # A change between the token recheck and prepare must be rejected.
+    (src / "a.txt").write_text("swapped before prepare")
+    with pytest.raises(GofileError) as excinfo:
+        prepare_job(
+            client,
+            str(src),
+            "DEST1",
+            str(tmp_path / "job-bad"),
+            workers=1,
+            expected_plan_hash=verified,
+        )
+    assert excinfo.value.code == "INVALID_INPUT"
+    assert "changed after --plan-token verification" in str(excinfo.value)
+
+
+def test_plan_token_tree_command_binds_expected_plan_hash(
+    tmp_path, config_home, fake_service, monkeypatch
+):
+    """The recursive upload command forwards the verified hash into prepare_job."""
+    from gofile_tool.cli import commands as commands_mod
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    created, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0 and created["ok"]
+    src = tmp_path / "tree"
+    src.mkdir()
+    (src / "a.txt").write_text("tree content")
+    job_dir = tmp_path / "job"
+    signed, code, _ = engine.run(
+        [
+            "upload",
+            str(src),
+            "--recursive",
+            "--job-dir",
+            str(job_dir),
+            "--dry-run",
+            "--sign-plan",
+            "--json",
+        ]
+    )
+    assert code == 0, signed
+    token = signed["data"]["plan_token"]
+
+    import gofile_tool.transfers.upload_tree.prepare as prepare_mod
+
+    real_plan_upload = commands_mod.plan_upload
+    calls = {"n": 0}
+
+    def mutating_plan(target, **kwargs):
+        calls["n"] += 1
+        if calls["n"] >= 3:
+            # prepare_job's fresh plan must see the changed source.
+            (src / "a.txt").write_text("changed before prepare")
+        return real_plan_upload(target, **kwargs)
+
+    monkeypatch.setattr(commands_mod, "plan_upload", mutating_plan)
+    # prepare_job imports plan_upload into its own module namespace.
+    monkeypatch.setattr(prepare_mod, "plan_upload", mutating_plan)
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(src),
+            "--recursive",
+            "--job-dir",
+            str(job_dir),
+            "--folder-id",
+            "FLD1",
+            "--plan-token",
+            token,
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    assert code == 2, envelope
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "changed after --plan-token verification" in envelope["error"]["message"]

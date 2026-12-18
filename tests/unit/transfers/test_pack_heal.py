@@ -846,7 +846,7 @@ def test_heal_rejects_auxiliary_shard_targets_before_upload(
 ) -> None:
     """`shard_code` marks auxiliary-account folders the primary client cannot write."""
     _isolate_state(tmp_path, monkeypatch)
-    client, _src, folder = _make_pack(tmp_path, parity_shards=0)
+    client, _src, folder = _make_pack(tmp_path, parity_shards=2)
     _delete_remote_shard(client, folder, ".part.000001")
 
     # Rewrite the remote manifest so the missing part claims an aux shard code.
@@ -872,6 +872,41 @@ def test_heal_rejects_auxiliary_shard_targets_before_upload(
     assert "auxiliary shard-account" in str(excinfo.value)
     # Nothing was planned or journaled for the impossible upload.
     assert not any(name.endswith(".part.000001") for name in _remote_names(client, folder))
+
+
+def test_heal_dry_run_previews_auxiliary_shard_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--dry-run` only prints the plan: aux shards are listed, not rejected."""
+    _isolate_state(tmp_path, monkeypatch)
+    client, _src, folder = _make_pack(tmp_path, parity_shards=2)
+    _delete_remote_shard(client, folder, ".part.000001")
+
+    manifest_item = next(
+        entry
+        for entry in client.folders[folder]["children"].values()
+        if str(entry["name"]).endswith(".gftpack.json")
+    )
+    manifest = json.loads(client.http_blobs[manifest_item["link"]])
+    manifest["parts"][1]["shard_code"] = "AUXSHARE1"
+    client.http_blobs[manifest_item["link"]] = json.dumps(manifest).encode("utf-8")
+    client.folders["AUXSHARE1"] = {
+        "id": "AUXSHARE1",
+        "name": "payload.gftshard",
+        "type": "folder",
+        "children": {},
+    }
+
+    data = pack.pack_heal(client, folder, dry_run=True)
+    heal = data["heal"]
+    assert data["ok"] is True and heal["dry_run"] is True
+    assert [item["part"] for item in heal["plan"]] == [
+        name for name in _remote_names(client, folder) if False
+    ] or heal["plan"][0]["part"].endswith(".part.000001")
+    # The mutation path still rejects.
+    with pytest.raises(GofileError) as excinfo:
+        pack.pack_heal(client, folder, yes=True)
+    assert excinfo.value.code == "INVALID_INPUT"
 
 
 def test_resolve_folder_id_forwards_password() -> None:

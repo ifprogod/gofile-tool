@@ -105,10 +105,10 @@ def _parity_capacity(manifest: dict[str, Any]) -> tuple[bool, str]:
     shard_unit = int(manifest.get("shard_unit") or 0)
     if parity_count <= 0 or shard_unit <= 0 or not manifest.get("parity"):
         return False, "pack declares no Reed-Solomon parity"
-    # Peak, not just the fetched stripe: the fetch, the reconstructed data
-    # blocks, and the freshly encoded parity blocks coexist (up to ~2x the
-    # full stripe), so budget the honest upper bound against the cap.
-    budget = (2 * len(manifest["parts"]) + parity_count) * shard_unit
+    # Peak resident bytes: `rs_reconstruct` reuses intact data-shard objects
+    # (no copy) and the fetched stripe is dropped before parity encoding, so
+    # the simultaneous set never exceeds the full stripe (data + parity).
+    budget = (len(manifest["parts"]) + parity_count) * shard_unit
     if budget > MAX_PARITY_HEAL_BYTES:
         return False, (
             f"parity reconstruction peak needs {budget} bytes of RAM "
@@ -318,17 +318,6 @@ def pack_heal(
     missing_names = [
         name for name in (list(missing_parts) + list(missing_parity)) if name in entries
     ]
-    # `shard_code` is only recorded for auxiliary shard-account folders (see
-    # `_prepare_shard_targets`): this primary client can read them but never
-    # write. Reject before planning so no upload is attempted blind.
-    aux_missing = [name for name in missing_names if entries[name].get("shard_code")]
-    if aux_missing:
-        raise GofileError(
-            "INVALID_INPUT",
-            f"{len(aux_missing)} missing shard(s) live in auxiliary shard-account folders "
-            "(shard_code set); pack-heal uploads with the primary account only — "
-            "re-upload those shards with pack-upload's shard clients",
-        )
     missing_before = len(missing_names)
     part_count = len(manifest["parts"])
     parity_list = manifest.get("parity") or []
@@ -368,6 +357,19 @@ def pack_heal(
         heal["healed"] = 0
         heal["failed"] = 0
         return {"ok": True, "heal": heal}
+
+    # `shard_code` is only recorded for auxiliary shard-account folders (see
+    # `_prepare_shard_targets`): this primary client can read them but never
+    # write. The dry-run preview above stays available; reject before any
+    # upload is attempted.
+    aux_missing = [name for name in missing_names if entries[name].get("shard_code")]
+    if aux_missing:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"{len(aux_missing)} missing shard(s) live in auxiliary shard-account folders "
+            "(shard_code set); pack-heal uploads with the primary account only — "
+            "re-upload those shards with pack-upload's shard clients",
+        )
     if not yes:
         raise GofileError(
             "INVALID_INPUT",

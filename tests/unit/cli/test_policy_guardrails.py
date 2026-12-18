@@ -340,3 +340,77 @@ def test_sync_dry_run_reaches_its_handler_without_the_cap_preflight(
     )
     assert code == 0 and envelope["ok"]
     assert seen == ["push", "bidir"]
+
+
+def test_pack_upload_parity_counts_against_the_byte_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Parity shards are padded to the chunk size and must fit the cap too."""
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 1000\n")
+    source = tmp_path / "small.bin"
+    source.write_bytes(b"x" * 10)
+    envelope, code, _ = engine_run(["pack-upload", str(source), "--parity-shards", "2", "--json"])
+    assert code == 3
+    assert envelope["error"]["code"] == "POLICY_DENIED"
+
+
+def test_archive_upload_preflight_honors_selection_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_service
+) -> None:
+    """Excluded files must not count against the pre-build byte budget."""
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 2000\n")
+    big = tmp_path / "archive-src"
+    big.mkdir()
+    (big / "huge.bin").write_bytes(b"h" * 5000)
+    (big / "tiny.txt").write_text("small")
+    export = tmp_path / "guest.key"
+    envelope, code, _ = engine_run(
+        ["guest", "--export-token", str(export), "--auth-mode", "api", "--json"]
+    )
+    assert code == 0, envelope
+    envelope, code, _ = engine_run(
+        [
+            "archive-upload",
+            str(big),
+            "--exclude",
+            "huge.bin",
+            "--export-token",
+            str(tmp_path / "archive-export.key"),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    # Without selection-aware preflight this was POLICY_DENIED (5000 > 2000).
+    assert not (code == 3 and envelope.get("error", {}).get("code") == "POLICY_DENIED"), envelope
+
+
+def test_archive_upload_caps_the_generated_archive_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_service
+) -> None:
+    """Tar headers/padding can push the real upload over a cap the source fits."""
+    _write_policy(tmp_path, monkeypatch, "max_bytes_per_run = 100\n")
+    src = tmp_path / "archive-tiny"
+    src.mkdir()
+    (src / "a.txt").write_text("aa")
+    (src / "b.txt").write_text("bb")
+    export = tmp_path / "guest.key"
+    envelope, code, _ = engine_run(
+        ["guest", "--export-token", str(export), "--auth-mode", "api", "--json"]
+    )
+    assert code == 0, envelope
+    envelope, code, _ = engine_run(
+        [
+            "archive-upload",
+            str(src),
+            "--archive-compression",
+            "none",
+            "--export-token",
+            str(tmp_path / "archive-export.key"),
+            "--auth-mode",
+            "api",
+            "--json",
+        ]
+    )
+    assert code == 3, envelope
+    assert envelope["error"]["code"] == "POLICY_DENIED"

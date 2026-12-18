@@ -151,3 +151,35 @@ def test_sync_mirror_and_bidirectional(tmp_path: Path) -> None:
     assert (local / "orphan.txt").read_bytes() == remote_blob
     assert uploaded_files == ["local_only.txt"]
     client.close()
+
+
+def test_sync_bidirectional_accepts_a_missing_local_dir(tmp_path, monkeypatch, fake_service):
+    """A byte cap must not reject the run before sync creates the directory.
+
+    `sync_bidirectional` supports an absent local root (`mkdir`); the preflight
+    used to call `plan_upload` on it first and fail the whole command.
+    """
+    from gofile_tool.cli.engine import run as engine_run
+
+    config = tmp_path / "xdg" / "gofile-tool"
+    config.mkdir(parents=True, exist_ok=True)
+    (config / "gft.policy.toml").write_text("max_bytes_per_run = 10\n", encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.delenv("GFT_POLICY_BYPASS", raising=False)
+
+    import gofile_tool.transfers.sync as sync_mod
+
+    seen: dict[str, str] = {}
+
+    def _fake_bidirectional(client, local_dir, folder_id, **kwargs):
+        seen["dir"] = str(local_dir)
+        return {"direction": "bidirectional", "dry_run": bool(kwargs.get("dry_run"))}
+
+    monkeypatch.setattr(sync_mod, "sync_bidirectional", _fake_bidirectional)
+    missing = tmp_path / "not-created-yet"
+    assert not missing.exists()
+    envelope, code, _ = engine_run(
+        ["sync", str(missing), "--bidirectional", "--folder-id", "FLD1", "--json"]
+    )
+    assert code == 0, envelope
+    assert seen["dir"] == str(missing)

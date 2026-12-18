@@ -95,13 +95,36 @@ def _keygen_audit_signing_key(args: Namespace) -> dict[str, Any]:
     """Write an Ed25519 audit-signing keypair to the config directory (mode 0600)."""
     import stat as stat_module
 
-    from gofile_tool.controlplane.audit import audit_key_path
+    from gofile_tool.controlplane.audit import DEFAULT_AUDIT_LOG, _writer_lock, audit_key_path
     from gofile_tool.transfers.signing import generate_ed25519_keypair
 
     kp = generate_ed25519_keypair()
     path = audit_key_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     force = bool(getattr(args, "force", False))
+    warnings: list[str] = []
+
+    def _write_key() -> None:
+        payload = json.dumps(kp, sort_keys=True, separators=(",", ":")) + "\n"
+        fd = os.open(
+            path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+        except OSError as exc:
+            raise GofileError(
+                "FILESYSTEM_ERROR", f"Cannot write audit signing key: {exc}"
+            ) from None
+        os.chmod(path, 0o600)
+        mode = stat_module.S_IMODE(os.stat(path).st_mode)
+        if mode != 0o600:
+            raise GofileError(
+                "FILESYSTEM_ERROR", f"Audit signing key must be mode 0600, got {oct(mode)}"
+            )
+
     if path.exists() or path.is_symlink():
         if not force:
             raise GofileError("COLLISION", f"Audit signing key already exists: {path}")
@@ -113,36 +136,37 @@ def _keygen_audit_signing_key(args: Namespace) -> dict[str, Any]:
         # --verify-pubkey` checks the whole log against a single key, so a
         # mixed-signature log verifies with neither. Refuse until the operator
         # archives (or verifies and removes) the existing log.
+        #
+        # The check and the replacement run under the same sidecar lock
+        # `AuditLog.append` takes, so either an append lands first (and the
+        # non-empty check refuses rotation) or rotation completes first (and
+        # the next append's `key_loader` reads the new key).
         # `is_file()` already swallows stat errors (missing/unreadable → False).
-        log = Path(".gft-controlplane-audit.jsonl")
-        has_records = log.is_file() and log.stat().st_size > 0
-        if has_records:
-            raise GofileError(
-                "COLLISION",
-                f"Refusing to replace the audit signing key while {log} holds "
-                "signed records; verify or archive the log first, then retry",
-            )
-    payload = json.dumps(kp, sort_keys=True, separators=(",", ":")) + "\n"
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-    except OSError as exc:
-        raise GofileError("FILESYSTEM_ERROR", f"Cannot write audit signing key: {exc}") from None
-    os.chmod(path, 0o600)
-    mode = stat_module.S_IMODE(os.stat(path).st_mode)
-    if mode != 0o600:
-        raise GofileError(
-            "FILESYSTEM_ERROR", f"Audit signing key must be mode 0600, got {oct(mode)}"
+        log = DEFAULT_AUDIT_LOG
+        with _writer_lock(log.with_name(log.name + ".lock")):
+            has_records = log.is_file() and log.stat().st_size > 0
+            if has_records:
+                raise GofileError(
+                    "COLLISION",
+                    f"Refusing to replace the audit signing key while {log} holds "
+                    "signed records; verify or archive the log first, then retry. "
+                    "Custom --audit-log files are not checked here: archive them "
+                    "as well before rotating",
+                )
+            _write_key()
+        warnings.append(
+            "Only the default audit log was checked for signed records; "
+            "archive any custom --audit-log files before rotating the signing key"
         )
+    else:
+        _write_key()
     # The private key stays on disk only; the envelope returns the public half.
     return {
         "ok": True,
         "algorithm": kp["algorithm"],
         "public_key": kp["public_key"],
         "saved_to": str(path),
+        **({"warnings": warnings} if warnings else {}),
     }
 
 

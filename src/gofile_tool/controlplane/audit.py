@@ -10,13 +10,16 @@ import re
 import threading
 import time
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.locks import lock_file
 
 AUDIT_KEY_ENV = "GFT_AUDIT_KEY"
 _AUDIT_KEY_MAX_BYTES = 8192
+#: Default audit-log location (relative to the working directory) shared by
+#: `keygen --audit`, `controlplane-*`, and `audit-verify`.
+DEFAULT_AUDIT_LOG = Path(".gft-controlplane-audit.jsonl")
 
 _TAIL_WINDOW = 65536
 
@@ -87,9 +90,19 @@ def load_audit_signing_key() -> Optional[str]:
 class AuditLog:
     """Hash-chained append-only JSONL audit log with tamper detection."""
 
-    def __init__(self, path: str | os.PathLike[str], *, signing_key: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        path: str | os.PathLike[str],
+        *,
+        signing_key: Optional[str] = None,
+        key_loader: Optional[Callable[[], Optional[str]]] = None,
+    ) -> None:
         self.path = Path(path)
         self.signing_key = signing_key
+        # When set, `append` re-reads the key under the writer lock so a
+        # concurrent `keygen --audit --force` rotation cannot strand a record
+        # signed with the replaced key.
+        self.key_loader = key_loader
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock_path = self.path.with_name(self.path.name + ".lock")
         self._lock = threading.Lock()
@@ -204,13 +217,14 @@ class AuditLog:
                 "details": details,
                 "prev": previous,
             }
+            signing_key = self.key_loader() if self.key_loader is not None else self.signing_key
             try:
                 record = {**payload, "hash": self._digest(previous, payload)}
-                if self.signing_key:
+                if signing_key:
                     from gofile_tool.transfers.signing import sign_bytes
 
                     record["sig"] = sign_bytes(
-                        self._canonical(payload).encode("utf-8"), self.signing_key
+                        self._canonical(payload).encode("utf-8"), signing_key
                     )
                 line = json.dumps(record, sort_keys=True, separators=(",", ":"))
             except (TypeError, ValueError):

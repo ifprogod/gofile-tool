@@ -146,6 +146,7 @@ def archive_upload(
     chunk_size: Optional[int] = None,
     workers: int = 4,
     public: bool = False,
+    policy_file: Optional[str] = None,
     **selection: Any,
 ) -> dict[str, Any]:
     """Pack `source_dir` into `.tar.{gz,zst,xz}` or `.tar` (with optional `.gftidx` index) and upload."""
@@ -176,6 +177,12 @@ def archive_upload(
         upload_target, encrypted = _encrypt_archive(
             tmp, stem, tar_path, passphrase, kdf, recipient_pubkey
         )
+        # The generated archive (tar headers, padding, optional index, and any
+        # encryption envelope) is what actually crosses the wire: enforce the
+        # byte cap against its real size, not the pre-build source total.
+        from gofile_tool.policy import assert_bytes_planned
+
+        assert_bytes_planned(upload_target.stat().st_size, policy_file)
 
         if chunk_size is not None:
             res = pack_upload(

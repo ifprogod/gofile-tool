@@ -12,6 +12,7 @@ import threading as threading
 from dataclasses import dataclass
 from pathlib import Path as Path
 from typing import Any as Any
+from typing import Callable
 from typing import Mapping as Mapping
 from typing import Optional as Optional
 
@@ -66,8 +67,13 @@ class ControlPlane:
         principals_path: Optional[str | os.PathLike[str]] = None,
         *,
         audit_signing_key: Optional[str] = None,
+        audit_signing_key_loader: Optional[Callable[[], Optional[str]]] = None,
     ) -> None:
-        self.audit = AuditLog(audit_path, signing_key=audit_signing_key)
+        self.audit = AuditLog(
+            audit_path,
+            signing_key=audit_signing_key,
+            key_loader=audit_signing_key_loader,
+        )
         self.principals_path = (
             Path(principals_path)
             if principals_path is not None

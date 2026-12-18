@@ -189,9 +189,10 @@ def _run_sync(client: _ExtendedClient, args: Namespace, password: Optional[str])
             raise GofileError(
                 "INVALID_INPUT", "sync --bidirectional requires --folder-id FOLDER_ID"
             )
-        if not args.dry_run:
-            # The push side of a bidirectional run moves local bytes too; the
-            # download side is already covered by the download-path cap check.
+        if not args.dry_run and Path(args.target).exists():
+            # The push side of a bidirectional run moves local bytes too; an
+            # absent local directory means nothing to push (the pull side is
+            # capped inside `sync_pull` against the exact remote bytes).
             from gofile_tool.policy import assert_path_bytes_planned
 
             assert_path_bytes_planned(
@@ -208,6 +209,7 @@ def _run_sync(client: _ExtendedClient, args: Namespace, password: Optional[str])
             segments=getattr(args, "segments", 1),
             password=password,
             dry_run=args.dry_run,
+            policy=getattr(args, "policy", None),
             **hc_extra,
             **selection_options(args),
         )

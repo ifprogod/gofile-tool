@@ -332,6 +332,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_sync_hash_cache.py",
         "test_sync_modes.py",
         "test_sync_paged_and_collision_branches.py",
+        "test_sync_pull_policy.py",
         "test_sync_push_vanished_files.py",
         "test_sync_remote_copies.py",
         "test_transfer_faults.py",

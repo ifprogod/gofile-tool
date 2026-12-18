@@ -89,7 +89,10 @@ def run_controlplane_user_add_command(args: Namespace) -> dict[str, Any]:
     audit_path = args.audit_log or ".gft-controlplane-audit.jsonl"
     from gofile_tool.controlplane.audit import load_audit_signing_key
 
-    plane = ControlPlane(audit_path, audit_signing_key=load_audit_signing_key())
+    # Load the signing key at append time (under the writer lock) instead of
+    # once at construction: a concurrent key rotation must not leave this
+    # command signing with the replaced key.
+    plane = ControlPlane(audit_path, audit_signing_key_loader=load_audit_signing_key)
     return plane.add_principal(args.target, args.role)
 
 
