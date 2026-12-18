@@ -218,3 +218,25 @@ def assert_bytes_planned(total_bytes: int, policy_file: Optional[str]) -> None:
             f"{policy.max_bytes_per_run} in {policy.source or 'gft.policy.toml'}; "
             f"set {POLICY_ENV_BYPASS}=1 to override",
         )
+
+
+def assert_path_bytes_planned(
+    source: Any,
+    policy_file: Optional[str],
+    *,
+    recursive: bool = True,
+    selection: Any = None,
+) -> None:
+    """Preflight a local `source` against `max_bytes_per_run` before transferring.
+
+    Transfer commands that do not go through the plain `upload` path (sync push,
+    pack-upload, archive-upload, stream-upload) reach the same cap through this
+    helper so a policy typo or alternate command cannot bypass the budget. The
+    scan is skipped entirely when no cap is configured.
+    """
+    if planned_bytes_cap(policy_file) is None:
+        return
+    from gofile_tool.transfers.upload_plan import plan_upload
+
+    plan = plan_upload(str(source), recursive=recursive, **(selection or {}))
+    assert_bytes_planned(int(plan.get("total_bytes") or 0), policy_file)

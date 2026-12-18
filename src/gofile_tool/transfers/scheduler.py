@@ -43,6 +43,10 @@ class AdaptiveScheduler:
         self._baseline: float = 0.0
         self._ewma: float = 0.0
         self._has_baseline = False
+        # Throughput of the previous evaluated window; growth compares against
+        # this instead of the baseline, which asymptotically chases the current
+        # rate and would otherwise block the limit from ever growing back.
+        self._last_rate: float = 0.0
         self._reductions = 0
         self._grows = 0
 
@@ -87,8 +91,11 @@ class AdaptiveScheduler:
                 self._baseline = rate
                 self._ewma = rate
                 self._has_baseline = True
+                self._last_rate = rate
                 return
             self._ewma = EWMA_ALPHA * rate + (1 - EWMA_ALPHA) * self._ewma
+            previous_rate = self._last_rate
+            self._last_rate = rate
             if rate < self._ratio * self._baseline:
                 if self._limit > 1:
                     self._limit = max(1, self._limit // 2)
@@ -97,7 +104,12 @@ class AdaptiveScheduler:
                 self._baseline = self._ewma
             else:
                 self._baseline = EWMA_ALPHA * rate + (1 - EWMA_ALPHA) * self._baseline
-                if rate >= self._baseline and self._limit < self._initial:
+                # Grow when throughput holds or recovers versus the previous
+                # window. Comparing to `self._baseline` strands the limit: the
+                # baseline chases the current rate from above, so a stable
+                # recovery (e.g. 120 KB/s after a collapse under a 143 KB/s
+                # baseline) never satisfies `rate >= baseline`.
+                if rate >= previous_rate and self._limit < self._initial:
                     self._limit += 1
                     self._grows += 1
                     self._cond.notify_all()

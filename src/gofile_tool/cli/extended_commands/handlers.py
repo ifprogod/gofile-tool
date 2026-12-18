@@ -189,6 +189,17 @@ def _run_sync(client: _ExtendedClient, args: Namespace, password: Optional[str])
             raise GofileError(
                 "INVALID_INPUT", "sync --bidirectional requires --folder-id FOLDER_ID"
             )
+        if not args.dry_run:
+            # The push side of a bidirectional run moves local bytes too; the
+            # download side is already covered by the download-path cap check.
+            from gofile_tool.policy import assert_path_bytes_planned
+
+            assert_path_bytes_planned(
+                args.target,
+                getattr(args, "policy", None),
+                recursive=True,
+                selection=selection_options(args),
+            )
         return sync_bidirectional(
             client,
             args.target,
@@ -218,6 +229,15 @@ def _run_sync(client: _ExtendedClient, args: Namespace, password: Optional[str])
     if mirror and not args.dry_run and not args.yes:
         raise GofileError(
             "INVALID_INPUT", "sync --mirror deletes remote orphans and requires --yes"
+        )
+    if not args.dry_run:
+        from gofile_tool.policy import assert_path_bytes_planned
+
+        assert_path_bytes_planned(
+            args.target,
+            getattr(args, "policy", None),
+            recursive=True,
+            selection=selection_options(args),
         )
     return sync_push(
         client,

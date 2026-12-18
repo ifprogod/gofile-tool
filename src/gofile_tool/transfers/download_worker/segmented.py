@@ -263,8 +263,11 @@ def _transfer_segmented(
                             return
                         item = pending.popleft()
                     s_idx, bounds = item
-                    seg_deadline = time.monotonic() + SEGMENT_DEADLINE_S
+                    # Start the segment deadline only after a slot is granted:
+                    # a worker queued behind the adaptive limit must not burn
+                    # its attempt budget while waiting.
                     scheduler.acquire()
+                    seg_deadline = time.monotonic() + SEGMENT_DEADLINE_S
                     try:
                         gated(
                             controller,
