@@ -9,6 +9,8 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Home / documentation index](https://ifprogod.github.io/gofile-tool/)
 - [Installation and extras](https://ifprogod.github.io/gofile-tool/guides/installation.vi/)
 - [Upload files from the command line](https://ifprogod.github.io/gofile-tool/guides/cli-upload.en/)
+- [Downloads from the command line](https://ifprogod.github.io/gofile-tool/guides/downloads.en/)
+- [Policy & guardrails (`gft.policy.toml`)](https://ifprogod.github.io/gofile-tool/guides/policy-and-guardrails.en/)
 - [FAQ](https://ifprogod.github.io/gofile-tool/guides/faq.en/)
 - [MCP server for Claude / Cursor](https://ifprogod.github.io/gofile-tool/guides/mcp.en/)
 - [Python SDK](https://ifprogod.github.io/gofile-tool/guides/python-sdk.en/)

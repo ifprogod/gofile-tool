@@ -69,7 +69,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 | `COLLISION` | 2 | false | The destination file, token export, skill directory, scheduled job, or control-plane principal already exists. |
 | `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
 | `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
-| `POLICY_DENIED` | 3 | false | The local `gft.policy.toml` refused the command (deny list, dry-run-only list, overwrite ban, or the per-run byte cap); set `GFT_POLICY_BYPASS=1` for an audited override. |
+| `POLICY_DENIED` | 3 | false | The local `gft.policy.toml` refused the command (deny list, dry-run-only list, overwrite ban, or the per-run byte cap); set `GFT_POLICY_BYPASS=1` for an audited override. See [Policy & guardrails](../guides/policy-and-guardrails.en.md). |
 | `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`). |
 | `PASSWORD_REQUIRED` | 3 | false | The folder needs a password; supply it through `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Unambiguous account-tier gate (`error-notPremium` without `401`/`403`). |

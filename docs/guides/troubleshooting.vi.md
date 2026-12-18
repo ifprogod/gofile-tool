@@ -31,6 +31,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 | `PASSWORD_REQUIRED` (`3`) | Nội dung yêu cầu mật khẩu | Truyền `--password-env VAR_NAME` (biến chứa mật khẩu thuần; client tự băm SHA-256) |
 | `CONTENT_EXPIRED` (`3`) | Nội dung đã hết hạn | Dùng `gft lifecycle … --lifecycle-action keepalive --yes` để gia hạn trước khi hết hạn, hoặc khôi phục từ bản sao |
 | `CONTENT_FROZEN` (`3`) | File nằm trong kho lạnh (`isFrozen`) | Chờ dịch vụ mở băng; GFT không vượt yêu cầu truy cập của dịch vụ |
+| `POLICY_DENIED` (`3`) | `gft.policy.toml` cục bộ từ chối lệnh (danh sách cấm, chỉ-được-dry-run, cấm ghi đè, trần byte mỗi lần chạy) | Sửa chính sách, lên kế hoạch bằng `--dry-run`, hoặc đặt `GFT_POLICY_BYPASS=1` (ghi nhật ký kiểm toán); xem [chính sách & hàng rào](policy-and-guardrails.md) |
 | `NETWORK_ERROR` (`4`) | Lỗi mạng, TLS, proxy, timeout hoặc HTTP `5xx` | Xem mục 5 |
 | `RATE_LIMIT` (`4`) | HTTP `429` hoặc `error-rateLimit` | Xem mục 5 |
 | `DEADLINE` (`4`) | Hết ngân sách thời gian của supervisor | Xem mục 5 |

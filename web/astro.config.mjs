@@ -140,6 +140,8 @@ export default defineConfig({
           items: [
             { slug: 'guides/installation', translations: { vi: 'Cài đặt' } },
             { slug: 'guides/cli-upload', translations: { vi: 'Tải lên từ dòng lệnh' } },
+            { slug: 'guides/downloads', translations: { vi: 'Tải xuống từ dòng lệnh' } },
+            { slug: 'guides/policy-and-guardrails', translations: { vi: 'Chính sách & hàng rào' } },
             { slug: 'guides/cli-workflows', translations: { vi: 'Quy trình CLI' } },
             { slug: 'guides/faq', translations: { vi: 'Câu hỏi thường gặp' } },
             { slug: 'guides/mcp', translations: { vi: 'Máy chủ MCP' } },

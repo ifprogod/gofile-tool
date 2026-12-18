@@ -89,6 +89,18 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
   [CLI upload guide](guides/cli-upload.md)
 
+- :material-cloud-download: **Command-line downloads**
+
+  Segmented resumable transfers, adaptive scheduling, region probe, content-addressed cache.
+
+  [Download guide](guides/downloads.md)
+
+- :material-shield-check: **Policy guardrails**
+
+  Declarative `gft.policy.toml`: deny commands, byte budgets, dry-run-first, overwrite control.
+
+  [Policy & guardrails](guides/policy-and-guardrails.md)
+
 - :material-frequently-asked-questions: **FAQ**
 
  14 short answers: tokens, exit codes, MCP, Windows, recovery.

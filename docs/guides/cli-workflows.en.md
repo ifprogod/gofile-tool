@@ -71,17 +71,23 @@ gft archive-upload ./src --folder-id FOLDER_ID --archive-compression none --toke
 gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-file ./acc1.token --auth-mode quickjs --json
 
 # Incremental sync (push, --pull, --mirror --yes, --bidirectional), watch, dedup & cloud clone:
-gft sync ./dataset --folder-id FOLDER_ID -w 16 --bidirectional --auth-mode quickjs --token-file ./acc1.token --json
+gft sync ./dataset --folder-id FOLDER_ID -w 16 --auth-mode quickjs --token-file ./acc1.token --json
 gft sync CONTENT_ID -o ./dataset --pull -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+gft sync ./dataset --folder-id FOLDER_ID --mirror --yes -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+gft sync ./dataset --folder-id FOLDER_ID --bidirectional -w 16 --auth-mode quickjs --token-file ./acc1.token --json
 gft watch ./dataset --folder-id FOLDER_ID --watch-interval 5 --max-cycles 0 --hash-cache ./dataset.hash.sqlite3 --token-file ./acc1.token --auth-mode quickjs --json
 gft dedup FOLDER_ID --recursive --apply --yes --auth-mode quickjs --token-file ./acc1.token --json
 gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./acc1.token --json
+gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 14 --token-file ./acc1.token --auth-mode quickjs --json
+gft lifecycle FOLDER_ID --lifecycle-action keepalive --extend-days 30 --yes --token-file ./acc1.token --auth-mode quickjs --json
+gft lifecycle ./dataset --lifecycle-action heal --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
 - `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth, `--adaptive-rate` enables AIMD pacing, `--strict` turns unsafe remote names into `UNSAFE_PATH`, and `--no-verify` degrades to size-only validation.
 - `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
 - `gft public CONTENT_ID` updates the selected content's public attribute; actual read access remains server-controlled and may depend on folder inheritance. Before relying on privacy for a child inside a public folder, test with a disposable folder and a separate reader account. This audit did not run a live visibility test.
 - `sync --pull` takes the remote code as `TARGET` and the local directory as `-o`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`. A push re-uploads a changed file and then removes the superseded remote copy.
+- `--hash-cache FILE` is a SQLite cache of `(device, inode, size, mtime_ns)` shared by `sync`, `watch` and `lifecycle`.
 - `lifecycle` adds `--lifecycle-action audit|keepalive|heal` (`keepalive` requires `--yes`, `heal` requires a local mirror target plus `--folder-id`). `heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files.
 
 ## 4. Ten-million-file SQLite WAL uploads, `gft queue`, and `gft check`

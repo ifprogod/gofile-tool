@@ -89,6 +89,18 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
   [Hướng dẫn upload CLI](guides/cli-upload.md)
 
+- :material-cloud-download: **Tải xuống từ dòng lệnh**
+
+  Tải đa đoạn có thể tiếp tục, lịch trình thích nghi, dò region, cache theo nội dung.
+
+  [Hướng dẫn tải xuống](guides/downloads.md)
+
+- :material-shield-check: **Chính sách bảo vệ**
+
+  `gft.policy.toml` khai báo: cấm lệnh, trần byte, ép dry-run trước, kiểm soát ghi đè.
+
+  [Chính sách & hàng rào](guides/policy-and-guardrails.md)
+
 - :material-frequently-asked-questions: **FAQ**
 
   14 câu trả lời ngắn: token, mã lỗi, MCP, Windows, khôi phục.

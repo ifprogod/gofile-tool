@@ -31,6 +31,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 | `PASSWORD_REQUIRED` (`3`) | Content requires a password | Pass `--password-env VAR_NAME` (variable holding the plain password; the client hashes SHA-256 itself) |
 | `CONTENT_EXPIRED` (`3`) | Content has expired | Use `gft lifecycle … --lifecycle-action keepalive --yes` before expiry, or restore from a copy |
 | `CONTENT_FROZEN` (`3`) | File is in cold storage (`isFrozen`) | Wait for the service to unfreeze; GFT never bypasses service access requirements |
+| `POLICY_DENIED` (`3`) | The local `gft.policy.toml` refused the command (deny list, dry-run-only list, overwrite ban, per-run byte cap) | Edit the policy, plan with `--dry-run`, or set `GFT_POLICY_BYPASS=1` (audit-logged); see [policy & guardrails](policy-and-guardrails.md) |
 | `NETWORK_ERROR` (`4`) | Network, TLS, proxy, timeout or HTTP `5xx` failure | See section 5 |
 | `RATE_LIMIT` (`4`) | HTTP `429` or `error-rateLimit` | See section 5 |
 | `DEADLINE` (`4`) | Supervisor time budget exhausted | See section 5 |
