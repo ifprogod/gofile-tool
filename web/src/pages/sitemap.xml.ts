@@ -6,7 +6,12 @@ const SITE = 'https://ifprogod.github.io/gofile-tool/';
 export const GET: APIRoute = async () => {
   const entries = await getCollection('docs');
   const urls = entries
-    .map((e) => (e.id === 'index' ? SITE : SITE + e.id.replace(/\/?$/, '/') + ''))
+    .map((e) => {
+      // `index` and `en/index` are directory roots: `.../en/index/` 404s while
+      // Starlight serves the English landing at `.../en/`.
+      const id = e.id === 'index' ? '' : e.id.replace(/\/index$/, '');
+      return id === '' ? SITE : SITE + id.replace(/\/?$/, '/') + '';
+    })
     .sort();
   const xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
