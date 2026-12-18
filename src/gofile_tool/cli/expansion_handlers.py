@@ -60,32 +60,14 @@ def run_schedule_command(client: Any, args: Namespace) -> dict[str, Any]:
 
 def run_plugin_list_command(args: Namespace) -> dict[str, Any]:
     """Return the plugin API version and every registered plugin, built-ins included."""
+    from gofile_tool.plugins.builtins import BUILTIN_MANIFESTS
     from gofile_tool.plugins.sdk import PLUGIN_API_VERSION, default_registry
-    from gofile_tool.storage import LocalStorage
-    from gofile_tool.storage.s3 import S3Storage
-    from gofile_tool.storage.sftp import SFTPStorage
-    from gofile_tool.storage.webdav import WebDAVStorage
 
     registry = default_registry()
-    builtins = (
-        ("local", LocalStorage),
-        ("s3", S3Storage),
-        ("sftp", SFTPStorage),
-        ("webdav", WebDAVStorage),
-    )
-    for name, factory in builtins:
-        if not any(item.name == name for item in registry.manifests("storage")):
-            from gofile_tool.plugins.sdk import PluginManifest
-
-            registry.register(
-                PluginManifest(
-                    name=name,
-                    version="1.0.0",
-                    api_version=PLUGIN_API_VERSION,
-                    kind="storage",
-                    factory=factory,
-                )
-            )
+    registry.discover()  # entry-point group `gofile_tool.plugins` (fail-closed)
+    for manifest in BUILTIN_MANIFESTS:
+        if not any(item.name == manifest.name for item in registry.manifests(manifest.kind)):
+            registry.register(manifest, skip_identical=True)
     return {
         "ok": True,
         "api_version": PLUGIN_API_VERSION,

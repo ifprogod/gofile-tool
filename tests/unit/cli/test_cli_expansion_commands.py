@@ -320,3 +320,23 @@ def test_handler_edge_cases(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
 
     monkeypatch.setattr(WebUIServer, "serve_forever", interrupt)
     assert handlers.run_webui_command(_args(tmp_path, once=False))["serving"] is False
+
+
+def test_plugin_list_command_registers_builtins_without_entry_points(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The legacy plugin-list command must fill built-ins even with no entry points."""
+    from gofile_tool.plugins import sdk
+    from gofile_tool.plugins.sdk import PluginRegistry
+
+    fresh = PluginRegistry()
+    monkeypatch.setattr(sdk, "default_registry", lambda: fresh)
+
+    class _EmptyEntryPoints:
+        def select(self, **kwargs):
+            return []
+
+    monkeypatch.setattr(sdk.metadata, "entry_points", lambda: _EmptyEntryPoints())
+    data = handlers.run_plugin_list_command(_args(Path(".")))
+    names = {item["name"] for item in data["plugins"]}
+    assert {"local", "s3", "sftp", "webdav"} <= names

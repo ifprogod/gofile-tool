@@ -23,6 +23,8 @@ class PluginManifest:
     api_version: str
     kind: str
     factory: Callable[..., Any]
+    # Minimum host API the plugin needs; None accepts the host as-is.
+    requires_api: Optional[str] = None
 
     def validate(self) -> None:
         """Raise `INVALID_INPUT` unless the name, kind, and versions are valid."""
@@ -30,6 +32,8 @@ class PluginManifest:
             raise GofileError("INVALID_INPUT", "Plugin manifest requires name and kind")
         if not _SEMVER.match(self.version) or not _SEMVER.match(self.api_version):
             raise GofileError("INVALID_INPUT", "Plugin versions must be semantic MAJOR.MINOR.PATCH")
+        if self.requires_api is not None and not _SEMVER.match(self.requires_api):
+            raise GofileError("INVALID_INPUT", "requires_api must be semantic MAJOR.MINOR.PATCH")
 
 
 def parse_semver(value: str) -> tuple[int, int, int]:
@@ -47,6 +51,24 @@ def is_compatible(api_version: str, current: str = PLUGIN_API_VERSION) -> bool:
     return major == cur_major and minor <= cur_minor
 
 
+def _same_identity(left: PluginManifest, right: PluginManifest) -> bool:
+    """Whether two manifests describe the same plugin (metadata only, factory ignored)."""
+    return (left.name, left.kind, left.version, left.api_version, left.requires_api) == (
+        right.name,
+        right.kind,
+        right.version,
+        right.api_version,
+        right.requires_api,
+    )
+
+
+def host_satisfies(required: str, current: str = PLUGIN_API_VERSION) -> bool:
+    """Whether host API `current` meets the plugin's `required` minimum (same major, >= minor/patch)."""
+    req_major, req_minor, req_patch = parse_semver(required)
+    cur_major, cur_minor, cur_patch = parse_semver(current)
+    return cur_major == req_major and (cur_minor, cur_patch) >= (req_minor, req_patch)
+
+
 class PluginRegistry:
     """Validated registry of plugin factories, optionally loaded from entry points."""
 
@@ -54,8 +76,19 @@ class PluginRegistry:
         self._plugins: dict[tuple[str, str], PluginManifest] = {}
         self._lock = threading.RLock()
 
-    def register(self, manifest: PluginManifest, *, replace: bool = False) -> None:
-        """Validate and register a manifest; duplicates need `replace=True`."""
+    def register(
+        self,
+        manifest: PluginManifest,
+        *,
+        replace: bool = False,
+        skip_identical: bool = False,
+    ) -> None:
+        """Validate and register a manifest; duplicates need `replace=True`.
+
+        `skip_identical=True` makes re-registration of the exact same manifest a
+        no-op (idempotent discovery), while a DIFFERENT manifest under the same
+        key still raises `COLLISION`.
+        """
         manifest.validate()
         if not is_compatible(manifest.api_version):
             raise GofileError(
@@ -63,11 +96,23 @@ class PluginRegistry:
                 f"Plugin {manifest.name!r} targets incompatible API {manifest.api_version}; "
                 f"host API is {PLUGIN_API_VERSION}",
             )
+        if manifest.requires_api is not None and not host_satisfies(manifest.requires_api):
+            raise GofileError(
+                "INVALID_INPUT",
+                f"Plugin {manifest.name!r} requires host API {manifest.requires_api} or newer; "
+                f"host API is {PLUGIN_API_VERSION}",
+            )
         key = (manifest.kind, manifest.name)
         # The collision check and the insert are one atomic step: two threads
         # registering the same plugin must not both succeed.
         with self._lock:
-            if key in self._plugins and not replace:
+            existing = self._plugins.get(key)
+            if existing is not None and not replace:
+                # Identity is the metadata, not the factory object: reloading a
+                # pinned file re-executes it, producing a new function with the
+                # same plugin identity (the file's hash already guards behavior).
+                if skip_identical and _same_identity(existing, manifest):
+                    return
                 raise GofileError(
                     "COLLISION", f"Plugin already registered: {manifest.kind}/{manifest.name}"
                 )
@@ -104,7 +149,7 @@ class PluginRegistry:
                 raise GofileError(
                     "SCHEMA_ERROR", f"Plugin entry point {entry.name!r} is not a PluginManifest"
                 )
-            self.register(manifest)
+            self.register(manifest, skip_identical=True)
             loaded += 1
         return loaded
 

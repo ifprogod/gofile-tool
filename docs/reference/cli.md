@@ -16,7 +16,7 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (compatibility notice only; Tor is never managed) |
 
 The parser additionally accepts nine **expansion commands** that are not part of the `gft commands` catalogue; see [section 7](#7-backup-jobs-storage-plugins-envelopes-web-console--control-plane). `gft help COMMAND` works for every command, catalogued or not.
@@ -28,7 +28,7 @@ The parser additionally accepts nine **expansion commands** that are not part of
 - `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (default `50` in Rich tables; `--json` never truncates), `--compact`, `--no-color` / `NO_COLOR`.
 - `--lang {en,vi}` (or `GFT_LANG`): localizes `error.message` and `warnings`; `error.code`, exit codes, and data keys never change.
 - `gft queue` always prints its own JSON document (`queue_schema_version: 1`) and does not accept `--json`, `--format`, or presentation flags.
-- The frontend commands `check`, `queue`, `profile`, `skill`, `commands`, and `examples` have their own parsers: they do not accept `--lang`, and passing it (or any other flag they do not define) exits `2`. Column labels stay in English.
+- The frontend commands `check`, `queue`, `profile`, `skill`, `plugin`, `commands`, and `examples` have their own parsers: they do not accept `--lang`, and passing it (or any other flag they do not define) exits `2`. Column labels stay in English.
 - A usage error is still an envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`.
 
 ## 3. Authentication, Token Pool, Encryption & Routing
@@ -109,6 +109,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `keygen` (`kg`) / `sign` / `verify-sig` | Generate `x25519` / `ed25519` keys (`--key-type`), sign manifests (`--sign-key-env`), and verify (`--verify-pubkey`) |
 | `tui` | Dual-pane Rich terminal explorer & quota dashboard (`--once` or interactive TTY) |
 | `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` for the bundled official Agent Skill |
+| `plugin` | `install FILE` (pin SHA-256 into `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (built-ins, entry points, allowlist pin status), `verify` (re-hash every pin; `missing`/`mismatch` fail closed and tampered files never load) |
 | `verify` / `schema` / `completion` | Local SHA-256 check (`--sha256 HEX`), JSON Schema v1 output, and `bash`/`zsh`/`fish` completions |
 
 ## 7. Backup Jobs, Storage Plugins, Envelopes, Web Console & Control Plane
@@ -150,7 +151,7 @@ A job file describes *what* to protect; credentials stay in the token/keyring/en
 
 ### 7.2. Storage Plugins, Control Plane & Web Console
 
-- **Storage plugins** implement `upload(source, key)`, `download(key, destination)`, `list(prefix)`, `delete(key)`, and `exists(key)`. Built-ins are `local`, `s3`, `sftp`, and `webdav`. Third-party plugins register a `PluginManifest` through the `gofile_tool.plugins` entry-point group; the registry is semver-gated (`PLUGIN_API_VERSION` `1.0.0`: same major, plugin minor not newer) and fails closed with `SCHEMA_ERROR` on a malformed entry point.
+- **Storage plugins** implement `upload(source, key)`, `download(key, destination)`, `list(prefix)`, `delete(key)`, and `exists(key)`. Built-ins are `local`, `s3`, `sftp`, and `webdav`. Third-party plugins register a `PluginManifest` through the `gofile_tool.plugins` entry-point group (declared in `pyproject.toml` with the four built-ins) or as a hash-pinned local file via `gft plugin install`; the registry is semver-gated (`PLUGIN_API_VERSION` `1.0.0`: same major, plugin minor not newer), honours an optional `requires_api` minimum (same major, host minor/patch ≥ required), and fails closed with `SCHEMA_ERROR` on a malformed entry point or allowlist.
 - **Control plane** roles are `viewer` (`read:jobs`, `read:audit`, `read:metrics`), `operator` (plus `run:backup`, `run:restore`, `write:jobs`), and `admin` (plus `manage:users`, `manage:tokens`). Principals live in a `0600` JSON store next to the audit log and keep only the SHA-256 digest of the token; a principal whose audit record cannot be written is rolled back. Audit records are hash-chained JSON Lines.
 - **Web console** serves `/`, `/static/app.js`, `/static/app.css`, and `/api/health`. The health endpoint requires the `X-GFT-Token` header (never a query string) and answers `401 {"ok": false, "error": "AUTH_REQUIRED"}` otherwise; unknown paths answer `404 {"ok": false, "error": "NOT_FOUND"}`. The token comes from `GFT_WEB_TOKEN` (at least `32` characters with at least `12` distinct characters) or is generated per process. `--allow-remote` permits exactly one non-loopback address behind a TLS reverse proxy; wildcard binds are always refused.
 

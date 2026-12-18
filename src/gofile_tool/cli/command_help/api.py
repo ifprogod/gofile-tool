@@ -67,6 +67,10 @@ def command_help_text(command: str) -> str:
         from gofile_tool.cli.skill_cli import skill_parser
 
         return skill_parser().format_help()
+    if command == "plugin":
+        from gofile_tool.plugins.cli import plugin_parser
+
+        return plugin_parser().format_help()
     canonical = ALIASES.get(command, command)
     all_commands = set(COMMANDS + EXTENDED_COMMANDS + list(ALIASES))
     if canonical not in all_commands:

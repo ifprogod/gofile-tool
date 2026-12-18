@@ -273,7 +273,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_webhooks.py",
     ),
     "unit/observability": ("test_observability.py",),
-    "unit/plugins": ("test_plugin_sdk.py",),
+    "unit/plugins": ("test_plugin_allowlist.py", "test_plugin_cli.py", "test_plugin_sdk.py"),
     "unit/skill": (
         "test_skill_helper_scripts.py",
         "test_skill_install_and_scripts.py",

@@ -79,6 +79,12 @@ all = [
 dev = ["pytest>=8", "pytest-cov>=7", "coverage>=7.10", "hypothesis>=6", "build>=1", "ruff>=0.9", "jsonschema>=4", "mypy>=1.15", "bandit>=1.8", "types-defusedxml>=0.7"]
 release = ["build>=1", "twine>=6"]
 
+[project.entry-points."gofile_tool.plugins"]
+local = "gofile_tool.plugins.builtins:LOCAL"
+s3 = "gofile_tool.plugins.builtins:S3"
+sftp = "gofile_tool.plugins.builtins:SFTP"
+webdav = "gofile_tool.plugins.builtins:WEBDAV"
+
 [project.scripts]
 gft-check-downloads = "gofile_tool.jobs.temp_downloads:main"
 gft-mcp = "gofile_tool.integrations.mcp.launcher:main"

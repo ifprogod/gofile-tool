@@ -112,3 +112,62 @@ def test_plugin_registry_registers_each_plugin_once() -> None:
     assert sorted(results) == ["COLLISION"] * 7 + ["ok"]
     assert registry.create("storage", "demo", bucket="b") == {"bucket": "b"}
     assert [item.name for item in registry.manifests("storage")] == ["demo"]
+
+
+def test_requires_api_gate_and_validation() -> None:
+    from gofile_tool.plugins.sdk import host_satisfies
+
+    assert host_satisfies("1.0.0")
+    assert host_satisfies("1.0.0", current="1.2.0")
+    assert not host_satisfies("1.99.0", current="1.2.0")
+    assert not host_satisfies("2.0.0", current="1.2.0")
+    with pytest.raises(GofileError, match="semantic"):
+        host_satisfies("v1")
+
+    good = PluginManifest(
+        "needs-minor",
+        "1.0.0",
+        "1.0.0",
+        "storage",
+        lambda **kwargs: kwargs,
+        requires_api="1.0.0",
+    )
+    registry = PluginRegistry()
+    registry.register(good)
+    assert registry.create("storage", "needs-minor") == {}
+
+    too_new = PluginManifest(
+        "future",
+        "1.0.0",
+        "1.0.0",
+        "storage",
+        lambda **kwargs: kwargs,
+        requires_api="9.0.0",
+    )
+    with pytest.raises(GofileError) as caught:
+        registry.register(too_new)
+    assert caught.value.code == "INVALID_INPUT"
+
+    malformed = PluginManifest(
+        "bad-req",
+        "1.0.0",
+        "1.0.0",
+        "storage",
+        lambda **kwargs: kwargs,
+        requires_api="not-semver",
+    )
+    with pytest.raises(GofileError) as caught:
+        malformed.validate()
+    assert caught.value.code == "INVALID_INPUT"
+
+
+def test_register_skip_identical_is_idempotent_but_collides_on_difference() -> None:
+    manifest = PluginManifest("dup", "1.0.0", "1.0.0", "storage", lambda **kwargs: kwargs)
+    registry = PluginRegistry()
+    registry.register(manifest, skip_identical=True)
+    registry.register(manifest, skip_identical=True)  # same manifest: no-op
+    assert len(registry.manifests()) == 1
+    other = PluginManifest("dup", "2.0.0", "1.0.0", "storage", lambda **kwargs: kwargs)
+    with pytest.raises(GofileError) as caught:
+        registry.register(other, skip_identical=True)
+    assert caught.value.code == "COLLISION"
