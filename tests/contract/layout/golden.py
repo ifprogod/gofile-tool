@@ -91,6 +91,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_hardening.py",
         "test_package.py",
         "test_suggestions.py",
+        "test_telemetry.py",
     ),
     "unit/api": (
         "test_api_status_redaction.py",

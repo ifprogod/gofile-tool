@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Optional, Protocol, Union
 
+from gofile_tool import telemetry
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import safe_destination
 from gofile_tool.transfers.download_worker import MAX_SEGMENTS, _DownloadClient
@@ -178,7 +179,8 @@ class DownloadMixin:
         from gofile_tool.policy import assert_bytes_planned
 
         # The walk already produced per-file sizes, so the policy cap costs no extra I/O.
-        assert_bytes_planned(sum(int(f.get("size") or 0) for f in files), policy_file)
+        planned_total = sum(int(f.get("size") or 0) for f in files)
+        assert_bytes_planned(planned_total, policy_file)
         options: dict[str, Any] = {"_end": end}
         if discard_on_cancel:
             options["discard_on_cancel"] = True
@@ -207,17 +209,26 @@ class DownloadMixin:
                 hit = _cache_hit(blob_store, f, root)
                 if hit is not None:
                     return hit
+            started = time.monotonic()
             result = self._get_one(f, root, verify, **options)
+            if result.get("ok") and not result.get("skipped"):
+                telemetry.append_event(
+                    "download",
+                    bytes=int(result.get("size") or 0),
+                    duration_ms=int((time.monotonic() - started) * 1000),
+                )
             if blob_store is not None and verify and result.get("ok"):
                 _cache_fill(blob_store, f, result)
             return result
 
         # Innermost transfer units (segments or whole files) share one window.
         transfer_window(self, workers * segments, fresh=True)
+        telemetry.begin_session("download", planned_total)
         try:
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 return list(pool.map(one, files))
         finally:
+            telemetry.end_session()
             if blob_store is not None:
                 blob_store.close()
 

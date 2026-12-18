@@ -141,3 +141,68 @@ def test_tui_loop_survives_snapshot_and_command_errors(tmp_path: Path) -> None:
     assert outputs[1] == "gft-tui: Invalid content code"
     assert outputs[2] == "gft-tui: connection reset"
     assert "Local" in outputs[3] and "Remote" in outputs[3]
+
+
+def _throughput_snapshot(**overrides: Any) -> dict[str, Any]:
+    snap: dict[str, Any] = {
+        "ok": True,
+        "local_root": "/tmp",
+        "local_entries": [],
+        "remote_target": None,
+        "remote_name": "",
+        "remote_entries": [],
+        "quota": None,
+        "activity": {"points": [], "ewma_bps": 0.0, "retries": 0, "events": 0},
+        "active": None,
+    }
+    snap.update(overrides)
+    return snap
+
+
+def test_throughput_panel_renders_sparkline_eta_and_retries() -> None:
+    from gofile_tool import telemetry
+
+    snap = _throughput_snapshot(
+        activity={
+            "points": [0, 0, 100, 400, 900, 1600, 2500, 2500, 3600, 4900],
+            "ewma_bps": 2048.0,
+            "retries": 3,
+            "events": 5,
+        },
+        active={"op": "download", "total": 10_000, "done": 4_000, "t": 0.0},
+    )
+    out = tui.render_tui_snapshot(snap, no_color=True)
+    assert "Throughput" in out
+    assert any(ch in telemetry.SPARK_BLOCKS for ch in out)
+    assert "2.0 KiB/s" in out
+    assert "ETA 2s" in out
+    assert "segment retries 3" in out
+
+
+def test_throughput_panel_stays_hidden_without_activity() -> None:
+    out = tui.render_tui_snapshot(_throughput_snapshot(), no_color=True)
+    assert "Throughput" not in out
+
+
+def test_collect_tui_snapshot_carries_activity_fields(tmp_path: Path) -> None:
+    snap = tui.collect_tui_snapshot(_NoToken(), local_dir=tmp_path)
+    assert isinstance(snap["activity"], dict)
+    assert snap["activity"]["points"] == [0] * 10
+    assert snap["active"] is None
+
+
+def test_format_eta_covers_minute_and_hour_scales() -> None:
+    assert tui._format_eta(47.9) == "47s"
+    assert tui._format_eta(200) == "3m20s"
+    assert tui._format_eta(7500) == "2h05m"
+    assert tui._format_eta(-3) == "0s"
+
+
+def test_throughput_line_skips_eta_until_the_first_bytes_land() -> None:
+    snap = _throughput_snapshot(
+        activity={"points": [0] * 9 + [512], "ewma_bps": 512.0, "retries": 0, "events": 1},
+        active={"op": "download", "total": 10_000, "done": 0, "t": 0.0},
+    )
+    line = tui._throughput_line(snap)
+    assert "512 B/s" in line
+    assert "ETA" not in line  # nothing completed yet: no honest ETA to show

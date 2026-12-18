@@ -13,6 +13,7 @@ from typing import Any, Mapping, Optional, Protocol, Union, cast
 
 import requests
 
+from gofile_tool import telemetry
 from gofile_tool.api.transport import decode_response
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -151,6 +152,7 @@ class UploadMixin:
         """Upload one local file and verify its size and MD5 against the pre-upload digest."""
         if not path or not Path(path).is_file():
             raise GofileError("INVALID_INPUT", "Upload source must be a file")
+        started = time.monotonic()
         end = _end if _end is not None else time.monotonic() + (timeout or self.deadline)
         fields: dict[str, Any] = {}
         if folder_id:
@@ -218,6 +220,11 @@ class UploadMixin:
             # check already covers.
             unchanged(fh, snapshot)
         d, page, code = _validated_upload_response(j)
+        telemetry.append_event(
+            "upload",
+            bytes=int(d.get("size") or 0),
+            duration_ms=int((time.monotonic() - started) * 1000),
+        )
         verified = _verified_upload_metadata(d, snapshot, digest)
         result: dict[str, Any] = dict(
             sha256=digest["sha256"],
