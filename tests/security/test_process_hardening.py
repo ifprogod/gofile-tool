@@ -96,3 +96,33 @@ def test_hardening_report_when_memory_lock_is_unavailable(monkeypatch):
     report = hardening.hardening_report()
     assert report["mlock"] == "unavailable"
     assert report["zeroize"] == "ok"
+
+
+def test_lock_memory_returns_false_when_mlock_reports_failure(monkeypatch):
+    """mlock returns -1 (not an exception) on failure; the result must be checked.
+
+    An untyped ctypes call also truncates the pointer on 64-bit platforms, so
+    the signature is declared explicitly before the call.
+    """
+    calls = {}
+
+    class _FailingMlock:
+        def __call__(self, addr, length):
+            calls["addr"] = addr
+            calls["length"] = length
+            return -1
+
+    class _Libc:
+        mlock = _FailingMlock()
+
+    def _cdll(_name, use_errno=False):
+        calls["use_errno"] = use_errno
+        return _Libc()
+
+    monkeypatch.setattr(hardening.ctypes, "CDLL", _cdll)
+    assert hardening.lock_memory(bytearray(b"x")) is False
+    assert calls["use_errno"] is True
+    assert calls["length"] == 1
+    # The address is passed as c_void_p (pointer-sized), never a raw C int.
+    assert isinstance(calls["addr"], hardening.ctypes.c_void_p)
+    assert calls["addr"].value

@@ -40,6 +40,10 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
             """"Install a token provider: pip install 'gofile-tool[quickjs]' and pass "  # nosec B105  # hint text, not a credential""",
         ),
         (
+            "plugins/store.py",
+            "exec(code, module.__dict__)  # nosec S102  # allowlisted, hash-pinned plugin body",
+        ),
+        (
             "transfers/plan_token.py",
             'TOKEN_PREFIX = "gftplan1"  # nosec B105  # public format marker, not a credential',
         ),

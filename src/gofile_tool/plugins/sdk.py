@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 import threading
 from dataclasses import dataclass
 from importlib import metadata
@@ -51,15 +52,34 @@ def is_compatible(api_version: str, current: str = PLUGIN_API_VERSION) -> bool:
     return major == cur_major and minor <= cur_minor
 
 
+def _factory_origin(factory: Any) -> tuple[str, str]:
+    """Return a stable origin key for `factory`: (source file, qualified name).
+
+    Reloading the same pinned file or rediscovering the same entry point yields
+    the same origin, while two distinct implementations sharing plugin metadata
+    do not.
+    """
+    module_name = getattr(factory, "__module__", "") or ""
+    module = sys.modules.get(module_name)
+    source = getattr(module, "__file__", None) if module is not None else None
+    return (str(source or module_name), str(getattr(factory, "__qualname__", "")))
+
+
 def _same_identity(left: PluginManifest, right: PluginManifest) -> bool:
-    """Whether two manifests describe the same plugin (metadata only, factory ignored)."""
+    """Whether two manifests describe the same plugin: metadata *and* factory origin.
+
+    Metadata alone is not enough: two entry points may publish identical
+    name/kind/version while providing different factories. Ignoring the origin
+    would let ``skip_identical`` keep whichever registered first and silently
+    drop the other implementation, so distinct origins are a collision.
+    """
     return (left.name, left.kind, left.version, left.api_version, left.requires_api) == (
         right.name,
         right.kind,
         right.version,
         right.api_version,
         right.requires_api,
-    )
+    ) and _factory_origin(left.factory) == _factory_origin(right.factory)
 
 
 def host_satisfies(required: str, current: str = PLUGIN_API_VERSION) -> bool:
@@ -108,9 +128,9 @@ class PluginRegistry:
         with self._lock:
             existing = self._plugins.get(key)
             if existing is not None and not replace:
-                # Identity is the metadata, not the factory object: reloading a
-                # pinned file re-executes it, producing a new function with the
-                # same plugin identity (the file's hash already guards behavior).
+                # Identity is metadata + factory origin: reloading a pinned file
+                # re-executes it but keeps the same source path, while two
+                # distinct implementations with equal metadata stay a collision.
                 if skip_identical and _same_identity(existing, manifest):
                     return
                 raise GofileError(

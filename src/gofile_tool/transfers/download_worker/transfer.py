@@ -166,21 +166,6 @@ def transfer_one(
         dst = safe_destination(outdir, f)
         store = SafeStore(outdir, f).__enter__()
         url = trusted_download_url(f.get("link"))
-        if region_probe:
-            from gofile_tool.transfers.region_probe import (
-                pick_fastest_host,
-                rewrite_link_host,
-            )
-
-            probed = pick_fastest_host(
-                url,
-                f.get("servers"),
-                end=end,
-                session=self.session,
-                remaining=self.remaining,
-            )
-            if probed:
-                url = rewrite_link_host(url, probed)
         size, md5 = _metadata(f, verify, warnings)
         tmp = ".part"
         identity = dict(id=f.get("id"), size=size, md5=md5)
@@ -217,6 +202,23 @@ def transfer_one(
                 "COLLISION",
                 "Existing destination differs; move it or choose another output directory",
             )
+        # Probe only after the existing-file skip/collision decision: a rerun
+        # that would skip must not spend (or fail on) its remaining probe budget.
+        if region_probe:
+            from gofile_tool.transfers.region_probe import (
+                pick_fastest_host,
+                rewrite_link_host,
+            )
+
+            probed = pick_fastest_host(
+                url,
+                f.get("servers"),
+                end=end,
+                session=self.session,
+                remaining=self.remaining,
+            )
+            if probed:
+                url = rewrite_link_host(url, probed)
         _prepare_partial(store, tmp, identity, size, resumable)
         segmented_result = _try_segmented_download(
             self,

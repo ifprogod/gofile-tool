@@ -171,3 +171,42 @@ def test_register_skip_identical_is_idempotent_but_collides_on_difference() -> N
     with pytest.raises(GofileError) as caught:
         registry.register(other, skip_identical=True)
     assert caught.value.code == "COLLISION"
+
+
+def test_distinct_factories_with_equal_metadata_collide() -> None:
+    """Two entry points sharing name/kind/version but not code must not silently merge.
+
+    Entry-point plugins are not hash-pinned: keeping whichever registered first
+    would hide the second implementation entirely.
+    """
+    from gofile_tool.plugins.sdk import PLUGIN_API_VERSION, PluginRegistry
+
+    registry = PluginRegistry()
+
+    def factory_a(**kwargs):
+        return "a"
+
+    def factory_b(**kwargs):
+        return "b"
+
+    manifest_a = PluginManifest(
+        name="twin",
+        version="1.0.0",
+        api_version=PLUGIN_API_VERSION,
+        kind="storage",
+        factory=factory_a,
+    )
+    manifest_b = PluginManifest(
+        name="twin",
+        version="1.0.0",
+        api_version=PLUGIN_API_VERSION,
+        kind="storage",
+        factory=factory_b,
+    )
+    registry.register(manifest_a, skip_identical=True)
+    with pytest.raises(GofileError) as caught:
+        registry.register(manifest_b, skip_identical=True)
+    assert caught.value.code == "COLLISION"
+    # Same factory object re-registered stays idempotent.
+    registry.register(manifest_a, skip_identical=True)
+    assert registry.create("storage", "twin") == "a"

@@ -98,11 +98,27 @@ def _prompt_login_token(
 def _process_worker_result(
     stdout: str, stderr: str, code: int, envelope: dict[str, Any]
 ) -> tuple[dict[str, Any], int]:
-    """Validate worker output and expose only a fixed stderr warning."""
-    try:
-        parsed = json.loads(stdout)
-    except ValueError:
-        parsed = None
+    """Validate worker output, re-emit streamed events, expose only a fixed stderr warning.
+
+    With ``--stream-json`` the worker prints JSON Lines progress events before
+    its final envelope; parsing the whole buffer as one JSON object would turn
+    a successful run into WORKER_ERROR. The last JSON object is the envelope,
+    every earlier one is re-emitted for the CLI consumer.
+    """
+    objects: list[dict[str, Any]] = []
+    for line in stdout.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            parsed_line = json.loads(stripped)
+        except ValueError:
+            continue
+        if isinstance(parsed_line, dict):
+            objects.append(parsed_line)
+    parsed: object = objects.pop() if objects else None
+    for event in objects:
+        print(json.dumps(event, ensure_ascii=True, default=str), flush=True)
     if not isinstance(parsed, dict):
         envelope["error"] = GofileError(
             "WORKER_ERROR", "Worker exited without a valid result"

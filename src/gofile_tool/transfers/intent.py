@@ -59,13 +59,16 @@ def load(key: str) -> Optional[dict[str, Any]]:
     try:
         if path.is_symlink():
             raise GofileError("UNSAFE_PATH", f"Intent file must not be a symlink: {path}")
+        # Enforce the size bound *before* materializing the file: read_text on
+        # an arbitrarily large intent would exhaust memory before any check
+        # could run, so the stat guard fails with the documented SCHEMA_ERROR.
+        if path.stat().st_size > MAX_INTENT_BYTES:
+            raise GofileError("SCHEMA_ERROR", "Idempotency intent file is too large")
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
     except (OSError, UnicodeDecodeError) as exc:
         raise GofileError("FILESYSTEM_ERROR", f"Cannot read idempotency intent: {exc}") from None
-    if len(raw.encode("utf-8")) > MAX_INTENT_BYTES:
-        raise GofileError("SCHEMA_ERROR", "Idempotency intent file is too large")
     try:
         record = json.loads(raw)
     except (ValueError, RecursionError):

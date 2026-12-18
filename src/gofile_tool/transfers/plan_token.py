@@ -51,6 +51,15 @@ def _read_key(path: Path) -> bytearray:
         metadata = os.fstat(fd)
         if not stat.S_ISREG(metadata.st_mode) or not KEY_BYTES <= metadata.st_size <= MAX_KEY_BYTES:
             raise GofileError("INVALID_INPUT", "Plan signing key file is not a valid key")
+        # A group- or world-readable signing key lets any local account forge
+        # plan tokens and bypass the stale-plan guard; fail closed until the
+        # permissions are restricted (the file is created 0600).
+        if metadata.st_mode & 0o077:
+            raise GofileError(
+                "INVALID_INPUT",
+                f"Plan signing key must not be accessible by group or others: {path} "
+                f"(fix with: chmod 600 {path})",
+            )
         with os.fdopen(fd, "rb", closefd=False) as stream:
             return bytearray(stream.read(MAX_KEY_BYTES))
     finally:

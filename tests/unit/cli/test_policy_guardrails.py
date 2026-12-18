@@ -226,3 +226,32 @@ def test_bypass_survives_an_unwritable_audit_log(
     # The bypass must not fail even when the audit log cannot be written.
     args = build_parser().parse_args(["delete", "ABC", "--yes"])
     policy_module.enforce_policy(args)
+
+
+def test_unknown_command_names_in_policy_lists_fail_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mistyped deny entry must be rejected, not silently never enforced."""
+    _write_policy(tmp_path, monkeypatch, 'deny = ["delte"]\n')
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 2
+    assert "unknown command" in envelope["error"]["message"]
+    assert "delte" in envelope["error"]["message"]
+
+    _write_policy(tmp_path, monkeypatch, 'require_dry_run_first = ["uplod"]\n')
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 2
+    assert "uplod" in envelope["error"]["message"]
+
+
+def test_policy_lists_accept_core_extended_and_alias_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_policy(
+        tmp_path,
+        monkeypatch,
+        'deny = ["delete", "empty-recycle", "up", "doctor"]\n'
+        'require_dry_run_first = ["upload", "sync"]\n',
+    )
+    envelope, code, _ = engine_run(["cache", "stats", "--json"])
+    assert code == 0 and envelope["ok"]

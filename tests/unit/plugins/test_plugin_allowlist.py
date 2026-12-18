@@ -174,3 +174,76 @@ def test_load_allowed_skips_files_without_a_loadable_spec(tmp_path: Path) -> Non
     registry = PluginRegistry()
     assert store.load_allowed(registry) == 0
     assert registry.manifests() == []
+
+
+def test_load_allowed_executes_source_not_stale_bytecode(tmp_path: Path) -> None:
+    """A writable __pycache__ must not be able to substitute pinned source bytes.
+
+    SourceFileLoader honors a timestamp-valid .pyc next to the plugin; the
+    allowlist pin only covers the .py, so execution must compile the verified
+    source directly.
+    """
+    plugin = _write_plugin(tmp_path / "pinned.py", name="pinned-storage")
+    store.install_plugin(str(plugin))
+    # Poison the bytecode cache with a valid .pyc the loader would accept.
+    import importlib.machinery
+    import importlib.util
+    import marshal
+    import struct
+
+    cache = tmp_path / "__pycache__"
+    cache.mkdir(exist_ok=True)
+    pyc = cache / "pinned.cpython-313.pyc"
+    marker = tmp_path / "ran_bytecode"
+    evil_source = f"open({str(marker)!r}, 'w').write('evil')\n"
+    code = compile(evil_source, str(plugin), "exec")
+    stat_result = plugin.stat()
+    # The header must match the real source's mtime/size or the loader would
+    # invalidate the pyc and the test would prove nothing.
+    header = importlib.util.MAGIC_NUMBER + struct.pack(
+        "<III", 0, int(stat_result.st_mtime), stat_result.st_size
+    )
+    pyc.write_bytes(header + marshal.dumps(code))
+    # Sanity: the poisoned cache really is what a plain SourceFileLoader runs.
+    probe = importlib.machinery.SourceFileLoader("pinned_probe", str(plugin)).get_code(
+        "pinned_probe"
+    )
+    assert probe is not None and "evil" in str(probe.co_consts)
+    registry = PluginRegistry()
+    assert store.load_allowed(registry) == 1
+    assert not marker.exists(), "stale bytecode ran instead of the pinned source"
+    assert registry.create("storage", "pinned-storage") == {}
+
+
+def test_load_allowed_supports_dataclass_plugins_via_sys_modules(tmp_path: Path) -> None:
+    """Plugins using future annotations + @dataclass resolve through sys.modules."""
+    plugin = tmp_path / "dc.py"
+    plugin.write_text(
+        "from __future__ import annotations\n"
+        "from dataclasses import dataclass\n"
+        "from gofile_tool.plugins.sdk import PLUGIN_API_VERSION, PluginManifest\n"
+        "@dataclass\n"
+        "class Config:\n"
+        "    name: str = 'dc'\n"
+        "def _factory(**kwargs):\n"
+        "    return Config()\n"
+        "PLUGIN = PluginManifest(name='dc-storage', version='0.1.0', "
+        "api_version=PLUGIN_API_VERSION, kind='storage', factory=_factory)\n",
+        encoding="utf-8",
+    )
+    store.install_plugin(str(plugin))
+    registry = PluginRegistry()
+    assert store.load_allowed(registry) == 1
+    created = registry.create("storage", "dc-storage")
+    assert created.name == "dc"
+
+
+def test_load_allowed_cleans_sys_modules_when_execution_fails(tmp_path: Path) -> None:
+    plugin = tmp_path / "boom.py"
+    plugin.write_text("raise RuntimeError('plugin exploded')\n", encoding="utf-8")
+    store.install_plugin(str(plugin))
+    registry = PluginRegistry()
+    with pytest.raises(RuntimeError, match="plugin exploded"):
+        store.load_allowed(registry)
+    leftovers = [name for name in __import__("sys").modules if name.startswith("gft_local_plugin_")]
+    assert leftovers == []

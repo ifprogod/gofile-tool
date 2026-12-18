@@ -147,7 +147,7 @@ def _transfer_segmented(
                                         self.limiter.consume(
                                             len(chunk), hard_end, self.cancel_event
                                         )
-                                        telemetry.note_chunk(len(chunk))
+                                        telemetry.note_chunk(len(chunk), segment=seg_idx)
                                         pwrite(rw_fd, chunk, pos)
                                         pos += len(chunk)
                                 if pos != size:
@@ -183,7 +183,7 @@ def _transfer_segmented(
                                             "INTEGRITY_ERROR", "Segment exceeds expected range"
                                         )
                                     self.limiter.consume(len(chunk), hard_end, self.cancel_event)
-                                    telemetry.note_chunk(len(chunk))
+                                    telemetry.note_chunk(len(chunk), segment=seg_idx)
                                     pwrite(rw_fd, chunk, seg_start + written)
                                     seg_sha.update(chunk)
                                     written += len(chunk)
@@ -200,6 +200,9 @@ def _transfer_segmented(
                     err = GofileError("NETWORK_ERROR", "Download connection failed", retryable=True)
                 except GofileError as e:
                     err = e
+                # This attempt's streamed bytes will be re-downloaded (retry or
+                # raise): roll them back out of logical progress before either.
+                telemetry.rollback_segment(seg_idx)
                 if not err.retryable or attempt == self.retries:
                     raise err
                 self.pause(attempt, hard_end, retry_after)
@@ -213,6 +216,7 @@ def _transfer_segmented(
             allow_200_fallback=not completed,
             deadline=seg_deadline,
         )
+        telemetry.finish_segment(0)
         if first_mode == "full_200":
             store.remove(SEGMENT_BITMAP_SUFFIX)
             os.fsync(rw_fd)
@@ -229,6 +233,7 @@ def _transfer_segmented(
                 gated(
                     controller, fetch_range, s_idx, bounds[0], bounds[1], allow_200_fallback=False
                 )
+                telemetry.finish_segment(s_idx)
             except BaseException as exc:
                 with err_lock:
                     if not errors:
@@ -270,6 +275,7 @@ def _transfer_segmented(
                             allow_200_fallback=False,
                             deadline=seg_deadline,
                         )
+                        telemetry.finish_segment(s_idx)
                         scheduler.observe(bounds[1] - bounds[0] + 1)
                     except BaseException as exc:
                         with queue_lock:

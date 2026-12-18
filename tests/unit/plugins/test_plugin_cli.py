@@ -93,3 +93,17 @@ def test_plugin_list_registers_builtins_when_entry_points_are_absent(
     assert code == 0
     names = {item["name"] for item in payload["data"]["plugins"]}
     assert {"local", "s3", "sftp", "webdav"} <= names
+
+
+def test_plugin_invalid_arguments_do_not_echo_secrets(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """An unsupported option carrying a secret must not appear in the envelope."""
+    secret = "SUPER-SECRET-TOKEN-42"
+    code, payload = _run(capsys, "--token", secret)
+    assert code == 2
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "INVALID_INPUT"
+    dump = json.dumps(payload)
+    assert secret not in dump
+    assert "--help" in payload["error"]["message"]

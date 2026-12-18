@@ -326,3 +326,206 @@ def test_save_tolerates_chmod_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "chmod", broken_chmod)
     intent.mark_inflight("k-chmod")  # must not raise
     assert intent.load("k-chmod")["state"] == "inflight"
+
+
+def test_single_upload_verify_failure_leaves_intent_inflight(tmp_path, monkeypatch, fake_service):
+    """A sampled-verification mismatch must not persist the intent as `done`.
+
+    Otherwise a retry with the same key would replay the stored success without
+    ever repeating the integrity check that just failed.
+    """
+    import gofile_tool.transfers.verify_sample as verify_sample_mod
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    local = tmp_path / "sampled.bin"
+    local.write_bytes(b"verify my sample")
+    monkeypatch.setattr(
+        verify_sample_mod,
+        "verify_sampled_upload",
+        lambda *a, **k: {"sampled": 1, "mismatch": ["sampled.bin"], "seed": 0},
+    )
+    envelope, code, _ = engine.run(
+        [
+            "upload",
+            str(local),
+            "--token-file",
+            str(key),
+            "--auth-mode",
+            "api",
+            "--idempotency-key",
+            "verify-key",
+            "--verify-sample",
+            "100",
+            "--json",
+        ]
+    )
+    assert code != 0
+    assert envelope["error"]["code"] == "INTEGRITY_ERROR"
+    record = intent.load("verify-key")
+    assert record is not None and record["state"] == "inflight"
+
+
+def test_recursive_partial_failure_leaves_intent_inflight(tmp_path, monkeypatch):
+    """A tree run with `failed > 0` must not be saved as `done` before the raise."""
+    from gofile_tool.cli import engine
+
+    client, root, directory = _job_fixture(tmp_path)
+    client.upload_tree = Mock(
+        return_value={
+            "files": [],
+            "total": 1,
+            "completed": 0,
+            "failed": 1,
+            "job_dir": str(directory),
+        }
+    )
+    monkeypatch.setattr(engine.runner, "Gofile", lambda **kw: client)
+    envelope, code, _ = engine.run(
+        [
+            "up",
+            str(root),
+            "--recursive",
+            "--folder-id",
+            "dest",
+            "--job-dir",
+            str(directory),
+            "--idempotency-key",
+            "partial-key",
+            "--json",
+        ]
+    )
+    assert code != 0
+    assert envelope["error"]["code"] == "PARTIAL_FAILURE"
+    record = intent.load("partial-key")
+    assert record is not None and record["state"] == "inflight"
+
+
+def _json_lines(capsys) -> list[dict]:
+    out = capsys.readouterr().out
+    lines = []
+    for raw in out.splitlines():
+        raw = raw.strip()
+        if raw.startswith("{"):
+            try:
+                parsed = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(parsed, dict):
+                lines.append(parsed)
+    return lines
+
+
+def test_replay_single_emits_completion_events(tmp_path, monkeypatch, fake_service, capsys):
+    """A replayed single upload still reports `file_done` to --stream-json."""
+    from gofile_tool.cli import engine
+
+    key = tmp_path / "guest.key"
+    _, code, _ = engine.run(["guest", "--export-token", str(key), "--auth-mode", "api"])
+    assert code == 0
+    local = tmp_path / "streamed.bin"
+    local.write_bytes(b"stream me twice")
+    args = [
+        "upload",
+        str(local),
+        "--token-file",
+        str(key),
+        "--auth-mode",
+        "api",
+        "--idempotency-key",
+        "stream-key",
+        "--stream-json",
+        "--json",
+    ]
+    first, code, _ = engine.run(args)
+    assert code == 0 and first["ok"]
+    first_events = _json_lines(capsys)
+    assert any(ev.get("event") == "file_done" for ev in first_events)
+
+    second, code, _ = engine.run(args)
+    assert code == 0 and second["ok"]
+    second_events = _json_lines(capsys)
+    done = [ev for ev in second_events if ev.get("event") == "file_done"]
+    assert done, f"replay emitted no file_done: {second_events}"
+    assert done[0].get("skipped") is True
+    assert any("Replayed" in warning for warning in second["warnings"])
+
+
+def test_replay_tree_emits_completion_events(tmp_path, monkeypatch, capsys):
+    """A replayed tree run re-emits per-file and summary completion events."""
+    from gofile_tool.cli import engine
+
+    client, root, directory = _job_fixture(tmp_path)
+    monkeypatch.setattr(engine.runner, "Gofile", lambda **kw: client)
+    args = [
+        "up",
+        str(root),
+        "--recursive",
+        "--folder-id",
+        "dest",
+        "--job-dir",
+        str(directory),
+        "--idempotency-key",
+        "tree-stream-key",
+        "--stream-json",
+        "--json",
+    ]
+    first, code, _ = engine.run(args)
+    assert code == 0 and first["ok"]
+    _json_lines(capsys)  # drain first-run events
+
+    second, code, _ = engine.run(args)
+    assert code == 0 and second["ok"]
+    events = _json_lines(capsys)
+    file_dones = [ev for ev in events if ev.get("event") == "file_done"]
+    summaries = [ev for ev in events if ev.get("event") == "upload_done"]
+    assert file_dones, f"tree replay emitted no file_done: {events}"
+    assert summaries, f"tree replay emitted no upload_done: {events}"
+    assert summaries[0].get("failed") == 0
+
+
+def test_emit_replay_events_handles_skipped_junk_and_single_results(capsys):
+    """Replay events cover skipped files, defensive junk, and single-file results."""
+    from argparse import Namespace
+
+    from gofile_tool.cli.commands import _emit_replay_events
+
+    args = Namespace(target="tree-src", stream_json=True)
+    _emit_replay_events(
+        args,
+        {
+            "files": [
+                {"file": "a.bin", "ok": True, "skipped": True, "file_id": "f1"},
+                {"file": "b.bin", "ok": True, "skipped": False, "file_id": "f2"},
+                "not-a-dict",
+                42,
+            ],
+            "failed": 1,
+        },
+    )
+    events = [
+        json.loads(line)
+        for line in capsys.readouterr().out.splitlines()
+        if line.strip().startswith("{")
+    ]
+    file_dones = [ev for ev in events if ev.get("event") == "file_done"]
+    assert len(file_dones) == 2  # junk records are skipped
+    summary = next(ev for ev in events if ev.get("event") == "upload_done")
+    assert summary["uploaded"] == 1 and summary["skipped"] == 1 and summary["failed"] == 1
+
+    # Single-file replay (no `files` list) still reports one completion.
+    _emit_replay_events(args, {"ok": True, "file_id": "s1", "size": 9, "sha256": "ab"})
+    single = [
+        json.loads(line)
+        for line in capsys.readouterr().out.splitlines()
+        if line.strip().startswith("{")
+    ]
+    assert single[0]["event"] == "file_done"
+    assert single[0]["skipped"] is True and single[0]["file_id"] == "s1"
+
+    # Without --stream-json nothing is printed at all.
+    quiet = Namespace(target="x", stream_json=False)
+    _emit_replay_events(quiet, {"files": [{"file": "c.bin"}], "failed": 0})
+    assert capsys.readouterr().out == ""

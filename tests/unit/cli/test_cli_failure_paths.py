@@ -223,3 +223,63 @@ def test_plain_output_includes_warnings(capsys):
     )
     output.emit(envelope, "plain")
     assert "important safety warning" in capsys.readouterr().out
+
+
+def test_worker_result_reemits_streamed_json_lines(capsys):
+    """--stream-json events precede the envelope; parsing must survive both."""
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    stdout = (
+        json.dumps({"schema_version": "1", "event": "upload_start", "total_files": 1})
+        + "\n"
+        + json.dumps({"schema_version": "1", "event": "file_done", "file": "a.bin"})
+        + "\n"
+        + json.dumps({"ok": True, "data": {"file_id": "f1"}})
+        + "\n"
+    )
+    envelope, code = _process_worker_result(stdout, "", 0, engine.empty_envelope())
+    assert code == 0
+    assert envelope["ok"] is True and envelope["data"]["file_id"] == "f1"
+    emitted = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert [ev.get("event") for ev in emitted] == ["upload_start", "file_done"]
+
+
+def test_worker_result_still_rejects_non_json_output():
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    envelope, code = _process_worker_result("total garbage\n", "", 0, engine.empty_envelope())
+    assert code == 6
+    assert envelope["error"]["code"] == "WORKER_ERROR"
+
+
+def test_worker_result_keeps_legacy_single_object_output():
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    payload = json.dumps({"ok": True, "data": {"n": 1}})
+    envelope, code = _process_worker_result(payload, "", 0, engine.empty_envelope())
+    assert code == 0
+    assert envelope["data"] == {"n": 1}
+
+
+def test_worker_result_tolerates_blanks_garbage_and_non_object_json(capsys):
+    """Blank lines, prose, and bare JSON scalars around events must not break parsing."""
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    stdout = (
+        "\n"
+        + "starting up...\n"
+        + json.dumps({"schema_version": "1", "event": "upload_start"})
+        + "\n"
+        + "\n"
+        + "42\n"
+        + json.dumps({"ok": True, "data": {}})
+        + "\n"
+    )
+    envelope, code = _process_worker_result(stdout, "", 0, engine.empty_envelope())
+    assert code == 0 and envelope["ok"] is True
+    events = [
+        json.loads(line)
+        for line in capsys.readouterr().out.splitlines()
+        if line.strip().startswith("{")
+    ]
+    assert [ev.get("event") for ev in events] == ["upload_start"]

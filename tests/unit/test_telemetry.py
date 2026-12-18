@@ -232,3 +232,87 @@ def test_few_but_fat_journal_is_not_trimmed() -> None:
     telemetry.append_event("download", bytes=2, duration_ms=1)
     kept = _journal().read_text(encoding="utf-8").splitlines()
     assert len(kept) == 151
+
+
+def test_marker_survives_until_the_last_overlapping_session_ends() -> None:
+    """Two concurrent transfers: the first finisher must not clear the marker."""
+    telemetry.state_dir().mkdir(parents=True, exist_ok=True)
+    telemetry.begin_session("download", 100)
+    telemetry.begin_session("download", 50)
+    import gofile_tool.telemetry as mod
+
+    with mod._lock:
+        assert mod._active["sessions"] == 2
+    telemetry.end_session()  # first transfer finishes; the other still runs
+    with mod._lock:
+        assert mod._active["op"] == "download"
+        assert mod._active["total"] == 150
+    telemetry.end_session()  # last one out
+    with mod._lock:
+        assert mod._active["op"] is None
+        assert mod._active["sessions"] == 0
+
+
+def test_rollback_segment_removes_failed_attempt_bytes() -> None:
+    import gofile_tool.telemetry as mod
+
+    telemetry.begin_session("download", 1000)
+    try:
+        telemetry.note_chunk(300, segment=0)
+        telemetry.note_chunk(120, segment=1)
+        with mod._lock:
+            assert mod._active["live"] == 420
+            assert mod._seg_bytes == {0: 300, 1: 120}
+        telemetry.rollback_segment(0)  # segment 0's attempt failed
+        with mod._lock:
+            assert mod._active["live"] == 120  # failed bytes leave logical progress
+            assert 0 not in mod._seg_bytes
+        telemetry.finish_segment(1)  # success: bytes stay, tracking drops
+        with mod._lock:
+            assert mod._active["live"] == 120
+            assert mod._seg_bytes == {}
+    finally:
+        telemetry.end_session()
+
+
+def test_rollback_without_session_only_drops_tracking() -> None:
+    import gofile_tool.telemetry as mod
+
+    with mod._lock:
+        mod._seg_bytes[7] = 999
+    telemetry.rollback_segment(7)  # no active session: no crash, no live change
+    with mod._lock:
+        assert 7 not in mod._seg_bytes
+        assert mod._active["live"] == 0
+
+
+def test_read_activity_keeps_upload_completions_alongside_samples() -> None:
+    """Uploads emit no samples; a window with download samples must still show them."""
+    telemetry.state_dir().mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    lines = [
+        json.dumps({"t": now - 1, "op": "sample", "bytes": 500}),
+        json.dumps({"t": now - 1, "op": "upload", "bytes": 900, "duration_ms": 2000}),
+        json.dumps({"t": now - 1, "op": "download", "bytes": 700}),
+    ]
+    _journal().write_text("\n".join(lines) + "\n", encoding="utf-8")
+    activity = telemetry.read_activity(window_s=10, now=now)
+    total_bytes = sum(activity["points"])
+    # Sample (500) + upload (900) contribute; the download completion is
+    # represented by its sample and must not double-count.
+    assert total_bytes == 1400
+    assert activity["events"] == 3
+
+
+def test_completion_duration_spreads_bytes_across_buckets() -> None:
+    telemetry.state_dir().mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    lines = [
+        json.dumps({"t": now - 1, "op": "upload", "bytes": 600, "duration_ms": 9000}),
+    ]
+    _journal().write_text("\n".join(lines) + "\n", encoding="utf-8")
+    activity = telemetry.read_activity(window_s=10, now=now)
+    non_zero = [p for p in activity["points"] if p > 0]
+    # A 9s upload must land in several1s buckets, not one 600 spike.
+    assert len(non_zero) >= 2
+    assert sum(activity["points"]) == 600

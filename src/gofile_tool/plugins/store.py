@@ -11,7 +11,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import time
+import types
+from importlib.machinery import SOURCE_SUFFIXES
 from pathlib import Path
 from typing import Any
 
@@ -130,8 +133,6 @@ def load_allowed(registry: Any) -> int:
     Each file must expose a module-level ``PLUGIN`` attribute holding a
     `PluginManifest`; registration failures (duplicates, incompatible API) fail closed.
     """
-    import importlib.util
-
     from gofile_tool.plugins.sdk import PluginManifest
 
     loaded = 0
@@ -139,16 +140,32 @@ def load_allowed(registry: Any) -> int:
         if item["status"] != "ok":
             continue
         path = Path(item["path"])
-        spec = importlib.util.spec_from_file_location(f"gft_local_plugin_{loaded}", path)
-        if spec is None or spec.loader is None:
+        if path.suffix not in SOURCE_SUFFIXES:
+            # No recognized Python source loader would pick this file up; keep
+            # the entry skipped (nothing executes, the pin still records it).
             continue
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        manifest = getattr(module, "PLUGIN", None)
-        if not isinstance(manifest, PluginManifest):
-            raise GofileError(
-                "SCHEMA_ERROR", f"Plugin file {path} must expose a PLUGIN PluginManifest"
-            )
-        registry.register(manifest, skip_identical=True)
+        # Execute the verified *source* bytes directly: SourceFileLoader may
+        # silently run a timestamp-valid `.pyc` from a writable adjacent
+        # `__pycache__` instead of the bytes whose SHA-256 matched the pin.
+        source = path.read_bytes()
+        module_name = f"gft_local_plugin_{loaded}"
+        module = types.ModuleType(module_name)
+        module.__file__ = str(path)
+        # Register before executing: `dataclasses` resolves string annotations
+        # through sys.modules, so plugins using `from __future__ import
+        # annotations` + @dataclass fail to import without this entry.
+        sys.modules[module_name] = module
+        try:
+            code = compile(source, str(path), "exec")
+            exec(code, module.__dict__)  # nosec S102  # allowlisted, hash-pinned plugin body
+            manifest = getattr(module, "PLUGIN", None)
+            if not isinstance(manifest, PluginManifest):
+                raise GofileError(
+                    "SCHEMA_ERROR", f"Plugin file {path} must expose a PLUGIN PluginManifest"
+                )
+            registry.register(manifest, skip_identical=True)
+        except BaseException:
+            sys.modules.pop(module_name, None)
+            raise
         loaded += 1
     return loaded
