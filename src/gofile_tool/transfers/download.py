@@ -2,6 +2,7 @@
 
 import logging
 import os
+import sqlite3
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -149,9 +150,10 @@ def _cache_hit(
         return None
     try:
         blob_store.touch(str(sha))
-    except OSError as exc:
+    except (OSError, sqlite3.Error) as exc:
         # The destination is already published: a locked or full state dir
-        # must not fail a successful cache hit (same policy as `_cache_fill`).
+        # (flock as OSError, SQLite as sqlite3.Error) must not fail a
+        # successful cache hit (same policy as `_cache_fill`).
         log.warning("blob cache touch failed for %s: %s", sha, exc)
     return dict(
         file=f["name"],

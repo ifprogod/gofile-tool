@@ -356,6 +356,8 @@ def test_cache_hit_touch_failure_does_not_fail_the_hit(
         if entry.get("type") == "file"
     )
     record = {"id": file_id, "name": "touch.bin", "size": payload.stat().st_size}
+    import sqlite3
+
     with BlobStore() as store:
 
         def _boom(_sha: str) -> None:
@@ -366,3 +368,14 @@ def test_cache_hit_touch_failure_does_not_fail_the_hit(
             hit = _cache_hit(store, record, cache_env / "dl_touch2")
     assert hit is not None and hit["ok"] is True and hit["cached"] is True
     assert "blob cache touch failed" in caplog.text
+
+    # A locked SQLite index raises sqlite3.Error, not OSError: same swallow.
+    with BlobStore() as store:
+
+        def _db_boom(_sha: str) -> None:
+            raise sqlite3.OperationalError("database is locked")
+
+        store.touch = _db_boom  # type: ignore[method-assign]
+        with caplog.at_level(logging.WARNING, logger="gofile_tool.transfers.download"):
+            hit = _cache_hit(store, record, cache_env / "dl_touch3")
+    assert hit is not None and hit["ok"] is True and hit["cached"] is True
