@@ -19,7 +19,7 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 thao tác; xem nhóm lệnh ở trên
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
 
 #### `target`
 
@@ -105,6 +105,18 @@ pack-download: tái dựng pwrite song song zero-staging
 
 Default: `False`.
 
+#### `--source`
+
+pack-heal: nguồn vá (auto: dùng --source-file nếu có, không thì parity; mặc định auto)
+
+Choices: `auto`, `local`, `parity`.
+
+Default: `'auto'`.
+
+#### `--source-file`
+
+pack-heal: bản gốc còn nguyên trên đĩa cục bộ để cắt lại các mảnh thiếu
+
 #### `--archive-compression`
 
 archive-upload: codec nén (gzip, zstd hoặc none; none không mã hóa sẽ thêm index .gftidx.json cho archive-extract
@@ -145,7 +157,7 @@ sign/pack-upload/repo: biến môi trường chứa khóa riêng ký Ed25519 (he
 
 #### `--verify-pubkey`
 
-verify-sig/pack-download/pack-inspect/repo: khóa công khai Ed25519 (hex)
+verify-sig/pack-download/pack-inspect/pack-heal/repo: khóa công khai Ed25519 (hex)
 
 #### `--key-type`
 

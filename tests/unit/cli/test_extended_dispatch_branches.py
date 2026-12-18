@@ -267,6 +267,7 @@ def test_extended_dispatch_table(monkeypatch: pytest.MonkeyPatch) -> None:
         "sign": "run_sign_command",
         "verify-sig": "run_verify_sig_command",
         "pack-inspect": "run_pack_inspect_command",
+        "pack-heal": "run_pack_heal_command",
         "archive-extract": "run_archive_extract_command",
         "repo": "run_repo_command",
         "lifecycle": "run_lifecycle_command",

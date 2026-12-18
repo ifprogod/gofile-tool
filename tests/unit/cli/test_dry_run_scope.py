@@ -12,7 +12,11 @@ COMMANDS = next(action.choices for action in build_parser()._actions if action.d
 
 @pytest.mark.parametrize(
     "command",
-    [c for c in COMMANDS if ALIASES.get(c, c) not in {"upload", "download", "batch", "sync"}],
+    [
+        c
+        for c in COMMANDS
+        if ALIASES.get(c, c) not in {"upload", "download", "batch", "sync", "pack-heal"}
+    ],
 )
 def test_dry_run_rejected_before_client_or_token_side_effects(monkeypatch, tmp_path, command):
     client = Mock()

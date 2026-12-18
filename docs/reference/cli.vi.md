@@ -6,11 +6,11 @@
 
 ## 1. Nhóm lệnh và khám phá
 
-`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `62` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục.
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `64` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục.
 
 | Nhóm | Lệnh (alias) |
 |---|---|
-| `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
+| `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `pack-heal`, `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
 | `account` | `guest`, `login`, `register`, `account`, `servers` |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
@@ -44,7 +44,7 @@ Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft
 - `--password-env VAR_NAME`: đọc password thư mục plaintext từ `VAR_NAME` và tính hash SHA-256 theo giao thức Gofile.
 - `--key-env VAR_NAME`: đọc passphrase từ `VAR_NAME` cho mã hóa phía client (`encrypt`, `decrypt`, `archive-upload`, `archive-download`, `repo`, `envelope-encrypt`, `envelope-decrypt`).
 - `--kdf {pbkdf2,argon2id}` (mặc định `pbkdf2`), `--recipient-pubkey HEX`, `--identity-key-env VAR_NAME`: tùy chọn Argon2id và khóa công khai X25519 của `GFTENC02`.
-- `--sign-key-env VAR_NAME` / `--verify-pubkey HEX`: ký/xác minh manifest Ed25519 (`sign`, `verify-sig`, `pack-upload`, `pack-download`, `pack-inspect`, `repo`).
+- `--sign-key-env VAR_NAME` / `--verify-pubkey HEX`: ký/xác minh manifest Ed25519 (`sign`, `verify-sig`, `pack-upload`, `pack-download`, `pack-inspect`, `pack-heal`, `repo`).
 - `--gateway-auth-env VAR_NAME`: secret Bearer/Basic, hoặc `ACCESS_KEY:SECRET_KEY` cho gateway S3 (`serve`).
 - `--webhook-url URL` / `--webhook-secret-env VAR_NAME`: event JSON hoàn tất có chữ ký (HMAC-SHA256).
 - `--proxy URL` / `GOFILE_PROXY`: proxy HTTP/HTTPS/SOCKS5/SOCKS5H độc quyền với host và port tường minh.
@@ -101,6 +101,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `clean-locks` | Quét file khóa runtime/legacy nhàn rỗi |
 | `repo` (`rp`) | Kho backup chống trùng theo nội dung FastCDC (`--repo-action init\|backup\|snapshots\|restore\|check` (mặc định `snapshots`), đích `FOLDER_ID` hoặc `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` tạo kho mã hóa khi có `--key-env`, và kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (không thì `AUTH_REQUIRED`) |
 | `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` remo và `--verify-pubkey` tùy chọn không tải phần |
+| `pack-heal` | Vá gói `.gftpack` remo bằng cách upload lại các mảnh có trong manifest nhưng thiếu trong thư mục: `--source local --source-file FILE` cắt lại từ bản gốc còn nguyên, `--source parity` tái dựng từ parity Reed-Solomon (`auto` ưu tiên file), `--dry-run` in kế hoạch, `--yes` là bắt buộc, và bước kiểm tra lại sau khi vá (`--no-verify` để bỏ qua) exit `5` nếu vẫn còn mảnh thiếu |
 | `archive-extract` (`ae`) | Trích một `--member PATH` từ thư mục giữ `.tar` có index và `.gftidx.json` của nó qua HTTP `Range` (index `.tar.zst` seekable được SDK dựng với `with_index=True`; CLI chỉ xuất index với `--archive-compression none`) |
 | `serve` (`sv`) | Gateway cục bộ (`--protocol http\|webdav\|s3`, `--bind-host 127.0.0.1`, `--port` (`0` = tạm), `--bucket` (mặc định `gofile`), `--gateway-auth-env`, `--key-env` / `--identity-key-env` cho nội dung mã hóa, `--serve-requests N` (`0` liên tục, `-1` kiểm tra bind)) |
 | `lifecycle` (`lc`) | `--lifecycle-action audit\|keepalive\|heal` (`--warn-days`, `--extend-days`; `keepalive` yêu cầu `--yes`) |

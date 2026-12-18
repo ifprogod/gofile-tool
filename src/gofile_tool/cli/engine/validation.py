@@ -28,8 +28,10 @@ def _validate_local_options(args: Namespace) -> None:
 
 def _validate_request_options(args: Namespace) -> None:
     _validate_local_options(args)
-    if args.dry_run and args.cmd not in ("upload", "download", "batch", "sync"):
-        raise GofileError("INVALID_INPUT", "--dry-run requires upload, download, batch, or sync")
+    if args.dry_run and args.cmd not in ("upload", "download", "batch", "sync", "pack-heal"):
+        raise GofileError(
+            "INVALID_INPUT", "--dry-run requires upload, download, batch, sync, or pack-heal"
+        )
     if args.network_strict and not args.network_only:
         raise GofileError("INVALID_INPUT", "--network-strict requires doctor --network-only")
     if args.network_only and (args.cmd != "doctor" or args.target or args.export_token):

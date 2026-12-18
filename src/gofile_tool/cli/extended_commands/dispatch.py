@@ -262,6 +262,8 @@ def _run_command_handler(
         return h.run_verify_sig_command(args)
     if args.cmd == "pack-inspect":
         return h.run_pack_inspect_command(client, args, password)
+    if args.cmd == "pack-heal":
+        return h.run_pack_heal_command(client, args, password)
     if args.cmd == "archive-extract":
         return h.run_archive_extract_command(client, args, password)
     if args.cmd == "repo":
@@ -321,6 +323,7 @@ def execute_extended(
         "sign",
         "verify-sig",
         "pack-inspect",
+        "pack-heal",
         "archive-extract",
         "repo",
         "lifecycle",

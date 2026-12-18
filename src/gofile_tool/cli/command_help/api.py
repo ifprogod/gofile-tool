@@ -159,6 +159,7 @@ def _help_example(command: str) -> str:
         "cache": "gft cache stats --json",
         "clone": "gft clone SHARE_CODE --destination FOLDER_ID --token-file ./account.token --json",
         "pack-inspect": "gft pack-inspect CONTENT_ID --auth-mode quickjs --json",
+        "pack-heal": "gft pack-heal CONTENT_ID --dry-run --json",
         "archive-extract": "gft archive-extract FOLDER_ID --member src/main.py -o ./out --auth-mode quickjs",
         "repo": "gft repo ./project --repo-action backup --folder-id FOLDER_ID --token-file ./account.token",
         "serve": "gft serve CONTENT_ID --protocol http --port 8080 --auth-mode quickjs",

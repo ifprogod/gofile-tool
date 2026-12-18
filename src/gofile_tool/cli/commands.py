@@ -436,6 +436,22 @@ def execute(
         if command == "batch" and data["failed"]:
             envelope["data"] = data
             raise GofileError("PARTIAL_FAILURE", "Some batch jobs failed")
+        if command == "pack-heal":
+            heal = data.get("heal") or {}
+            failed = int(heal.get("failed") or 0)
+            if failed:
+                envelope["data"] = data
+                raise GofileError(
+                    "PARTIAL_FAILURE",
+                    f"{failed} of {heal.get('missing_before', failed)} pack shards failed to heal",
+                )
+            missing_after = int((heal.get("verify") or {}).get("missing_after") or 0)
+            if missing_after:
+                envelope["data"] = data
+                raise GofileError(
+                    "INTEGRITY_ERROR",
+                    f"{missing_after} pack shards still missing after heal",
+                )
         return data
     if command == "info":
         return client.info(

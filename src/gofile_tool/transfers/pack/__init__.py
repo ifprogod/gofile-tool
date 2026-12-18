@@ -37,6 +37,9 @@ from .direct import _direct_pwrite_unpack as _direct_pwrite_unpack
 from .download import _stage_pack_parts as _stage_pack_parts
 from .download import _staged_part_matches as _staged_part_matches
 from .download import pack_download as pack_download
+from .heal import HEAL_JOURNAL_NAME as HEAL_JOURNAL_NAME
+from .heal import HEAL_SOURCES as HEAL_SOURCES
+from .heal import pack_heal as pack_heal
 from .inspect import _can_direct_unpack as _can_direct_unpack
 from .inspect import _fetch_remote_bytes as _fetch_remote_bytes
 from .inspect import _index_remote_pack_files as _index_remote_pack_files

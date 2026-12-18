@@ -51,6 +51,7 @@ _HELP_DESCRIPTIONS = {
     "cache": "Inspect or purge the local content-addressed blob cache (stats, purge).",
     "clone": "Server-side cloud copy of a public share code/URL or UUID into an owned folder.",
     "pack-inspect": "Inspect a remote .gftpack manifest and optional Ed25519 signature without downloading parts.",
+    "pack-heal": "Repair a remote .gftpack by re-uploading missing shards from the local original or Reed-Solomon parity.",
     "archive-extract": "Extract a single member from a remote .tar + .gftidx.json archive via HTTP Range; the target is the folder holding the archive and its index.",
     "repo": "Manage FastCDC content-defined deduplicated backup snapshots (init, backup, snapshots, restore, check).",
     "serve": "Run a local HTTP 206 Range, WebDAV, or S3-compatible gateway over Gofile content.",

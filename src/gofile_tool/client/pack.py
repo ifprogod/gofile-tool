@@ -6,7 +6,13 @@ import os
 from typing import Any, BinaryIO, Optional, Union
 
 from gofile_tool.transfers.archive import archive_download, archive_extract_member, archive_upload
-from gofile_tool.transfers.pack import DEFAULT_CHUNK_BYTES, pack_download, pack_inspect, pack_upload
+from gofile_tool.transfers.pack import (
+    DEFAULT_CHUNK_BYTES,
+    pack_download,
+    pack_heal,
+    pack_inspect,
+    pack_upload,
+)
 from gofile_tool.transfers.stream_io import stream_download, stream_upload
 
 from .protocol import _OpsClient
@@ -70,6 +76,33 @@ class PackOps:
     ) -> dict[str, Any]:
         """Inspect a remote `.gftpack` manifest without downloading data parts."""
         return pack_inspect(self, code, password=password, verify_pubkey=verify_pubkey)
+
+    def pack_heal(
+        self: _OpsClient,
+        code: str,
+        *,
+        password: Optional[str] = None,
+        verify_pubkey: Optional[str] = None,
+        source: str = "auto",
+        source_file: Optional[Union[str, os.PathLike[str]]] = None,
+        dry_run: bool = False,
+        yes: bool = False,
+        verify: bool = True,
+        workers: int = 4,
+    ) -> dict[str, Any]:
+        """Re-upload the missing shards of a remote `.gftpack` from the local file or parity."""
+        return pack_heal(
+            self,
+            code,
+            password=password,
+            verify_pubkey=verify_pubkey,
+            source=source,
+            source_file=source_file,
+            dry_run=dry_run,
+            yes=yes,
+            verify=verify,
+            workers=workers,
+        )
 
     def archive_upload(
         self: _OpsClient,

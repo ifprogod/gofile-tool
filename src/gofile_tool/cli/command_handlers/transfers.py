@@ -22,6 +22,24 @@ def run_pack_inspect_command(
     )
 
 
+def run_pack_heal_command(client: Any, args: Namespace, password: Optional[str]) -> dict[str, Any]:
+    """Plan and repair the missing shards of a remote pack (client-side; no API heal exists)."""
+    from gofile_tool.transfers.pack import pack_heal
+
+    return pack_heal(
+        client,
+        args.target,
+        password=password,
+        verify_pubkey=getattr(args, "verify_pubkey", None),
+        source=getattr(args, "source", "auto"),
+        source_file=getattr(args, "source_file", None),
+        dry_run=bool(getattr(args, "dry_run", False)),
+        yes=bool(getattr(args, "yes", False)),
+        verify=not bool(getattr(args, "no_verify", False)),
+        workers=getattr(args, "workers", 4),
+    )
+
+
 def run_archive_extract_command(
     client: Any, args: Namespace, password: Optional[str]
 ) -> dict[str, Any]:

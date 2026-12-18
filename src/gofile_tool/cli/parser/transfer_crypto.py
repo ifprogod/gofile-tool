@@ -30,7 +30,7 @@ def _add_crypto_options(transfer: argparse._ActionsContainer) -> None:
     )
     transfer.add_argument(
         "--verify-pubkey",
-        help="verify-sig/pack-download/pack-inspect/repo: Ed25519 public key (hex)",
+        help="verify-sig/pack-download/pack-inspect/pack-heal/repo: Ed25519 public key (hex)",
     )
     transfer.add_argument(
         "--key-type",
