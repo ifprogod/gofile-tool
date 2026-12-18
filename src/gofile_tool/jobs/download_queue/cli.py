@@ -2,7 +2,8 @@
 
 import argparse
 import json
-from typing import NoReturn, Optional, Sequence
+from collections.abc import Sequence
+from typing import NoReturn, Optional
 
 from gofile_tool.errors import GofileError
 
@@ -97,7 +98,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     raise GofileError(
                         "PARTIAL_FAILURE", "Download job did not complete; inspect status"
                     )
-        print(json.dumps(dict(queue_schema_version=1, ok=True, data=data), sort_keys=True))
+        print(json.dumps({"queue_schema_version": 1, "ok": True, "data": data}, sort_keys=True))
         return 0
     except (GofileError, OSError) as error:
         if isinstance(error, GofileError):
@@ -112,7 +113,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             rc = GofileError("FILESYSTEM_ERROR", message).exit_code
         print(
             json.dumps(
-                dict(queue_schema_version=1, ok=False, error=dict(code=code, message=message))
+                {
+                    "queue_schema_version": 1,
+                    "ok": False,
+                    "error": {"code": code, "message": message},
+                }
             )
         )
         return rc

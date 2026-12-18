@@ -4,7 +4,8 @@
 heal at hundreds of MiB/s without native extensions.
 """
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool.errors import GofileError
 

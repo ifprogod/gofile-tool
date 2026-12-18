@@ -38,7 +38,7 @@ class FakeResp:
         self.headers = headers
         self._chunks = chunks
 
-    def __enter__(self) -> "FakeResp":
+    def __enter__(self) -> FakeResp:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -218,7 +218,7 @@ class InMemoryGofileRepoClient:
         outer = self
 
         class FakeSession:
-            def __enter__(self) -> "FakeSession":
+            def __enter__(self) -> FakeSession:
                 return self
 
             def __exit__(self, *args: object) -> None:

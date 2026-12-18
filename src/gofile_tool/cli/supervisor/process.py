@@ -4,8 +4,9 @@ import os
 import signal
 import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess
 import threading
+from collections.abc import Iterator
 from contextlib import contextmanager, suppress
-from typing import Iterator, NoReturn, Union
+from typing import NoReturn, Union
 
 
 def windows_taskkill_path() -> str:
@@ -30,7 +31,7 @@ def terminate_tree(proc: subprocess.Popen[str]) -> None:
     if os.name == "posix":
         # Access POSIX-only attributes with getattr because Windows type stubs omit them.
         with suppress(ProcessLookupError):
-            getattr(os, "killpg")(proc.pid, getattr(signal, "SIGKILL"))
+            os.killpg(proc.pid, signal.SIGKILL)
     else:
         # Use taskkill /T to stop descendants, not unrelated Tor or browser services.
         try:

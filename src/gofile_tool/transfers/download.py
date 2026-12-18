@@ -155,14 +155,14 @@ def _cache_hit(
         # (flock as OSError, SQLite as sqlite3.Error) must not fail a
         # successful cache hit (same policy as `_cache_fill`).
         log.warning("blob cache touch failed for %s: %s", sha, exc)
-    return dict(
-        file=f["name"],
-        path=str(dst),
-        size=f.get("size"),
-        ok=True,
-        cached=True,
-        warnings=[],
-    )
+    return {
+        "file": f["name"],
+        "path": str(dst),
+        "size": f.get("size"),
+        "ok": True,
+        "cached": True,
+        "warnings": [],
+    }
 
 
 def _cache_fill(blob_store: Any, f: dict[str, Any], result: dict[str, Any]) -> None:
@@ -219,13 +219,13 @@ class DownloadMixin:
             if any("size" not in f for f in files):
                 raise GofileError("SCHEMA_ERROR", "Missing or invalid file size")
             return [
-                dict(
-                    file=f["name"],
-                    path=str(safe_destination(root, f)),
-                    size=f["size"],
-                    ok=True,
-                    planned=True,
-                )
+                {
+                    "file": f["name"],
+                    "path": str(safe_destination(root, f)),
+                    "size": f["size"],
+                    "ok": True,
+                    "planned": True,
+                }
                 for f in files
             ]
         root.mkdir(parents=True, exist_ok=True)

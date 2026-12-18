@@ -18,10 +18,11 @@ from .models import PathInput
 def register_local_tools(ctx: _ServerContext) -> None:
     """Register the tools that read the local filesystem and never touch the network."""
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
+    default_max_files: FileLimit = min(100, ctx.max_plan_files)
 
     @ctx.server.tool(annotations=ctx.local)
     async def gofile_plan_upload(
-        source: PathInput = ".", max_files: FileLimit = min(100, ctx.max_plan_files)
+        source: PathInput = ".", max_files: FileLimit = default_max_files
     ) -> CallToolResult:
         """Preview local upload metadata only; no payload reads, network or upload."""
 

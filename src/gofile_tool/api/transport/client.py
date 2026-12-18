@@ -5,7 +5,8 @@ import os
 import secrets
 import threading
 import time
-from typing import Any, Callable, Iterable, Optional, Union, cast
+from collections.abc import Iterable
+from typing import Any, Callable, Optional, Union, cast
 
 import requests
 from requests.adapters import HTTPAdapter

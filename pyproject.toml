@@ -112,7 +112,16 @@ line-length = 100
 cache-dir = ".cache/ruff"
 target-version = "py39"
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "FA102", "I"]
+# E/F/I are the baseline; B catches real bug patterns (loop-closure binding,
+# blind exception asserts), C4 comprehension simplification, UP py39-safe
+# modernization, PERF hot-path micro-patterns.
+select = ["E4", "E7", "E9", "F", "FA102", "I", "B", "C4", "UP", "PERF"]
+# PERF203 (try/except in loops) would force retry-semantics rewrites; every
+# remaining candidate is intentionally structured that way.
+# B009 (getattr with a constant) is deliberate: typeshed omits Windows-only
+# names (CREATE_NEW_PROCESS_GROUP, WinDLL) and gateway attrs are attached at
+# runtime, so the getattr form is what keeps mypy honest.
+ignore = ["PERF203", "B009"]
 
 [tool.setuptools.package-data]
 gofile_tool = [

@@ -4,8 +4,9 @@ import contextlib
 import json
 import os
 import sqlite3
+from collections.abc import Collection, Iterator, Mapping
 from pathlib import Path
-from typing import Any, Collection, Iterator, Mapping, Optional, Union
+from typing import Any, Optional, Union
 from urllib.parse import quote
 
 from gofile_tool.errors import GofileError

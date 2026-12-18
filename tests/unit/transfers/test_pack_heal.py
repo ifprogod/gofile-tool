@@ -707,7 +707,7 @@ def test_heal_truncated_source_fails_the_part(
         def __init__(self, inner: Any) -> None:
             self._inner = inner
 
-        def __enter__(self) -> "_Truncated":
+        def __enter__(self) -> _Truncated:
             self._inner.__enter__()
             return self
 

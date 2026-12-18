@@ -19,13 +19,13 @@ def load_state(
         # reject it would load its whole ledger for nothing.
         if journal.has_state():
             raise GofileError("COLLISION", "Job already exists; use --resume or a new directory")
-        state = dict(
-            version=1,
-            binding=job.binding,
-            directories={"": job.destination},
-            files=job.prepared,
-            inflight=None,
-        )
+        state = {
+            "version": 1,
+            "binding": job.binding,
+            "directories": {"": job.destination},
+            "files": job.prepared,
+            "inflight": None,
+        }
         journal.write(state)
         return state
     previous: Optional[dict[str, Any]] = journal.read()

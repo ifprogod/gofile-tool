@@ -36,18 +36,18 @@ def test_launcher_rejects_out_of_range_numbers(
 
 
 def test_launcher_bounds_reject_negative_sizes_and_rates(tmp_path: Path) -> None:
-    base = dict(
-        max_plan_files=1000,
-        max_file_bytes=1024,
-        download_workers=2,
-        download_segments=1,
-        download_rate=1024.0,
-        request_timeout=10.0,
-        operation_deadline=60.0,
-        retries=0,
-        max_concurrent=1,
-        max_result_bytes=128 * 1024,
-    )
+    base = {
+        "max_plan_files": 1000,
+        "max_file_bytes": 1024,
+        "download_workers": 2,
+        "download_segments": 1,
+        "download_rate": 1024.0,
+        "request_timeout": 10.0,
+        "operation_deadline": 60.0,
+        "retries": 0,
+        "max_concurrent": 1,
+        "max_result_bytes": 128 * 1024,
+    }
     assert launcher._bounds_error(SimpleNamespace(**base)) is None
     for field in ("max_file_bytes", "download_rate"):
         bad = dict(base, **{field: -1})

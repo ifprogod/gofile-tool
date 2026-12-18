@@ -10,8 +10,9 @@ from __future__ import annotations
 import hashlib
 import random
 import tempfile
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Mapping, Optional, Protocol, Sequence
+from typing import Any, Protocol
 
 from gofile_tool.errors import GofileError
 
@@ -41,7 +42,7 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _download_hash(client: _SampleClient, file_id: str) -> tuple[Optional[str], str]:
+def _download_hash(client: _SampleClient, file_id: str) -> tuple[str | None, str]:
     """Re-download `file_id` into a fresh temp dir; return (sha256, error_reason)."""
     with tempfile.TemporaryDirectory(prefix="gft-verify-sample-") as tmp:
         try:
@@ -62,7 +63,7 @@ def _download_hash(client: _SampleClient, file_id: str) -> tuple[Optional[str], 
             return None, f"cannot read downloaded file: {error.__class__.__name__}"
 
 
-def _expected_hash(record: Mapping[str, Any], source_root: Optional[str]) -> Optional[str]:
+def _expected_hash(record: Mapping[str, Any], source_root: str | None) -> str | None:
     recorded = record.get("sha256")
     if isinstance(recorded, str) and recorded:
         return recorded
@@ -85,7 +86,7 @@ def verify_sampled_upload(
     percent: float,
     seed: int = 0,
     retries: int = 1,
-    source_root: Optional[str] = None,
+    source_root: str | None = None,
 ) -> dict[str, Any]:
     """Re-download a seeded sample of `records` and compare SHA-256 hashes.
 
@@ -113,7 +114,7 @@ def verify_sampled_upload(
             entry["reason"] = "no expected hash available"
             mismatches.append(entry)
             continue
-        actual: Optional[str] = None
+        actual: str | None = None
         reason = ""
         for attempt in range(retries + 1):
             if attempt:

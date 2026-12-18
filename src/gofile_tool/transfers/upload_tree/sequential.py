@@ -26,7 +26,7 @@ def run_sequential(run: _JobRun) -> None:
         path = item["path"]
         record = state["files"][path]
         if record["state"] == "done":
-            run.results.append(dict(file=path, ok=True, skipped=True, file_id=record["id"]))
+            run.results.append({"file": path, "ok": True, "skipped": True, "file_id": record["id"]})
             if run.on_event:
                 run.on_event(
                     {

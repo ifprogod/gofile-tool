@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Optional, Union
+from typing import Any
 
 from gofile_tool.api.dedup import clone_content, dedup_folder
 from gofile_tool.transfers.repo import (
@@ -42,7 +42,7 @@ class RepoOps:
         source: str,
         destination_folder_id: str,
         *,
-        password: Optional[str] = None,
+        password: str | None = None,
     ) -> dict[str, Any]:
         """Server-side cloud copy of a public share URL/code or UUID into `destination_folder_id`."""
         return clone_content(self, source, destination_folder_id, password=password)
@@ -53,12 +53,12 @@ class RepoOps:
 
     def repo_backup(
         self: _OpsClient,
-        source_dir: Union[str, os.PathLike[str]],
+        source_dir: str | os.PathLike[str],
         folder_id: str,
         *,
         tag: str = "",
-        passphrase: Optional[str] = None,
-        sign_private_key: Optional[str] = None,
+        passphrase: str | None = None,
+        sign_private_key: str | None = None,
         workers: int = 4,
         **selection: Any,
     ) -> dict[str, Any]:
@@ -75,7 +75,7 @@ class RepoOps:
         )
 
     def repo_snapshots(
-        self: _OpsClient, folder_id: str, *, passphrase: Optional[str] = None
+        self: _OpsClient, folder_id: str, *, passphrase: str | None = None
     ) -> dict[str, Any]:
         """List all snapshots in the FastCDC repository stored at `folder_id`."""
         return repo_snapshots(self, folder_id, passphrase=passphrase)
@@ -84,10 +84,10 @@ class RepoOps:
         self: _OpsClient,
         folder_id: str,
         snapshot_id: str,
-        outdir: Union[str, os.PathLike[str]],
+        outdir: str | os.PathLike[str],
         *,
-        passphrase: Optional[str] = None,
-        verify_pubkey: Optional[str] = None,
+        passphrase: str | None = None,
+        verify_pubkey: str | None = None,
         workers: int = 4,
     ) -> dict[str, Any]:
         """Restore `snapshot_id` (or `'latest'`) from `folder_id` into `outdir`."""
@@ -102,7 +102,7 @@ class RepoOps:
         )
 
     def repo_check(
-        self: _OpsClient, folder_id: str, *, prune: bool = False, passphrase: Optional[str] = None
+        self: _OpsClient, folder_id: str, *, prune: bool = False, passphrase: str | None = None
     ) -> dict[str, Any]:
         """Verify chunk integrity and optionally prune unreferenced chunks (`prune=True`)."""
         return repo_check(self, folder_id, prune=prune, passphrase=passphrase)

@@ -42,8 +42,8 @@ def test_windowed_map_propagates_the_failing_item_in_order() -> None:
     pool = _CountingPool(2)
     seen: list[int] = []
     with pytest.raises(ValueError, match="boom"):
-        for result in windowed_map(pool, unit, range(20), 2):
-            seen.append(result)
+        # extend (not list()) keeps the results yielded before the failure.
+        seen.extend(windowed_map(pool, unit, range(20), 2))
     pool.shutdown(wait=True, cancel_futures=True)
     assert seen == [0, 1, 2]
 

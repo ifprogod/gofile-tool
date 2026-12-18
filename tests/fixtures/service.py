@@ -9,11 +9,12 @@ import json
 import math
 import threading
 import time
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from email.parser import BytesParser
 from email.policy import default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Iterator, Mapping, Optional, TypedDict
+from typing import Optional, TypedDict
 from urllib.parse import parse_qs, urlsplit
 
 BODY = b"fixture-content\n" * 8192

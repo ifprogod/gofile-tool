@@ -6,7 +6,8 @@ import importlib
 import json
 import secrets
 import struct
-from typing import Any, Iterable, cast
+from collections.abc import Iterable
+from typing import Any, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers.crypto import MAGIC_V2, _derive_argon2id_key, _derive_key

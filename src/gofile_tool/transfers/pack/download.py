@@ -3,8 +3,9 @@
 import hashlib
 import os
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Union
+from typing import Any, Callable, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component
@@ -178,7 +179,7 @@ def pack_download(
         written_total = 0
         with SafeStore(out_root, {"name": orig_name}) as store:
             with store.open(".part", "wb") as out_fh:
-                for part_path, part in zip(part_paths, manifest["parts"]):
+                for part_path, _part in zip(part_paths, manifest["parts"]):
                     with open_source(part_path) as pfh:
                         for chunk in iter(lambda: pfh.read(1 << 20), b""):
                             full_sha.update(chunk)

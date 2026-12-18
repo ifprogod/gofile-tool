@@ -7,7 +7,7 @@ import stat
 import sys
 import types
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -145,8 +145,8 @@ class _Sftp:
         self.files: dict[str, bytes] = {}
         self.include_dots = False
         self.duplicate = False
-        self.stat_error: Optional[Exception] = None
-        self.list_error: Optional[Exception] = None
+        self.stat_error: Exception | None = None
+        self.list_error: Exception | None = None
         self.get_makes_directory = False
 
     def _find(self, path: str) -> Any:

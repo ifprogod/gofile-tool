@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from gofile_tool.errors import GofileError
 
@@ -33,10 +33,10 @@ class Policy:
         self,
         *,
         deny: tuple[str, ...] = (),
-        max_bytes_per_run: Optional[int] = None,
+        max_bytes_per_run: int | None = None,
         require_dry_run_first: tuple[str, ...] = (),
         allow_overwrite: bool = True,
-        source: Optional[Path] = None,
+        source: Path | None = None,
     ) -> None:
         self.deny = deny
         self.max_bytes_per_run = max_bytes_per_run
@@ -91,7 +91,7 @@ def _command_list(raw: Any, key: str) -> tuple[str, ...]:
     return names
 
 
-def policy_path(explicit: Optional[str] = None) -> Optional[Path]:
+def policy_path(explicit: str | None = None) -> Path | None:
     """Return the policy file to enforce, or `None` when none exists."""
     if explicit:
         path = Path(explicit)
@@ -110,7 +110,7 @@ def policy_path(explicit: Optional[str] = None) -> Optional[Path]:
     return None
 
 
-def load_policy(explicit: Optional[str] = None) -> Optional[Policy]:
+def load_policy(explicit: str | None = None) -> Policy | None:
     """Parse the active policy file; `None` when no file exists."""
     path = policy_path(explicit)
     if path is None:
@@ -194,7 +194,7 @@ def enforce_policy(args: Any) -> None:
         )
 
 
-def planned_bytes_cap(policy_file: Optional[str]) -> Optional[int]:
+def planned_bytes_cap(policy_file: str | None) -> int | None:
     """Return the active `max_bytes_per_run`, or `None` when no cap applies."""
     if os.environ.get(POLICY_ENV_BYPASS) == "1":
         return None
@@ -205,7 +205,7 @@ def planned_bytes_cap(policy_file: Optional[str]) -> Optional[int]:
 
 
 def assert_bytes_planned(
-    total_bytes: int, policy_file: Optional[str], *, cap: Optional[int] = None
+    total_bytes: int, policy_file: str | None, *, cap: int | None = None
 ) -> None:
     """Enforce `max_bytes_per_run` once a transfer plan's byte total is known.
 
@@ -232,7 +232,7 @@ def assert_bytes_planned(
 
 def assert_path_bytes_planned(
     source: Any,
-    policy_file: Optional[str],
+    policy_file: str | None,
     *,
     recursive: bool = True,
     selection: Any = None,

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from gofile_tool.errors import GofileError
 
@@ -19,11 +20,11 @@ class BackupJob:
     source: Path
     folder_id: str
     compression: str = "gz"
-    schedule: Optional[str] = None
-    include: Optional[str] = None
-    exclude: Optional[str] = None
+    schedule: str | None = None
+    include: str | None = None
+    exclude: str | None = None
     min_size: int = 0
-    max_size: Optional[int] = None
+    max_size: int | None = None
     max_files: int = 1_000_000
     retention: int = 0
     verify: bool = True
@@ -169,7 +170,7 @@ def parse_job_spec(data: Mapping[str, Any], *, base_dir: Path) -> BackupJob:
     )
 
 
-def _optional_str(value: Any, label: str) -> Optional[str]:
+def _optional_str(value: Any, label: str) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):

@@ -22,7 +22,7 @@ class _Resp:
             raise self._payload
         return self._payload
 
-    def __enter__(self) -> "_Resp":
+    def __enter__(self) -> _Resp:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -38,7 +38,7 @@ class _Session:
     def __init__(self, responder: Any) -> None:
         self._responder = responder
 
-    def __enter__(self) -> "_Session":
+    def __enter__(self) -> _Session:
         return self
 
     def __exit__(self, *args: object) -> None:

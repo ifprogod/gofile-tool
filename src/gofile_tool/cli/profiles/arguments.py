@@ -1,8 +1,8 @@
 """Expansion of a profile invocation into plain CLI arguments."""
 
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from gofile_tool.cli.vocabulary import frontend_command
 from gofile_tool.errors import GofileError

@@ -1,6 +1,7 @@
 """Multipart reads with bounded chunks, shared bandwidth budget and source checks."""
 
-from typing import Any, BinaryIO, Mapping, Optional, Protocol
+from collections.abc import Mapping
+from typing import Any, BinaryIO, Optional, Protocol
 
 from requests_toolbelt.multipart.encoder import MultipartEncoder
 

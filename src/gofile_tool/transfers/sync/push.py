@@ -3,9 +3,10 @@
 import os
 import threading
 import time
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Mapping, Optional, Sequence, Union
+from typing import Any, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -142,8 +143,7 @@ def _collect_mirror_orphans(
     for rel, rlist in sorted(remote_files.items()):
         if rel not in local_rel_set:
             orphan_file_rels.append(rel)
-            for r in rlist:
-                stale_remote_ids.append(normalize_code(r["id"]))
+            stale_remote_ids.extend(normalize_code(r["id"]) for r in rlist)
     for drel in sorted(remote_dirs, key=lambda s: s.count("/"), reverse=True):
         if drel and drel not in local_dir_set:
             orphan_dir_rels.append(drel)

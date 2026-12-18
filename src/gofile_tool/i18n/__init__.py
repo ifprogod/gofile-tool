@@ -7,7 +7,8 @@ to English.
 
 import os
 import re
-from typing import Callable, Optional, Sequence, overload
+from collections.abc import Sequence
+from typing import Callable, Optional, overload
 
 from .catalog import CATALOG, NETWORK_AUTH_REQUIRED, STDIN_AUTH_CONFLICT
 from .segments import _SEGMENTS

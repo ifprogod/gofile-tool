@@ -19,7 +19,7 @@ class _StreamSession:
         self.responses = list(responses)
         self.bodies: list[bytes] = []
 
-    def __enter__(self) -> "_StreamSession":
+    def __enter__(self) -> _StreamSession:
         return self
 
     def __exit__(self, *a: object) -> None:
@@ -40,7 +40,7 @@ class _UpResp:
     status_code = 200
     headers: dict[str, str] = {}
 
-    def __enter__(self) -> "_UpResp":
+    def __enter__(self) -> _UpResp:
         return self
 
     def __exit__(self, *a: object) -> None:
@@ -65,7 +65,7 @@ class _DownResp:
     def __init__(self, exc: BaseException | None = None) -> None:
         self.exc = exc
 
-    def __enter__(self) -> "_DownResp":
+    def __enter__(self) -> _DownResp:
         return self
 
     def __exit__(self, *a: object) -> None:

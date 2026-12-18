@@ -54,9 +54,11 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
     }
     actual = []
     for path in ROOT.rglob("*.py"):
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if "# nosec" in line or "#nosec" in line:
-                actual.append((path.relative_to(ROOT).as_posix(), line.strip()))
+        actual.extend(
+            (path.relative_to(ROOT).as_posix(), line.strip())
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if "# nosec" in line or "#nosec" in line
+        )
     assert len(actual) == len(expected)
     assert set(actual) == expected
 

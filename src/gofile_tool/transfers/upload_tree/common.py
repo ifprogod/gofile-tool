@@ -1,8 +1,9 @@
 """Shared types of the durable directory upload executor."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Protocol
+from typing import Any, Callable, Optional, Protocol
 
 from gofile_tool.transfers.upload_plan import UploadPlan
 

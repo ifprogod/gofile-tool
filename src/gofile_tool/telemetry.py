@@ -19,7 +19,7 @@ import os
 import threading
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 JOURNAL_NAME = "gft.activity.jsonl"
 MARKER_NAME = "gft.active.json"
@@ -179,8 +179,7 @@ def append_event(op: str, *, bytes: int = 0, duration_ms: int = 0, **extra: Any)
     payload: dict[str, Any] = {"t": time.time(), "op": op, "bytes": int(bytes)}
     if duration_ms:
         payload["ms"] = int(duration_ms)
-    for key, value in extra.items():
-        payload[key] = value
+    payload.update(extra)
     with _lock:
         _append_line(payload)
 
@@ -207,7 +206,7 @@ def _read_events(now: float) -> list[dict[str, Any]]:
     return events
 
 
-def read_activity(window_s: float = WINDOW_S, now: Optional[float] = None) -> dict[str, Any]:
+def read_activity(window_s: float = WINDOW_S, now: float | None = None) -> dict[str, Any]:
     """Return the rolling throughput window for the TUI panel.
 
     ``points`` holds one bytes-per-second bucket per second of the window
@@ -276,7 +275,7 @@ def read_activity(window_s: float = WINDOW_S, now: Optional[float] = None) -> di
     }
 
 
-def read_active(now: Optional[float] = None) -> Optional[dict[str, Any]]:
+def read_active(now: float | None = None) -> dict[str, Any] | None:
     """Return the active-transfer marker, or None when missing, corrupt, or stale."""
     stamp = time.time() if now is None else now
     try:

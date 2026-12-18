@@ -4,7 +4,8 @@ import argparse
 import io
 import json
 import sys
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool import Gofile, GofileError
 from gofile_tool.authentication.token_file import read_token_file

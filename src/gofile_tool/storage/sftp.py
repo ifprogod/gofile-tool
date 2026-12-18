@@ -6,8 +6,9 @@ import errno
 import importlib
 import shutil
 import stat
+from functools import partial
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from gofile_tool.errors import GofileError
 from gofile_tool.storage.base import (
@@ -35,11 +36,11 @@ class SFTPStorage:
         *,
         port: int = 22,
         username: str,
-        password: Optional[str] = None,
-        key_filename: Optional[str] = None,
-        host_key_fingerprint: Optional[str] = None,
+        password: str | None = None,
+        key_filename: str | None = None,
+        host_key_fingerprint: str | None = None,
         allow_unknown_host: bool = False,
-        sftp_client: Optional[Any] = None,
+        sftp_client: Any | None = None,
     ) -> None:
         if not host or not username:
             raise GofileError("INVALID_INPUT", "SFTP host and username are required")
@@ -51,7 +52,7 @@ class SFTPStorage:
         self.host_key_fingerprint = host_key_fingerprint
         self.allow_unknown_host = allow_unknown_host
         self._sftp = sftp_client
-        self._transport: Optional[Any] = None
+        self._transport: Any | None = None
 
     def _client(self) -> Any:
         if self._sftp is not None:
@@ -104,7 +105,7 @@ class SFTPStorage:
         except Exception as exc:
             raise GofileError("NETWORK_ERROR", f"SFTP {action} failed") from exc
 
-    def _stat(self, key: str) -> Optional[Any]:
+    def _stat(self, key: str) -> Any | None:
         """Return attributes for `key`, or `None` when the server reports it missing."""
         try:
             return self._client().stat(key)
@@ -113,7 +114,7 @@ class SFTPStorage:
                 return None
             raise GofileError("NETWORK_ERROR", "SFTP stat failed") from exc
 
-    def _listdir(self, path: str) -> Optional[list[Any]]:
+    def _listdir(self, path: str) -> list[Any] | None:
         """List one directory level, or `None` when `path` is not a directory."""
         try:
             entries: list[Any] = self._client().listdir_attr(path)
@@ -172,7 +173,7 @@ class SFTPStorage:
         queue: list[str] = [normalized or "."]
         while queue:
             current = queue.pop(0)
-            entries = self._call("list", lambda: self._listdir(current))
+            entries = self._call("list", partial(self._listdir, current))
             if entries is None:
                 continue  # a missing prefix, or a directory removed mid-walk, lists as empty
             for entry in entries:

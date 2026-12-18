@@ -138,15 +138,15 @@ def test_cli_forwards_key_env_to_snapshots_and_check(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr("gofile_tool.transfers.repo.repo_snapshots", fake_snapshots)
     monkeypatch.setattr("gofile_tool.transfers.repo.repo_check", fake_check)
     monkeypatch.setenv("GFT_N11_KEY", PASSPHRASE)
-    base = dict(
-        folder_id="f",
-        target=None,
-        key_env="GFT_N11_KEY",
-        sign_key_env=None,
-        workers=1,
-        yes=True,
-        prune=False,
-    )
+    base = {
+        "folder_id": "f",
+        "target": None,
+        "key_env": "GFT_N11_KEY",
+        "sign_key_env": None,
+        "workers": 1,
+        "yes": True,
+        "prune": False,
+    }
     assert command_handlers.run_repo_command(
         object(), Namespace(repo_action="snapshots", **base), {}
     ) == {"ok": True}

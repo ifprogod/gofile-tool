@@ -7,7 +7,8 @@ pass through untrusted storage relays.
 import binascii
 import importlib
 import json
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from gofile_tool.errors import GofileError
 

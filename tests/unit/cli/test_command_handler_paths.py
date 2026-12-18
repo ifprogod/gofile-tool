@@ -161,16 +161,16 @@ def test_serve_command_dry_run_and_bounded(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr("gofile_tool.gateways.create_http_gateway", factory)
     monkeypatch.setattr("gofile_tool.gateways.create_webdav_gateway", factory)
     monkeypatch.setattr("gofile_tool.gateways.create_s3_gateway", factory)
-    base = dict(
-        protocol="http",
-        bind_host="127.0.0.1",
-        port=8080,
-        target="t",
-        gateway_auth_env=None,
-        key_env=None,
-        identity_key_env=None,
-        bucket="b",
-    )
+    base = {
+        "protocol": "http",
+        "bind_host": "127.0.0.1",
+        "port": 8080,
+        "target": "t",
+        "gateway_auth_env": None,
+        "key_env": None,
+        "identity_key_env": None,
+        "bucket": "b",
+    }
     dry = command_handlers.run_serve_command(
         object(), Namespace(**{**base, "serve_requests": -1}), None
     )
@@ -308,16 +308,16 @@ def test_repo_check_and_git_lfs_and_interactive_tui(
             "prune": prune,
         },
     )
-    base = dict(
-        repo_action="check",
-        folder_id="f",
-        target="t",
-        key_env=None,
-        sign_key_env=None,
-        workers=1,
-        yes=False,
-        prune=False,
-    )
+    base = {
+        "repo_action": "check",
+        "folder_id": "f",
+        "target": "t",
+        "key_env": None,
+        "sign_key_env": None,
+        "workers": 1,
+        "yes": False,
+        "prune": False,
+    }
     assert command_handlers.run_repo_command(object(), Namespace(**base), {}) == {
         "folder": "f",
         "prune": False,

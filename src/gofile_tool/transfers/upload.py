@@ -8,8 +8,9 @@ replayed automatically.
 
 import os
 import time
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, Optional, Protocol, Union, cast
+from typing import Any, Optional, Protocol, Union, cast
 
 import requests
 
@@ -121,7 +122,7 @@ def _resolve_self_upload_target(client: Any, end: float) -> str:
             _, cached_url = probe_fastest_region(
                 client.session, timeout=min(4.0, client.remaining(end))
             )
-            setattr(client, "_resolved_upload_url", cached_url)
+            client._resolved_upload_url = cached_url
         return cached_url
     return REGIONAL_UPLOAD_URLS[client.upload_region]
 
@@ -238,22 +239,22 @@ class UploadMixin:
             duration_ms=int((time.monotonic() - started) * 1000),
         )
         verified = _verified_upload_metadata(d, snapshot, digest)
-        result: dict[str, Any] = dict(
-            sha256=digest["sha256"],
-            verified_remote=verified,
-            ok=True,
-            file_id=d["id"],
-            folder_id=(
+        result: dict[str, Any] = {
+            "sha256": digest["sha256"],
+            "verified_remote": verified,
+            "ok": True,
+            "file_id": d["id"],
+            "folder_id": (
                 d.get("parentFolder")
                 if isinstance(d.get("parentFolder"), str) and d.get("parentFolder")
                 else None
             ),
-            name=d.get("name"),
-            size=d.get("size"),
-            md5=d.get("md5"),
-            page=d.get("downloadPage"),
-            public=None,
-            public_requested=public,
-        )
+            "name": d.get("name"),
+            "size": d.get("size"),
+            "md5": d.get("md5"),
+            "page": d.get("downloadPage"),
+            "public": None,
+            "public_requested": public,
+        }
         _apply_public_and_link(self, result, d, page, code, public)
         return result

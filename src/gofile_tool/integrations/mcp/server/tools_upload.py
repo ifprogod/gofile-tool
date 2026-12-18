@@ -18,6 +18,7 @@ from .models import CodeInput, PathInput
 def register_output_tools(ctx: _ServerContext) -> None:
     """Register the download tool enabled by a configured `--download-root`."""
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
+    default_max_files: FileLimit = min(100, ctx.max_plan_files)
     destination_root = cast(Path, ctx.output)
 
     @ctx.server.tool(
@@ -28,7 +29,7 @@ def register_output_tools(ctx: _ServerContext) -> None:
     async def gofile_download(
         content: CodeInput,
         directory: PathInput = ".",
-        max_files: FileLimit = min(100, ctx.max_plan_files),
+        max_files: FileLimit = default_max_files,
     ) -> CallToolResult:
         """Download authorized content under the granted output root; never overwrite collisions."""
 

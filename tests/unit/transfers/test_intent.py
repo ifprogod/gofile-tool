@@ -31,7 +31,7 @@ def _job_fixture(tmp_path: Path):
     remote = {}
     client.info = Mock(
         side_effect=lambda code, **kw: {
-            "data": dict(type="folder", id="dest") if code == "dest" else remote[code]
+            "data": {"type": "folder", "id": "dest"} if code == "dest" else remote[code]
         }
     )
     client.request = Mock(return_value={"data": {"id": "folder1"}})
@@ -40,17 +40,21 @@ def _job_fixture(tmp_path: Path):
         data = path.read_bytes()
         import hashlib
 
-        result = dict(
-            ok=True,
-            file_id="file1",
-            size=len(data),
-            md5=hashlib.md5(data).hexdigest(),
-            sha256=hashlib.sha256(data).hexdigest(),
-            verified_remote=True,
-        )
-        remote["file1"] = dict(
-            id="file1", type="file", size=result["size"], md5=result["md5"], canAccess=True
-        )
+        result = {
+            "ok": True,
+            "file_id": "file1",
+            "size": len(data),
+            "md5": hashlib.md5(data).hexdigest(),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "verified_remote": True,
+        }
+        remote["file1"] = {
+            "id": "file1",
+            "type": "file",
+            "size": result["size"],
+            "md5": result["md5"],
+            "canAccess": True,
+        }
         return result
 
     client.upload = Mock(side_effect=upload)

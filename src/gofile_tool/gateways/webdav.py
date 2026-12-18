@@ -10,9 +10,10 @@ import secrets
 import shutil
 import tempfile
 import time
+from collections.abc import Iterator
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Iterator, Optional, cast
+from typing import Any, Optional, cast
 from urllib.parse import unquote
 
 from gofile_tool.errors import GofileError

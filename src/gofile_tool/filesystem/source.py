@@ -3,10 +3,11 @@
 import hashlib
 import os
 import stat
+from collections.abc import Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import Any, BinaryIO, Callable, Iterator, Mapping, Optional, Union
+from typing import Any, BinaryIO, Callable, Optional, Union
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import ANCHORED
@@ -15,13 +16,13 @@ from gofile_tool.filesystem.store import ANCHORED
 def identity(stream: BinaryIO) -> dict[str, int]:
     """Return the device, inode, size, and timestamps that identify an open source."""
     info = os.fstat(stream.fileno())
-    return dict(
-        device=info.st_dev,
-        inode=info.st_ino,
-        size=info.st_size,
-        mtime_ns=info.st_mtime_ns,
-        ctime_ns=info.st_ctime_ns,
-    )
+    return {
+        "device": info.st_dev,
+        "inode": info.st_ino,
+        "size": info.st_size,
+        "mtime_ns": info.st_mtime_ns,
+        "ctime_ns": info.st_ctime_ns,
+    }
 
 
 @contextmanager

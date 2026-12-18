@@ -3,7 +3,8 @@
 import argparse
 import os
 import sys
-from typing import TYPE_CHECKING, Callable, Optional, Sequence, cast
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Callable, Optional, cast
 
 from gofile_tool import __version__
 from gofile_tool.cli.units import byte_rate, byte_size, duration

@@ -13,7 +13,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from gofile_tool.errors import GofileError
 
@@ -36,8 +36,8 @@ def intent_path(key: str) -> Path:
 
 
 def resolve_key(
-    explicit: Optional[str], plan_hash: str, dest: str, *, now: Optional[float] = None
-) -> Optional[str]:
+    explicit: str | None, plan_hash: str, dest: str, *, now: float | None = None
+) -> str | None:
     """Return the idempotency key for one run, or `None` when the feature is off.
 
     ``auto`` derives a key from the plan hash, destination, and a 10-minute bucket so
@@ -49,11 +49,11 @@ def resolve_key(
         return explicit
     moment = time.time() if now is None else now
     bucket = int(moment // _AUTO_BUCKET_SECONDS)
-    material = f"{plan_hash}\n{dest}\n{bucket}".encode("utf-8")
+    material = f"{plan_hash}\n{dest}\n{bucket}".encode()
     return hashlib.sha256(material).hexdigest()
 
 
-def load(key: str) -> Optional[dict[str, Any]]:
+def load(key: str) -> dict[str, Any] | None:
     """Load the intent for `key`; `None` when absent. A corrupt file fails closed."""
     path = intent_path(key)
     try:

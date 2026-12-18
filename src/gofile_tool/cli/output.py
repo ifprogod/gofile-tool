@@ -4,12 +4,20 @@ import json
 import os
 import sys
 from argparse import Namespace
-from typing import Any, Optional, Protocol, Sequence, TextIO, cast
+from collections.abc import Sequence
+from typing import Any, Optional, Protocol, TextIO, cast
 
 
 def empty_envelope() -> dict[str, Any]:
     """Return a fresh failure envelope with the schema version and no result."""
-    return dict(schema_version="1", ok=False, command=None, data=None, error=None, warnings=[])
+    return {
+        "schema_version": "1",
+        "ok": False,
+        "command": None,
+        "data": None,
+        "error": None,
+        "warnings": [],
+    }
 
 
 def output_mode(args: Optional[Namespace] = None, argv: Optional[Sequence[str]] = None) -> str:

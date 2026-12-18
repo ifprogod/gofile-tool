@@ -3,7 +3,8 @@
 
 import argparse
 import json
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import clean_idle_locks

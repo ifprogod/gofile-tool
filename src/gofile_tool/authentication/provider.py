@@ -41,15 +41,15 @@ class BrowserTokenProvider:
             result = subprocess.run(
                 [sys.executable, "-m", "gofile_tool.authentication.browser"],
                 input=json.dumps(
-                    dict(
-                        token=token,
-                        proxy=self.proxy,
-                        proxy_prefix=self.proxy_prefix,
-                        ua=UA,
-                        language=LANG,
-                        sandbox=self.sandbox,
-                        timeout_ms=max(100, int((timeout - 2) * 1000)),
-                    )
+                    {
+                        "token": token,
+                        "proxy": self.proxy,
+                        "proxy_prefix": self.proxy_prefix,
+                        "ua": UA,
+                        "language": LANG,
+                        "sandbox": self.sandbox,
+                        "timeout_ms": max(100, int((timeout - 2) * 1000)),
+                    }
                 ),
                 text=True,
                 capture_output=True,

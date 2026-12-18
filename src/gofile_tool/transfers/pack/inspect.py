@@ -2,7 +2,8 @@
 
 import os
 import time
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any, Optional
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, trusted_download_url

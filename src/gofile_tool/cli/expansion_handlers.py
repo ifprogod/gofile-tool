@@ -7,7 +7,7 @@ import sys
 import threading
 from argparse import Namespace
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from gofile_tool.errors import GofileError
 
@@ -267,7 +267,7 @@ def run_dedup_against_cache(args: Namespace) -> dict[str, Any]:
     return {"files": entries, "total": len(entries), "matched": matched}
 
 
-def dispatch_local(args: Namespace) -> Optional[dict[str, Any]]:
+def dispatch_local(args: Namespace) -> dict[str, Any] | None:
     """Run commands that must not construct a Gofile API client."""
     if args.cmd == "cache":
         return run_cache_command(args)
@@ -292,7 +292,7 @@ def dispatch_local(args: Namespace) -> Optional[dict[str, Any]]:
     return None
 
 
-def dispatch_network(client: Any, args: Namespace) -> Optional[dict[str, Any]]:
+def dispatch_network(client: Any, args: Namespace) -> dict[str, Any] | None:
     """Run expansion commands that operate on Gofile through the existing client."""
     if args.cmd == "backup-run":
         return run_backup_job_command(client, args)

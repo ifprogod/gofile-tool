@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from gofile_tool.api.quota import compute_quota
 
@@ -43,7 +44,7 @@ class ContentOps:
         value: Any,
         *,
         recursive: bool = False,
-        delete_after_expiry: Optional[bool] = None,
+        delete_after_expiry: bool | None = None,
     ) -> dict[str, Any]:
         """Set a content attribute; expiry may opt into deletion after access expires."""
         return self.manage(
@@ -60,7 +61,7 @@ class ContentOps:
         contents_id: str,
         destination_folder_id: str,
         *,
-        password: Optional[str] = None,
+        password: str | None = None,
     ) -> dict[str, Any]:
         """Copy content into `destination_folder_id`."""
         return self.manage(
@@ -72,7 +73,7 @@ class ContentOps:
         return self.manage("move", contents_id, destination=destination_folder_id)
 
     def import_content(
-        self: _OpsClient, contents_id: str, *, password: Optional[str] = None
+        self: _OpsClient, contents_id: str, *, password: str | None = None
     ) -> dict[str, Any]:
         """Import shared content into the authenticated account."""
         return self.manage("import", contents_id, password=password)
@@ -82,9 +83,9 @@ class ContentOps:
         folder_id: str,
         query: str,
         *,
-        password: Optional[str] = None,
-        created_after: Optional[int] = None,
-        created_before: Optional[int] = None,
+        password: str | None = None,
+        created_after: int | None = None,
+        created_before: int | None = None,
     ) -> dict[str, Any]:
         """Search within `folder_id`."""
         return self.manage(
@@ -97,7 +98,7 @@ class ContentOps:
         )
 
     def create_direct_link(
-        self: _OpsClient, content_id: str, options: Optional[Mapping[str, Any]] = None
+        self: _OpsClient, content_id: str, options: Mapping[str, Any] | None = None
     ) -> dict[str, Any]:
         """Create a direct link on `content_id`."""
         return self.manage("direct-link", content_id, value=dict(options or {}))

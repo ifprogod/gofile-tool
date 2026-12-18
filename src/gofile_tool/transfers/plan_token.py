@@ -17,8 +17,9 @@ import os
 import secrets
 import stat
 import time
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from gofile_tool import __version__
 from gofile_tool.errors import GofileError
@@ -106,7 +107,7 @@ def _b64u_decode(text: str) -> bytes:
 
 
 def sign_plan_token(
-    plan_hash: str, *, ttl_seconds: int = DEFAULT_TTL_SECONDS, now: Optional[int] = None
+    plan_hash: str, *, ttl_seconds: int = DEFAULT_TTL_SECONDS, now: int | None = None
 ) -> str:
     """Sign `plan_hash` into a ``gftplan1`` token valid for `ttl_seconds`."""
     if ttl_seconds < 1:
@@ -134,7 +135,7 @@ def _malformed(detail: str) -> GofileError:
 
 
 def verify_plan_token(
-    token: str, plan: Mapping[str, Any], *, now: Optional[int] = None
+    token: str, plan: Mapping[str, Any], *, now: int | None = None
 ) -> dict[str, Any]:
     """Verify `token` against the fresh `plan`; raise INVALID_INPUT when it does not fit.
 

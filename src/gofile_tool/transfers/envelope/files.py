@@ -5,8 +5,9 @@ from __future__ import annotations
 import contextlib
 import os
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, BinaryIO, Callable, Iterable, Optional
+from typing import Any, BinaryIO, Callable
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.publish import link_noreplace
@@ -86,8 +87,8 @@ def decrypt_file(
     source: str | os.PathLike[str],
     destination: str | os.PathLike[str],
     *,
-    passphrase: Optional[str] = None,
-    private_key: Optional[str] = None,
+    passphrase: str | None = None,
+    private_key: str | None = None,
 ) -> dict[str, Any]:
     """Decrypt the `GFTENC03` envelope at `source` into `destination`."""
     src = Path(source)

@@ -9,11 +9,12 @@ import os
 import shlex
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
-PATHS = ("src", "tests", "tools", "examples", "typings")
+PATHS = ("src", "tests", "tools", "examples", "typings", "skills")
 # Commands are token lists, not shell strings. Keep source paths checkout-relative.
 TASKS: dict[str, tuple[tuple[str, ...], ...]] = {
     "lint": (("-m", "ruff", "check", *PATHS),),

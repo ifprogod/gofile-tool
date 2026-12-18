@@ -5,8 +5,9 @@ import os
 import subprocess  # nosec B404  # deadline and process-tree supervision require subprocess
 import sys
 from argparse import Namespace
-from contextlib import nullcontext
-from typing import Any, ContextManager, NoReturn, Optional, Sequence, cast
+from collections.abc import Sequence
+from contextlib import AbstractContextManager, nullcontext
+from typing import Any, NoReturn, Optional, cast
 
 from gofile_tool import i18n
 from gofile_tool.cli.output import emit, empty_envelope, output_mode, write_help
@@ -72,7 +73,7 @@ def _supervise_worker(
     worker_env = os.environ.copy()
     worker_argv, worker_token = _build_worker_request(args, argv, worker_env)
     mode = output_mode(args)
-    context: ContextManager[object] = nullcontext()
+    context: AbstractContextManager[object] = nullcontext()
     if (
         mode == "rich"
         and sys.stderr.isatty()

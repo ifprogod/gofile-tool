@@ -1,7 +1,8 @@
 """Network MCP tools: content info, folder tree, quota, and duplicate audit."""
 
 import threading
-from typing import Annotated, Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Annotated, Any, Optional
 
 from mcp.types import CallToolResult
 from pydantic import Field
@@ -64,13 +65,14 @@ def register_network_tools(ctx: _ServerContext) -> None:
 def register_tree_tools(ctx: _ServerContext) -> None:
     """Register the recursive folder listing enabled by `--allow-tree`."""
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
+    default_max_files: FileLimit = min(100, ctx.max_plan_files)
 
     @ctx.server.tool(annotations=ctx.remote)
     async def gofile_tree(
         content: CodeInput,
         include: Optional[PathInput] = None,
         exclude: Optional[PathInput] = None,
-        max_files: FileLimit = min(100, ctx.max_plan_files),
+        max_files: FileLimit = default_max_files,
     ) -> CallToolResult:
         """List nested files recursively (`id`, `path`, `size`, `md5`) without secret links."""
 

@@ -18,14 +18,14 @@ def _runtime_lock_dir_fd() -> Optional[int]:
     """Open a private per-UID lock directory outside user download folders."""
     if not ANCHORED:
         return None
-    uid = getattr(os, "getuid")()
+    uid = os.getuid()
     base = Path(tempfile.gettempdir()) / f"gft-locks-{uid}"
     try:
         with contextlib.suppress(FileExistsError):
             os.mkdir(base, 0o700)
         fd = os.open(
             base,
-            os.O_RDONLY | getattr(os, "O_DIRECTORY") | getattr(os, "O_NOFOLLOW"),
+            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
         )
         info = os.fstat(fd)
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid or (info.st_mode & 0o077):
@@ -68,7 +68,7 @@ def clean_idle_locks(
     """Preview or prune unheld runtime and legacy lock files under `target`."""
     candidates: list[Path] = []
     if ANCHORED:
-        runtime_dir = Path(tempfile.gettempdir()) / f"gft-locks-{getattr(os, 'getuid')()}"
+        runtime_dir = Path(tempfile.gettempdir()) / f"gft-locks-{os.getuid()}"
         if runtime_dir.is_dir() and not runtime_dir.is_symlink():
             candidates.extend(sorted(runtime_dir.glob("*.lock")))
     if target is not None:

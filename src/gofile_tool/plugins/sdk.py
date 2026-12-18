@@ -5,9 +5,10 @@ from __future__ import annotations
 import re
 import sys
 import threading
+from collections.abc import Iterable
 from dataclasses import dataclass
 from importlib import metadata
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable
 
 from gofile_tool.errors import GofileError
 
@@ -25,7 +26,7 @@ class PluginManifest:
     kind: str
     factory: Callable[..., Any]
     # Minimum host API the plugin needs; None accepts the host as-is.
-    requires_api: Optional[str] = None
+    requires_api: str | None = None
 
     def validate(self) -> None:
         """Raise `INVALID_INPUT` unless the name, kind, and versions are valid."""
@@ -146,7 +147,7 @@ class PluginRegistry:
             raise GofileError("NOT_FOUND", f"No {kind} plugin registered as {name!r}")
         return manifest.factory(**kwargs)
 
-    def manifests(self, kind: Optional[str] = None) -> list[PluginManifest]:
+    def manifests(self, kind: str | None = None) -> list[PluginManifest]:
         """Return the registered manifests, optionally filtered by `kind`, sorted."""
         with self._lock:
             values = list(self._plugins.values())

@@ -4,7 +4,8 @@ import json
 import os
 import sys
 from argparse import Namespace
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any, Optional
 
 from gofile_tool import i18n
 from gofile_tool.errors import GofileError

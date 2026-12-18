@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
+from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import SafeStore
 from tests.support.http import Response, network, partial
 
@@ -106,7 +107,7 @@ def test_upload_failures_and_link(monkeypatch, g, tmp_path, kind):
     source = tmp_path / "source"
     source.write_bytes(b"abc")
     if kind == "invalid-path":
-        with pytest.raises(Exception):
+        with pytest.raises(GofileError):
             g.upload(tmp_path / "missing")
         return
     session = network(monkeypatch, g, [])
@@ -124,7 +125,7 @@ def test_upload_failures_and_link(monkeypatch, g, tmp_path, kind):
     if kind == "page":
         assert g.upload(source, folder_id="folder")["link"] == "https://gofile.io/d/file"
     else:
-        with pytest.raises(Exception):
+        with pytest.raises(GofileError):
             g.upload(source)
 
 

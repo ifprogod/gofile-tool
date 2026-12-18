@@ -13,7 +13,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from gofile_tool.errors import GofileError, error_summary
 
@@ -47,7 +47,7 @@ class ScheduledJob:
     callback: Callable[[], Any]
     next_run: float = 0.0
     last_result: Any = None
-    last_error: Optional[str] = None
+    last_error: str | None = None
 
 
 class Scheduler:
@@ -103,7 +103,7 @@ class Scheduler:
         stop_event: threading.Event,
         *,
         poll_seconds: float = 1.0,
-        max_iterations: Optional[int] = None,
+        max_iterations: int | None = None,
     ) -> int:
         """Run due jobs until the stop event is set; return the number of iterations."""
         if poll_seconds <= 0:

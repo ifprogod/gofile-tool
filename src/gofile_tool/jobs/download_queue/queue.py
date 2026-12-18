@@ -78,19 +78,19 @@ class DownloadQueue:
             or type(verify) is not bool
         ):
             raise GofileError("INVALID_INPUT", "Invalid download job options")
-        state: dict[str, Any] = dict(
-            version=1,
-            kind="download-queue",
-            id=uuid.uuid4().hex,
-            code=code,
-            out=str(Path(output).absolute()),
-            workers=workers,
-            verify=verify,
-            selection=selection,
-            status="queued",
-            attempts=0,
-            account_binding=None,
-        )
+        state: dict[str, Any] = {
+            "version": 1,
+            "kind": "download-queue",
+            "id": uuid.uuid4().hex,
+            "code": code,
+            "out": str(Path(output).absolute()),
+            "workers": workers,
+            "verify": verify,
+            "selection": selection,
+            "status": "queued",
+            "attempts": 0,
+            "account_binding": None,
+        }
         _validate(state, state["id"])
         # Index lock serializes enqueue and bounds the number of persisted jobs.
         with SafeStore(self.root, {"name": "queue-index"}) as store:
@@ -147,9 +147,9 @@ class DownloadQueue:
         eligible = {"queued"} | ({"interrupted", "failed"} if resume else set())
         items = [j for j in self.list() if j["status"] in eligible]
         if jobs == 1 or len(items) <= 1:
-            ran: list[dict[str, Any]] = []
-            for job in items:
-                ran.append(self.run(job["id"], client, resume=resume, password=password))
+            ran: list[dict[str, Any]] = [
+                self.run(job["id"], client, resume=resume, password=password) for job in items
+            ]
         else:
             from concurrent.futures import ThreadPoolExecutor
 
@@ -166,7 +166,7 @@ class DownloadQueue:
         """Request cancellation of one unfinished job and return its new status."""
         state = self.status(identifier)
         if state["status"] == "done":
-            return dict(id=identifier, status="done")
+            return {"id": identifier, "status": "done"}
         with SafeStore(self._path(identifier), {"name": "cancel"}) as store:
             if store.size() is None:
                 with store.open("", "xb") as stream:
@@ -174,7 +174,7 @@ class DownloadQueue:
                     os.fsync(stream.fileno())
             if store.dir_fd is not None:
                 os.fsync(store.dir_fd)
-        return dict(id=identifier, status="cancel_requested")
+        return {"id": identifier, "status": "cancel_requested"}
 
     def run(
         self,

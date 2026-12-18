@@ -34,10 +34,10 @@ def test_s3_gateway_multipart_missing_part(tmp_path: Path) -> None:
 
         # Completing with a part number that was never uploaded fails.
         complete = (
-            "<CompleteMultipartUpload>"
-            "<Part><PartNumber>7</PartNumber></Part>"
-            "</CompleteMultipartUpload>"
-        ).encode("utf-8")
+            b"<CompleteMultipartUpload>"
+            b"<Part><PartNumber>7</PartNumber></Part>"
+            b"</CompleteMultipartUpload>"
+        )
         status, _, body = http_request(
             host,
             port,
@@ -71,10 +71,10 @@ def test_s3_gateway_multipart_replaces_existing_object(tmp_path: Path) -> None:
         )
         assert status == 200
         complete = (
-            "<CompleteMultipartUpload>"
-            "<Part><PartNumber>1</PartNumber></Part>"
-            "</CompleteMultipartUpload>"
-        ).encode("utf-8")
+            b"<CompleteMultipartUpload>"
+            b"<Part><PartNumber>1</PartNumber></Part>"
+            b"</CompleteMultipartUpload>"
+        )
         status, _, body = http_request(
             host,
             port,
@@ -129,10 +129,10 @@ def test_s3_multipart_replacement_failure_preserves_available_versions(
         )
         assert status == 200
         complete = (
-            "<CompleteMultipartUpload>"
-            "<Part><PartNumber>1</PartNumber></Part>"
-            "</CompleteMultipartUpload>"
-        ).encode("utf-8")
+            b"<CompleteMultipartUpload>"
+            b"<Part><PartNumber>1</PartNumber></Part>"
+            b"</CompleteMultipartUpload>"
+        )
         status, _, body = http_request(
             host,
             port,

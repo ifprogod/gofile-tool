@@ -210,14 +210,14 @@ def test_cli_dispatch_passes_region_probe() -> None:
 
 def test_https_rtt_measures_headers_and_respects_the_budget() -> None:
     class _FakeResponse:
-        def __enter__(self) -> "_FakeResponse":
+        def __enter__(self) -> _FakeResponse:
             return self
 
         def __exit__(self, *exc: object) -> bool:
             return False
 
     class _FakeSession:
-        def __enter__(self) -> "_FakeSession":
+        def __enter__(self) -> _FakeSession:
             return self
 
         def __exit__(self, *exc: object) -> bool:

@@ -37,7 +37,7 @@ def test_archive_extract_member_retries_transient_store_errors(
     calls: dict[str, int] = {"n": 0}
 
     class Session:
-        def __enter__(self) -> "Session":
+        def __enter__(self) -> Session:
             return self
 
         def __exit__(self, *a: object) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -19,9 +19,9 @@ class _Sync:
         self.token = kw.get("token")
         self.retries = kw.get("retries", 0)
         self.deadline = kw.get("deadline", 600.0)
-        self.paused: list[tuple[int, float, Optional[str]]] = []
+        self.paused: list[tuple[int, float, str | None]] = []
 
-    def pause(self, attempt: int, end: float, retry_after: Optional[str]) -> None:
+    def pause(self, attempt: int, end: float, retry_after: str | None) -> None:
         self.paused.append((attempt, end, retry_after))
 
     def new_account(self) -> None:
@@ -39,7 +39,7 @@ class _NoPause(_Sync):
 
 
 class _Response:
-    def __init__(self, status: int, body: bytes, headers: Optional[dict[str, str]] = None) -> None:
+    def __init__(self, status: int, body: bytes, headers: dict[str, str] | None = None) -> None:
         self.status_code = status
         self._body = body
         self.headers = headers or {}

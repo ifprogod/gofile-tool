@@ -47,13 +47,13 @@ def test_real_http_resume(server, endpoint, tmp_path, monkeypatch):
     # A loopback URL is allowed only within this test fixture.
     monkeypatch.setattr(transfers.http, "trusted_download_url", lambda u: u)
     monkeypatch.setattr(transfers.transfer, "trusted_download_url", lambda u: u)
-    f = dict(
-        id="fixture",
-        name="file.bin",
-        size=len(data),
-        md5=hashlib.md5(data).hexdigest(),
-        link=url + endpoint,
-    )
+    f = {
+        "id": "fixture",
+        "name": "file.bin",
+        "size": len(data),
+        "md5": hashlib.md5(data).hexdigest(),
+        "link": url + endpoint,
+    }
     (tmp_path / "file.bin.part").write_bytes(data[:123])
     (tmp_path / "file.bin.part.json").write_text(
         json.dumps({k: f[k] for k in ("id", "size", "md5")})

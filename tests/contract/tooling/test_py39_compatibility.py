@@ -44,9 +44,11 @@ def test_first_party_modules_avoid_py310_runtime_union_in_annotations():
             if _has_future_annotations(tree):
                 continue
             for ann in _iter_evaluated_annotations(tree):
-                for sub in ast.walk(ann):
-                    if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr):
-                        offenders.append(f"{path.relative_to(ROOT)}:{sub.lineno}")
+                offenders.extend(
+                    f"{path.relative_to(ROOT)}:{sub.lineno}"
+                    for sub in ast.walk(ann)
+                    if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr)
+                )
     assert offenders == []
 
 

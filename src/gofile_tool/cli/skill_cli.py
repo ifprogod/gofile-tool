@@ -4,9 +4,10 @@ import argparse
 import ast
 import os
 import shutil
+from collections.abc import Sequence
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from gofile_tool import __version__
 from gofile_tool.cli.output import emit, empty_envelope, output_mode

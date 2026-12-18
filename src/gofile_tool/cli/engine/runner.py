@@ -3,7 +3,8 @@
 import os
 import tempfile
 from argparse import Namespace
-from typing import Any, Optional, Sequence, cast
+from collections.abc import Sequence
+from typing import Any, Optional, cast
 
 import requests
 

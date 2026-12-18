@@ -22,14 +22,14 @@ def _tar_header(name: str, size: int) -> bytes:
     header[100:108] = b"0000644\x00"
     header[108:116] = b"0000000\x00"
     header[116:124] = b"0000000\x00"
-    header[124:136] = ("%011o\x00" % size).encode("ascii")
+    header[124:136] = (f"{size:011o}\x00").encode("ascii")
     header[136:148] = b" " * 12
     header[148:156] = b" " * 8
     header[156:157] = b"0"
     header[257:263] = b"ustar\x00"
     header[263:265] = b"00"
     checksum = sum(header)
-    header[148:156] = ("%06o\x00 " % checksum).encode("ascii")
+    header[148:156] = (f"{checksum:06o}\x00 ").encode("ascii")
     return bytes(header)
 
 
@@ -54,7 +54,7 @@ def test_index_upload_uses_parent_folder_returned_by_upload_api(
     uploaded_parents: list[Any] = []
 
     class Session:
-        def __enter__(self) -> "Session":
+        def __enter__(self) -> Session:
             return self
 
         def __exit__(self, *args: object) -> None:
@@ -222,7 +222,7 @@ def test_archive_unsupported_compression_and_truncated_tar(
             self._path = path
             self._fh: Any = None
 
-        def __enter__(self) -> "_TruncatedTarSource":
+        def __enter__(self) -> _TruncatedTarSource:
             self._fh = self._path.open("rb")
             return self
 

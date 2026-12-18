@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import NoReturn, Optional, Sequence
+from collections.abc import Sequence
+from typing import NoReturn
 
 from gofile_tool.errors import GofileError
 from gofile_tool.plugins.store import install_plugin, load_allowed, verify_allowlist
@@ -65,7 +66,7 @@ def _list_data() -> dict[str, object]:
     }
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run one `gft plugin` action, print its JSON envelope, and return the exit code."""
     parser = plugin_parser()
     try:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import pytest
 
@@ -92,10 +92,10 @@ def test_mcp_closes_each_client_when_the_call_ends(tmp_path: Path) -> None:
 def test_mcp_repo_snapshots_takes_the_key_from_the_server_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    calls: list[Optional[str]] = []
+    calls: list[str | None] = []
 
     def fake_repo_snapshots(
-        client: Any, folder_id: str, *, passphrase: Optional[str] = None
+        client: Any, folder_id: str, *, passphrase: str | None = None
     ) -> dict[str, Any]:
         calls.append(passphrase)
         return {"ok": True, "folder_id": folder_id, "count": 0, "snapshots": []}

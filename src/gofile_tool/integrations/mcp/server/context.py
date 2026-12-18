@@ -1,10 +1,11 @@
 """State shared by the MCP tool registrations of one `create_server` call."""
 
 import threading
+from collections.abc import Awaitable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any, Callable, Optional
 
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations

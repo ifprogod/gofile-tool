@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, Optional, Union, cast
+from typing import Any, Callable, cast
 
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component
@@ -62,7 +62,7 @@ def _journal_append(code: str, part: str, state: str) -> None:
 
 
 def _validate_heal_args(
-    source: str, source_file: Optional[Union[str, os.PathLike[str]]], workers: Any
+    source: str, source_file: str | os.PathLike[str] | None, workers: Any
 ) -> None:
     """Reject unknown sources, impossible worker counts, and missing local paths up front."""
     if source not in HEAL_SOURCES:
@@ -77,9 +77,7 @@ def _validate_heal_args(
         raise GofileError("INVALID_INPUT", "--source local requires --source-file ORIGINAL_FILE")
 
 
-def _local_source_path(
-    source_file: Optional[Union[str, os.PathLike[str]]], total_size: int
-) -> Optional[Path]:
+def _local_source_path(source_file: str | os.PathLike[str] | None, total_size: int) -> Path | None:
     """Resolve and size-check an explicitly given local original; any problem is fatal."""
     if not source_file:
         return None
@@ -121,11 +119,11 @@ def _parity_capacity(manifest: dict[str, Any]) -> tuple[bool, str]:
 
 def _choose_source(
     source: str,
-    local_path: Optional[Path],
+    local_path: Path | None,
     manifest: dict[str, Any],
     healable: bool,
     required: bool,
-) -> tuple[str, Optional[Path], str]:
+) -> tuple[str, Path | None, str]:
     """Pick the heal source for the whole run: `(source_used, local_path, unavailable_reason)`."""
     if source in ("local", "auto") and local_path is not None:
         return "local", local_path, ""
@@ -144,7 +142,7 @@ def _choose_source(
     return "none", None, reason
 
 
-def _resolve_folder_id(client: Any, target: str, password: Optional[str] = None) -> str:
+def _resolve_folder_id(client: Any, target: str, password: str | None = None) -> str:
     """Resolve a share code (or folder id) to the folder id used as an upload destination."""
     data = client.info(target, password=password).get("data") or {}
     folder_id = data.get("id")
@@ -158,12 +156,12 @@ def _fetch_present_shards(
     manifest: dict[str, Any],
     present: dict[str, dict[str, Any]],
     end: float,
-) -> list[Optional[bytes]]:
+) -> list[bytes | None]:
     """Download every present shard (padded to `shard_unit`) as the reconstruction stripe."""
     shard_unit = int(manifest.get("shard_unit") or 0)
     parts = manifest["parts"]
     parity_list = manifest.get("parity") or []
-    stripe: list[Optional[bytes]] = [None] * (len(parts) + len(parity_list))
+    stripe: list[bytes | None] = [None] * (len(parts) + len(parity_list))
     for idx, part in enumerate(parts):
         meta = present.get(component(part["name"]))
         if meta is None:
@@ -297,15 +295,15 @@ def pack_heal(
     client: Any,
     code: str,
     *,
-    password: Optional[str] = None,
-    verify_pubkey: Optional[str] = None,
+    password: str | None = None,
+    verify_pubkey: str | None = None,
     source: str = "auto",
-    source_file: Optional[Union[str, os.PathLike[str]]] = None,
+    source_file: str | os.PathLike[str] | None = None,
     dry_run: bool = False,
     yes: bool = False,
     verify: bool = True,
     workers: int = 4,
-    progress_callback: Optional[Callable[[int, Optional[int]], None]] = None,
+    progress_callback: Callable[[int, int | None], None] | None = None,
 ) -> dict[str, Any]:
     """Plan and repair the missing shards of a remote `.gftpack`; `--dry-run` only prints the plan."""
     _validate_heal_args(source, source_file, workers)
@@ -465,7 +463,7 @@ def pack_heal(
         shard_unit = int(manifest.get("shard_unit") or 0)
         data_blocks: list[bytes] = []
         parity_blocks: list[bytes] = []
-        reconstruct_error: Optional[BaseException] = None
+        reconstruct_error: BaseException | None = None
         try:
             data_blocks = rs_reconstruct(stripe, k, m)
             # Drop the fetched stripe before encoding so the resident set is

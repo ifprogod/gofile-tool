@@ -8,9 +8,10 @@ import json
 import platform
 import re
 import sys
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 
 
 def _record(path: Path) -> dict[str, Any]:
@@ -64,7 +65,7 @@ def verify_manifest(path: Path, artifacts: Path) -> None:
             raise ValueError("artifact hash or size mismatch: " + name)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--commit")
