@@ -297,3 +297,72 @@ def test_cache_hit_falls_back_when_destination_is_unsafe(cache_env: Path) -> Non
             cache_env / "dl_uns2",
         )
         assert hit is None
+
+
+def test_cache_hit_enforces_the_callers_absolute_deadline(cache_env: Path) -> None:
+    """`end` (the run's absolute deadline) must gate the copy, not a fresh budget."""
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.errors import GofileError
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "deadline.bin"
+    payload.write_bytes(b"d" * 4000)
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_deadline", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    seen: list[float] = []
+
+    class _SpyClient:
+        deadline = 9999.0  # a fresh budget must never win over `end`
+
+        def remaining(self, end: float) -> float:
+            seen.append(end)
+            raise GofileError("CANCELLED", "Transfer cancelled")
+
+    record = {"id": file_id, "name": "deadline.bin", "size": payload.stat().st_size}
+    with BlobStore() as store:
+        with pytest.raises(GofileError) as cancelled:
+            _cache_hit(store, record, cache_env / "dl_dead_c", client=_SpyClient(), end=123.5)
+        assert cancelled.value.code == "CANCELLED"
+    assert seen and seen[0] == 123.5
+
+
+def test_cache_hit_touch_failure_does_not_fail_the_hit(
+    cache_env: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A locked/full state dir must not fail an already published cache hit."""
+    import logging
+
+    from gofile_tool.cache import BlobStore
+    from gofile_tool.transfers.download import _cache_hit
+
+    client = DirectUnpackClient()
+    client.retries = 0
+    payload = cache_env / "touch.bin"
+    payload.write_bytes(b"t" * 64)
+    client.upload(payload, folder_id="root1")
+    client.download("root1", cache_env / "dl_touch", use_cache=True)
+
+    file_id = next(
+        entry["id"]
+        for entry in client.folders["root1"]["children"].values()
+        if entry.get("type") == "file"
+    )
+    record = {"id": file_id, "name": "touch.bin", "size": payload.stat().st_size}
+    with BlobStore() as store:
+
+        def _boom(_sha: str) -> None:
+            raise OSError("state directory full")
+
+        store.touch = _boom  # type: ignore[method-assign]
+        with caplog.at_level(logging.WARNING, logger="gofile_tool.transfers.download"):
+            hit = _cache_hit(store, record, cache_env / "dl_touch2")
+    assert hit is not None and hit["ok"] is True and hit["cached"] is True
+    assert "blob cache touch failed" in caplog.text

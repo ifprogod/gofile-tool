@@ -74,8 +74,18 @@ def unlock_memory(buffer: bytearray) -> None:
         return
     try:
         view = (ctypes.c_char * len(buffer)).from_buffer(buffer)
-        ctypes.CDLL(None).munlock(ctypes.addressof(view), len(buffer))
-    except (OSError, AttributeError, ctypes.ArgumentError):
+        # Mirror `lock_memory`: an untyped ctypes call truncates the 64-bit
+        # address to a C int, so `munlock` would unlock the wrong address and
+        # leave the pages locked until the process exits. Declare the POSIX
+        # signature; a non-zero rc is reported and swallowed like any other
+        # unlock failure (the buffer may already have been unmapped).
+        munlock = ctypes.CDLL(None, use_errno=True).munlock
+        munlock.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        munlock.restype = ctypes.c_int
+        # A non-zero rc keeps the documented swallow-semantics: unlock failures
+        # are ignored (there is nothing left to retry at this point).
+        int(munlock(ctypes.c_void_p(ctypes.addressof(view)), len(buffer)))
+    except (OSError, AttributeError, ctypes.ArgumentError, TypeError):
         return
 
 

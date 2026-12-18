@@ -102,8 +102,11 @@ def _process_worker_result(
 
     With ``--stream-json`` the worker prints JSON Lines progress events before
     its final envelope; parsing the whole buffer as one JSON object would turn
-    a successful run into WORKER_ERROR. The last JSON object is the envelope,
-    every earlier one is re-emitted for the CLI consumer.
+    a successful run into WORKER_ERROR. Progress events always carry an
+    ``event`` key (see `stream_events.emit_event`) while the engine envelope
+    carries ``ok``/``data``/``error`` — the last envelope-shaped object is the
+    result, every other object is re-emitted for the CLI consumer. A trailing
+    progress event from a crashed run must never be mistaken for the result.
     """
     objects: list[dict[str, Any]] = []
     for line in stdout.splitlines():
@@ -116,9 +119,14 @@ def _process_worker_result(
             continue
         if isinstance(parsed_line, dict):
             objects.append(parsed_line)
-    parsed: object = objects.pop() if objects else None
-    for event in objects:
-        print(json.dumps(event, ensure_ascii=True, default=str), flush=True)
+    envelope_idx: Optional[int] = None
+    for idx, obj in enumerate(objects):
+        if "event" not in obj:
+            envelope_idx = idx
+    parsed: object = objects[envelope_idx] if envelope_idx is not None else None
+    for idx, event in enumerate(objects):
+        if idx != envelope_idx:
+            print(json.dumps(event, ensure_ascii=True, default=str), flush=True)
     if not isinstance(parsed, dict):
         envelope["error"] = GofileError(
             "WORKER_ERROR", "Worker exited without a valid result"

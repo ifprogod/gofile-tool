@@ -105,11 +105,14 @@ def _parity_capacity(manifest: dict[str, Any]) -> tuple[bool, str]:
     shard_unit = int(manifest.get("shard_unit") or 0)
     if parity_count <= 0 or shard_unit <= 0 or not manifest.get("parity"):
         return False, "pack declares no Reed-Solomon parity"
-    budget = (len(manifest["parts"]) + parity_count) * shard_unit
+    # Peak, not just the fetched stripe: the fetch, the reconstructed data
+    # blocks, and the freshly encoded parity blocks coexist (up to ~2x the
+    # full stripe), so budget the honest upper bound against the cap.
+    budget = (2 * len(manifest["parts"]) + parity_count) * shard_unit
     if budget > MAX_PARITY_HEAL_BYTES:
         return False, (
-            f"parity stripe needs {budget} bytes of RAM (limit {MAX_PARITY_HEAL_BYTES}); "
-            "use --source-file with the intact original"
+            f"parity reconstruction peak needs {budget} bytes of RAM "
+            f"(limit {MAX_PARITY_HEAL_BYTES}); use --source-file with the intact original"
         )
     return True, ""
 
@@ -139,9 +142,9 @@ def _choose_source(
     return "none", None, reason
 
 
-def _resolve_folder_id(client: Any, target: str) -> str:
+def _resolve_folder_id(client: Any, target: str, password: Optional[str] = None) -> str:
     """Resolve a share code (or folder id) to the folder id used as an upload destination."""
-    data = client.info(target).get("data") or {}
+    data = client.info(target, password=password).get("data") or {}
     folder_id = data.get("id")
     if not isinstance(folder_id, str) or not folder_id:
         raise GofileError("NOT_FOUND", f"Pack folder not found: {target}")
@@ -315,6 +318,17 @@ def pack_heal(
     missing_names = [
         name for name in (list(missing_parts) + list(missing_parity)) if name in entries
     ]
+    # `shard_code` is only recorded for auxiliary shard-account folders (see
+    # `_prepare_shard_targets`): this primary client can read them but never
+    # write. Reject before planning so no upload is attempted blind.
+    aux_missing = [name for name in missing_names if entries[name].get("shard_code")]
+    if aux_missing:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"{len(aux_missing)} missing shard(s) live in auxiliary shard-account folders "
+            "(shard_code set); pack-heal uploads with the primary account only — "
+            "re-upload those shards with pack-upload's shard clients",
+        )
     missing_before = len(missing_names)
     part_count = len(manifest["parts"])
     parity_list = manifest.get("parity") or []
@@ -368,7 +382,7 @@ def pack_heal(
         scode = entry.get("shard_code")
         key = str(scode) if isinstance(scode, str) and scode else code
         if key not in target_cache:
-            target_cache[key] = _resolve_folder_id(client, key)
+            target_cache[key] = _resolve_folder_id(client, key, password)
         return target_cache[key]
 
     for name in missing_names:
@@ -450,6 +464,9 @@ def pack_heal(
         reconstruct_error: Optional[BaseException] = None
         try:
             data_blocks = rs_reconstruct(stripe, k, m)
+            # Drop the fetched stripe before encoding so the resident set is
+            # data + parity, not stripe + data + parity.
+            del stripe
             parity_blocks = rs_encode(data_blocks, m) if m else []
         except BaseException as exc:
             reconstruct_error = exc
@@ -499,7 +516,7 @@ def pack_heal(
             "missing_after": len(after_parts) + len(after_parity),
             "missing": list(after_parts) + list(after_parity),
         }
-    return {"ok": True, "heal": heal}
+    return {"ok": not failures, "heal": heal}
 
 
 def _entry_map(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:

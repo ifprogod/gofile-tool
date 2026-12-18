@@ -162,6 +162,7 @@ def test_heal_local_source_rejects_a_corrupt_file(
 
     data = pack.pack_heal(client, folder, source="local", source_file=src, yes=True)
     heal = data["heal"]
+    assert data["ok"] is False  # failures>0 must not report success
     assert heal["healed"] == 0 and heal["failed"] == 1
     assert "SHA-256" in heal["failures"][0]["error"]
     assert heal["verify"]["missing_after"] == 1
@@ -838,3 +839,52 @@ def test_cli_handler_and_sdk_pass_through_arguments(monkeypatch: pytest.MonkeyPa
     assert captured["source"] == "parity"
     assert captured["workers"] == 2
     assert captured["dry_run"] is True
+
+
+def test_heal_rejects_auxiliary_shard_targets_before_upload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`shard_code` marks auxiliary-account folders the primary client cannot write."""
+    _isolate_state(tmp_path, monkeypatch)
+    client, _src, folder = _make_pack(tmp_path, parity_shards=0)
+    _delete_remote_shard(client, folder, ".part.000001")
+
+    # Rewrite the remote manifest so the missing part claims an aux shard code.
+    manifest_item = next(
+        entry
+        for entry in client.folders[folder]["children"].values()
+        if str(entry["name"]).endswith(".gftpack.json")
+    )
+    manifest = json.loads(client.http_blobs[manifest_item["link"]])
+    manifest["parts"][1]["shard_code"] = "AUXSHARE1"
+    client.http_blobs[manifest_item["link"]] = json.dumps(manifest).encode("utf-8")
+    # The aux folder exists and is readable (public share) — only writes fail.
+    client.folders["AUXSHARE1"] = {
+        "id": "AUXSHARE1",
+        "name": "payload.gftshard",
+        "type": "folder",
+        "children": {},
+    }
+
+    with pytest.raises(GofileError) as excinfo:
+        pack.pack_heal(client, folder, yes=True)
+    assert excinfo.value.code == "INVALID_INPUT"
+    assert "auxiliary shard-account" in str(excinfo.value)
+    # Nothing was planned or journaled for the impossible upload.
+    assert not any(name.endswith(".part.000001") for name in _remote_names(client, folder))
+
+
+def test_resolve_folder_id_forwards_password() -> None:
+    """A password-protected pack folder must be resolved with its password."""
+
+    class _SpyClient:
+        def __init__(self) -> None:
+            self.seen: object = object()
+
+        def info(self, code: str, password: object = None, **_kw: Any) -> dict[str, Any]:
+            self.seen = password
+            return {"data": {"id": "fid-1"}}
+
+    spy = _SpyClient()
+    assert heal_mod._resolve_folder_id(spy, "SHARE", "hunter2") == "fid-1"
+    assert spy.seen == "hunter2"

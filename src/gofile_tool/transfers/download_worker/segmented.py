@@ -94,6 +94,10 @@ def _transfer_segmented(
     pwrite = getattr(os, "pwrite", None)
     if pwrite is None or segments <= 1 or size < MIN_SEGMENT_SIZE * 2:
         return False
+    # Telemetry keys must be file-scoped: parallel downloads reuse segment
+    # indexes, and a bare `seg_idx` would let one file's rollback subtract
+    # another file's bytes from logical progress.
+    seg_scope = str(store.path)
     count = min(segments, max(2, size // MIN_SEGMENT_SIZE))
     step = (size + count - 1) // count
     ranges = [
@@ -147,7 +151,9 @@ def _transfer_segmented(
                                         self.limiter.consume(
                                             len(chunk), hard_end, self.cancel_event
                                         )
-                                        telemetry.note_chunk(len(chunk), segment=seg_idx)
+                                        telemetry.note_chunk(
+                                            len(chunk), segment=(seg_scope, seg_idx)
+                                        )
                                         pwrite(rw_fd, chunk, pos)
                                         pos += len(chunk)
                                 if pos != size:
@@ -183,7 +189,7 @@ def _transfer_segmented(
                                             "INTEGRITY_ERROR", "Segment exceeds expected range"
                                         )
                                     self.limiter.consume(len(chunk), hard_end, self.cancel_event)
-                                    telemetry.note_chunk(len(chunk), segment=seg_idx)
+                                    telemetry.note_chunk(len(chunk), segment=(seg_scope, seg_idx))
                                     pwrite(rw_fd, chunk, seg_start + written)
                                     seg_sha.update(chunk)
                                     written += len(chunk)
@@ -202,7 +208,7 @@ def _transfer_segmented(
                     err = e
                 # This attempt's streamed bytes will be re-downloaded (retry or
                 # raise): roll them back out of logical progress before either.
-                telemetry.rollback_segment(seg_idx)
+                telemetry.rollback_segment((seg_scope, seg_idx))
                 if not err.retryable or attempt == self.retries:
                     raise err
                 self.pause(attempt, hard_end, retry_after)

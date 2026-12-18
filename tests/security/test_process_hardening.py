@@ -77,6 +77,31 @@ def test_unlock_memory_swallows_loader_failures(monkeypatch):
     hardening.unlock_memory(bytearray(b"x"))  # must not raise
 
 
+def test_unlock_memory_declares_munlock_signature(monkeypatch):
+    """`munlock` must be called with typed arguments, never an untyped variadic."""
+    calls: list[tuple[object, object, object, int]] = []
+
+    class _FakeMunlock:
+        argtypes: object = None
+        restype: object = None
+
+        def __call__(self, addr: object, size: int) -> int:
+            calls.append((self.argtypes, self.restype, addr, size))
+            return 0
+
+    class _FakeLibc:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            self.munlock = _FakeMunlock()
+
+    monkeypatch.setattr(hardening.ctypes, "CDLL", _FakeLibc)
+    hardening.unlock_memory(bytearray(b"x" * 8))
+    assert len(calls) == 1
+    argtypes, restype, _addr, size = calls[0]
+    assert argtypes == [hardening.ctypes.c_void_p, hardening.ctypes.c_size_t]
+    assert restype == hardening.ctypes.c_int
+    assert size == 8
+
+
 def test_hardening_report_shape_and_probe():
     report = hardening.hardening_report()
     assert report["core_dumps"] in {"disabled", "enabled", "unknown"}

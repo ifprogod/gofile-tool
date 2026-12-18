@@ -275,6 +275,24 @@ def test_rollback_segment_removes_failed_attempt_bytes() -> None:
         telemetry.end_session()
 
 
+def test_rollback_segment_keys_are_file_scoped() -> None:
+    """Parallel downloads reuse seg_idx; rollback must not cross files."""
+    import gofile_tool.telemetry as mod
+
+    telemetry.begin_session("download", 1000)
+    try:
+        telemetry.note_chunk(300, segment=("/a/data.bin", 0))
+        telemetry.note_chunk(120, segment=("/b/data.bin", 0))
+        with mod._lock:
+            assert mod._active["live"] == 420
+        telemetry.rollback_segment(("/a/data.bin", 0))  # file A's seg 0 failed
+        with mod._lock:
+            assert mod._active["live"] == 120  # only file A's bytes leave
+            assert mod._seg_bytes == {("/b/data.bin", 0): 120}
+    finally:
+        telemetry.end_session()
+
+
 def test_rollback_without_session_only_drops_tracking() -> None:
     import gofile_tool.telemetry as mod
 
