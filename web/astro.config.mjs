@@ -15,7 +15,9 @@ if (gtag) {
     },
     {
       tag: 'script',
-      html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${gtag}");`,
+      // Starlight's head schema exposes `content` for inner HTML; an `html`
+      // key is stripped by zod and the script would silently never run.
+      content: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${gtag}");`,
     },
   );
 }
@@ -35,7 +37,7 @@ if (gsc) {
 // stored in localStorage keeps winning.
 head.push({
   tag: 'script',
-  html: `try{if(localStorage.getItem('starlight-theme')===null){document.documentElement.dataset.theme='dark';}}catch(e){document.documentElement.dataset.theme='dark';}`,
+  content: `try{if(localStorage.getItem('starlight-theme')===null){document.documentElement.dataset.theme='dark';}}catch(e){document.documentElement.dataset.theme='dark';}`,
 });
 
 export default defineConfig({
@@ -50,6 +52,13 @@ export default defineConfig({
     '/PYPI_DESCRIPTION/': '/gofile-tool/pypi_description/',
     '/PYPI_OVERVIEW': '/gofile-tool/pypi_overview/',
     '/PYPI_OVERVIEW/': '/gofile-tool/pypi_overview/',
+    // Old Vietnamese-tree URLs for the uppercase MkDocs pages.
+    '/vi/ROADMAP': '/gofile-tool/roadmap/',
+    '/vi/ROADMAP/': '/gofile-tool/roadmap/',
+    '/vi/PYPI_DESCRIPTION': '/gofile-tool/pypi_description/',
+    '/vi/PYPI_DESCRIPTION/': '/gofile-tool/pypi_description/',
+    '/vi/PYPI_OVERVIEW': '/gofile-tool/pypi_overview/',
+    '/vi/PYPI_OVERVIEW/': '/gofile-tool/pypi_overview/',
     // Vietnamese is now the root locale: every old /vi/ URL jumps to the
     // same path at the root (the /vi prefix is gone).
     '/vi/': '/gofile-tool/',
@@ -67,6 +76,8 @@ export default defineConfig({
     '/vi/development/workflow/': '/gofile-tool/development/workflow/',
     '/vi/development/workspace': '/gofile-tool/development/workspace/',
     '/vi/development/workspace/': '/gofile-tool/development/workspace/',
+    '/vi/ecosystem/gofile-projects': '/gofile-tool/ecosystem/gofile-projects/',
+    '/vi/ecosystem/gofile-projects/': '/gofile-tool/ecosystem/gofile-projects/',
     '/vi/guides/cli-upload': '/gofile-tool/guides/cli-upload/',
     '/vi/guides/cli-upload/': '/gofile-tool/guides/cli-upload/',
     '/vi/guides/cli-workflows': '/gofile-tool/guides/cli-workflows/',
