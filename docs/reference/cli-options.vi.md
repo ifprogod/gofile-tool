@@ -67,6 +67,12 @@ download: giảm concurrency segment khi thông lượng sụt giảm; một seg
 
 Default: `False`.
 
+#### `--region-probe`
+
+download: dò RTT HTTPS tới các store host ứng viên của file lúc bắt đầu tải và tải từ host nhanh nhất (chỉ đổi host; không failover giữa chừng)
+
+Default: `False`.
+
 #### `--adaptive-rate`
 
 bật pacing worker/request nhận biết tắc nghẽn AIMD

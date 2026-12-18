@@ -67,6 +67,12 @@ download: shrink segment concurrency when throughput collapses; a failed or over
 
 Default: `False`.
 
+#### `--region-probe`
+
+download: probe the file's candidate store hosts over HTTPS at transfer start and download from the lowest-latency one (host rewrite only; no mid-transfer failover)
+
+Default: `False`.
+
 #### `--adaptive-rate`
 
 enable AIMD congestion-aware worker/request pacing
