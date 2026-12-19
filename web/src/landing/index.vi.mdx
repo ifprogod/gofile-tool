@@ -16,38 +16,46 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid } from '@astrojs/starlight/components';
+import LinkedCard from '~/components/LinkedCard.astro';
 
 <p class="hero-badges">
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6" alt="PyPI" /></a>
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/badge/python-3.9%2B-5b21b6?logo=python&logoColor=white" alt="Python 3.9+" /></a>
   <a href="https://github.com/ifprogod/gofile-tool/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-5b21b6" alt="License Apache 2.0" /></a>
-  <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-2699%20passed%20%7C%20100%25%20coverage-5b21b6" alt="2699 test, độ phủ 100%" /></a>
+  <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-3068%20passed%20%7C%20100%25%20coverage-5b21b6" alt="3068 test, độ phủ 100%" /></a>
 </p>
 
 **Không phải** client chính thức: đầu ra JSON ổn định, mã lỗi có tài liệu, xác thực không cần trình duyệt, và một triển khai duy nhất sau bốn tên — CLI `gft`, Python SDK, MCP server `gft-mcp`, và Agent Skill.
 
+<div class="gft-stats">
+  <div class="gft-stat"><span class="gft-stat-num" data-count="75">0</span><span class="gft-stat-label">lệnh CLI có tài liệu</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="3068">0</span><span class="gft-stat-label">test tự động</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="100" data-suffix="%">0</span><span class="gft-stat-label">độ phủ mã nguồn</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="71">0</span><span class="gft-stat-label">tệp tài liệu</span></div>
+</div>
+
 ## Bạn nhận được gì
 
 <CardGrid>
-  <Card title="💻 CLI — gft" link="/gofile-tool/reference/cli/">
+  <LinkedCard title="💻 CLI — gft" link="/gofile-tool/reference/cli/">
     Tải lên, tải xuống, đồng bộ, khử trùng lặp, pack, archive, hàng đợi. JSON ổn định trên stdout, mã lỗi có tài liệu, journal chống đứt quãng.
-  </Card>
-  <Card title="🐍 Python SDK v3" link="/gofile-tool/guides/python-sdk/">
+  </LinkedCard>
+  <LinkedCard title="🐍 Python SDK v3" link="/gofile-tool/guides/python-sdk/">
     `Gofile` + `AsyncGofile`, có kiểu, độ phủ 100 %, `py.typed`. Cùng hợp đồng đầu ra với CLI.
-  </Card>
-  <Card title="🖥️ MCP server — gft-mcp" link="/gofile-tool/guides/mcp/">
+  </LinkedCard>
+  <LinkedCard title="🖥️ MCP server — gft-mcp" link="/gofile-tool/guides/mcp/">
     Tới 10 công cụ theo phạm vi + 1 resource cho Claude, Cursor, mọi host MCP. Xác thực không cần trình duyệt.
-  </Card>
-  <Card title="🛡️ Không cần trình duyệt" link="/gofile-tool/guides/gofile-token-rotation/">
+  </LinkedCard>
+  <LinkedCard title="🛡️ Không cần trình duyệt" link="/gofile-tool/guides/gofile-token-rotation/">
     Website token tạo bởi QuickJS nhúng trong ~80 ms — không Chromium, không X11.
-  </Card>
-  <Card title="⚡ Thân thiện máy" link="/gofile-tool/reference/automation_contract/">
+  </LinkedCard>
+  <LinkedCard title="⚡ Thân thiện máy" link="/gofile-tool/reference/automation_contract/">
     Bao JSON ổn định, `error.code`, mã lỗi có tài liệu `0–6` + `130`.
-  </Card>
-  <Card title="🗄️ Mở rộng tới 10 triệu tệp" link="/gofile-tool/guides/operations-and-queue/">
+  </LinkedCard>
+  <LinkedCard title="🗄️ Mở rộng tới 10 triệu tệp" link="/gofile-tool/guides/operations-and-queue/">
     Nhật ký bền (JSON/SQLite WAL), `1..256` worker, repo backup FastCDC.
-  </Card>
+  </LinkedCard>
 </CardGrid>
 
 ## Bắt đầu nhanh
@@ -65,19 +73,33 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
 <img class="gft-img" src="/gofile-tool/assets/cli-preview.svg" alt="gofile-tool CLI preview" loading="lazy" />
 
+## Khám phá thêm
+
 <CardGrid>
-  <Card title="⬇️ Cài đặt & extras" link="/gofile-tool/guides/installation/">
+  <LinkedCard title="⬇️ Cài đặt & extras" link="/gofile-tool/guides/installation/">
     Python 3.9+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, ghi chú Termux.
-  </Card>
-  <Card title="🚀 Tải lên từ dòng lệnh" link="/gofile-tool/guides/cli-upload/">
+  </LinkedCard>
+  <LinkedCard title="🚀 Tải lên từ dòng lệnh" link="/gofile-tool/guides/cli-upload/">
     Chế độ auth, resume/journal, kiểm thử, mẫu CI.
-  </Card>
-  <Card title="❓ FAQ" link="/gofile-tool/guides/faq/">
-    14 câu trả lời ngắn: token, mã lỗi, MCP, Windows, khôi phục.
-  </Card>
-  <Card title="🤖 Dành cho tác nhân AI" link="/gofile-tool/guides/mcp/">
+  </LinkedCard>
+  <LinkedCard title="📥 Tải xuống & cache" link="/gofile-tool/guides/downloads/">
+    Tải đa đoạn có thể tiếp tục, `--adaptive-schedule`, `--region-probe`, cache theo nội dung.
+  </LinkedCard>
+  <LinkedCard title="🛡️ Chính sách bảo vệ" link="/gofile-tool/guides/policy-and-guardrails/">
+    `gft.policy.toml`: cấm lệnh, trần byte, ép `--dry-run`, kiểm soát ghi đè.
+  </LinkedCard>
+  <LinkedCard title="⚡ Quy trình CLI" link="/gofile-tool/guides/cli-workflows/">
+    Sync 4 chế độ, streaming, archive mã hóa, zero-disk pack, hàng đợi.
+  </LinkedCard>
+  <LinkedCard title="🩺 Xử lý sự cố" link="/gofile-tool/guides/troubleshooting/">
+    Bảng tra mã lỗi, phục hồi journal, token, mạng và container.
+  </LinkedCard>
+  <LinkedCard title="❓ FAQ" link="/gofile-tool/guides/faq/">
+    Câu trả lời ngắn: token, mã lỗi, MCP, Windows, khôi phục.
+  </LinkedCard>
+  <LinkedCard title="🤖 Dành cho tác nhân AI" link="/gofile-tool/guides/mcp/">
     Agent Skill (`gft skill`), công cụ MCP, dump toàn văn `llms.txt`.
-  </Card>
+  </LinkedCard>
 </CardGrid>
 
 :::caution[Không phải client chính thức]

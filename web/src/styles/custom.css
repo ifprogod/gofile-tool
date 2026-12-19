@@ -129,12 +129,16 @@ html {
 }
 
 .sl-card .card-title,
-.card .card-title {
+.card .card-title,
+.sl-card .title,
+.card .title {
   transition: color 0.2s ease;
 }
 
 .sl-card:hover .card-title,
-.card:hover .card-title {
+.card:hover .card-title,
+.sl-card:hover .title,
+.card:hover .title {
   color: var(--gft-amber);
 }
 
@@ -213,5 +217,238 @@ html {
   .card:hover,
   .aside:hover {
     transform: none !important;
+  }
+}
+
+/* ===================== Animation upgrade ===================== */
+
+/* --- Hero entrance stagger --- */
+@keyframes gft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero .title {
+  animation: gft-shine 7s linear infinite, gft-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero .tagline {
+  animation: gft-rise 0.7s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero .actions {
+  animation: gft-rise 0.7s 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-badges {
+  animation: gft-rise 0.7s 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- Aurora glow behind the splash hero --- */
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -45% -20%;
+  background:
+    radial-gradient(38% 46% at 24% 32%, rgba(139, 92, 246, 0.22), transparent 70%),
+    radial-gradient(34% 42% at 78% 24%, rgba(245, 158, 11, 0.14), transparent 70%),
+    radial-gradient(40% 48% at 60% 82%, rgba(167, 139, 250, 0.16), transparent 72%);
+  filter: blur(14px);
+  pointer-events: none;
+  z-index: 0;
+  animation: gft-aurora 16s ease-in-out infinite alternate;
+}
+
+@keyframes gft-aurora {
+  from {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2.5%, 2%, 0) scale(1.06);
+  }
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Staggered card-grid entrance --- */
+.card-grid > * {
+  animation: gft-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-grid > *:nth-child(1) { animation-delay: 0.05s; }
+.card-grid > *:nth-child(2) { animation-delay: 0.12s; }
+.card-grid > *:nth-child(3) { animation-delay: 0.19s; }
+.card-grid > *:nth-child(4) { animation-delay: 0.26s; }
+.card-grid > *:nth-child(5) { animation-delay: 0.33s; }
+.card-grid > *:nth-child(6) { animation-delay: 0.4s; }
+.card-grid > *:nth-child(7) { animation-delay: 0.47s; }
+.card-grid > *:nth-child(8) { animation-delay: 0.54s; }
+
+/* --- Stats strip (landing) --- */
+.gft-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1.75rem 0 0.5rem;
+}
+
+.gft-stat {
+  padding: 1.1rem 0.75rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
+  text-align: center;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  animation: gft-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gft-stat:nth-child(1) { animation-delay: 0.1s; }
+.gft-stat:nth-child(2) { animation-delay: 0.2s; }
+.gft-stat:nth-child(3) { animation-delay: 0.3s; }
+.gft-stat:nth-child(4) { animation-delay: 0.4s; }
+
+.gft-stat:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 158, 11, 0.5);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35), 0 0 22px rgba(139, 92, 246, 0.14);
+}
+
+.gft-stat-num {
+  display: block;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(92deg, #a78bfa, #e9d5ff 45%, var(--gft-amber));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gft-stat-label {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* --- Scroll progress bar (element injected by Head.astro) --- */
+#gft-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(var(--gft-progress, 0));
+  transform-origin: left center;
+  background: linear-gradient(90deg, #8b5cf6, var(--gft-amber));
+  transition: opacity 0.3s ease;
+}
+
+#gft-progress.on {
+  opacity: 1;
+}
+
+/* --- Scroll reveal (enabled only when the inline script runs) --- */
+html.gft-js .gft-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+html.gft-js .gft-reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- Primary button shine sweep --- */
+.hero .actions a.primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero .actions a.primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+}
+
+.hero .actions a.primary:hover::after {
+  left: 120%;
+}
+
+/* --- Code block hover glow --- */
+.expressive-code {
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.expressive-code:hover {
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 16px 34px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px);
+}
+
+/* --- Table of contents active glow --- */
+.right-sidebar-panel a[aria-current='true'] {
+  color: var(--gft-amber);
+  font-weight: 600;
+  text-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+/* --- Focus-visible ring --- */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--gft-amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* --- Extended reduced-motion cover --- */
+@media (prefers-reduced-motion: reduce) {
+  .hero .title,
+  .hero .tagline,
+  .hero .actions,
+  .hero-badges,
+  .hero::before,
+  .card-grid > *,
+  .gft-stat,
+  .gft-img {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .expressive-code,
+  .gft-stat,
+  html.gft-js .gft-reveal {
+    transition: none !important;
+  }
+  html.gft-js .gft-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .hero .actions a.primary::after {
+    display: none;
   }
 }

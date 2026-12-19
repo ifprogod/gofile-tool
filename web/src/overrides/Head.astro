@@ -44,3 +44,96 @@ const jsonld = {
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImage} />
 <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+<script is:inline>
+  // Site-wide micro-interactions (no dependencies): scroll progress bar and
+  // below-the-fold reveal. Runs before first paint so `html.gft-js` gating
+  // never flashes hidden content; elements already in view are left alone.
+  document.documentElement.classList.add('gft-js');
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div');
+    bar.id = 'gft-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    let ticking = false;
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+      bar.style.setProperty('--gft-progress', String(p));
+      bar.classList.toggle('on', p > 0 && p < 1);
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
+    update();
+    const targets = document.querySelectorAll('.markdown-content h2, .markdown-content .aside');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { threshold: 0.15 },
+      );
+      targets.forEach((el) => {
+        // Only animate what starts below the fold — anything already visible
+        // stays untouched so there is no hide/show flash on load.
+        if (el.getBoundingClientRect().top > window.innerHeight * 0.9) {
+          el.classList.add('gft-reveal');
+          io.observe(el);
+        }
+      });
+    }
+
+    // Landing stats: count up once when the strip scrolls into view.
+    const strip = document.querySelector('.gft-stats');
+    if (strip) {
+      const lang = document.documentElement.lang === 'vi' ? 'vi-VN' : 'en-US';
+      const fmt = (n, suffix) => n.toLocaleString(lang) + suffix;
+      const run = (el) => {
+        const target = Number(el.dataset.count || 0);
+        const suffix = el.dataset.suffix || '';
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          el.textContent = fmt(target, suffix);
+          return;
+        }
+        const t0 = performance.now();
+        const step = (t) => {
+          const p = Math.min(1, (t - t0) / 1400);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = fmt(Math.round(target * eased), suffix);
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      };
+      const nums = strip.querySelectorAll('.gft-stat-num');
+      if ('IntersectionObserver' in window) {
+        const sio = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                nums.forEach(run);
+                sio.disconnect();
+              }
+            }
+          },
+          { threshold: 0.4 },
+        );
+        sio.observe(strip);
+      } else {
+        nums.forEach(run);
+      }
+    }
+  });
+</script>
