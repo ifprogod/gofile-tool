@@ -93,7 +93,7 @@ def command_help_text(command: str) -> str:
         "Shared by every command: credential, routing, timeout, retry and output options "
         "(--token-*, --proxy, --auth-mode, --password-env, --export-token, --force, "
         "--browser-no-sandbox, --no-tor, -t/--timeout, --deadline, -r/--retries, "
-        "--retry-guest, --adaptive-rate, --json, --format, --no-color, --lang, "
+        "--retry-guest, --adaptive-rate, --max-rps, --json, --format, --no-color, --lang, "
         "--webhook-*, --policy FILE, --theme, --width, --rows, --compact).\n"
         "Example: " + _help_example(canonical)
     )

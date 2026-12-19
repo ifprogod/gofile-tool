@@ -42,6 +42,18 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --
 
 Tuyệt đối không xóa journal bằng tay (sẽ nhân bản file phía xa). Luồng phục hồi đầy đủ: [troubleshooting §6](troubleshooting.md).
 
+## Upload cùng tên file thì sao — tool có ghi đè không?
+
+Không — Gofile tạo một record mới cho mỗi lượt upload cùng tên. Để thay thế có kiểm chứng, dùng `--replace` với một file và `--folder-id`: upload dưới tên tạm → đối chiếu MD5 cục bộ → chỉ khi khớp mới xóa bản cũ → đổi tên về tên gốc. Xem [cli-upload §7](cli-upload.md).
+
+## Chạy nhiều token để "gộp" quota premium được không?
+
+`--token-pool` **xoay vòng** token khi gặp 429 (mỗi lượt thử dùng một token trong pool) — đó là cơ chế dự phòng hợp lệ. Còn **gộp hạn mức** của nhiều tài khoản thành một hạn mức chung thì tool không làm: đó là lợi dụng cách tính quota của Gofile, vi phạm điều khoản dịch vụ, và rủi ro đổ lên bạn chứ không phải tool. Pool nghĩa là xoay khi bị chặn, không phải tăng quota.
+
+## Tắt hash (`--no-verify`) để upload nhanh hơn?
+
+Không cần: MD5 chạy cục bộ, chi phí thấp hơn nhiều so với việc nói chuyện với network — nó không làm chậm upload đáng kể. `--no-verify` **bỏ kiểm chứng** chứ không tăng tốc: bytes hỏng sẽ lọt qua. Giữ mặc định (hash + đối chiếu size); chỉ dùng `--no-verify` khi bạn tự kiểm chứng ở nơi khác.
+
 ## Mã thoát nghĩa là gì?
 
 `2` đầu vào sai / đường dẫn không an toàn / đích đã tồn tại · `3` auth, truy cập, không tìm thấy, hạn mức, mật khẩu, hết hạn · `4` mạng, giới hạn tốc độ, deadline, busy · `5` một phần hoặc toàn vẹn · `6` schema, API, filesystem, nội bộ, thiếu token · `130` bị hủy. Bảng đầy đủ: [automation contract](../reference/automation_contract.md).

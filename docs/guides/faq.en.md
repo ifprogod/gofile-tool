@@ -42,6 +42,18 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --
 
 Never delete the journal by hand (it duplicates files remotely). Full recovery flow: [troubleshooting §6](troubleshooting.md).
 
+## What happens when I upload the same file name — does it overwrite?
+
+No — Gofile creates a new record for every same-name upload. For a verified replacement use `--replace` with a single file and `--folder-id`: upload under a temporary name → compare the local MD5 → only on a match delete the old records → rename back to the original. See [cli-upload §7](cli-upload.md).
+
+## Can I run several tokens to pool premium quota?
+
+`--token-pool` **rotates** tokens when a 429 arrives (each retry uses another token from the pool) — that is a legitimate fallback. **Merging the quotas** of several accounts into one shared limit is something the tool deliberately does not do: it abuses Gofile's quota accounting, violates the terms of service, and shifts the risk onto you rather than the tool. A pool means rotating when throttled, not multiplying quota.
+
+## Should I disable hashing (`--no-verify`) to upload faster?
+
+No need: MD5 runs locally and costs far less than talking to the network — it does not measurably slow uploads. `--no-verify` **removes verification**, it does not speed anything up: corrupt bytes would pass. Keep the default (hash + size check); use `--no-verify` only when you verify elsewhere.
+
 ## What do the exit codes mean?
 
 `2` invalid input / unsafe path / collision · `3` auth, access, not found, tier, password, expiry · `4` network, rate limit, deadline, busy · `5` partial failure or integrity · `6` schema, API, filesystem, internal, token-unavailable · `130` cancelled. Full table: [automation contract](../reference/automation_contract.md).

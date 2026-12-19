@@ -22,6 +22,13 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
     )
     transfer.add_argument("--no-verify", action="store_true", help="explicit size-only validation")
     transfer.add_argument(
+        "--replace",
+        action="store_true",
+        help="single file: swap an existing same-name file in --folder-id (upload under a "
+        "temp name, verify, delete the old records, rename) — never deletes before the "
+        "new bytes verify",
+    )
+    transfer.add_argument(
         "--limit-rate", "--rate", type=byte_rate, default=0, help="aggregate bytes/sec; 0 unlimited"
     )
     transfer.add_argument("--job-dir", help="private upload job directory outside source")

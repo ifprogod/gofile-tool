@@ -68,6 +68,7 @@ def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list
                 "folder_id",
                 "upload_region",
                 "public",
+                "replace",
                 "include",
                 "exclude",
                 "min_size",

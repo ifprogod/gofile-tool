@@ -48,6 +48,12 @@ def _add_transport_options(transfer: argparse._ActionsContainer) -> None:
         help="enable AIMD congestion-aware worker/request pacing",
     )
     transfer.add_argument(
+        "--max-rps",
+        type=float,
+        default=0,
+        help="cooperative ceiling: never exceed N API requests/sec (0 = unlimited)",
+    )
+    transfer.add_argument(
         "--hash-cache",
         help="sync/watch/lifecycle: SQLite local (dev, inode, size, mtime_ns) hash cache file",
     )

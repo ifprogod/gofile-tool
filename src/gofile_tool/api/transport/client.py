@@ -136,6 +136,7 @@ class Transport:
         keyring_account: Optional[str] = None,
         retry_guest: bool = False,
         strict_names: bool = False,
+        max_rps: float = 0,
         *,
         proxy_prefix: Optional[str] = None,
         ca_bundle: Optional[Union[str, os.PathLike[str]]] = None,
@@ -182,9 +183,12 @@ class Transport:
         self.verbose = verbose
         self.cancel_event = cancel_event
         from gofile_tool.transfers.aimd import AIMDController
-        from gofile_tool.transfers.limiter import BandwidthLimiter
+        from gofile_tool.transfers.limiter import BandwidthLimiter, RequestLimiter
 
         self.limiter = BandwidthLimiter(limit_rate, progress_callback=progress_callback)
+        self.request_limiter: Optional[RequestLimiter] = (
+            RequestLimiter(max_rps) if max_rps else None
+        )
         self.aimd: Optional[AIMDController] = AIMDController() if adaptive_rate else None
         self.transfer_aimd: Optional[AIMDController] = None
         self._transfer_lock = threading.Lock()
@@ -317,6 +321,10 @@ class Transport:
             attempt = 0
             while True:
                 retry_after = None
+                # Pace first, then borrow an AIMD slot: a pacing wait that raises
+                # (cancel/deadline) must not leak an acquired AIMD slot.
+                if self.request_limiter is not None:
+                    self.request_limiter.acquire(end, self.cancel_event)
                 if self.aimd is not None:
                     self.aimd.acquire()
                 try:

@@ -34,12 +34,13 @@ Use `gft help upload` to list every flag offline; `gft examples upload` prints a
 ## 3. Folders, parallelism, and the closest upload region
 
 ```bash
-gft upload ./dataset --recursive --folder-id FOLDER_ID --workers 8 --upload-region fastest --json
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --upload-workers 8 --upload-region fastest --json
 ```
 
-- `--recursive` walks the local tree; `--workers 1..256` parallelises file uploads.
+- `--recursive` walks the local tree and **requires `--job-dir`** (the crash-safe journal — see section 4); `--upload-workers 1..256` parallelises file uploads.
 - `--upload-region fastest` probes regional endpoints and picks the lowest-latency one (`eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao` also exist as fixed choices).
 - `--adaptive-rate` enables AIMD pacing when the link is shared.
+- `--max-rps N` keeps the tool below N API requests per second (the cooperative mode: yield to the service instead of tripping its 429 threshold); `0` disables it.
 - Add `--public` only when the content must be public; default is private to your account.
 
 ## 4. Resumable uploads: journal, crash, resume
@@ -89,7 +90,21 @@ For a batch-level spot check, `upload --verify-sample 5` re-downloads a determin
 | Progress for agents | `--stream-json` prints `upload_start`/`file_done`/`upload_done` JSON Lines before the final envelope (still the last stdout line) |
 | Offline checks | `gft plan`-style validation lives in `upload --dry-run`; `gft verify` runs with no network |
 
-## 7. When to use a different upload command
+## 7. Safely replacing a same-name file (`--replace`)
+
+Uploading the same name on Gofile does **not** overwrite — every run creates another record and folders fill up with duplicates. `--replace` cleans up in the safe order (single file + `--folder-id` + owner token only):
+
+1. Upload the new file under a **temporary name** `name.gftrep-xxxx`.
+2. Compare the local MD5 with the response — on mismatch the **temp copy is deleted** and the command fails, **the old copy stays untouched**.
+3. Only after the bytes verify: delete the old records (every same-name record in one `DELETE`), then rename the new file back to the original name.
+
+If networking fails during delete/rename, the error states the temporary name and id so you can recover manually. `--recursive` (directory upload) keeps append semantics — `--replace` is not evaluated there.
+
+```bash
+gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
+```
+
+## 8. When to use a different upload command
 
 | Need | Command |
 |---|---|
@@ -99,7 +114,7 @@ For a batch-level spot check, `upload --verify-sample 5` re-downloads a determin
 | Keep a local folder continuously in sync | `gft sync SOURCE --folder-id FOLDER_ID` |
 | Git LFS object transfer | `gft git-lfs` (custom transfer agent) |
 
-## 8. Related reading
+## 9. Related reading
 
 - [Python SDK: `upload()` and friends](python-sdk.md)
 - [MCP server for Claude / Cursor](mcp.md)

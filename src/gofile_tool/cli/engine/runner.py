@@ -221,6 +221,8 @@ def run(
         client_extra: dict[str, Any] = {}
         if getattr(args, "adaptive_rate", False):
             client_extra["adaptive_rate"] = True
+        if getattr(args, "max_rps", 0):
+            client_extra["max_rps"] = args.max_rps
         client = Gofile(
             token=args.token,
             limit_rate=args.limit_rate,
