@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mdx from '@astrojs/mdx';
@@ -41,6 +42,13 @@ head.push({
 });
 
 export default defineConfig({
+  // `~/…` resolves to src/ so landing MDX imports survive the sync step that
+  // copies src/landing/index.*.mdx into src/content/docs/{,en/}index.mdx.
+  vite: {
+    resolve: {
+      alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+  },
   // MkDocs preserved the uppercase file names in URLs; content-collection ids
   // are lowercased — redirect the old URLs.
   redirects: {
@@ -195,6 +203,7 @@ export default defineConfig({
           label: 'Project',
           translations: { vi: 'Dự án' },
           items: [
+            { slug: 'readme', translations: { vi: 'Mục lục tài liệu' } },
             { slug: 'roadmap', translations: { vi: 'Lộ trình' } },
             {
               slug: 'ecosystem/gofile-projects',

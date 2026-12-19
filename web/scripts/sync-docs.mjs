@@ -72,7 +72,10 @@ async function main() {
   let count = 0;
   for (const rel of [...docsIndex].sort()) {
     const base = path.posix.basename(rel);
-    if (base === 'README.md' || LANDING.has(base)) continue;
+    // The landing replaces only index.{vi,en}.md; docs/README.md is the
+    // documentation hub ("start by need") and ships as /readme/ (its .en
+    // twin already ships as /en/readme/).
+    if (LANDING.has(base)) continue;
     const raw = await fs.readFile(path.join(DOCS, rel), 'utf8');
     const { fm, body } = splitFrontmatter(raw);
 
