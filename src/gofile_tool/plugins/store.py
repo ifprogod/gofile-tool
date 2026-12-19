@@ -144,10 +144,15 @@ def load_allowed(registry: Any) -> int:
             # No recognized Python source loader would pick this file up; keep
             # the entry skipped (nothing executes, the pin still records it).
             continue
-        # Execute the verified *source* bytes directly: SourceFileLoader may
+        # Read once and verify the exact bytes that will be compiled. The
+        # earlier path-based check can race with a writer replacing the file;
+        # never execute bytes that do not match the stored pin.
+        source = path.read_bytes()
+        if hashlib.sha256(source).hexdigest() != item["sha256"]:
+            continue
+        # Execute these verified source bytes directly: SourceFileLoader may
         # silently run a timestamp-valid `.pyc` from a writable adjacent
         # `__pycache__` instead of the bytes whose SHA-256 matched the pin.
-        source = path.read_bytes()
         module_name = f"gft_local_plugin_{loaded}"
         module = types.ModuleType(module_name)
         module.__file__ = str(path)
