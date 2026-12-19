@@ -107,7 +107,7 @@ _CREDENTIAL_DESTS = {
 }
 
 
-_LIMIT_DESTS = {"timeout", "deadline", "retries", "retry_guest", "adaptive_rate"}
+_LIMIT_DESTS = {"timeout", "deadline", "retries", "retry_guest", "adaptive_rate", "max_rps"}
 
 
 GLOBAL_OPTION_DESTS = _BASE_HELP_DESTS | _PRESENTATION_DESTS | _CREDENTIAL_DESTS | _LIMIT_DESTS

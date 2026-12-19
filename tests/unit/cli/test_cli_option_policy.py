@@ -62,6 +62,7 @@ def test_global_options_are_credential_routing_limit_and_output_only() -> None:
         "retries",
         "retry_guest",
         "adaptive_rate",
+        "max_rps",
     }
     assert GLOBAL_OPTION_DESTS <= _parser_dests()
 

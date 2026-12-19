@@ -95,3 +95,35 @@ def test_transport_aimd_network_and_api_error_paths() -> None:
         denied.request("GET", "/contents/x", auth=False)
     assert forbidden.value.code == "ACCESS_DENIED"
     assert denied.aimd is not None and denied.aimd.throttles == 0
+
+
+def test_transport_max_rps_builds_and_invokes_the_request_limiter() -> None:
+    from gofile_tool.transfers.limiter import RequestLimiter
+
+    off = _transport(lambda *a, **k: _Resp(200, {"status": "ok", "data": {}}))
+    assert off.request_limiter is None
+
+    client = Transport(
+        token="token",
+        provider=_Provider(),
+        auth_mode="api",
+        retries=0,
+        max_rps=5,
+    )
+    client.session = lambda: _Session(lambda *a, **k: _Resp(200, {"status": "ok", "data": {}}))
+    assert isinstance(client.request_limiter, RequestLimiter)
+
+    seen: list[tuple[float | None, object]] = []
+    real = client.request_limiter
+
+    def spy(end: float | None = None, cancel: object = None) -> None:
+        seen.append((end, cancel))
+
+    client.request_limiter.acquire = spy  # type: ignore[method-assign]
+    client.request("GET", "/contents/x", auth=False)
+    assert len(seen) == 1 and seen[0][1] is client.cancel_event
+    assert real is not None and real.interval == pytest.approx(0.2)
+
+    with pytest.raises(GofileError) as invalid:
+        Transport(token="token", provider=_Provider(), auth_mode="api", max_rps=-1)
+    assert invalid.value.code == "INVALID_INPUT"

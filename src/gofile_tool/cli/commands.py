@@ -70,6 +70,7 @@ class _DispatchClient(_ExtendedClient, Protocol):
         public: bool = False,
         *,
         expected: Optional[Mapping[str, int]] = None,
+        replace: bool = False,
     ) -> dict[str, Any]:
         """Upload one local file and return its remote record."""
         ...
@@ -366,6 +367,11 @@ def _execute_upload(
     if args.recursive:
         if args.public:
             raise GofileError("INVALID_INPUT", "Recursive upload does not publish parent folders")
+        if getattr(args, "replace", False):
+            raise GofileError(
+                "INVALID_INPUT",
+                "--replace applies to single-file uploads; recursive trees keep append semantics",
+            )
         tree_extra: dict[str, Any] = {}
         if getattr(args, "upload_workers", 1) != 1:
             tree_extra["workers"] = args.upload_workers
@@ -502,7 +508,11 @@ def _execute_upload(
             dict(planned_first["source_identity"], size=int(planned_first["size"])),
         )
     data = client.upload(
-        args.target, folder_id=args.folder_id, public=args.public, expected=upload_expected
+        args.target,
+        folder_id=args.folder_id,
+        public=args.public,
+        expected=upload_expected,
+        replace=bool(getattr(args, "replace", False)),
     )
     if getattr(args, "stream_json", False):
         emit_event(

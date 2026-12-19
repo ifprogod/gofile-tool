@@ -63,3 +63,51 @@ class BandwidthLimiter:
             cumulative = self.transferred_bytes
         if self.progress_callback is not None:
             self.progress_callback(amount, cumulative)
+
+
+class RequestLimiter:
+    """Cooperative request scheduler: never exceed `rps` API requests per second.
+
+    Slots are reserved at a steady interval (no jitter): this is the cooperative mode
+    where the operator sets a ceiling the tool always stays under, not an evasion mode
+    that scatters traffic to dodge a threshold.
+    """
+
+    def __init__(
+        self,
+        rps: float,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if not isinstance(rps, (int, float)) or isinstance(rps, bool):
+            raise GofileError("INVALID_INPUT", "max-rps must be a finite positive number")
+        try:
+            finite = math.isfinite(rps)
+        except OverflowError:
+            finite = False
+        if not finite or rps <= 0:
+            raise GofileError("INVALID_INPUT", "max-rps must be a finite positive number")
+        self.interval = 1.0 / rps
+        self.clock, self.sleep = clock, sleep
+        self.lock = threading.Lock()
+        self.next_slot = 0.0
+
+    def acquire(self, end: Optional[float] = None, cancel: Optional[_CancelSignal] = None) -> None:
+        """Wait for the next pacing slot before sending one request."""
+        with self.lock:
+            now = self.clock()
+            slot = max(now, self.next_slot)
+            self.next_slot = slot + self.interval
+        while True:
+            now = self.clock()
+            if cancel is not None and cancel.is_set():
+                raise GofileError("CANCELLED", "Transfer cancelled")
+            if end is not None and now >= end:
+                raise GofileError("DEADLINE", "Request pacing wait exceeded deadline")
+            if now >= slot:
+                return
+            wait = min(0.1, slot - now)
+            if end is not None:
+                wait = min(wait, end - now)
+            self.sleep(wait)

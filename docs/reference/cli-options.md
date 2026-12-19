@@ -79,6 +79,12 @@ enable AIMD congestion-aware worker/request pacing
 
 Default: `False`.
 
+#### `--max-rps`
+
+cooperative ceiling: never exceed N API requests/sec (0 = unlimited)
+
+Default: `0`.
+
 #### `--hash-cache`
 
 sync/watch/lifecycle: SQLite local (dev, inode, size, mtime_ns) hash cache file
@@ -324,6 +330,12 @@ enable hashes; override a profile
 #### `--no-verify`
 
 explicit size-only validation
+
+Default: `False`.
+
+#### `--replace`
+
+single file: swap an existing same-name file in --folder-id (upload under a temp name, verify, delete the old records, rename) — never deletes before the new bytes verify
 
 Default: `False`.
 

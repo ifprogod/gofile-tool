@@ -7,6 +7,7 @@ replayed automatically.
 """
 
 import os
+import secrets
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Any, Optional, Protocol, Union, cast
 import requests
 
 from gofile_tool import telemetry
+from gofile_tool.api.contents.options import MAX_PAGES
 from gofile_tool.api.transport import decode_response
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -51,6 +53,65 @@ class _UploadClient(_UploadStreamClient, Protocol):
     ) -> bool:
         """Publish owned content or make it private again."""
         ...
+
+    def request(self, method: str, path: str, **kw: Any) -> dict[str, Any]:
+        """Send one API request and return the decoded payload."""
+        ...
+
+    def info(
+        self,
+        code: str,
+        page: int = 1,
+        page_size: int = 100,
+        password: Optional[str] = None,
+        *,
+        _end: Optional[float] = None,
+    ) -> dict[str, Any]:
+        """Return one page of the folder listing for `code`."""
+        ...
+
+    def delete(self, *ids: Any) -> dict[str, Any]:
+        """Delete the given content ids (owner token required)."""
+        ...
+
+
+def _same_name_file_ids(client: Any, folder_id: str, name: str, end: float) -> list[str]:
+    """Return ids of every top-level file in `folder_id` named exactly `name`.
+
+    Gofile keeps same-name uploads as separate records, so `--replace` must find
+    all of them. Pages are `page_size=100`; a short page ends the scan.
+    """
+    matches: list[str] = []
+    seen: set[str] = set()
+    page = 1
+    while page <= MAX_PAGES:
+        j = client.info(folder_id, page=page, page_size=100, _end=end)
+        data = j.get("data")  # info() already rejects non-dict/non-folder payloads
+        if data.get("type") != "folder":
+            raise GofileError("INVALID_INPUT", "--replace target must be a folder")
+        children = data.get("children", {})
+        if not isinstance(children, dict):
+            raise GofileError("SCHEMA_ERROR", "Expected children mapping")
+        fresh = 0
+        for child in children.values():
+            if (
+                not isinstance(child, dict)
+                or not isinstance(child.get("id"), str)
+                or not child["id"]
+            ):
+                raise GofileError("SCHEMA_ERROR", "Child has no ID")
+            if child["id"] in seen:
+                continue
+            seen.add(child["id"])
+            fresh += 1
+            if child.get("type") == "file" and child.get("name") == name:
+                matches.append(child["id"])
+        if len(children) < 100:
+            return matches
+        if fresh == 0:
+            raise GofileError("SCHEMA_ERROR", "Pagination made no progress")
+        page += 1
+    raise GofileError("SCHEMA_ERROR", "Pagination safety limit exceeded")
 
 
 def _telemetry_bytes(raw: Any) -> int:
@@ -161,12 +222,36 @@ class UploadMixin:
         *,
         _end: Optional[float] = None,
         expected: Optional[Mapping[str, int]] = None,
+        replace: bool = False,
     ) -> dict[str, Any]:
-        """Upload one local file and verify its size and MD5 against the pre-upload digest."""
+        """Upload one local file and verify its size and MD5 against the pre-upload digest.
+
+        With `replace`, a same-name file already in `folder_id` is swapped safely: the new
+        bytes upload under a temporary name, verify against the local digest, and only then
+        are the old records deleted and the new one renamed to the original name — so a
+        failed upload or verification can never destroy the previous copy.
+        """
         if not path or not Path(path).is_file():
             raise GofileError("INVALID_INPUT", "Upload source must be a file")
         started = time.monotonic()
         end = _end if _end is not None else time.monotonic() + (timeout or self.deadline)
+        original_name = Path(path).name
+        remote_name = original_name
+        replaced_ids: list[str] = []
+        if replace:
+            if not folder_id:
+                raise GofileError(
+                    "INVALID_INPUT",
+                    "--replace requires --folder-id (the folder holding the file to replace)",
+                )
+            if not self.token:
+                raise GofileError(
+                    "AUTH_REQUIRED",
+                    "--replace requires an owner token; guest uploads cannot replace existing files",
+                )
+            replaced_ids = _same_name_file_ids(self, normalize_code(folder_id), original_name, end)
+            if replaced_ids:
+                remote_name = f"{original_name}.gftrep-{secrets.token_hex(4)}"
         fields: dict[str, Any] = {}
         if folder_id:
             fields["folderId"] = normalize_code(folder_id)
@@ -179,7 +264,7 @@ class UploadMixin:
             if not self.token:
                 self.new_account(end=end)
             fields["token"] = self.token
-            fields["file"] = (Path(path).name, fh, "application/octet-stream")
+            fields["file"] = (remote_name, fh, "application/octet-stream")
             encoder = GuardedEncoder(fields, fh, snapshot, self, end)
             target_url = _resolve_self_upload_target(self, end)
             # Account creation supplies a token; the cast is static only.
@@ -256,5 +341,51 @@ class UploadMixin:
             "public": None,
             "public_requested": public,
         }
+        if replaced_ids:
+            new_id = cast(str, d["id"])
+            if not verified:
+                cleanup_note = ""
+                try:
+                    self.delete(new_id)
+                except GofileError as cleanup:
+                    cleanup_note = (
+                        f"; the unverified temp upload {new_id} could not be removed "
+                        f"({cleanup.code}) and must be deleted manually"
+                    )
+                raise GofileError(
+                    "INTEGRITY_ERROR",
+                    f"replace aborted: uploaded bytes failed verification; the previous "
+                    f"{original_name!r} was kept{cleanup_note}",
+                )
+            try:
+                self.delete(*replaced_ids)
+            except GofileError as err:
+                raise GofileError(
+                    err.code,
+                    f"replace incomplete: the new bytes are stored as {remote_name!r} "
+                    f"({new_id}); the previous copy may still exist — verify both before "
+                    f"retrying",
+                ) from err
+            try:
+                self.request(
+                    "PUT",
+                    f"/contents/{new_id}/update",
+                    json={
+                        "attribute": "name",
+                        "attributeValue": original_name,
+                        "recursive": False,
+                    },
+                    end=end,
+                    website=True,
+                )
+            except GofileError as err:
+                raise GofileError(
+                    err.code,
+                    f"replace incomplete: the previous copy was deleted and the new file "
+                    f"is stored as {remote_name!r} ({new_id}) — rename it to "
+                    f"{original_name!r}",
+                ) from err
+            result["replaced"] = len(replaced_ids)
+            result["name"] = original_name
         _apply_public_and_link(self, result, d, page, code, public)
         return result

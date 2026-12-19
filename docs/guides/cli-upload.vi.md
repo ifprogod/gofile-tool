@@ -34,12 +34,13 @@ Dùng `gft help upload` để liệt kê mọi cờ ngoại tuyến; `gft exampl
 ## 3. Thư mục, song song và vùng upload gần nhất
 
 ```bash
-gft upload ./dataset --recursive --folder-id FOLDER_ID --workers 8 --upload-region fastest --json
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --upload-workers 8 --upload-region fastest --json
 ```
 
-- `--recursive` quét cây thư mục cục bộ; `--workers 1..256` upload song song theo file.
+- `--recursive` quét cây thư mục cục bộ và **bắt buộc `--job-dir`** (journal chống đứt — xem mục 4); `--upload-workers 1..256` upload song song theo file.
 - `--upload-region fastest` đo độ trễ các cụm regional và chọn cụm gần nhất (các tên cố định `eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao` cũng dùng được).
 - `--adaptive-rate` bật pacing AIMD khi dùng chung đường truyền.
+- `--max-rps N` giữ tool dưới N request API/giây (chế độ hợp tác: nhường nhịn service thay vì chạm ngưỡng 429); `0` = tắt.
 - Chỉ thêm `--public` khi nội dung phải công khai; mặc định là riêng tư.
 
 ## 4. Upload chống đứt: journal, sự cố, resume
@@ -89,7 +90,21 @@ Kiểm tra mẫu theo lô: `upload --verify-sample 5` tải lại mẫu 5% tất
 | Tiến trình cho agent | `--stream-json` in JSON Lines `upload_start`/`file_done`/`upload_done` trước envelope cuối (vẫn là dòng stdout cuối) |
 | Kiểm tra ngoại tuyến | upload có `--dry-run`; `gft verify` chạy hoàn toàn không mạng |
 
-## 7. Khi nào dùng lệnh upload khác
+## 7. Thay thế an toàn file trùng tên (`--replace`)
+
+Upload cùng tên trên Gofile **không** ghi đè — mỗi lượt tạo một record mới, thư mục đầy bản trùng. `--replace` tự dọn theo đúng thứ tự an toàn (chỉ áp dụng cho **một file** + `--folder-id` + token chủ sở hữu):
+
+1. Upload file mới dưới **tên tạm** `tên.gftrep-xxxx`.
+2. So sánh MD5 cục bộ với phản hồi — không khớp thì **xóa bản tạm**, báo lỗi, **bản cũ nguyên vẹn**.
+3. Chỉ khi bytes đã xác minh: xóa bản cũ (gộp mọi record trùng tên trong một lệnh `DELETE`), rồi đổi tên bản mới về tên gốc.
+
+Nếu lỗi mạng xảy ra ở bước xóa/đổi tên, tool báo rõ file đang nằm ở tên tạm và id của nó để bạn phục hồi tay. `--recursive` (upload thư mục) giữ nguyên ngữ cảnh nối tiếp — không đánh giá `--replace`.
+
+```bash
+gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
+```
+
+## 8. Khi nào dùng lệnh upload khác
 
 | Nhu cầu | Lệnh |
 |---|---|
@@ -99,7 +114,7 @@ Kiểm tra mẫu theo lô: `upload --verify-sample 5` tải lại mẫu 5% tất
 | Giữ thư mục cục bộ luôn đồng bộ | `gft sync SOURCE --folder-id FOLDER_ID` |
 | Truyền object Git LFS | `gft git-lfs` (agent custom transfer) |
 
-## 8. Đọc tiếp
+## 9. Đọc tiếp
 
 - [Python SDK: `upload()` và các bạn](python-sdk.md)
 - [MCP server cho Claude / Cursor](mcp.md)

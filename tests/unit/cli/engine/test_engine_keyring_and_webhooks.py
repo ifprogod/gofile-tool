@@ -82,3 +82,23 @@ def test_engine_adaptive_rate_and_webhook_paths(monkeypatch: pytest.MonkeyPatch)
     )
     assert code != 0
     assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+def test_engine_max_rps_is_forwarded_to_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    created: dict[str, Any] = {}
+
+    class FakeClient:
+        def __init__(self, **kwargs: Any) -> None:
+            created.update(kwargs)
+            self.token = kwargs.get("token")
+            self.token_callback: Any = None
+            self.warnings: list[str] = []
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr(engine.runner, "Gofile", FakeClient)
+    monkeypatch.setattr(engine.runner, "execute", lambda *a, **k: {"done": True})
+    envelope, code, _ = engine.run(["download", "abc", "--max-rps", "5"])
+    assert code == 0 and envelope["ok"] is True
+    assert created["max_rps"] == 5
