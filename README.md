@@ -816,7 +816,7 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline (`2,613` test được thu thập trong `292` module) không cần
+- Suite offline (`3,095` test được thu thập trong `292` module ở lượt xác minh Python 3.13 Linux; `3,093` pass, `2` skip do thiếu `git-lfs`) không cần
   token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
   code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
   trường và lệnh chạy.

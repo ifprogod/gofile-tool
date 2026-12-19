@@ -468,7 +468,7 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite (`2,613` collected tests in `292` modules) requires no token or network. The quality gate requires 100%
+The offline suite collected `3,095` tests in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` is unavailable) across `292` modules and requires no token or network. The quality gate requires 100%
 statement and branch coverage of runtime code (`fail_under=100`); measured
 coverage and test count depend on the checkout and environment.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,

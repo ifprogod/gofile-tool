@@ -59,6 +59,8 @@ IGNORED_ROOT = {
     "release",
     "reports",
     "site",
+    # Audit evidence is a session workspace, not a source or release directory.
+    "_audit",
 }
 
 # Anchored tooling: the quality gate, docs gate, and smoke harnesses never move.

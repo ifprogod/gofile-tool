@@ -17,7 +17,7 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-Suite offline mặc định (`2.613` test được collect) yêu cầu **zero** truy cập mạng và **zero** tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `docs`, `test`; cổng coverage fail khi dưới `100%` statement + branch.
+Suite offline mặc định thu thập `3.095` test trong lượt xác minh Python 3.13 Linux (`3.093` pass; `2` skip do thiếu `git-lfs`). Suite yêu cầu **zero** truy cập mạng và **zero** tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `docs`, `test`; cổng coverage fail khi dưới `100%` statement + branch.
 
 `typings/requests_toolbelt/` cung cấp stub cho upstream package không ship metadata typing. `mypy --strict src/gofile_tool` phủ toàn bộ `244` module runtime; `tools`, `examples` và `tests/fixtures/service.py` được kiểm riêng.
 
