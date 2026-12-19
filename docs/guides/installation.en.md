@@ -4,7 +4,7 @@ Match the source revision **`0.2.4`**. PyPI distribution: `gofile-tool`; Python 
 
 ## 1. Platform requirements and extras groups
 
-The core CLI/SDK supports **Python 3.9+**; the `[mcp]` extra requires **Python 3.10+**. Always use a dedicated virtualenv (never `sudo pip`).
+The core CLI/SDK supports **Python 3.9+**; the `[mcp]` and `[browser]` extras require **Python 3.10+**. Always use a dedicated virtualenv (never `sudo pip`).
 
 The base dependencies are always installed: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`.
 
@@ -12,17 +12,17 @@ The base dependencies are always installed: `requests>=2.31,<3`, `PySocks>=1.7.1
 |---|---|---|
 | *(base)* | see above | offline planning, `verify`, `schema`, `profile`, `skill`, `commands`, `examples`, `completion`, `doctor --local`, `queue`, and `--auth-mode api` |
 | `[quickjs]` | `quickjs>=1.19,<2` | **Recommended first**: embedded sandbox (script execution ~80 ms, `64 MiB` RAM; first call ~210 ms including script load) generates `websiteToken` for `--auth-mode quickjs` and `--auth-mode auto` **without installing a 300 MB browser** |
-| `[crypto]` | `cryptography>=44` | encrypt/decrypt the `GFTENC01` stream (AES-256-GCM + PBKDF2-HMAC-SHA256 `200,000` rounds), `GFTENC02` (Argon2id, X25519, filename encryption), `GFTENC03` (multi-recipient envelope), Ed25519 sign/verify; required for `encrypt`, `decrypt`, `keygen`, `sign`, `verify-sig`, `envelope-encrypt`, `envelope-decrypt`, `archive-upload --key-env`, `archive-download --key-env`, `repo --key-env`, `pack-* --sign-key-env` |
+| `[crypto]` | `cryptography>=51.0.1` | encrypt/decrypt the `GFTENC01` stream (AES-256-GCM + PBKDF2-HMAC-SHA256 `200,000` rounds), `GFTENC02` (Argon2id, X25519, filename encryption), `GFTENC03` (multi-recipient envelope), Ed25519 sign/verify; required for `encrypt`, `decrypt`, `keygen`, `sign`, `verify-sig`, `envelope-encrypt`, `envelope-decrypt`, `archive-upload --key-env`, `archive-download --key-env`, `repo --key-env`, `pack-* --sign-key-env` |
 | `[mcp]` | `mcp>=2.3,<2.4` (Python `>=3.10`) | MCP server `gft-mcp`: 10 scope-permissioned tools + 1 resource template for content preview; see the [MCP guide](mcp.md) |
-| `[browser]` | `playwright>=1.45,<2` | headless Chromium for `--auth-mode browser` (also run `python -m playwright install chromium`) |
+| `[browser]` | `playwright>=1.66.0,<2; python_version >= '3.10'` | headless Chromium for `--auth-mode browser` (also run `python -m playwright install chromium`) |
 | `[http2]` | `httpx[http2]>=0.27,<1` | `AsyncGofile` uses `httpx.AsyncClient(http2=True)`; without `httpx` it falls back to the synchronous `Gofile` transport |
 | `[zstd]` | `zstandard>=0.22,<1` | `--archive-compression zstd` and backup specs with `compression: "zst"`; without it the command returns `INVALID_INPUT` |
 | `[keyring]` | `keyring>=25,<26` | `--token-keyring service:account` reads credentials from the OS keyring |
-| `[all]` | all seven feature extras above | install everything without picking |
-| `[dev]` | `pytest>=8`, `pytest-cov>=7`, `coverage>=7.10`, `hypothesis>=6`, `build>=1`, `ruff>=0.9`, `jsonschema>=4`, `mypy>=1.15`, `bandit>=1.8`, `types-defusedxml>=0.7` | development, 100% coverage testing and quality gates |
+| `[all]` | all Python-compatible feature extras above | installs everything compatible with the running Python; `[mcp]` and `[browser]` are omitted on Python 3.9 |
+| `[dev]` | `pytest>=8`, `pytest-cov>=7`, `coverage>=7.10`, `hypothesis>=6`, `build>=1`, `ruff>=0.17.7`, `jsonschema>=4`, `mypy>=1.15`, `bandit>=1.8`, `types-defusedxml>=0.7` | development, 100% coverage testing and quality gates |
 | `[release]` | `build>=1`, `twine>=6` | build and check release artifacts |
 
-The seven feature extras are `mcp`, `browser`, `quickjs`, `crypto`, `http2`, `zstd`, `keyring`; `[all]` bundles exactly those seven. `gft doctor --local --json` reports the install status of `playwright`, `quickjs`, `cryptography` and `mcp`.
+The seven feature extras are `mcp`, `browser`, `quickjs`, `crypto`, `http2`, `zstd`, `keyring`; `[all]` requests all seven, while Python markers omit `mcp` and `browser` on Python 3.9. `gft doctor --local --json` reports the install status of `playwright`, `quickjs`, `cryptography` and `mcp`.
 
 ## 2. Install from PyPI (recommended)
 

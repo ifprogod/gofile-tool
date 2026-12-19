@@ -17,7 +17,7 @@ gft doctor --local --json
 | *(base)* | `requests`, `PySocks`, `requests-toolbelt`, `rich`, `defusedxml` | Every sync method, `--auth-mode api`, offline planning |
 | `[quickjs]` | `quickjs` | `auth_mode="quickjs"` / `"auto"` (executes the site script in ~80 ms, no browser) |
 | `[browser]` | `playwright` | `auth_mode="browser"` (needs `python -m playwright install chromium`) |
-| `[crypto]` | `cryptography>=44` | `transfers.crypto` (`GFTENC01`/`GFTENC02`), `transfers.envelope` (`GFTENC03`), Ed25519 signing |
+| `[crypto]` | `cryptography>=51.0.1` | `transfers.crypto` (`GFTENC01`/`GFTENC02`), `transfers.envelope` (`GFTENC03`), Ed25519 signing |
 | `[http2]` | `httpx[http2]` | The HTTP/2 path of `AsyncGofile` |
 | `[zstd]` | `zstandard` | Seekable `.tar.zst` archives and `.gftidx` |
 | `[keyring]` | `keyring` | `keyring_account` (token in the OS keyring) |

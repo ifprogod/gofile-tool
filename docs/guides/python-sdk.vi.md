@@ -17,7 +17,7 @@ gft doctor --local --json
 | *(cơ sở)* | `requests`, `PySocks`, `requests-toolbelt`, `rich`, `defusedxml` | Mọi phương thức đồng bộ, `--auth-mode api`, lập kế hoạch offline |
 | `[quickjs]` | `quickjs` | `auth_mode="quickjs"` / `"auto"` (thực thi script ~80 ms, không cần trình duyệt) |
 | `[browser]` | `playwright` | `auth_mode="browser"` (cần `python -m playwright install chromium`) |
-| `[crypto]` | `cryptography>=44` | `transfers.crypto` (`GFTENC01`/`GFTENC02`), `transfers.envelope` (`GFTENC03`), ký số Ed25519 |
+| `[crypto]` | `cryptography>=51.0.1` | `transfers.crypto` (`GFTENC01`/`GFTENC02`), `transfers.envelope` (`GFTENC03`), ký số Ed25519 |
 | `[http2]` | `httpx[http2]` | Đường HTTP/2 của `AsyncGofile` |
 | `[zstd]` | `zstandard` | Archive `.tar.zst` seekable và `.gftidx` |
 | `[keyring]` | `keyring` | `keyring_account` (token trong OS keyring) |

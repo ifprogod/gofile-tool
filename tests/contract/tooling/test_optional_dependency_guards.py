@@ -172,6 +172,12 @@ def test_runtime_requirement_analysis_sees_the_mcp_server():
     assert requirements["gofile_tool.integrations.mcp.launcher"] == set()
 
 
+def test_browser_extra_is_guarded_for_python_39():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    requirement = "playwright>=1.66.0,<2; python_version >= '3.10'"
+    assert pyproject.count(requirement) == 2  # browser extra and the all aggregate
+
+
 def test_test_modules_guard_every_optional_import():
     requirements = _runtime_requirements()
     problems: list[str] = []
