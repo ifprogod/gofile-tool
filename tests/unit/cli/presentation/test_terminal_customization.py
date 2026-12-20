@@ -1,6 +1,7 @@
 """Presentation is bounded, literal and independent from automation data."""
 
 import json
+import re
 
 import pytest
 
@@ -137,8 +138,11 @@ def test_frontend_commands_appear_in_invalid_choice_error():
     with pytest.raises(GofileError) as error:
         build_parser().parse_args(["definitely-not-a-command"])
     message = str(error.value)
+    # argparse renders choices with repr() on CPython 3.11/3.13/3.14 but with
+    # str() on 3.12 (Lib/argparse.py _check_value); the contract is that every
+    # frontend command is listed as its own token, quoted or not.
     for frontend in ("check", "queue", "skill", "plugin", "commands", "examples", "profile"):
-        assert f"'{frontend}'" in message
+        assert re.search(rf"(?<![A-Za-z0-9_-]){re.escape(frontend)}(?![A-Za-z0-9_-])", message)
 
 
 def test_reference_is_generated_from_current_parsers():
