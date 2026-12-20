@@ -450,7 +450,7 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/`, `292` modules: unit (`232`), contract (`28`), security (`20`), integration (`12`),
+`tests/`, `323` modules: unit (`260`), contract (`29`), security (`21`), integration (`13`),
 plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
 provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
 `docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.
@@ -468,7 +468,7 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The `0.2.4` baseline suite collected `3,095` tests in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` was unavailable) across `292` modules and requires no token or network. The quality gate requires 100% statement and branch coverage of runtime code (`fail_under=100`); measured coverage and test count depend on the checkout and environment. The separate, not-yet-published upgrade working tree passed `3,105` tests and skipped `2` optional git-lfs tests on 2026-12-19, with 100% statement/branch coverage on Python 3.13. Full test runs also passed on Python 3.11, 3.12, 3.13, and 3.14. These are checkout-specific local results, not a published-release claim.
+The `0.2.4` baseline suite collected `3,095` tests in `318` test modules at checkout `9971cb6` (2026-12-19) in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` was unavailable) and requires no token or network; the `v0.2.4` tag itself (`8cfc719`, 2026-12-14) collected `2,612` tests in `292` modules — the two counts come from different checkouts and must not be mixed. The quality gate requires 100% statement and branch coverage of runtime code (`fail_under=100`); measured coverage and test count depend on the checkout and environment. The separate, not-yet-published upgrade working tree ran with 100% statement/branch coverage on Python 3.13; test counts grow per commit, so re-measure with `pytest --collect-only`. Full test runs were also recorded on Python 3.11, 3.12, 3.13, and 3.14. These are checkout-specific local results, not a published-release claim.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
 locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
 are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×

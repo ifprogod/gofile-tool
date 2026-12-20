@@ -6,7 +6,7 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `64` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue.
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `64` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
 
 | Group | Commands (aliases) |
 |---|---|

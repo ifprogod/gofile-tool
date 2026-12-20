@@ -1,6 +1,6 @@
 # gofile-tool
 
-> Verified Gofile.io file transfer CLI, Python SDK and MCP server. Unofficial; not affiliated with gofile.io. Version 0.2.4, Apache-2.0, Python 3.11+ (Linux/macOS).
+> Verified Gofile.io file transfer CLI, Python SDK and MCP server. Unofficial; not affiliated with gofile.io. Version 0.2.5 (unreleased; PyPI latest 0.2.4), Apache-2.0, Python 3.11+ (Linux/macOS).
 
 One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases `gofile-tool`, `gf`) · Python package `gofile_tool` · MCP server `gft-mcp`.
 

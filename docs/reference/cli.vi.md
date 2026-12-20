@@ -6,7 +6,7 @@
 
 ## 1. Nhóm lệnh và khám phá
 
-`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `64` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục.
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `64` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
 
 | Nhóm | Lệnh (alias) |
 |---|---|
