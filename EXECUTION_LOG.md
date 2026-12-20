@@ -37,3 +37,14 @@
 - 12:24-12:26 — Gate 2 golden path: 2 lần đầu fail do thao tác agent (chạy song song, venv thiếu setuptools) — ghi trung thực; lần 3 PASS (build exit=0 từ HEAD có fix, install, 6 lệnh vàng, `--count`, message lỗi) → `98-final-gates.txt`.
 - 12:27 — Viết `AUDIT_REPORT.md` (a)-(o), `DELTA_REPORT.md`, `EXECUTION_LOG.md`; chạy `check_done.sh`; tạo `_audit/DONE` khi PASS; kết thúc bằng Z9.
 - 12:31 — Lần chạy gate đầu FAIL sai do bug đánh giá `grep -c || echo 0` trong check_done.sh → sửa 2 dòng đếm (D013, giữ nguyên mọi ngưỡng) → re-run: **STOP-GATE: PASS, exit 0** → tạo `_audit/DONE`.
+
+## Wave 5 (2026-12-20T12:38–13:17Z) — fix toàn bộ lỗi + sweep docs
+
+- 12:38–12:45 — rà soát kho: inventing stale markers (README tree, verification 3,105, ROADMAP 62, docs/README 0.2.4, llms.txt, SECURITY title, cli-workflows 62); đọc sync-docs/astro.config → xác nhận F-P3-12 là redirect stub; đọc dev.py/tests.yml/test_developer_workflow → biết contract test tự ép workflow phải có task mới; grep `--version` trong tests → 0 kỳ vọng JSON (D016); đo baseline radon → 166/9/1/62 (đính chính số 344/147/7).
+- 12:46–12:48 — viết `tools/quality/complexity_gate.py`; nối `dev.py` (TASKS + CHECK_TASKS); thêm step CI; `# hadolint ignore=DL3008`; viết `test_complexity_gate.py` (5 test); sửa 2 lỗi trong lần chạy đầu (sai expected count trong test, ignore comment phải ngay trên dòng RUN) → gate xanh, hadolint 0.
+- 12:48–12:57 — sweep docs (20+ file, xem DELTA_REPORT wave 5); phát hiện thêm "62 lệnh" sai ở cli-workflows → 64 + `--count`.
+- 12:57–13:01 — `dev.py check` lần 1: FAIL 5 contract layout (báo cáo audit ở root chưa được pin; `complexity_gate.py` chưa có trong QUALITY_TOOLS; test mới chưa có trong MEMBERSHIP) → cập nhật `test_repo_layout.py` + `golden.py` theo đúng cơ chế "update this contract" → layout 15 passed.
+- 13:01–13:06 — `dev.py check` lần 2: **exit 0 — 3146 passed, 5 skipped, 100.00% coverage, complexity ratchet passed**.
+- 13:08–13:13 — `npm run build` lần 1 fail do Astro telemetry không ghi được `/home/user/.config/astro` (sandbox: `.config` là file) → chạy lại với `ASTRO_TELEMETRY_DISABLED=1` → **exit 0, 65 page(s) built**.
+- 13:14 — commit wave 5: `0ad0f05` (feat quality), `67d2b5c` (docs sweep), `2f8ad44` (báo cáo audit deliverables) — cây sạch, HEAD `2f8ad44`.
+- 13:15–13:17 — _audit: DECISIONS D014–D019, FINDINGS cập nhật wave 5, SCORES addendum (7.2 72→84, 7.4 88→95, 7.7 85→91; tổng 80.2/89.1 theo D019), EVIDENCE/99, đính chính EVIDENCE/6f, DELTA + EXECUTION_LOG wave 5.

@@ -51,3 +51,37 @@
 - Gate cuối sau fix: `python tools/dev.py check` exit 0 — 3141 passed, 5 skipped, coverage 100.00% (`_audit/EVIDENCE/98-final-gates.txt`).
 - Golden path trên venv sạch từ wheel build từ HEAD: PASS toàn bộ (version, doctor, upload dry-run, verify, schema, `--count`, message lỗi, pip check).
 - Reproducible build trước fix vẫn giữ bằng chứng 2 lần giống nhau (`6h-packaging.txt`); wheel mới từ HEAD build thành công (`build exit=0`).
+
+## Wave 5 — fix toàn bộ lỗi + sweep toàn bộ docs (2026-12-20T13:16Z, HEAD `2f8ad44`)
+
+### Code
+- `tools/quality/complexity_gate.py` (mới): ratchet cyclomatic-complexity cho `src/gofile_tool` — fail khi CC≥11 > 166, CC≥21 > 9, CC≥31 > 1 hoặc max > 62 (radon 6.0.1, đo 2026-12-20); baseline chỉ được hạ; có hàm `evaluate()` thuần để test.
+- `tools/dev.py`: task `complexity` mới trong `CHECK_TASKS`, đứng giữa `security` và `docs`.
+- `.github/workflows/tests.yml`: quality job chạy `python tools/dev.py complexity`.
+- `tests/contract/tooling/test_complexity_gate.py` (mới, 5 test): metric, ratchet qua/tại ngưỡng, từ chối rỗng, chạy thật trên cây hiện tại, wiring CHECK_TASKS+CI.
+- Contract layout mở rộng (D014): `ROOT_FILES` pin 3 báo cáo audit, `QUALITY_TOOLS` thêm `complexity_gate.py`, `MEMBERSHIP["contract/tooling"]` thêm test mới.
+- `Dockerfile`: `# hadolint ignore=DL3008` có chú thích (libatomic1 không pin ổn định; base image digest-pin) → hadolint exit 0.
+- Sửa message lỗi nhóm `--group/--search` sai catalogue (commit `0e4c904`, wave 4) đã có test; wave 5 chỉ sweep docs tương ứng.
+
+### Docs (commit `67d2b5c`)
+- README.md / README.en.md: cây test → 323 module (unit 260, contract 29, security 21, integration 13); đoạn "3,095 + 3,105" gộp mơ hồ → tách theo checkout (9971cb6 vs tag 8cfc719) + hướng dẫn đo lại `pytest --collect-only`.
+- docs/development/testing.{md,vi.md}: thêm `complexity` vào thứ tự cổng; vi bỏ claim "3.105" (en đã có sẵn wording đúng).
+- docs/development/verification.{md,vi.md}: bỏ số "3,105/3.105" không tái lập được; thêm đoạn "Independent re-verification (2026-12-20)" liệt kê gate đã chạy lại (gitleaks 172 commit, pip-audit, twine, SBOM, fuzz 106, complexity).
+- docs/ROADMAP.en.md: "62 commands" → "61 catalogue (v0.2.4) + nine expansion + aliases".
+- docs/reference/cli.{md,vi.md}: mô tả `gft commands --count`.
+- docs/guides/cli-workflows.{en,vi}.md: "62 lệnh" → "64 danh mục" + `--count`.
+- docs/development/workflow.{md,vi.md}: hàng `complexity` trong bảng task + thứ tự `check`.
+- CONTRIBUTING.md: bullet `complexity_gate.py` trong danh sách gate.
+- docs/README.{md,en.md}: tiêu đề/intro khung 0.2.5 (PyPI latest 0.2.4); link tham chiếu `(0.2.5)`; giữ "Migration đến 0.2.4" (lịch sử).
+- docs/llms.txt + web/public/llms.txt: version line0.2.5 (unreleased; PyPI latest 0.2.4).
+- SECURITY.md: tiêu đề khung 0.2.5; mục mới "Independent verification (2026-12-20)" với 6 lệnh tái chạy.
+- CHANGELOG.md 0.2.5 Unreleased: +`--count`, +complexity ratchet, +3 mục Fixed (invalid-choice, httpx skip, đợt sửa docs).
+
+### Gates wave 5
+- `python tools/dev.py check`: **3146 passed, 5 skipped, coverage 100.00%, exit 0** (13:05:36Z) — gồm `complexity` gate xanh.
+- `hadolint Dockerfile`: exit 0.
+- `npm run build`: exit 0, 65 page(s) built (13:13:12Z; cần `ASTRO_TELEMETRY_DISABLED=1` vì sandbox có `/home/user/.config` là file — môi trường, không phải repo).
+- Contracts layout: 15 passed sau khi cập nhật golden lists.
+
+### Không đổi (đã quyết)
+- Catalog 64 + "nine expansion commands" (D015); `--version --json` plain (D016); F-P3-12 false positive (D017); nợ CC giữ nguyên, gate chặn tăng (D018); trọng số SCORES (D019).
