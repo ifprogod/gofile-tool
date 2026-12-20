@@ -77,7 +77,7 @@ def test_readme_contents_include_all_numbered_sections():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[3]
-    for name in ("README.md", "README.en.md"):
+    for name in ("README.md", "README.vi.md"):
         text = (root / name).read_text(encoding="utf-8")
         headings = re.findall(r"^## (\d+)\. ", text, re.MULTILINE)
         entries = re.findall(r"^(\d+)\. \[.*\]\(#", text.split("## 1.", 1)[0], re.MULTILINE)

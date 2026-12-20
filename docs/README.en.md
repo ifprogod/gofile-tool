@@ -1,18 +1,18 @@
 # gofile-tool documentation `0.2.5` (unreleased; PyPI latest `0.2.4`)
 
-[README in English](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) · [Tiếng Việt README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
+[README in English](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [Tiếng Việt README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
 Documentation set for **`gofile-tool 0.2.5`** (development branch; the latest PyPI release is `0.2.4`): installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), and the security/verification standards.
 
 ## Start by need
 
-- **New users**: [Installation, extras and upgrading guide](guides/installation.en.md), [Upload to Gofile from the command line](guides/cli-upload.en.md) · [Short FAQ](guides/faq.en.md), then read the [main README](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) and the [CLI reference](reference/cli.md).
+- **New users**: [Installation, extras and upgrading guide](guides/installation.en.md), [Upload to Gofile from the command line](guides/cli-upload.en.md) · [Short FAQ](guides/faq.en.md), then read the [main README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) and the [CLI reference](reference/cli.md).
 - **Advanced CLI, high-speed transfers & sync**: [CLI workflows](guides/cli-workflows.en.md) · [Workflow tiếng Việt](guides/cli-workflows.vi.md) (`--auth-mode quickjs`, `--segments 1..128`, `--upload-workers 1..256`, `stream-upload`/`stream-download`, `archive-upload`/`archive-download`, `pack-upload`/`pack-download`, `sync`, `dedup`, `clone`, `token-pool`, profiles, themes, scheduler).
 - **Durable jobs, SQLite WAL & the download queue (`gft queue`)**: [Offline operations, journal reconciliation and the download queue](guides/operations-and-queue.en.md).
 - **Python SDK v3 integration**: [Python SDK guide](guides/python-sdk.en.md) and the [Automation Contract](reference/automation_contract.md).
 - **AI agents, MCP hosts & the Agent Skill**: [MCP guide (`gft-mcp`, up to 10 tools + 1 resource; v1 output schema and tool hints)](guides/mcp.en.md) and the [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md).
 - **Diagnostics & security**: [Error handling and recovery](guides/troubleshooting.en.md) · [When website tokens rotate and why tools break](guides/gofile-token-rotation.en.md) · [FAQ](guides/faq.en.md) · [Security policy](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
-- **Direction & comparisons**: [Roadmap](ROADMAP.en.md) · [Gofile tool ecosystem: full list](ecosystem/gofile-projects.en.md) · [Credits in the README](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md#5-credits).
+- **Direction & comparisons**: [Roadmap](ROADMAP.en.md) · [Gofile tool ecosystem: full list](ecosystem/gofile-projects.en.md) · [Credits in the README](https://github.com/ifprogod/gofile-tool/blob/main/README.md#5-credits).
 
 ## Full technical reference
 

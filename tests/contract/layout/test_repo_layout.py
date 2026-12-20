@@ -20,8 +20,8 @@ ROOT_FILES = (
     "LICENSE",
     "MANIFEST.in",
     "NOTICE",
-    "README.en.md",
     "README.md",
+    "README.vi.md",
     "SECURITY.md",
     "pyproject.toml",
     "setup.cfg",
@@ -161,6 +161,10 @@ DOCS = (
     "docs/reference/limits.md",
     "docs/reference/limits.vi.md",
     "docs/robots.txt",
+    "docs/blog/automating-gofile-uploads.en.md",
+    "docs/blog/automating-gofile-uploads.vi.md",
+    "docs/tutorials/cicd-and-agent-automation.en.md",
+    "docs/tutorials/cicd-and-agent-automation.vi.md",
 )
 
 

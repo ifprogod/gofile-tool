@@ -11,8 +11,11 @@ async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
   for (const e of await fs.readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...(await walk(p)));
-    else if (e.name.endsWith('.md')) out.push(p);
+    if (e.isDirectory()) {
+      // Repo-only drafts (docs/blog, docs/tutorials): never published.
+      if (e.name === 'blog' || e.name === 'tutorials') continue;
+      out.push(...(await walk(p)));
+    } else if (e.name.endsWith('.md')) out.push(p);
   }
   return out;
 }

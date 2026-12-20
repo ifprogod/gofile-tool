@@ -32,7 +32,7 @@ By participating in this project you agree to abide by the [Code of Conduct](COD
 
 Whenever CLI flags, commands, limits, SDK methods, MCP tools, or Agent Skill files change:
 1. Keep `src/gofile_tool/skill/` and `skills/gofile-tool/` synchronized and verify with `gft skill check --json`.
-2. Update `README.md`, `README.en.md`, `docs/PYPI_OVERVIEW.md`, guides (`docs/guides/*`), references (`docs/reference/*`), development docs (`docs/development/*`), and `CHANGELOG.md`.
+2. Update `README.md`, `README.vi.md`, `docs/PYPI_OVERVIEW.md`, guides (`docs/guides/*`), references (`docs/reference/*`), development docs (`docs/development/*`), and `CHANGELOG.md`.
 3. Regenerate derived documentation artifacts:
    ```bash
    python tools/dev.py docs-generate

@@ -18,5 +18,5 @@ def test_external_badge_target_remains_clickable():
 
 def test_relative_links_are_not_silently_converted_to_dead_labels():
     with pytest.raises(ValueError):
-        render("[English](README.en.md)")
+        render("[Tiếng Việt](README.vi.md)")
     assert render("[Section](#section)") == "[Section](#section)"

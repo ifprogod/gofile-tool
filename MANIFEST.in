@@ -1,4 +1,4 @@
-include LICENSE NOTICE README.md README.en.md CHANGELOG.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
+include LICENSE NOTICE README.md README.vi.md CHANGELOG.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md
 include Dockerfile .dockerignore .editorconfig .gitattributes .gitignore
 recursive-include docs *.md *.svg *.gif
 recursive-include skills *.md *.py

@@ -23,7 +23,7 @@ def test_current_release_has_consistent_neutral_labels():
         None,
     )
     assert heading is not None
-    for name in ("README.md", "README.en.md"):
+    for name in ("README.md", "README.vi.md"):
         readme = (ROOT / name).read_text(encoding="utf-8")
         assert f"`{__version__}`" in readme
         if heading.endswith("Unreleased"):
@@ -34,7 +34,7 @@ def test_pypi_sources_and_public_urls_are_release_ready():
     metadata = (ROOT / "pyproject.toml").read_text()
     assert '"Package index" = "https://pypi.org/project/gofile-tool/"' in metadata
     assert '"Release history" = "https://pypi.org/project/gofile-tool/#history"' in metadata
-    for name in ("README.md", "README.en.md", "docs/PYPI_OVERVIEW.md", "docs/PYPI_DESCRIPTION.md"):
+    for name in ("README.md", "README.vi.md", "docs/PYPI_OVERVIEW.md", "docs/PYPI_DESCRIPTION.md"):
         text = (ROOT / name).read_text()
         assert f"`{__version__}`" in text
         if name.startswith("README"):

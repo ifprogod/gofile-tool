@@ -2,7 +2,7 @@
 
 **Snapshot recorded 2026-12-15.** That date is after the current audit cutoff `2026-12-04`; the data, stars, licences, commit dates and counts were not verified in this audit. Do not treat it as a verified snapshot of the present until sources/dates are clarified.
 
-This document is a **lookup list**, not a usage recommendation. Every project belongs to its authors and keeps its own licence. `gofile-tool` is an unofficial client, unaffiliated with Gofile and not endorsed by Gofile. See the [README comparison and credits](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) for which project suits which job.
+This document is a **lookup list**, not a usage recommendation. Every project belongs to its authors and keeps its own licence. `gofile-tool` is an unofficial client, unaffiliated with Gofile and not endorsed by Gofile. See the [README comparison and credits](https://github.com/ifprogod/gofile-tool/blob/main/README.md) for which project suits which job.
 
 ## Collection method
 

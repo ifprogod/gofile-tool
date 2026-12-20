@@ -24,15 +24,20 @@ for (const [from, to] of Object.entries(redirects)) {
   }
 }
 
+// Legacy anchors: uppercase MkDocs names (root, English default), their
+// uppercase Vietnamese-tree twins, and old /en/ prefix URLs (lowercase /vi/
+// pages are real pages again and must not be redirect sources).
 const requiredLegacyRoutes = [
   '/ROADMAP/',
   '/PYPI_DESCRIPTION/',
   '/PYPI_OVERVIEW/',
-  '/vi/',
   '/vi/ROADMAP/',
-  '/vi/development/workflow/',
-  '/vi/guides/mcp/',
-  '/vi/reference/limits/',
+  '/vi/PYPI_DESCRIPTION/',
+  '/vi/PYPI_OVERVIEW/',
+  '/en/',
+  '/en/roadmap/',
+  '/en/guides/installation/',
+  '/en/reference/limits/',
 ];
 for (const route of requiredLegacyRoutes) {
   if (!(route in redirects)) errors.push(`Missing legacy compatibility redirect: ${route}`);

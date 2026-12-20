@@ -7,7 +7,7 @@ hero:
   tagline: Verified file transfer for gofile.io — built for AI agents first, operators second.
   actions:
     - text: Get started in 60 seconds
-      link: /gofile-tool/en/guides/installation/
+      link: /gofile-tool/guides/installation/
       icon: right-arrow
       variant: primary
     - text: View on GitHub
@@ -23,37 +23,37 @@ import LinkedCard from '~/components/LinkedCard.astro';
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6" alt="PyPI" /></a>
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="https://github.com/ifprogod/gofile-tool/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-5b21b6" alt="License Apache 2.0" /></a>
-  <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-3068%20passed%20%7C%20100%25%20coverage-5b21b6" alt="3068 tests, 100% coverage" /></a>
+  <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-3151%20%7C%20100%25%20coverage-5b21b6" alt="3151 tests, 100% coverage" /></a>
 </p>
 
 **Unofficial** client: stable JSON output, documented exit codes, browser-free auth, and one implementation behind four names — CLI `gft`, Python SDK, MCP server `gft-mcp`, and an Agent Skill.
 
 <div class="gft-stats">
-  <div class="gft-stat"><span class="gft-stat-num" data-count="75">0</span><span class="gft-stat-label">documented CLI commands</span></div>
-  <div class="gft-stat"><span class="gft-stat-num" data-count="3068">0</span><span class="gft-stat-label">automated tests</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="64">0</span><span class="gft-stat-label">documented CLI commands</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="3151">0</span><span class="gft-stat-label">automated tests</span></div>
   <div class="gft-stat"><span class="gft-stat-num" data-count="100" data-suffix="%">0</span><span class="gft-stat-label">source coverage</span></div>
-  <div class="gft-stat"><span class="gft-stat-num" data-count="71">0</span><span class="gft-stat-label">documentation files</span></div>
+  <div class="gft-stat"><span class="gft-stat-num" data-count="75">0</span><span class="gft-stat-label">documentation files</span></div>
 </div>
 
 ## What you get
 
 <CardGrid>
-  <LinkedCard title="💻 CLI — gft" link="/gofile-tool/en/reference/cli/">
+  <LinkedCard title="💻 CLI — gft" link="/gofile-tool/reference/cli/">
     Upload, download, sync, dedup, packs, archives, queues. Stable JSON on stdout, documented exit codes, resumable journals.
   </LinkedCard>
-  <LinkedCard title="🐍 Python SDK v3" link="/gofile-tool/en/guides/python-sdk/">
+  <LinkedCard title="🐍 Python SDK v3" link="/gofile-tool/guides/python-sdk/">
     `Gofile` + `AsyncGofile`, typed, 100 % coverage, `py.typed`. The same output contract as the CLI.
   </LinkedCard>
-  <LinkedCard title="🖥️ MCP server — gft-mcp" link="/gofile-tool/en/guides/mcp/">
+  <LinkedCard title="🖥️ MCP server — gft-mcp" link="/gofile-tool/guides/mcp/">
     Up to 10 scoped tools + 1 resource for Claude, Cursor, any MCP host. Browser-free auth built in.
   </LinkedCard>
-  <LinkedCard title="🛡️ No browser needed" link="/gofile-tool/en/guides/gofile-token-rotation/">
+  <LinkedCard title="🛡️ No browser needed" link="/gofile-tool/guides/gofile-token-rotation/">
     Website tokens minted by embedded QuickJS in ~80 ms — no Chromium, no X11.
   </LinkedCard>
-  <LinkedCard title="⚡ Machine-friendly by design" link="/gofile-tool/en/reference/automation_contract/">
+  <LinkedCard title="⚡ Machine-friendly by design" link="/gofile-tool/reference/automation_contract/">
     Stable JSON envelope, `error.code`, documented exit codes `0–6` + `130`.
   </LinkedCard>
-  <LinkedCard title="🗄️ Scales to 10 M files" link="/gofile-tool/en/guides/operations-and-queue/">
+  <LinkedCard title="🗄️ Scales to 10 M files" link="/gofile-tool/guides/operations-and-queue/">
     Durable journals (JSON/SQLite WAL), `1..256` workers, FastCDC backup repos.
   </LinkedCard>
 </CardGrid>
@@ -76,28 +76,28 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 ## Explore more
 
 <CardGrid>
-  <LinkedCard title="⬇️ Install & extras" link="/gofile-tool/en/guides/installation/">
+  <LinkedCard title="⬇️ Install & extras" link="/gofile-tool/guides/installation/">
     Python 3.11+, `[quickjs]`, `[crypto]`, `[mcp]`, Docker, Termux notes.
   </LinkedCard>
-  <LinkedCard title="🚀 Upload from the command line" link="/gofile-tool/en/guides/cli-upload/">
+  <LinkedCard title="🚀 Upload from the command line" link="/gofile-tool/guides/cli-upload/">
     Auth modes, resume/journal, verification, CI patterns.
   </LinkedCard>
-  <LinkedCard title="📥 Downloads & cache" link="/gofile-tool/en/guides/downloads/">
+  <LinkedCard title="📥 Downloads & cache" link="/gofile-tool/guides/downloads/">
     Resumable multi-segment transfers, `--adaptive-schedule`, `--region-probe`, content-addressed cache.
   </LinkedCard>
-  <LinkedCard title="🛡️ Policy guardrails" link="/gofile-tool/en/guides/policy-and-guardrails/">
+  <LinkedCard title="🛡️ Policy guardrails" link="/gofile-tool/guides/policy-and-guardrails/">
     `gft.policy.toml`: deny commands, byte caps, dry-run-first, overwrite control.
   </LinkedCard>
-  <LinkedCard title="⚡ CLI workflows" link="/gofile-tool/en/guides/cli-workflows/">
+  <LinkedCard title="⚡ CLI workflows" link="/gofile-tool/guides/cli-workflows/">
     Four sync modes, streaming, encrypted archives, zero-disk pack, queues.
   </LinkedCard>
-  <LinkedCard title="🩺 Troubleshooting" link="/gofile-tool/en/guides/troubleshooting/">
+  <LinkedCard title="🩺 Troubleshooting" link="/gofile-tool/guides/troubleshooting/">
     Error-code lookup, journal recovery, tokens, networking and containers.
   </LinkedCard>
-  <LinkedCard title="❓ FAQ" link="/gofile-tool/en/guides/faq/">
+  <LinkedCard title="❓ FAQ" link="/gofile-tool/guides/faq/">
     14 short answers: tokens, exit codes, MCP, Windows, recovery.
   </LinkedCard>
-  <LinkedCard title="🤖 For AI agents" link="/gofile-tool/en/guides/mcp/">
+  <LinkedCard title="🤖 For AI agents" link="/gofile-tool/guides/mcp/">
     Agent Skill (`gft skill`), MCP tools, `llms.txt` full-text dump.
   </LinkedCard>
 </CardGrid>
