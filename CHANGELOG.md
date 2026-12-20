@@ -19,6 +19,8 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 - **MCP tool discovery now publishes a stable `GofileToolMCPResultV1` output schema** for the existing `ok/data` and `ok/error` result envelope. Read-only tools advertise advisory `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations; upload and download are not labeled idempotent. These hints do not grant permissions, and the schema intentionally leaves each tool's `data` payload open. No result-envelope fields or tool behavior changed.
 - **CLI and MCP version checks use lightweight entrypoints.** `gft --version`, `gofile-tool --version`, `gf --version`, and `gft-mcp --version` avoid importing their full command/server graphs. The local startup measurements in the upgrade evidence are environment-specific and are not a general performance claim.
+- **`gft commands --count` prints how many catalogue entries match the active filters** instead of the table — the automation-friendly companion to `--json` for callers that only need a number. Documented in the CLI reference (English and Vietnamese).
+- **Complexity ratchet gate:** `tools/quality/complexity_gate.py` joins `tools/dev.py check` (and the CI quality job) and fails when cyclomatic-complexity metrics in `src/gofile_tool` rise above the recorded baseline (`CC>=11: 166`, `CC>=21: 9`, `CC>=31: 1`, worst function `62`, measured with `radon` 6.0.1). The baseline can only be lowered.
 
 - **Two new guides close the last documentation gaps.** `docs/guides/policy-and-guardrails.{en,vi}.md`
   documents `gft.policy.toml` end to end (discovery order, `deny` / `max_bytes_per_run` /
@@ -141,6 +143,9 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Fixed
 
+- **`gft commands --group` / `--search` print a proper out-of-catalogue message** instead of the lowercased argparse `invalid choice` text when the filter does not match any known group.
+- **The optional-extra test `test_async_client_httpx_detection` no longer fails on a plain checkout** — it skips when `httpx` is absent and inspects the import graph only when the extra is installed.
+- **Documentation corrections across the tree:** README test-tree counts now match the `323`-module suite, stale `0.2.4` doc headers are re-framed as `0.2.5` (unreleased) with the PyPI baseline called out, `gft commands --count` is documented, the development-gate lists include the new `complexity` task, and unverifiable absolute test-count claims were replaced with re-measurable instructions.
 - **Security hardening across the transfer stack.** Region probes refuse redirects outside
   `*.gofile.io`; plan-signing keys with group/other permissions fail closed; `deny` /
   `require_dry_run_first` policy entries are validated against the real command vocabulary;

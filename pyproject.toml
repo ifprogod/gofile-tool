@@ -74,7 +74,7 @@ all = [
     "zstandard>=0.22,<1",
     "keyring>=25,<26",
 ]
-dev = ["pytest>=8", "pytest-cov>=7", "coverage>=7.10", "hypothesis>=6", "build>=1", "ruff>=0.17.7", "jsonschema>=4", "mypy>=1.15", "bandit>=1.8", "types-defusedxml>=0.7"]
+dev = ["pytest>=8", "pytest-cov>=7", "coverage>=7.10", "hypothesis>=6", "build>=1", "ruff>=0.17.7", "jsonschema>=4", "mypy>=1.15", "bandit>=1.8", "types-defusedxml>=0.7", "radon>=6,<7"]
 release = ["build>=1", "twine>=6"]
 
 [project.entry-points."gofile_tool.plugins"]

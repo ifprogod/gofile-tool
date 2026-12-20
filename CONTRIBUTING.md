@@ -24,6 +24,7 @@ By participating in this project you agree to abide by the [Code of Conduct](COD
    - `mypy --strict src/gofile_tool` and `mypy --strict --explicit-package-bases tools examples`
    - `mypy --strict tests/fixtures/service.py`
    - `bandit -r src/gofile_tool -q`
+   - `python tools/quality/complexity_gate.py` (cyclomatic-complexity ratchet)
    - `build_pypi_description.py --check`, `generate_cli_reference.py --check`, `check_docs.py`, and `audit_project_structure.py`
    - `pytest` with statement + branch coverage
 

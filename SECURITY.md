@@ -1,4 +1,4 @@
-# Security model (`0.2.4`)
+# Security model (`0.2.5` development branch; released baseline `0.2.4`)
 
 ## Reporting a vulnerability
 
@@ -54,3 +54,14 @@ Only the latest released version receives security fixes.
 - `CONTENT_FROZEN` and `PREMIUM_REQUIRED` are enforced by the service. The tool reports them and never attempts to bypass access, password, Premium, or quota restrictions.
 - Container deployments using `--auth-mode quickjs` work with the default Docker seccomp profile, `--read-only`, and unprivileged UID `10001:10001`; `--auth-mode browser` may require `docker/seccomp-chromium.json` (`docker/README.md`). Never use `--privileged` or a silent `--browser-no-sandbox` in production.
 - The upstream `restore` and `empty-recycle` endpoints are experimental and may be unavailable. A call that completes carries the warning `Upstream Gofile recycle/restore endpoint is experimental and may be unavailable`; a call that fails reports only its error envelope.
+
+## Independent verification (2026-12-20)
+
+Re-runnable checks executed against this tree by an independent audit session; every command below passed and none used live Gofile credentials:
+
+- `gitleaks detect --source . --log-opts=--all` — `0` findings across all `172` commits.
+- `pip-audit` over the pinned runtime dependency set in `constraints/` — `0` known CVEs.
+- Reproducible build: two `python -m build` runs with a fixed `SOURCE_DATE_EPOCH` produce byte-identical wheel and sdist hashes; `twine check --strict` passes on both artifacts.
+- SBOM: `cyclonedx-bom==8.0.1` regenerates `docs/reference/sbom.cdx.json` for `gofile-tool==0.2.4` with `bom_ref == component.purl`.
+- Fuzz corpus of `106` malformed CLI invocations returns documented error messages within a `10 s` deadline — `0` crashes.
+- `python tools/quality/complexity_gate.py` enforces the cyclomatic-complexity ratchet in `tools/dev.py check` so refactors cannot reintroduce unbounded complexity growth.

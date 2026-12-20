@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import signal
+import threading
 from collections.abc import Sequence
-from typing import NoReturn, Optional
+from typing import Any, NoReturn, Optional
 
 from gofile_tool.errors import GofileError
 
@@ -20,7 +22,9 @@ class _QueueParser(argparse.ArgumentParser):
 def queue_parser() -> argparse.ArgumentParser:
     """Build the `gft queue` parser for the persistent download queue."""
     parser = _QueueParser(prog="gft queue", description=__doc__)
-    parser.add_argument("action", choices=["add", "list", "status", "cancel", "run", "drain"])
+    parser.add_argument(
+        "action", choices=["add", "list", "status", "cancel", "run", "drain", "worker"]
+    )
     parser.add_argument("target", nargs="?")
     parser.add_argument("--queue-dir", required=True)
     parser.add_argument("--out", default=".")
@@ -32,6 +36,12 @@ def queue_parser() -> argparse.ArgumentParser:
         help=f"drain: parallel jobs, 1..{MAX_DRAIN_JOBS}; run executes exactly one job",
     )
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument(
+        "--poll-interval",
+        type=float,
+        default=None,
+        help="worker polling interval in seconds (default 5)",
+    )
     parser.add_argument("--limit-rate", type=float, default=0)
     parser.add_argument("--deadline", type=float, default=7200)
     parser.add_argument("--token-file")
@@ -42,6 +52,26 @@ def queue_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _run_worker(queue: DownloadQueue, client: Any, poll_interval: float) -> dict[str, Any]:
+    """Stop a foreground worker after its current job when SIGINT or SIGTERM arrives."""
+    from .worker import run_worker
+
+    stop = threading.Event()
+
+    def request_stop(signum: int, frame: Any) -> None:
+        stop.set()
+
+    previous_int = signal.signal(signal.SIGINT, request_stop)
+    try:
+        previous_term = signal.signal(signal.SIGTERM, request_stop)
+        try:
+            return run_worker(queue, client, stop, poll_interval=poll_interval)
+        finally:
+            signal.signal(signal.SIGTERM, previous_term)
+    finally:
+        signal.signal(signal.SIGINT, previous_int)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run one queue action, print its JSON result, and return the exit code."""
     parser = queue_parser()
@@ -49,9 +79,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args = parser.parse_args(argv)
         if (
             args.token_file or args.resume or args.proxy or args.auth_mode != "auto"
-        ) and args.action not in ("run", "drain"):
+        ) and args.action not in ("run", "drain", "worker"):
             raise GofileError(
-                "INVALID_INPUT", "Token import and execution options require run or drain"
+                "INVALID_INPUT", "Token import and execution options require run, drain, or worker"
+            )
+        if args.poll_interval is not None and args.action != "worker":
+            raise GofileError("INVALID_INPUT", "--poll-interval requires worker")
+        if args.action == "worker" and (args.resume or args.jobs != 1 or args.target is not None):
+            raise GofileError(
+                "INVALID_INPUT", "worker runs queued jobs serially; resume jobs explicitly"
             )
         if args.action in ("run", "drain"):
             _validate_jobs(args.jobs, args.action)
@@ -86,7 +122,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 auth_mode=args.auth_mode,
                 proxy=args.proxy,
             )
-            if args.action == "drain":
+            if args.action == "worker":
+                try:
+                    data = _run_worker(
+                        queue, client, args.poll_interval if args.poll_interval is not None else 5.0
+                    )
+                finally:
+                    client.close()
+            elif args.action == "drain":
                 data = queue.drain(client, resume=args.resume, jobs=args.jobs)
                 if isinstance(data, dict) and data.get("failed", 0) > 0:
                     raise GofileError(

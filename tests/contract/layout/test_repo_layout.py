@@ -71,6 +71,7 @@ QUALITY_TOOLS = (
     "benchmark_streaming.py",
     "build_pypi_description.py",
     "check_docs.py",
+    "complexity_gate.py",
     "doc_rules.py",
     "check_release_artifacts.py",
     "environment_evidence.py",

@@ -14,7 +14,7 @@ gft help stream-upload
 gft help skill
 ```
 
-Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists `62` commands; `gft examples` prints one runnable example per command.
+Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `64` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
 
 | Group | Commands in `0.2.4` |
 |---|---|
@@ -105,7 +105,7 @@ gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-m
 
 - `--journal-backend json` (default, `state.part.json` `<= 512 MiB`) or `sqlite` (`state.sqlite3`, O(1) incremental WAL transactions). `--resume` continues a job after verifying completed files; `job-reconcile` resolves uncertain `inflight` records, and only with `--apply` writes a timestamped backup (reported as `backup`) before clearing `inflight`.
 - `job-status` returns the whole decoded snapshot (`directories`, `files`, `inflight`); `--summary` returns only `directory_count`, `file_count`, `states` (files per state), and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row.
-- `gft queue` always prints one JSON document `{"queue_schema_version": 1, "ok", "data" | "error"}` and does not accept `--json`. Execution options (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) require `run` or `drain`; `run` executes exactly one job, `drain --jobs 1..128` runs in parallel, and a failed job returns `PARTIAL_FAILURE`.
+- `gft queue` always prints one JSON document `{"queue_schema_version": 1, "ok", "data" | "error"}` and does not accept `--json`. Execution options require `run`, `drain`, or `worker` (the worker does not accept `--resume`); `run` executes exactly one job, `drain --jobs 1..128` runs in parallel, and a failed job returns `PARTIAL_FAILURE`. The foreground `worker` processes jobs serially until stopped.
 - `gft check` downloads only with `-x/--execute`; `-n/--dry-run` is an offline preview. `-b/--budget` (alias `--max-bytes`) caps admitted payload, `-U/--unlimited` removes the ceiling, `--continue-on-error` / `--fail-fast` decide what happens after a target fails, and `--offset N` skips the first N unique targets.
 
 ## 5. FastCDC backup repository (`repo`), Git LFS, and local gateway (`serve`)

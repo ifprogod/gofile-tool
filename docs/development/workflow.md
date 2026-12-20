@@ -41,11 +41,12 @@ python tools/dev.py check --dry-run
 | `format` | `python -m ruff format src tests tools examples typings` | Source files |
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | None |
+| `complexity` | `python tools/quality/complexity_gate.py` (cyclomatic-complexity ratchet vs recorded baseline) | None |
 | `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | None |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Coverage/pytest cache |
 | `test-fast` | `python -m pytest -q` | Pytest cache |
-| `check` | `lint`, `format-check`, `types`, `security`, `docs`, `test` in that order | All of the above |
+| `check` | `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test` in that order | All of the above |
 | `build` | `python -m build --no-isolation` | `dist/` |
 
 `check` stops at the first failing task. `build` is deliberately separate from `check` and uploads nothing.

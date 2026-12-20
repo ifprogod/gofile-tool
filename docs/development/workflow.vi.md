@@ -41,11 +41,12 @@ python tools/dev.py check --dry-run
 | `format` | `python -m ruff format src tests tools examples typings` | File nguồn |
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | Không |
+| `complexity` | `python tools/quality/complexity_gate.py` (ratchet độ phức tạp vòng so với baseline đã ghi) | Không |
 | `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | Không |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Cache coverage/pytest |
 | `test-fast` | `python -m pytest -q` | Pytest cache |
-| `check` | `lint`, `format-check`, `types`, `security`, `docs`, `test` theo thứ tự | Tất cả ở trên |
+| `check` | `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test` theo thứ tự | Tất cả ở trên |
 | `build` | `python -m build --no-isolation` | `dist/` |
 
 `check` dừng ở task fail đầu tiên. `build` cố ý tách khỏi `check` và không upload gì.

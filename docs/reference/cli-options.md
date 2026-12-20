@@ -19,7 +19,7 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 operation; see command groups above
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `commands`, `examples`.
 
 #### `target`
 
@@ -1029,10 +1029,11 @@ create-only private JSON report; never overwrite
 
 ```text
 usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
-                 [--jobs JOBS] [--workers WORKERS] [--limit-rate LIMIT_RATE]
+                 [--jobs JOBS] [--workers WORKERS]
+                 [--poll-interval POLL_INTERVAL] [--limit-rate LIMIT_RATE]
                  [--deadline DEADLINE] [--token-file TOKEN_FILE]
                  [--auth-mode {browser,quickjs,auto,api}] [--proxy PROXY]
-                 {add,list,status,cancel,run,drain} [target]
+                 {add,list,status,cancel,run,drain,worker} [target]
 ```
 
 ### positional arguments
@@ -1041,7 +1042,7 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
 
 Positional argument.
 
-Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`.
+Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`, `worker`.
 
 #### `target`
 
@@ -1080,6 +1081,10 @@ Default: `1`.
 Positional argument.
 
 Default: `4`.
+
+#### `--poll-interval`
+
+worker polling interval in seconds (default 5)
 
 #### `--limit-rate`
 
@@ -1274,9 +1279,10 @@ Default: `False`.
 ```text
 usage: gft commands [-h]
                     [--group {transfer,inspect,account,manage,links,crypto,local,legacy}]
-                    [--search SEARCH] [--format {auto,json,plain,rich}]
-                    [--json] [--no-color] [--theme {cyan,violet,ocean,mono}]
-                    [--width WIDTH] [--rows ROWS] [--compact]
+                    [--search SEARCH] [--count]
+                    [--format {auto,json,plain,rich}] [--json] [--no-color]
+                    [--theme {cyan,violet,ocean,mono}] [--width WIDTH]
+                    [--rows ROWS] [--compact]
                     [command]
 ```
 
@@ -1303,6 +1309,12 @@ Choices: `transfer`, `inspect`, `account`, `manage`, `links`, `crypto`, `local`,
 case-insensitive command/example substring
 
 Default: `''`.
+
+#### `--count`
+
+print how many matching commands exist and exit
+
+Default: `False`.
 
 #### `--format`
 

@@ -84,6 +84,9 @@ def catalog_parser(command: str) -> argparse.ArgumentParser:
     parser.add_argument("command", nargs="?", help="optional canonical command or alias")
     parser.add_argument("--group", choices=tuple(GROUPS), help="filter by command group")
     parser.add_argument("--search", default="", help="case-insensitive command/example substring")
+    parser.add_argument(
+        "--count", action="store_true", help="print how many matching commands exist and exit"
+    )
     parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="auto")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--no-color", action="store_true")
@@ -124,6 +127,11 @@ def catalog_main(command: str, argv: Sequence[str]) -> int:
                 }
             )
     envelope = empty_envelope()
-    envelope.update(ok=True, command=command, data={"commands": rows, "network_access": False})
+    if args.count:
+        envelope.update(
+            ok=True, command=command, data={"count": len(rows), "network_access": False}
+        )
+    else:
+        envelope.update(ok=True, command=command, data={"commands": rows, "network_access": False})
     emit(envelope, output_mode(args), args.no_color, **display_options(args))
     return 0

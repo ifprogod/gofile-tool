@@ -282,6 +282,10 @@ def test_async_client_http2_disabled_after_http2_failure(monkeypatch: pytest.Mon
     assert Failing and fake_module
 
 
+@pytest.mark.skipif(
+    async_mod._load_httpx() is None,
+    reason="httpx is an optional extra; the detection test needs it importable",
+)
 def test_async_client_httpx_detection(monkeypatch: pytest.MonkeyPatch) -> None:
     import builtins
 

@@ -12,7 +12,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 ## Project snapshot, `0.2.4` (recorded: 2026-12-14; release status is not confirmed here)
 
-- The `gft` CLI with `62` commands, Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
+- The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
 - At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The current unreleased upgrade branch raises the project-wide minimum to `3.11+`.
 - Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
 

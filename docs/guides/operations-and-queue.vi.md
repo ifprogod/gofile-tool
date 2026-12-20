@@ -129,10 +129,24 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 - `drain` trả `{total, completed, failed, jobs}` và ném `PARTIAL_FAILURE` khi job nào không
   hoàn tất; `run` ném `PARTIAL_FAILURE` trừ khi job kết thúc ở `done`.
 - Tùy chọn thực thi (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) bị từ chối với
-  `add`, `list`, `status` và `cancel`. `run` chạy đúng một job nên `--jobs` phải giữ `1`;
-  `drain --jobs` nhận `1..128`.
+  `add`, `list`, `status` và `cancel`. Worker nhận tùy chọn thực thi trừ `--resume`. `run` chạy
+  đúng một job nên `--jobs` phải giữ `1`; `drain --jobs` nhận `1..128`.
 
-### 3.2. Bảo đảm vận hành và giới hạn (`0.2.4`)
+### 3.2. Worker foreground
+
+```bash
+gft queue worker --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --poll-interval 5
+```
+
+Worker tùy chọn chạy foreground và giữ khóa theo queue để không có hai worker cùng sở hữu queue.
+Worker xử lý job đang `queued` **tuần tự**; chưa hỗ trợ `--jobs` khác 1 hoặc `--resume` trong
+worker. Job lỗi, bị hủy hoặc gián đoạn không được tự thử lại: kiểm tra rồi chủ động dùng
+`queue run --resume` hoặc `queue drain --resume`. SIGINT/SIGTERM dừng sau khi job hiện tại kết
+thúc. Nếu bị kill cưỡng bức, job có thể còn trạng thái `running` và cần kiểm tra, khôi phục thủ
+công. Worker không cài service, không tự khởi động và không lưu credential. Có thể quản lý bằng
+service manager bên ngoài; khi dừng bình thường, worker in tóm tắt JSON.
+
+### 3.3. Bảo đảm vận hành và giới hạn (`0.2.4`)
 
 - **Dung lượng**: Tới **`1.000.000` job mỗi queue**, journal tối đa **`512 MiB`**,
   **`1..1024` worker file mỗi job** và **`1..128` job song song** trong `gft queue drain --jobs`.

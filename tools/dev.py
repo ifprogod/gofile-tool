@@ -26,6 +26,7 @@ TASKS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("-m", "mypy", "--strict", "tests/fixtures/service.py"),
     ),
     "security": (("-m", "bandit", "-r", "src/gofile_tool", "-q"),),
+    "complexity": (("tools/quality/complexity_gate.py",),),
     "docs": (
         ("tools/quality/build_pypi_description.py", "--check"),
         ("tools/quality/generate_cli_reference.py", "--check"),
@@ -49,7 +50,7 @@ TASKS: dict[str, tuple[tuple[str, ...], ...]] = {
     ),
     "test-fast": (("-m", "pytest", "-q"),),
 }
-CHECK_TASKS = ("lint", "format-check", "types", "security", "docs", "test")
+CHECK_TASKS = ("lint", "format-check", "types", "security", "complexity", "docs", "test")
 
 
 def commands(task: str) -> tuple[tuple[str, ...], ...]:

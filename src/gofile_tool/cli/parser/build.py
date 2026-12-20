@@ -7,6 +7,7 @@ from typing import Optional
 
 from gofile_tool import __version__
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS
+from gofile_tool.cli.vocabulary import FRONTEND_NAMES
 from gofile_tool.errors import GofileError
 
 from .options import (
@@ -97,7 +98,7 @@ def build_parser() -> Parser:
     parser.add_argument(
         "cmd",
         metavar="COMMAND",
-        choices=COMMANDS + EXTENDED_COMMANDS + list(ALIASES),
+        choices=COMMANDS + EXTENDED_COMMANDS + list(ALIASES) + list(FRONTEND_NAMES),
         help="operation; see command groups above",
     )
     parser.add_argument(

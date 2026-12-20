@@ -12,7 +12,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 ## Snapshot trạng thái dự án, `0.2.4` (mốc ghi nhận: 2026-12-14; không phải trạng thái phát hành được xác nhận tại đây)
 
-- CLI `gft` với `62` lệnh, Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
+- CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Nhánh nâng cấp hiện tại chưa phát hành nâng mức tối thiểu toàn dự án lên `3.11+`.
 - Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
 

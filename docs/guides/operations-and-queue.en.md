@@ -128,10 +128,25 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 - `drain` returns `{total, completed, failed, jobs}` and raises `PARTIAL_FAILURE` when any job
   did not finish; `run` raises `PARTIAL_FAILURE` unless the job ends in `done`.
 - Execution options (`--token-file`, `--resume`, `--proxy`, `--auth-mode`) are rejected for
-  `add`, `list`, `status`, and `cancel`. `run` executes exactly one job, so `--jobs` must stay
-  at `1`; `drain --jobs` accepts `1..128`.
+  `add`, `list`, `status`, and `cancel`. The worker accepts execution options except `--resume`.
+  `run` executes exactly one job, so `--jobs` must stay at `1`; `drain --jobs` accepts `1..128`.
 
-### 3.2. Operational guarantees and limits (`0.2.4`)
+### 3.2. Foreground worker
+
+```bash
+gft queue worker --queue-dir ./queue --token-file ./owner.token --auth-mode quickjs --poll-interval 5
+```
+
+The optional worker runs in the foreground and uses a queue-scoped lock to prevent two workers
+from owning the same queue. It processes queued jobs **one at a time**; `--jobs` values other than
+1 and `--resume` are not supported in worker mode. Failed, cancelled, or interrupted jobs are not
+automatically retried: inspect them and use `queue run --resume` or `queue drain --resume`
+explicitly. SIGINT/SIGTERM stops polling after the current job finishes. A forceful kill can leave
+a job in `running` state and requires manual inspection and explicit recovery. The worker does not
+install a service, start itself, or persist credentials. Run it under your service manager if needed.
+Its final summary is printed as the usual JSON envelope on graceful shutdown.
+
+### 3.3. Operational guarantees and limits (`0.2.4`)
 
 - **Capacity**: Up to **`1,000,000` jobs per queue**, **`512 MiB`** max journal size,
   **`1..1024` file workers per job**, and **`1..128` parallel jobs** in `gft queue drain --jobs`.
