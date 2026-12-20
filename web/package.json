@@ -7,8 +7,10 @@
   },
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
-    "build": "npm run sync && astro build",
-    "dev": "npm run sync && astro dev",
+    "check:routes": "node scripts/check-routes.mjs",
+    "check:built-routes": "node scripts/verify-built-redirects.mjs",
+    "build": "npm run check:routes && npm run sync && astro build && npm run check:built-routes",
+    "dev": "npm run check:routes && npm run sync && astro dev",
     "preview": "astro preview --host 0.0.0.0 --port 4321"
   },
   "dependencies": {

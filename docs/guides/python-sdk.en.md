@@ -1,6 +1,6 @@
 # Python SDK (`0.2.4` baseline + audit worktree): `Gofile`, `AsyncGofile`, `TokenPool`, and `GofileError`
 
-The public facade is `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (exactly `gofile_tool.__all__`); `AsyncGofile` is exported from the same group. The core supports **Python 3.9+**; `import gofile_tool` is fully lazy and performs no network call or subprocess. The package ships the PEP 561 marker (`py.typed`) so type checkers pick up the annotations.
+The public facade is `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (exactly `gofile_tool.__all__`); `AsyncGofile` is exported from the same group. The core supports **Python 3.11+**; `import gofile_tool` is fully lazy and performs no network call or subprocess. The package ships the PEP 561 marker (`py.typed`) so type checkers pick up the annotations.
 
 > **Note on the names "SDK v2" / "SDK v3".** Older documents and `examples/sdk_v2_workflows.py` call the typed facade "SDK v2"; the current source (`src/gofile_tool/client/__init__.py`) calls the same API "SDK v3" after adding `AsyncGofile`, typed methods, protocol gateways, and the FastCDC repository. These are two names for **one API**, there is no compatibility change between them.
 
@@ -21,7 +21,7 @@ gft doctor --local --json
 | `[http2]` | `httpx[http2]` | The HTTP/2 path of `AsyncGofile` |
 | `[zstd]` | `zstandard` | Seekable `.tar.zst` archives and `.gftidx` |
 | `[keyring]` | `keyring` | `keyring_account` (token in the OS keyring) |
-| `[mcp]` | `mcp>=2.3,<2.4` (Python `>=3.10`) | `gft-mcp` (not required for the SDK) |
+| `[mcp]` | `mcp>=2.4,<2.5` (Python `>=3.11`) | `gft-mcp` (not required for the SDK) |
 
 ## 2. Constructing `Gofile`: full parameter table
 
@@ -100,7 +100,7 @@ except GofileError as error:
 
 | Method | Description |
 |---|---|
-| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Read one metadata page. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; local `max_depth` capped `1..16` (matching the API snapshot read during the audit; upstream at `2026-12-04` not verified); `walk`'s local traversal has its own `1024` ceiling. Listing options are valid only with `info`. |
+| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Read one metadata page. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; local `max_depth` capped `1..16` (matching the API snapshot read during the original audit; the upstream cap was not independently verified there or in this offline documentation review on `2026-12-19`); `walk`'s local traversal has its own `1024` ceiling. Listing options are valid only with `info`. |
 | `walk(code, password=None, *, _end=None)` | Recursive walk over at most `1,000,000` pages and depth `1024`; returns a flat list of file records with relative paths. |
 | `quota()` | Storage usage plus sliding 30-day `ipTraffic`. |
 | `account()` | Account metadata (secret fields stripped). |

@@ -1,9 +1,7 @@
 """Optional-extra guards: the suite must still run when an extra is not installed.
 
-The `mcp` extra requires Python >= 3.10, so the Python 3.9 CI job runs the suite without it. A test
-module that imports `mcp` (or a `gofile_tool` module that imports it) before calling
-`pytest.importorskip("mcp")` is a collection error there, and a module-level guard without a
-module-level import silently skips unrelated tests.
+The project supports Python >= 3.11 and CI installs all extras in its version matrix. Tests still guard
+optional imports so reduced local environments can collect and run unrelated tests without them.
 """
 
 from __future__ import annotations
@@ -86,6 +84,11 @@ def _runtime_requirements() -> dict[str, set[str]]:
                     if candidate != key:
                         targets.add(candidate)
                         targets.add(candidate.rsplit(".", 1)[0])
+        # The MCP server package uses a literal lazy-export table. Its public
+        # `create_server` export resolves to factory.py at attribute access; keep
+        # optional-dependency guard checks conservative for test imports of it.
+        if key == "gofile_tool.integrations.mcp.server":
+            targets.add("gofile_tool.integrations.mcp.server.factory")
         direct[key] = needs
         edges[key] = targets
     resolved: dict[str, set[str]] = {}
@@ -172,10 +175,11 @@ def test_runtime_requirement_analysis_sees_the_mcp_server():
     assert requirements["gofile_tool.integrations.mcp.launcher"] == set()
 
 
-def test_browser_extra_is_guarded_for_python_39():
+def test_optional_extras_are_unconditionally_available_on_supported_python():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    requirement = "playwright>=1.66.0,<2; python_version >= '3.10'"
-    assert pyproject.count(requirement) == 2  # browser extra and the all aggregate
+    assert pyproject.count("playwright>=1.66.0,<2") == 2  # browser extra and the all aggregate
+    assert pyproject.count("mcp>=2.4,<2.5") == 2  # MCP extra and the all aggregate
+    assert 'requires-python = ">=3.11"' in pyproject
 
 
 def test_test_modules_guard_every_optional_import():

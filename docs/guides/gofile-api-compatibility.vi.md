@@ -2,7 +2,9 @@
 
 Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit là **chưa phát hành** trên nền source `0.2.4`.
 
-> **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14`, sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Không có live API/authenticated call trong lượt này. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
+> **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14`, sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Lượt audit đó không gọi API live hoặc dùng tài khoản xác thực. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
+>
+> **Rà soát tài liệu (`2026-12-19`):** chỉ cập nhật cách diễn đạt về mốc thời gian/phạm vi; không gọi API live hay dùng tài khoản xác thực. Mốc audit `2026-12-04` được giữ nguyên và hành vi upstream hiện tại vẫn chưa được xác minh ở đây.
 
 Danh mục endpoint và ma trận CLI/SDK/MCP/web: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md); [báo cáo audit](../reference/gofile_api_audit.vi.md) tách findings và evidence classes. Trạng thái kiểm chứng: [verification.md](../development/verification.md).
 
@@ -44,7 +46,7 @@ Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy c
 
 ## 3. Tương thích Dependency & Python Matrix
 
-- **Python**: `>=3.9` cho CLI/SDK cốt lõi, `[quickjs]`, `[crypto]`, `[browser]`, `[http2]`, `[zstd]`, `[keyring]`; `>=3.10` cho `[mcp]`. Mã nguồn được kiểm tra kiểu với `mypy --strict` ở cấu hình `target-version = py39`.
+- **Python**: `>=3.11` cho toàn bộ dự án và mọi extra. Mã nguồn được kiểm tra với `mypy --strict`; Ruff giữ target cú pháp thận trọng `py39` để tránh churn chỉ vì cú pháp.
 - **Kiểm tra kiểu tĩnh & bảo mật**: `mypy --strict` sạch trên toàn bộ `244` module runtime; `ruff` sạch; `bandit` 0 cảnh báo. Xem [testing](../development/testing.md).
 - **Phụ thuộc runtime**: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`. Danh sách extras đầy đủ: [installation](installation.md).
 

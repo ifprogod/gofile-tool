@@ -4,7 +4,7 @@
 
 ## 1. Yêu cầu nền tảng và nhóm extras
 
-Core CLI/SDK hỗ trợ **Python 3.9+**; extras `[mcp]` và `[browser]` yêu cầu **Python 3.10+**. Luôn dùng virtualenv riêng (không `sudo pip`).
+Nhánh nâng cấp hiện tại nhắm **Python 3.11+** cho toàn dự án, gồm mọi extra. Mốc `0.2.4` vẫn giữ chính sách hỗ trợ trước đó; việc nâng mức tối thiểu trong nhánh chưa phát hành này là breaking change, hãy xem [hướng dẫn migration](migration.md) trước khi nâng cấp. Luôn dùng virtualenv riêng (không `sudo pip`).
 
 Phụ thuộc cơ sở luôn được cài: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`.
 
@@ -13,16 +13,16 @@ Phụ thuộc cơ sở luôn được cài: `requests>=2.31,<3`, `PySocks>=1.7.1
 | *(cơ sở)* | xem trên | Lập kế hoạch offline, `verify`, `schema`, `profile`, `skill`, `commands`, `examples`, `completion`, `doctor --local`, `queue` và `--auth-mode api` |
 | `[quickjs]` | `quickjs>=1.19,<2` | **Khuyến nghị số 1**: sandbox nhúng (thực thi script ~80 ms, `64 MiB` RAM; lần gọi đầu ~210 ms gồm tải script) sinh `websiteToken` cho `--auth-mode quickjs` và `--auth-mode auto`, **không cần cài trình duyệt 300 MB** |
 | `[crypto]` | `cryptography>=51.0.1` | Mã hóa/giải mã luồng `GFTENC01` (AES-256-GCM + PBKDF2-HMAC-SHA256 `200.000` vòng), `GFTENC02` (Argon2id, X25519, mã hóa tên file), `GFTENC03` (envelope nhiều người nhận), ký và kiểm chứng Ed25519; cần cho `encrypt`, `decrypt`, `keygen`, `sign`, `verify-sig`, `envelope-encrypt`, `envelope-decrypt`, `archive-upload --key-env`, `archive-download --key-env`, `repo --key-env`, `pack-* --sign-key-env` |
-| `[mcp]` | `mcp>=2.3,<2.4` (Python `>=3.10`) | MCP server `gft-mcp`: 10 công cụ phân quyền theo phạm vi + 1 resource template xem trước nội dung; xem [hướng dẫn MCP](mcp.md) |
-| `[browser]` | `playwright>=1.66.0,<2; python_version >= '3.10'` | Chromium headless cho `--auth-mode browser` (cần chạy thêm `python -m playwright install chromium`) |
+| `[mcp]` | `mcp>=2.4,<2.5` (Python `>=3.11`) | MCP server `gft-mcp`: 10 công cụ phân quyền theo phạm vi + 1 resource template xem trước nội dung; xem [hướng dẫn MCP](mcp.md) |
+| `[browser]` | `playwright>=1.66.0,<2` | Chromium headless cho `--auth-mode browser` (cần chạy thêm `python -m playwright install chromium`) |
 | `[http2]` | `httpx[http2]>=0.27,<1` | `AsyncGofile` dùng `httpx.AsyncClient(http2=True)`; thiếu `httpx` thì tự rơi về transport đồng bộ `Gofile` |
 | `[zstd]` | `zstandard>=0.22,<1` | `--archive-compression zstd` và backup spec `compression: "zst"`; thiếu thì lệnh trả `INVALID_INPUT` |
 | `[keyring]` | `keyring>=25,<26` | `--token-keyring service:account` đọc credential từ keyring của hệ điều hành |
-| `[all]` | mọi extra tính năng tương thích với Python đang chạy | Cài mọi thứ tương thích; `[mcp]` và `[browser]` được bỏ qua trên Python 3.9 |
+| `[all]` | mọi extra tính năng tương thích với Python đang chạy | Cài mọi thứ tương thích; mọi feature extra đều khả dụng trên Python 3.11+ |
 | `[dev]` | `pytest>=8`, `pytest-cov>=7`, `coverage>=7.10`, `hypothesis>=6`, `build>=1`, `ruff>=0.17.7`, `jsonschema>=4`, `mypy>=1.15`, `bandit>=1.8`, `types-defusedxml>=0.7` | Phát triển, kiểm thử coverage 100% và quality gates |
 | `[release]` | `build>=1`, `twine>=6` | Đóng gói và kiểm tra artifact phát hành |
 
-Bảy extra tính năng là `mcp`, `browser`, `quickjs`, `crypto`, `http2`, `zstd`, `keyring`; `[all]` yêu cầu cả bảy, còn Python markers bỏ qua `mcp` và `browser` trên Python 3.9. `gft doctor --local --json` báo cáo trạng thái cài đặt của `playwright`, `quickjs`, `cryptography` và `mcp`.
+Bảy extra tính năng là `mcp`, `browser`, `quickjs`, `crypto`, `http2`, `zstd`, `keyring`; `[all]` yêu cầu cả bảy, còn không cần Python marker cho `mcp` hoặc `browser`. `gft doctor --local --json` báo cáo trạng thái cài đặt của `playwright`, `quickjs`, `cryptography` và `mcp`.
 
 ## 2. Cài đặt từ PyPI (khuyến nghị)
 

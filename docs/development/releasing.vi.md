@@ -1,13 +1,13 @@
-# Quy trình phát hành (`0.2.4`)
+# Quy trình phát hành (`0.2.5`)
 
 Làm theo checklist này để xác minh, build, chuẩn hóa và xuất bản một bản phát hành `gofile-tool`. Bước 1–3 xác minh và build; việc xuất bản diễn ra ở bước 4 qua workflow `Release`.
 
 ## 1. Đóng băng nguồn, phiên bản và artifact đồng bộ
 
-1. Xác nhận mọi file mang phiên bản khớp phiên bản đích PEP 440 (`0.2.4`):
+1. Xác nhận mọi file mang phiên bản khớp phiên bản đích PEP 440 (`0.2.5`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - heading đầu `CHANGELOG.md` (`## 0.2.4 — …`)
+   - heading đầu `CHANGELOG.md` (`## 0.2.5 — …`)
    - `README.md` và `README.en.md`
    - `docs/PYPI_OVERVIEW.md` (nguồn của `docs/PYPI_DESCRIPTION.md` sinh tự động)
    - `skills/gofile-tool/SKILL.md` và `src/gofile_tool/skill/SKILL.md` (`package_version`)
@@ -70,7 +70,7 @@ Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; m
 
 | Workflow | Việc làm |
 |---|---|
-| `.github/workflows/tests.yml` | `ubuntu-latest` (Python `3.10`–`3.14`), `ubuntu-22.04` (Python `3.9`) và `macos-latest` (Python `3.9`–`3.14`) với `pip install -e ".[dev,all]"` và `pytest -q`; một job Python `3.13` cài lock hash-pinned, chạy mọi task `tools/dev.py`, ghi nhận Bandit findings không lọc, build và kiểm artifact phát hành |
+| `.github/workflows/tests.yml` | `ubuntu-latest` và `macos-latest` (Python `3.11`–`3.14`) với `pip install -e ".[dev,all]"` và `pytest -q`; một job Python `3.13` cài lock hash-pinned, chạy mọi task `tools/dev.py`, ghi nhận Bandit findings không lọc, build và kiểm artifact phát hành |
 | `.github/workflows/ci.yml` | Kiểm Docker: upload plan offline non-root read-only, sandbox Chromium với seccomp profile đã duyệt, và các điều khiển phủ định namespace seccomp |
 | `.github/workflows/smoke.yml` | Smoke upstream theo lịch: `gft doctor` với sandbox trình duyệt bật; chỉ tạo tài khoản, không bao giờ upload/xóa/tải nội dung |
 | `.github/workflows/release.yml` | Build đôi, diff parity, kiểm artifact, `twine check --strict`, SBOM, provenance và `SHA256SUMS`; khi GitHub Release được xuất bản nó cũng đính kèm các file vào Release và publish wheel/sdist lên PyPI qua Trusted Publishing |

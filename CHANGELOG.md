@@ -5,13 +5,20 @@ changes may still change before publication.
 
 Paths in entries older than `0.2.3` name files as they were at that release; `docs/development/layout-map.md` lists their current locations.
 
-> **Temporal verification note (`2026-12-04`):** several release and activity dates recorded below (including `2026-12-07` through `2026-12-15`) are later than this audit date. They are repository metadata, not evidence of publication or execution available as of `2026-12-04`; verify tags/artifacts before representing them as completed releases.
+> **Verification note (`2026-12-19`):** dates recorded below (including `2026-12-07` through `2026-12-15`) are historical relative to this review. Changelog entries describe repository records; this file alone does not prove that a version was published or an external action occurred. Verify tags and artifacts before making release claims.
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## Unreleased
+## 0.2.5 — Unreleased
+
+### Changed
+
+- **Breaking Python support-policy upgrade:** the project-wide minimum is raised from Python 3.9 to Python 3.11, and the optional MCP extra moves to MCP Python SDK 2.4.x. The last released baseline remains compatible with its original support range; this unreleased branch removes the compatibility shims and CI matrix entries for Python 3.9/3.10. Upgrade guidance must call out the breaking floor explicitly.
 
 ### Added
+
+- **MCP tool discovery now publishes a stable `GofileToolMCPResultV1` output schema** for the existing `ok/data` and `ok/error` result envelope. Read-only tools advertise advisory `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations; upload and download are not labeled idempotent. These hints do not grant permissions, and the schema intentionally leaves each tool's `data` payload open. No result-envelope fields or tool behavior changed.
+- **CLI and MCP version checks use lightweight entrypoints.** `gft --version`, `gofile-tool --version`, `gf --version`, and `gft-mcp --version` avoid importing their full command/server graphs. The local startup measurements in the upgrade evidence are environment-specific and are not a general performance claim.
 
 - **Two new guides close the last documentation gaps.** `docs/guides/policy-and-guardrails.{en,vi}.md`
   documents `gft.policy.toml` end to end (discovery order, `deny` / `max_bytes_per_run` /

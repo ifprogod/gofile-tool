@@ -18,11 +18,16 @@ tools
 build
 dist
 
-# Local audit output and credential-like files are never needed by the image.
+# Local audit/upgrade work products and credential-like files are never build inputs.
 _audit
+APPROVALS_NEEDED.md
 AUDIT_REPORT.md
+COMPETITOR_CORPUS.md
 DELTA_REPORT.md
+DOCS_REVIEW.md
 EXECUTION_LOG.md
+SUPER_UPGRADE_PLAN.md
+UPGRADE_DISCOVERY_QUESTIONS.md
 **/.env
 **/.env.*
 **/.netrc

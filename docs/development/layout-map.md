@@ -66,7 +66,7 @@ file name (40 here, 2 in section 2).
 | `tests/unit/test_paths.py` | `tests/unit/filesystem/test_paths.py` |
 | `tests/unit/test_proxy_environment_isolation.py` | `tests/contract/tooling/test_proxy_environment_isolation.py` |
 | `tests/unit/test_public_preflight.py` | `tests/unit/client/test_public_preflight.py` |
-| `tests/unit/test_py39_compatibility.py` | `tests/contract/tooling/test_py39_compatibility.py` |
+| `tests/unit/test_python_support_contract.py` | `tests/contract/tooling/test_python_support_contract.py` |
 | `tests/unit/test_pypi_badge_links.py` | `tests/contract/docs/test_pypi_badge_links.py` |
 | `tests/unit/test_quality_locks.py` | `tests/contract/tooling/test_quality_locks.py` |
 | `tests/unit/test_refresh_metadata_types.py` | `tests/unit/transfers/test_refresh_metadata_types.py` |

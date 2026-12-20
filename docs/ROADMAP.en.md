@@ -8,15 +8,22 @@ This document describes the direction of `gofile-tool` after `0.2.4`. It is a **
 schedule**: the order may change and some items may be dropped. Every proposal is considered through an
 [issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
 
-> **Date caveat (`2026-12-04`):** this document records release/state `2026-12-14` and activity `2026-12-15`,
-> i.e. dates in the future relative to the audit day. Those items are not verified and must not be read as
-> releases, registrations or verifications that already happened.
+> **Verification note (`2026-12-19`):** the `2026-12-14` and `2026-12-15` dates below are dates recorded in this roadmap snapshot, not future dates. This document does not independently confirm publication/registration status; verify tags and artifacts before treating them as releases. The upgrades being prepared for `0.2.5` are unreleased and are not part of `0.2.4`.
 
-## Current state, `0.2.4` (document date: 2026-12-14; unverified at audit time)
+## Project snapshot, `0.2.4` (recorded: 2026-12-14; release status is not confirmed here)
 
 - The `gft` CLI with `62` commands, Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
-- Linux and macOS support; Python `3.9+` (MCP requires `3.10+`).
+- At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The current unreleased upgrade branch raises the project-wide minimum to `3.11+`.
 - Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
+
+### Current working-branch upgrades (unreleased)
+
+- Python support minimum raised from 3.9 to 3.11 across core/extras; CI now tests Python 3.11–3.14. This is a breaking change for the next release, not a claim about the `0.2.4` baseline.
+- MCP SDK moves from 2.3.x to 2.4.x after a Python-floor review and local regression runs.
+- MCP publishes the `GofileToolMCPResultV1` output schema for the `ok/data` or `ok/error` envelope; the `data` payload remains tool-specific.
+- MCP read-only tools carry `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations. These are advisory hints, not replacements for startup grants/scopes. Upload/download are not labeled idempotent.
+- CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
+- Changes in the current working branch are unreleased and are not part of `0.2.4`; check the next release tag and artifacts to confirm what ships.
 
 ## Priority 1, Releases and reliability
 

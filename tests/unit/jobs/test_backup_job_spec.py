@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import builtins
 import json
 from pathlib import Path
 from typing import Any
@@ -156,17 +155,8 @@ def test_backup_and_restore_drill(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
         run_restore_drill(DrillClient(), job, tmp_path / "drill4")
 
 
-def test_backup_toml_without_tomllib(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    real_import = builtins.__import__
-
-    def fake_import(name: str, *args: Any, **kwargs: Any) -> Any:
-        if name in ("tomllib", "tomli"):
-            raise ImportError(name)
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", fake_import)
-    with pytest.raises(GofileError):
-        _toml_loads('a="b"')
+def test_backup_toml_loader_uses_the_supported_runtime_parser() -> None:
+    assert _toml_loads('a = "b"') == {"a": "b"}
 
 
 def test_backup_restore_drill_handles_directories(

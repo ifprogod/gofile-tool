@@ -9,7 +9,7 @@
 > **Tiếng Việt:** `gofile-tool` là CLI, Python SDK và MCP server truyền file có kiểm chứng cho gofile.io, viết cho AI agent trước, cho người vận hành sau. → [README tiếng Việt](README.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
@@ -32,7 +32,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD
 
 For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
-**Version `0.2.4` · Beta · Python ≥3.9 · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
+**Latest PyPI release: `0.2.4` · Preparing `0.2.5` (unreleased; Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -209,7 +209,7 @@ unlicensed or unmaintained ones, for showing me how many ways there are to solve
 ## 6. Requirements
 
 - Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet: the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
-- Python **3.9+** (MCP needs **3.10+** and extra `[mcp]`).
+- Python **3.11+** (the new minimum for the full project, including `[mcp]`).
 - Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
 - Read access to upload sources; write access to output/job directories, on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
@@ -414,7 +414,7 @@ with Gofile(
 
 ## 17. MCP stdio server
 
-Real MCP via MCP Python SDK 2.3.x, `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
+Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
 - Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
 - With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
 - With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).
@@ -425,7 +425,7 @@ Real MCP via MCP Python SDK 2.3.x, `gft-mcp` (Python ≥ 3.10, extra `[mcp]`). S
 - With `+ --allow-upload --upload-folder-id UUID`: `gofile_upload` (`public=False`).
 - With `+ --allow-resources`: the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
 
-Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). See the [MCP guide](docs/guides/mcp.vi.md).
+Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope; read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, not access grants. The `data` payload remains tool-specific. See the [MCP guide](docs/guides/mcp.en.md).
 
 ## 18. Security
 
@@ -468,13 +468,11 @@ python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
 ```
 
-The offline suite collected `3,095` tests in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` is unavailable) across `292` modules and requires no token or network. The quality gate requires 100%
-statement and branch coverage of runtime code (`fail_under=100`); measured
-coverage and test count depend on the checkout and environment.
+The `0.2.4` baseline suite collected `3,095` tests in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` was unavailable) across `292` modules and requires no token or network. The quality gate requires 100% statement and branch coverage of runtime code (`fail_under=100`); measured coverage and test count depend on the checkout and environment. The separate, not-yet-published upgrade working tree passed `3,105` tests and skipped `2` optional git-lfs tests on 2026-12-19, with 100% statement/branch coverage on Python 3.13. Full test runs also passed on Python 3.11, 3.12, 3.13, and 3.14. These are checkout-specific local results, not a published-release claim.
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
 locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
 are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×
-Python 3.9–3.14. Windows is not in the matrix and is not supported yet: the runtime
+Python 3.11–3.14. Windows is not in the matrix and is not supported yet: the runtime
 relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
 not run there. Docker runtime and long endurance runs require separate validation.
 
@@ -525,7 +523,7 @@ never reused.
 | `BUSY` | Another process holds the destination lock |
 | Job with `inflight` | Reconcile remotely first; never delete the journal to force a replay |
 | Vietnamese messages | `--lang vi` or `GFT_LANG=vi` |
-| No `gft mcp` | Use `gft-mcp` (Python ≥ 3.10 + `[mcp]`) |
+| No `gft mcp` | Use `gft-mcp` (Python ≥ 3.11 + `[mcp]`) |
 
 ## 23. Documentation and license
 

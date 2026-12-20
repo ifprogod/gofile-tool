@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gofile-tool"
-version = "0.2.4"
+version = "0.2.5"
 description = "Verified file-transfer CLI, Python SDK and MCP server for Gofile.io"
 readme = {file = "docs/PYPI_DESCRIPTION.md", content-type = "text/markdown"}
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "LICENSES/MIT-original.txt"]
 authors = [{name = "ifprogod (hieu)"}]
@@ -37,8 +37,6 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -60,16 +58,16 @@ classifiers = [
 "Release history" = "https://pypi.org/project/gofile-tool/#history"
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.3,<2.4; python_version >= '3.10'"]
-browser = ["playwright>=1.66.0,<2; python_version >= '3.10'"]
+mcp = ["mcp>=2.4,<2.5"]
+browser = ["playwright>=1.66.0,<2"]
 quickjs = ["quickjs>=1.19,<2"]
 crypto = ["cryptography>=51.0.1"]
 http2 = ["httpx[http2]>=0.27,<1"]
 zstd = ["zstandard>=0.22,<1"]
 keyring = ["keyring>=25,<26"]
 all = [
-    "mcp>=2.3,<2.4; python_version >= '3.10'",
-    "playwright>=1.66.0,<2; python_version >= '3.10'",
+    "mcp>=2.4,<2.5",
+    "playwright>=1.66.0,<2",
     "quickjs>=1.19,<2",
     "cryptography>=51.0.1",
     "httpx[http2]>=0.27,<1",
@@ -87,10 +85,10 @@ webdav = "gofile_tool.plugins.builtins:WEBDAV"
 
 [project.scripts]
 gft-check-downloads = "gofile_tool.jobs.temp_downloads:main"
-gft-mcp = "gofile_tool.integrations.mcp.launcher:main"
-gft = "gofile_tool.cli:entrypoint"
-gofile-tool = "gofile_tool.cli:entrypoint"
-gf = "gofile_tool.cli:entrypoint"
+gft-mcp = "gofile_tool.integrations.mcp.console:main"
+gft = "gofile_tool.launcher:entrypoint"
+gofile-tool = "gofile_tool.launcher:entrypoint"
+gf = "gofile_tool.launcher:entrypoint"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -113,7 +111,7 @@ cache-dir = ".cache/ruff"
 target-version = "py39"
 [tool.ruff.lint]
 # E/F/I are the baseline; B catches real bug patterns (loop-closure binding,
-# blind exception asserts), C4 comprehension simplification, UP py39-safe
+# blind exception asserts), C4 comprehension simplification, UP py311-target
 # modernization, PERF hot-path micro-patterns.
 select = ["E4", "E7", "E9", "F", "FA102", "I", "B", "C4", "UP", "PERF"]
 # PERF203 (try/except in loops) would force retry-semantics rewrites; every

@@ -45,7 +45,7 @@ def run_version_suite(version: str, uv: str) -> MatrixResult:
             f.flush()
             try:
                 r = subprocess.run(
-                    command, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, timeout=150
+                    command, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, timeout=600
                 )
             except subprocess.TimeoutExpired:
                 result["ok"] = False
@@ -64,8 +64,10 @@ def run_version_suite(version: str, uv: str) -> MatrixResult:
 
 def main() -> int:
     uv = shutil.which("uv") or str(Path(sys.executable).parent / "uv")
-    versions = ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    versions = ["3.11", "3.12", "3.13", "3.14"]
+    # The full integration/chaos suite saturates CPU and shared disk under parallel interpreters.
+    # Run sequentially so a slow suite yields a meaningful result instead of a resource-contention timeout.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         results = list(pool.map(lambda v: run_version_suite(v, uv), versions))
     (ROOT / ".cache/python-matrix/python-matrix.json").write_text(json.dumps(results, indent=2))
     print(json.dumps(results, indent=2))

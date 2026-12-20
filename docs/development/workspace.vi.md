@@ -71,7 +71,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 | `tests/platform/test_windows_adapters_fake.py` | `tests/unit/filesystem/`, `tests/unit/cli/supervisor/` (tách theo module) |
 | `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.en.md` |
 
-Bảng old → new đầy đủ cho mọi đường dẫn đổi nằm trong [layout-map.md](layout-map.md). Module test là nội bộ nên không có shim ở đường dẫn cũ: tham chiếu lỗi thời sẽ fail ngay khi import. `13` suite cross-package của `0.2.3 beta thử nghiệm 5` (`tests/regression/`) và các suite unit đa-theme đã được tách theo package về sau; mục 4 của bản đồ liệt kê từng lượt tách.
+Bảng old → new đầy đủ cho mọi đường dẫn đổi nằm trong [layout-map.md](layout-map.md). Module test là nội bộ nên không có shim ở đường dẫn cũ: tham chiếu lỗi thời sẽ báo lỗi ngay khi import. `13` suite cross-package của `0.2.3 beta thử nghiệm 5` (`tests/regression/`) và các suite unit đa-theme đã được tách theo package về sau; mục 4 của bản đồ liệt kê từng lượt tách.
 
 ## 3. Vệ sinh artifact và quy tắc snapshot sạch
 

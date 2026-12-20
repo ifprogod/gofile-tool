@@ -1,5 +1,5 @@
-"""Forward module execution to the supervised CLI."""
+"""Forward module execution to the lightweight console launcher."""
 
-from gofile_tool.cli import entrypoint
+from gofile_tool.launcher import entrypoint
 
 entrypoint()

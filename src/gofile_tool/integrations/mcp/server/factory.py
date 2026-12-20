@@ -4,15 +4,16 @@ import contextlib
 import os
 import threading
 from collections.abc import Iterator
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
 from mcp.server import MCPServer
 from mcp.types import CallToolResult, ToolAnnotations
 
-from gofile_tool import Gofile, GofileError, __version__
+from gofile_tool import GofileError, __version__
 from gofile_tool.filesystem.paths import normalize_code
-from gofile_tool.integrations.mcp.execution import OperationRunner
+from gofile_tool.integrations.mcp.execution import TOOL_RESULT_SCHEMA_V1, OperationRunner
 from gofile_tool.integrations.mcp.policy import configured_root
 
 from .context import _ServerContext
@@ -25,11 +26,7 @@ from .limits import (
 )
 from .models import _non_negative, _positive, configure_argument_validation
 from .prompts import register_prompts
-from .resources import register_resources
 from .tools_local import register_local_tools
-from .tools_remote import register_account_tools, register_network_tools, register_tree_tools
-from .tools_repo import register_pack_tools, register_repo_tools
-from .tools_upload import register_output_tools, register_upload_tools
 
 
 def _validate_network_grants(
@@ -165,20 +162,36 @@ def _register_enabled_tools(
     # Prompts are static procedure text with no data access, so they are always on.
     register_prompts(ctx)
     if allow_network:
+        from .tools_remote import register_network_tools
+
         register_network_tools(ctx)
     if allow_tree:
+        from .tools_remote import register_tree_tools
+
         register_tree_tools(ctx)
     if allow_account:
+        from .tools_remote import register_account_tools
+
         register_account_tools(ctx)
     if allow_pack:
+        from .tools_repo import register_pack_tools
+
         register_pack_tools(ctx)
     if allow_repo:
+        from .tools_repo import register_repo_tools
+
         register_repo_tools(ctx)
     if allow_resources:
+        from .resources import register_resources
+
         register_resources(ctx)
     if output:
+        from .tools_upload import register_output_tools
+
         register_output_tools(ctx)
     if allow_upload and scoped_folder:
+        from .tools_upload import register_upload_tools
+
         register_upload_tools(ctx)
 
 
@@ -207,7 +220,7 @@ def create_server(
     retries: int = 0,
     max_concurrent: int = 1,
     max_result_bytes: Optional[int] = None,
-    client_factory: Callable[..., Any] = Gofile,
+    client_factory: Optional[Callable[..., Any]] = None,
     scope_policy: Optional[Any] = None,
 ) -> MCPServer[Any]:
     """Network, upload, resource, and filesystem grants are startup policy, never tool arguments."""
@@ -271,8 +284,18 @@ def create_server(
             scope_policy.authorize(tool_name)
         return await runner.run(operation)
 
-    local = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
-    remote = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=True)
+    local = ToolAnnotations(
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    )
+    remote = ToolAnnotations(
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=True,
+    )
 
     @contextlib.contextmanager
     def client(cancel: threading.Event) -> Iterator[Any]:
@@ -281,7 +304,12 @@ def create_server(
         Explicit closing keeps a long-lived server from accumulating pooled connections; a failing
         `close` never masks the operation's own result.
         """
-        instance = client_factory(
+        factory = client_factory
+        if factory is None:
+            from gofile_tool import Gofile
+
+            factory = Gofile
+        instance = factory(
             token=token,
             cancel_event=cancel,
             timeout=request_timeout,
@@ -328,4 +356,8 @@ def create_server(
         scoped_folder,
     )
     configure_argument_validation(server)
+    # Publish the stable envelope separately from tool-specific `data` payloads.
+    # Copy per registration so SDK clients cannot mutate a shared schema object.
+    for tool in server._tool_manager.list_tools():
+        tool.fn_metadata.output_schema = deepcopy(TOOL_RESULT_SCHEMA_V1)
     return server

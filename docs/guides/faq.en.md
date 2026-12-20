@@ -17,7 +17,7 @@ python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 ```
 
-Python 3.9+ for the core, 3.10+ for `[mcp]`. Extras: `[quickjs]` browser-free token minting (recommended), `[crypto]` encryption/signing, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Full matrix: [installation](installation.md).
+Python 3.11+ for the project, including `[mcp]`. Extras: `[quickjs]` browser-free token minting (recommended), `[crypto]` encryption/signing, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Full matrix: [installation](installation.md).
 
 ## How do I authenticate without a browser?
 

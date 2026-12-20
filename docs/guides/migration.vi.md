@@ -1,4 +1,10 @@
-# Hướng dẫn di chuyển (`0.1.0` → `0.2.4`)
+# Hướng dẫn di chuyển (`0.1.0` → `0.2.5`)
+
+## Thay đổi tương thích sắp tới, chưa phát hành
+
+Nhánh nâng cấp hiện tại nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11 và chuyển MCP SDK tùy chọn từ 2.3.x sang 2.4.x. Môi trường Python 3.9/3.10 cần tiếp tục dùng bản tương thích trước đó; đây là thay đổi breaking về chính sách hỗ trợ, không chỉ là cập nhật dependency trong suốt. Toàn bộ bộ test MCP đã pass với SDK 2.4.0; full test suite cũng pass trên Linux/Python 3.11, 3.12, 3.13 và 3.14; `tools/dev.py check` pass trên Python 3.13 với coverage statement/branch 100%. Build wheel/sdist, kiểm vệ sinh archive, `twine check`, parity hai build đã chuẩn hóa, smoke-test wheel cài sạch, tạo SBOM CycloneDX và xác minh checksum đều pass local. Tạm để provenance unsigned chờ commit đúng source release; signed attestation, hosted CI và publish cũng còn. Chưa publish gì.
+
+---
 
 ## `0.2.3` → `0.2.4`
 
@@ -41,7 +47,7 @@ Xem [changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) 
 Phiên bản `0.2.3 beta thử nghiệm 3` là bản hardening tiếp theo: script CLI, envelope JSON (`schema_version: "1"`), file mã hóa, manifest pack, journal upload và cấu hình khởi động `gft-mcp` của `0.2.3 beta thử nghiệm 2` vẫn hoạt động. Hai thay đổi hành vi quan trọng khi nâng cấp:
 
 1. **`gft-mcp --host`, `--port` và `--path` yêu cầu `--transport streamable-http`.** Truyền chúng với transport mặc định `stdio` bị từ chối (exit code 2) thay vì bị bỏ qua im lặng; khi không có chúng, HTTP transport bind tường minh `127.0.0.1:8000/mcp` thay vì dựa vào mặc định của SDK.
-2. **File biến mất trong lúc `sync` bị bỏ qua, không làm hỏng lượt chạy.** `gft sync` liệt kê các đường dẫn trong `vanished`; với `--mirror`, object remo của file biến mất được giữ tới lần chạy kế tiếp.
+2. **File biến mất trong lúc `sync` bị bỏ qua, không làm hỏng lượt chạy.** `gft sync` liệt kê các đường dẫn trong `vanished`; với `--mirror`, object từ xa của file biến mất được giữ tới lần chạy kế tiếp.
 
 Tool MCP `gofile_repo_snapshots` nhận tham số tùy chọn mới `key_env` cho kho mã hóa, và principal control-plane giờ được lưu cạnh audit log (`<audit>.principals.json`, mode `0600`) thay vì chỉ sống trong bộ nhớ.
 

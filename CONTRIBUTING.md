@@ -4,7 +4,7 @@ Work from the repository root (`gofile-tool`). The PyPI distribution is `gofile-
 
 By participating in this project you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
-## 1. Environment Setup & Quality Gate (`0.2.4`)
+## 1. Environment Setup & Quality Gate (`0.2.5` preparation)
 
 1. Create an isolated Python virtual environment and install all development + optional extras:
    ```bash
@@ -41,7 +41,7 @@ Whenever CLI flags, commands, limits, SDK methods, MCP tools, or Agent Skill fil
 
 ## 3. Licensing & Provenance
 
-Compatibility target: Python `3.9–3.14` (`>=3.10` for `mcp`). Preserve `LICENSE` (Apache-2.0), `NOTICE`, and `LICENSES/MIT-original.txt`. Submit only contributions you are authorized to license under Apache-2.0. See [workflow](docs/development/workflow.md), [releasing](docs/development/releasing.md), and [verification](docs/development/verification.md).
+Compatibility target: Python `3.11–3.14` (`>=3.11` for `mcp`). Preserve `LICENSE` (Apache-2.0), `NOTICE`, and `LICENSES/MIT-original.txt`. Submit only contributions you are authorized to license under Apache-2.0. See [workflow](docs/development/workflow.md), [releasing](docs/development/releasing.md), and [verification](docs/development/verification.md).
 
 ## 4. Signed commits
 

@@ -9,20 +9,20 @@ description: >-
   single-member extraction, GFTENC02 Argon2id/X25519/AES-SIV/Ed25519 security,
   HTTP 206/WebDAV/S3 local gateways, Git LFS custom transfer agent, lifecycle and
   watch commands, dual-pane Rich dashboard (`gft tui`, `--once` or interactive prompt), and MCP v2 server using gofile-tool (gft)
-  v0.2.4.
+  v0.2.5.
 license: Apache-2.0
 compatibility: >-
-  Python >=3.9 (MCP requires >=3.10). Core dependencies are requests, PySocks,
+  Python >=3.11 for all features, including MCP. Core dependencies are requests, PySocks,
   requests-toolbelt, rich, and defusedxml. Optional `gofile-tool[quickjs]`,
   `gofile-tool[crypto]`, `gofile-tool[http2]`, `gofile-tool[zstd]`,
   `gofile-tool[keyring]`, `gofile-tool[browser]`, and `gofile-tool[mcp]`.
 metadata:
   package: gofile-tool
-  package_version: 0.2.4
+  package_version: 0.2.5
   entrypoints: gft, gofile-tool, gf, gft-mcp, gft-check-downloads
 ---
 
-# gofile-tool (v0.2.4) Official Agent Skill
+# gofile-tool (v0.2.5) Official Agent Skill
 
 Operate Gofile.io safely and at maximum hardware throughput via `gft` (`gofile-tool`), the `gofile_tool` Python SDK v3 (`Gofile` & `AsyncGofile`), local HTTP/WebDAV/S3 gateways, or `gft-mcp` v2.
 
@@ -56,7 +56,7 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
 - Pass `--json` in automation (except `stream-download` to `stdout` and `git-lfs --lfs-mode transfer`).
 - `--token-stdin` cannot be combined with `stream-upload`, `stream-download`, `serve`, `tui`, `git-lfs`, `batch -`, `guest`, `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`; it needs piped or redirected stdin.
 
-## 3. Core `0.2.4` CLI Workflows
+## 3. Core `0.2.5` CLI Workflows
 
 ### FastCDC Content-Defined Deduplicated Backup Repository (`repo`)
 ```bash
@@ -142,3 +142,5 @@ The operator fixes every capability at startup; tool arguments can never widen i
 | `+ --allow-resources` | `gofile://content/{code}` preview (`<= 64 KiB`) |
 
 `--transport streamable-http` binds an explicit policy (`--host`, `--port`, `--path` default to `127.0.0.1:8000/mcp` and are rejected with `stdio`); a loopback bind validates `Host` and `Origin`. `--scope`, `--max-result-bytes`, `--max-concurrent`, `--max-file-bytes`, and `--operation-deadline` bound every call. A policy error prints `Invalid MCP policy: …` and exits `2`.
+
+`tools/list` publishes the stable `GofileToolMCPResultV1` output schema for the existing `{"ok": true, "data": ...}` / `{"ok": false, "error": {"code", "message"}}` result envelope. The schema intentionally leaves `data` open; interpret it using each tool's documented fields. Read-only tools advertise `readOnlyHint=true`, `destructiveHint=false`, and `idempotentHint=true`; these are advisory client hints, not authorization. Upload and download are not marked idempotent, and the result envelope itself is unchanged.

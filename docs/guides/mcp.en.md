@@ -2,7 +2,7 @@
 
 ## 1. Status and architecture
 
-`gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.3.x`** (`mcp>=2.3,<2.4`), requiring **Python 3.10+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports two transports: `stdio` (default) and `streamable-http`.
+`gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), requiring **Python 3.11+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports two transports: `stdio` (default) and `streamable-http`.
 
 Up to **10 tools**, **4 resources**, and **3 prompts** are registered, determined entirely by the operator's startup policy:
 
@@ -23,7 +23,7 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
-For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwright install chromium`. If `[mcp]` is missing or Python is `<3.10`, the launcher prints `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` and exits with code `2`.
+For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwright install chromium`. If `[mcp]` is missing or Python is `<3.11`, the launcher prints `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` and exits with code `2`.
 
 ## 3. MCP host configuration (`mcpServers`)
 
@@ -108,6 +108,8 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-
 | `gofile_download` | `+ --download-root` (and `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; adds `empty: true` when the content has no files |
 | `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | `source` | `ok`, `file_id`, `folder_id`, `size`, `sha256`, `md5`, `verified_remote` |
 
+Local and remote read-only tools publish `readOnlyHint=true`, `destructiveHint=false`, and `idempotentHint=true`. These MCP annotations are advisory hints only; authorization is enforced separately by startup grants and optional scopes. Download and upload are not marked idempotent.
+
 **Resources** register with `--allow-resources` (scope `gofile:resources`):
 
 - `gofile_content_preview` (URI template `gofile://content/{code}`, MIME `application/json`): content has exactly one file and `size <= 64 KiB` → `{"code", "name", "size", "preview_utf8"}` (read via HTTP `Range`, UTF-8 decoded with `errors="replace"`); otherwise `{"code", "file_count", "files": [up to 100 items {name, size, md5}]}`.
@@ -136,7 +138,7 @@ For an encrypted repository, pass `key_env` as the name of an environment variab
 
 ## 5. Results, errors, and limits
 
-Every tool result is a `CallToolResult` with one JSON `TextContent` (`ensure_ascii=True`) and the matching `structured_content`:
+Every tool result is a `CallToolResult` with one JSON `TextContent` (`ensure_ascii=True`) and the matching `structured_content`. `tools/list` also publishes a stable **`GofileToolMCPResultV1`** `outputSchema` for each tool: either `ok=true` with `data`, or `ok=false` with `error.code` and a fixed `error.message`. The schema intentionally leaves `data` open because its shape is tool-specific; clients should use the documented `data` shape for each tool to interpret those fields. This is an additive compatibility improvement and does not add fields to the result envelope.
 
 ```json
 {"ok": true, "data": {"total": 2, "files": [{"path": "a.txt", "size": 12}]}}

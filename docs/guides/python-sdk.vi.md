@@ -1,6 +1,6 @@
 # Python SDK (`0.2.4` baseline + audit worktree): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
 
-Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (đúng `gofile_tool.__all__`); `AsyncGofile` được export cùng nhóm. Core hỗ trợ **Python 3.9+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào. Gói có marker PEP 561 (`py.typed`) nên type checker nhận diện annotation.
+Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (đúng `gofile_tool.__all__`); `AsyncGofile` được export cùng nhóm. Core hỗ trợ **Python 3.11+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào. Gói có marker PEP 561 (`py.typed`) nên type checker nhận diện annotation.
 
 > **Ghi chú về tên gọi “SDK v2” / “SDK v3”.** Tài liệu cũ và ví dụ `examples/sdk_v2_workflows.py` gọi facade kiểu hóa là “SDK v2”; mã nguồn hiện tại (`src/gofile_tool/client/__init__.py`) gọi cùng API đó là “SDK v3” sau khi bổ sung `AsyncGofile`, phương thức kiểu hóa, cổng giao thức và kho FastCDC. Đây chỉ là hai cách gọi của **cùng một API**, không có thay đổi tương thích nào giữa hai tên.
 
@@ -21,7 +21,7 @@ gft doctor --local --json
 | `[http2]` | `httpx[http2]` | Đường HTTP/2 của `AsyncGofile` |
 | `[zstd]` | `zstandard` | Archive `.tar.zst` seekable và `.gftidx` |
 | `[keyring]` | `keyring` | `keyring_account` (token trong OS keyring) |
-| `[mcp]` | `mcp>=2.3,<2.4` (Python `>=3.10`) | `gft-mcp` (không cần cho SDK) |
+| `[mcp]` | `mcp>=2.4,<2.5` (Python `>=3.11`) | `gft-mcp` (không cần cho SDK) |
 
 ## 2. Khởi tạo `Gofile`: bảng tham số đầy đủ
 
@@ -100,7 +100,7 @@ except GofileError as error:
 
 | Phương thức | Mô tả |
 |---|---|
-| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Đọc một trang metadata. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; `max_depth` cục bộ bị cap `1..16` (khớp API snapshot được đọc trong audit; upstream tại `2026-12-04` chưa xác minh); traversal cục bộ của `walk` có trần riêng `1024`. Các tùy chọn listing chỉ hợp lệ với `info`. |
+| `info(code, page=1, page_size=100, password=None, *, _end=None, sort_field=None, sort_direction=None, content_filter=None, max_depth=None)` | Đọc một trang metadata. `page_size` `1..1000`; `sort_field` ∈ `createTime`, `name`, `size`, `downloads`, `mimetype`; `sort_direction` ∈ `-1`, `1`; `max_depth` cục bộ bị giới hạn `1..16` (khớp snapshot API đọc trong audit gốc; trần upstream chưa được xác minh độc lập trong audit đó hoặc lượt rà soát tài liệu offline ngày `2026-12-19`); việc duyệt cây cục bộ của `walk` có trần riêng `1024`. Các tùy chọn listing chỉ hợp lệ với `info`. |
 | `walk(code, password=None, *, _end=None)` | Duyệt đệ quy tối đa `1.000.000` trang và độ sâu `1024`; trả về danh sách bản ghi file phẳng có đường dẫn tương đối. |
 | `quota()` | Dung lượng lưu trữ + lưu lượng `ipTraffic` trượt 30 ngày. |
 | `account()` | Metadata tài khoản (đã lọc bỏ trường bí mật). |

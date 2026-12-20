@@ -18,6 +18,18 @@ def test_docs_guard_rejects_invalid_python_and_json(tmp_path):
     assert len(result["issues"]) == 2
 
 
+def test_docs_guard_ignores_quarantined_audit_corpus(tmp_path):
+    source_docs = tmp_path / "docs"
+    source_docs.mkdir()
+    (source_docs / "README.md").write_text("# Project docs\n")
+    audit_docs = tmp_path / "_audit" / "vendor" / "README.md"
+    audit_docs.parent.mkdir(parents=True)
+    audit_docs.write_text("```python\nnot valid python(\n```\n")
+    result = check(tmp_path)
+    assert result["issues"] == []
+    assert result["files"] == 1
+
+
 def test_docs_guard_accepts_local_anchor_and_safe_syntax(tmp_path):
     (tmp_path / "README.md").write_text("# Title\n[local](#title)\n```python\nx = 1\n```\n")
     result = check(tmp_path)

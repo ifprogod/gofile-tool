@@ -1,6 +1,6 @@
 # gofile-tool
 
-> Verified Gofile.io file transfer CLI, Python SDK and MCP server. Unofficial; not affiliated with gofile.io. Version 0.2.4, Apache-2.0, Python 3.9+ (Linux/macOS).
+> Verified Gofile.io file transfer CLI, Python SDK and MCP server. Unofficial; not affiliated with gofile.io. Version 0.2.4, Apache-2.0, Python 3.11+ (Linux/macOS).
 
 One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases `gofile-tool`, `gf`) · Python package `gofile_tool` · MCP server `gft-mcp`.
 
@@ -12,7 +12,7 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Downloads from the command line](https://ifprogod.github.io/gofile-tool/guides/downloads.en/)
 - [Policy & guardrails (`gft.policy.toml`)](https://ifprogod.github.io/gofile-tool/guides/policy-and-guardrails.en/)
 - [FAQ](https://ifprogod.github.io/gofile-tool/guides/faq.en/)
-- [MCP server for Claude / Cursor](https://ifprogod.github.io/gofile-tool/guides/mcp.en/)
+- [MCP server for Claude / Cursor: GofileToolMCPResultV1 output schema and advisory tool annotations](https://ifprogod.github.io/gofile-tool/guides/mcp.en/)
 - [Python SDK](https://ifprogod.github.io/gofile-tool/guides/python-sdk.en/)
 - [Gofile website token rotation (why downloaders break)](https://ifprogod.github.io/gofile-tool/guides/gofile-token-rotation.en/)
 - [Troubleshooting and error codes](https://ifprogod.github.io/gofile-tool/guides/troubleshooting.vi/)

@@ -231,13 +231,20 @@ def test_actual_stdio_client(tmp_path):
                 initialized = await session.initialize()
                 assert initialized.server_info.name == "gofile-tool"
                 tools = await session.list_tools()
+                assert all(
+                    tool.output_schema["$id"] == "urn:gofile-tool:mcp-result:v1"
+                    for tool in tools.tools
+                )
+                from jsonschema import Draft202012Validator
+
+                output_validator = Draft202012Validator(tools.tools[0].output_schema)
                 assert {tool.name for tool in tools.tools} == {
                     "gofile_plan_upload",
                     "gofile_job_status",
                 }
-                assert not (
-                    await session.call_tool("gofile_plan_upload", {"source": "hello.txt"})
-                ).is_error
+                success = await session.call_tool("gofile_plan_upload", {"source": "hello.txt"})
+                assert not success.is_error
+                output_validator.validate(success.structured_content)
                 assert (
                     await session.call_tool("gofile_job_status", {"directory": "job"})
                 ).structured_content["data"]["total"] == 0
@@ -251,6 +258,8 @@ def test_actual_stdio_client(tmp_path):
                     {"unexpected": {"nested": "private-argument-secret"}},
                 ]:
                     failure = await session.call_tool("gofile_plan_upload", args)
+                    if args == {"source": "../outside"}:
+                        output_validator.validate(failure.structured_content)
                     assert failure.is_error and "must-not-leak" not in failure.model_dump_json()
                     assert "private-argument-secret" not in failure.model_dump_json()
                 assert (await session.call_tool("gofile_delete", {})).is_error

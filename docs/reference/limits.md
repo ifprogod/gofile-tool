@@ -5,7 +5,7 @@ module that defines it. The values are compiled-in defaults from `src/gofile_too
 configuration. Where a CLI flag or an MCP launcher option overrides a default, the option is named
 in the **Effect** column.
 
-> **Audit evidence note (`2026-12-04`):** the API reference snapshot used for `maxdepth=1..16` reports page age `2026-12-14`, after this audit date. The local client cap is 16, but the upstream value is provisional for this date. The repository also contains performance claims dated `2026-12-13`; those are future-dated and not evidence available to this audit.
+> **Historical evidence note:** the API-reference snapshot used for `maxdepth=1..16` reports page age `2026-12-14`, after the original audit cutoff `2026-12-04`. The local client cap is 16; the upstream cap is not independently verified here. Performance claims dated `2026-12-13` are historical repository claims, not independently repeated measurements in the original audit. This documentation review (`2026-12-19`) was offline and did not validate current upstream behavior.
 
 `tests/contract/docs/test_limits_reference.py` reads this page and compares every value with the
 constant in the source tree, so the table cannot drift from the code: a renamed or changed constant
@@ -16,7 +16,7 @@ fails the contract suite.
 | Constant | Value | Defined in | Effect |
 |---|---:|---|---|
 | `MAX_DEPTH` | 1,024 | `api/contents/options.py` | Folder nesting depth accepted by `walk`; a deeper tree raises `SCHEMA_ERROR`. |
-| `MAX_LISTING_DEPTH` | 16 | `api/contents/options.py` | Local `info --max-depth` validation cap (`1..16`), matching the retrieved API snapshot; upstream cap on `2026-12-04` is not independently verified. Local traversal has separate `MAX_DEPTH=1,024`. |
+| `MAX_LISTING_DEPTH` | 16 | `api/contents/options.py` | Local `info --max-depth` validation cap (`1..16`), matching the retrieved API snapshot; the upstream cap is not independently verified here. Local traversal has separate `MAX_DEPTH=1,024`. |
 | `MAX_PAGES` | 1,000,000 | `api/contents/options.py` | Pages read per folder by `walk`; reaching it raises `SCHEMA_ERROR`. |
 | `MAX_DEDUP_PAGES` | 1,000,000 | `api/dedup.py` | Pages read per folder by `dedup` before it stops. |
 | `MAX_RECONCILE_PAGES` | 1,000,000 | `jobs/reconcile.py` | Pages read per folder by `job-reconcile` before it stops. |

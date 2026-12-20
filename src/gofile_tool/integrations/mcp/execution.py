@@ -11,6 +11,34 @@ from mcp.types import CallToolResult, TextContent
 from gofile_tool.errors import GofileError
 
 MAX_RESULT_BYTES = 128 * 1024
+TOOL_RESULT_SCHEMA_V1: dict[str, Any] = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:gofile-tool:mcp-result:v1",
+    "title": "GofileToolMCPResultV1",
+    "type": "object",
+    "oneOf": [
+        {
+            "type": "object",
+            "properties": {"ok": {"const": True}, "data": {}},
+            "required": ["ok", "data"],
+            "additionalProperties": False,
+        },
+        {
+            "type": "object",
+            "properties": {
+                "ok": {"const": False},
+                "error": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}, "message": {"type": "string"}},
+                    "required": ["code", "message"],
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["ok", "error"],
+            "additionalProperties": False,
+        },
+    ],
+}
 GENERIC_FAILURE = "The operation failed; inspect the error code."
 _BROWSER_SETUP_HELP = (
     "Website token generation is unavailable. Either switch to `--auth-mode quickjs` with "

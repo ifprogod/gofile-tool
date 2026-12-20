@@ -116,7 +116,7 @@ gft clean-locks ./downloads --json
 
 ## 8. Sự cố MCP (`gft-mcp`) và Agent Skill (`gft skill`)
 
-- Dùng đúng binary `gft-mcp` trong virtualenv có Python `>=3.10` và extra `[mcp]`. Nếu thiếu, launcher in `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` và thoát `2`.
+- Dùng đúng binary `gft-mcp` trong virtualenv có Python `>=3.11` và extra `[mcp]`. Nếu thiếu, launcher in `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` và thoát `2`.
 - Mọi lỗi chính sách lúc khởi động đều in `Invalid MCP policy: …` (stderr) và thoát `2` **trước khi** server chạy: cờ ngoài khoảng, `--host/--port/--path` dùng với `stdio`, host không phân giải được, cổng bị chiếm, thiếu `GOFILE_TOKEN`, thiếu phạm vi, `--download-root` khi chưa có `--allow-network`.
 - Kết quả công cụ chỉ chứa `code` và thông điệp khắc phục cố định; `BUSY` nghĩa là đã đủ `--max-concurrent`; `RESULT_TOO_LARGE` nghĩa là JSON vượt `--max-result-bytes`. Xem [hướng dẫn MCP](mcp.md).
 - Để kiểm tra tính toàn vẹn của gói Agent Skill tích hợp sẵn, chạy `gft skill check --json`; nếu cập nhật lên phiên bản mới, chạy `gft skill install -o ~/.claude/skills --force --json`.

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import types
-from typing import Any
 
 import pytest
 
@@ -66,14 +65,6 @@ def test_plugin_discovery_and_default_registry(monkeypatch: pytest.MonkeyPatch) 
     )
     with pytest.raises(GofileError):
         sdk.PluginRegistry().discover()
-    legacy = {"gofile_tool.plugins": [entry]}
-
-    class LegacyEntryPoints:
-        def get(self, group: str, default: Any) -> Any:
-            return legacy[group]
-
-    monkeypatch.setattr(sdk.metadata, "entry_points", lambda: LegacyEntryPoints())
-    assert sdk.PluginRegistry().discover() == 1
     assert sdk.default_registry() is sdk.default_registry()
 
 

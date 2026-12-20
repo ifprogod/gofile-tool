@@ -1,7 +1,7 @@
 # Bản đồ đường dẫn của đợt tái cấu trúc bố cục 0.2.3 beta thử nghiệm 5
 
 Mọi đường dẫn đã di chuyển trong `0.2.3 beta thử nghiệm 5` (2026-12-07) và nơi nó sống bây giờ. Bố cục
-kho là nội bộ: không có shim ở đường dẫn cũ, nên tham chiếu lỗi thời fail ồn ào thay vì âm thầm
+kho là nội bộ: không có shim ở đường dẫn cũ, nên tham chiếu lỗi thời sẽ báo lỗi ngay thay vì âm thầm tiếp tục
 kiểm thử thứ khác. `tests/contract/layout/` ép kết quả này.
 
 ## 1. Module test (`git mv`, 128 module cũ: 107 chuyển đơn và 21 tách)
@@ -65,7 +65,7 @@ tài liệu, và 42 trong 130 module test cũng đổi tên file (40 ở đây, 
 | `tests/unit/test_paths.py` | `tests/unit/filesystem/test_paths.py` |
 | `tests/unit/test_proxy_environment_isolation.py` | `tests/contract/tooling/test_proxy_environment_isolation.py` |
 | `tests/unit/test_public_preflight.py` | `tests/unit/client/test_public_preflight.py` |
-| `tests/unit/test_py39_compatibility.py` | `tests/contract/tooling/test_py39_compatibility.py` |
+| `tests/unit/test_python_support_contract.py` | `tests/contract/tooling/test_python_support_contract.py` |
 | `tests/unit/test_pypi_badge_links.py` | `tests/contract/docs/test_pypi_badge_links.py` |
 | `tests/unit/test_quality_locks.py` | `tests/contract/tooling/test_quality_locks.py` |
 | `tests/unit/test_refresh_metadata_types.py` | `tests/unit/transfers/test_refresh_metadata_types.py` |

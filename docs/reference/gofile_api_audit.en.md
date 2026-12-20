@@ -2,7 +2,9 @@
 
 **Audit cutoff:** `2026-12-04` · **code baseline:** commit `2e482d2` + unreleased worktree · **status:** offline audit, not live-confirmed.
 
-> **Time caveat:** the [`gofile.io/api`](https://gofile.io/api) document was fetched for cross-checking; the web-search index of that lookup recorded page age `2026-12-14`, after the `2026-12-04` audit cutoff. The snapshot is used as retrieved reference content and does **not** prove those semantics existed on the audit day. The repo records one Live E2E run `2026-12-02`; that run was not re-executed and its original logs/artifacts were not inspected. This audit made no API request, no email registration, no Premium operation and no authenticated live test.
+> **Time caveat:** the [`gofile.io/api`](https://gofile.io/api) document was fetched for cross-checking; the web-search index of that lookup recorded page age `2026-12-14`, after the `2026-12-04` audit cutoff. The snapshot is used as retrieved reference content and does **not** prove those semantics existed on the audit day. The repo records one Live E2E run `2026-12-02`; that run was not re-executed and its original logs/artifacts were not inspected. The original audit made no API request, no email registration, no Premium operation and no authenticated live test.
+>
+> **Documentation review (`2026-12-19`):** this page's historical cutoff is unchanged. The refresh was offline and documentation-only; no external API calls or authenticated tests were performed, so current service behavior remains unverified.
 
 ## 1. Method and evidence levels
 
