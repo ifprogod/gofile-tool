@@ -1029,10 +1029,11 @@ create-only private JSON report; never overwrite
 
 ```text
 usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
-                 [--jobs JOBS] [--workers WORKERS] [--limit-rate LIMIT_RATE]
+                 [--jobs JOBS] [--workers WORKERS]
+                 [--poll-interval POLL_INTERVAL] [--limit-rate LIMIT_RATE]
                  [--deadline DEADLINE] [--token-file TOKEN_FILE]
                  [--auth-mode {browser,quickjs,auto,api}] [--proxy PROXY]
-                 {add,list,status,cancel,run,drain} [target]
+                 {add,list,status,cancel,run,drain,worker} [target]
 ```
 
 ### positional arguments
@@ -1041,7 +1042,7 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
 
 Positional argument.
 
-Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`.
+Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`, `worker`.
 
 #### `target`
 
@@ -1080,6 +1081,10 @@ Default: `1`.
 Positional argument.
 
 Default: `4`.
+
+#### `--poll-interval`
+
+worker polling interval in seconds (default 5)
 
 #### `--limit-rate`
 
