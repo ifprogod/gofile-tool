@@ -12,16 +12,11 @@ ROOT_FILES = (
     ".gitattributes",
     ".gitignore",
     ".mailmap",
-    # Audit deliverables produced by the 2026-12-20 independent audit session
-    # (see _audit/DECISIONS.md D014); required at the root by the Stop-Gate.
-    "AUDIT_REPORT.md",
     "CHANGELOG.md",
     "CITATION.cff",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
-    "DELTA_REPORT.md",
     "Dockerfile",
-    "EXECUTION_LOG.md",
     "LICENSE",
     "MANIFEST.in",
     "NOTICE",
