@@ -119,6 +119,28 @@ def test_profile_path_resolve_and_presentation(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["ok"] is True
 
 
+def test_commands_count_flag_filters_and_reports(capsys):
+    assert catalog_main("commands", ["--count", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)["data"]
+    assert data["count"] == sum(len(group) for group in GROUPS.values())
+    assert "commands" not in data
+    assert catalog_main("commands", ["--group", "transfer", "--count", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["data"]["count"] == len(GROUPS["transfer"])
+    assert catalog_main("commands", ["--search", "upload", "--count", "--json"]) == 0
+    searched = json.loads(capsys.readouterr().out)["data"]["count"]
+    assert 0 < searched < data["count"]
+
+
+def test_frontend_commands_appear_in_invalid_choice_error():
+    from gofile_tool.cli.parser import build_parser
+
+    with pytest.raises(GofileError) as error:
+        build_parser().parse_args(["definitely-not-a-command"])
+    message = str(error.value)
+    for frontend in ("check", "queue", "skill", "plugin", "commands", "examples", "profile"):
+        assert f"'{frontend}'" in message
+
+
 def test_reference_is_generated_from_current_parsers():
     from tools.quality.generate_cli_reference import ROOT, render
 

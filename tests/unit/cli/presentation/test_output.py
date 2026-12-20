@@ -119,7 +119,7 @@ def test_fish_completion_covers_commands_and_flags_for_all_entrypoints():
             | {flag for action in queue_parser()._actions for flag in action.option_strings}
             | {"-p", "--profile", "--config"}
         )
-        expected_flags.update({"--group", "--search"})
+        expected_flags.update({"--group", "--search", "--count"})
         assert flags == expected_flags
 
 
