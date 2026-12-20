@@ -49,6 +49,7 @@ jobs:
         with:
           name: bandit-unfiltered
           path: ${{ runner.temp }}/bandit-unfiltered.json
+      - run: python tools/dev.py complexity
       - run: python tools/dev.py docs
       - run: python tools/dev.py test
       - run: python tools/dev.py build

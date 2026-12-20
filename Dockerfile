@@ -15,6 +15,9 @@ COPY docs/PYPI_DESCRIPTION.md ./docs/PYPI_DESCRIPTION.md
 # with ==".
 # Playwright's bundled driver node links libatomic, which the slim base image lacks;
 # without it the playwright CLI cannot even start to run "--with-deps".
+# libatomic1 has no stable version pin across Debian mirrors; the base image is
+# digest-pinned and `apt-get upgrade` below applies security updates for it.
+# hadolint ignore=DL3008
 RUN python -m pip install --no-cache-dir --upgrade pip==26.3.1 \
     && python -m pip wheel --no-cache-dir --no-deps --wheel-dir /wheels . \
     && python -c "import hashlib, pathlib; wheel = next(pathlib.Path('/wheels').glob('gofile_tool-*.whl')); pathlib.Path('/wheels/requirement.txt').write_text(wheel.as_posix() + '[browser] --hash=sha256:' + hashlib.sha256(wheel.read_bytes()).hexdigest() + '\n')" \
