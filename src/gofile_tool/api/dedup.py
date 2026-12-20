@@ -76,13 +76,17 @@ def _collect_owned_files(
                         }
                     )
             meta = resp.get("metadata") or {}
-            if (
-                meta.get("hasNextPage") is False
-                or fresh == 0
-                or len(children) < 1000
-                or page >= MAX_DEDUP_PAGES
-            ):
+            has_next = meta.get("hasNextPage")
+            if has_next is False:
                 break
+            if has_next is True and fresh == 0:
+                raise GofileError("SCHEMA_ERROR", "Dedup pagination made no progress")
+            if has_next is not True and (fresh == 0 or len(children) < 1000):
+                break
+            if page >= MAX_DEDUP_PAGES:
+                raise GofileError(
+                    "SCHEMA_ERROR", "Dedup pagination limit reached before completion"
+                )
             page += 1
         with lock:
             collected.extend(local_files)
@@ -170,6 +174,7 @@ def dedup_folder(
         "keep": keep,
         "applied": apply,
         "scanned_files": len(files),
+        "files_without_md5": sum(1 for item in files if not item["md5"]),
         "duplicate_groups": len(groups_out),
         "duplicate_files": len(duplicate_ids),
         "reclaimable_bytes": reclaimable_bytes,
