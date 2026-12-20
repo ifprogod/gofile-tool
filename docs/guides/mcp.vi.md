@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái và kiến trúc
 
-`gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.3.x`** (`mcp>=2.3,<2.4`), yêu cầu **Python 3.10+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ hai transport: `stdio` (mặc định) và `streamable-http`.
+`gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), yêu cầu **Python 3.11+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ hai transport: `stdio` (mặc định) và `streamable-http`.
 
 Tối đa **10 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
 
@@ -23,7 +23,7 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
-Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạy `python -m playwright install chromium`. Nếu thiếu extra `[mcp]` hoặc Python `<3.10`, launcher in `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` và thoát với mã `2`.
+Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạy `python -m playwright install chromium`. Nếu thiếu extra `[mcp]` hoặc Python `<3.11`, launcher in `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` và thoát với mã `2`.
 
 ## 3. Cấu hình MCP host (`mcpServers`)
 
@@ -108,6 +108,8 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-
 | `gofile_download` | `+ --download-root` (và `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; khi nội dung không có file: thêm `empty: true` |
 | `gofile_upload` | `+ --allow-upload --upload-folder-id UUID` | `source` | `ok`, `file_id`, `folder_id`, `size`, `sha256`, `md5`, `verified_remote` |
 
+Các công cụ chỉ đọc — cục bộ và từ xa — công bố `readOnlyHint=true`, `destructiveHint=false`, `idempotentHint=true`. Đây chỉ là gợi ý cho MCP client, không phải cơ chế cấp quyền; quyền vẫn do các quyền cấp lúc khởi động và phạm vi truy cập thực thi riêng. Upload/download không được đánh dấu idempotent.
+
 **Resource** được đăng ký khi có `--allow-resources` (phạm vi `gofile:resources`):
 
 - `gofile_content_preview` (URI template `gofile://content/{code}`, MIME `application/json`): nội dung chỉ có đúng một file và `size <= 64 KiB` → `{"code", "name", "size", "preview_utf8"}` (đọc qua HTTP `Range`, giải mã UTF-8 với `errors="replace"`); ngược lại `{"code", "file_count", "files": [tối đa 100 mục {name, size, md5}]}`.
@@ -132,11 +134,11 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-
 
 ### 4.2. Kho mã hoá và `gofile_repo_snapshots`
 
-Với kho mã hoá, truyền `key_env` là tên một biến môi trường của tiến trình server chứa passphrase (ví dụ `"key_env": "GFT_REPO_KEY"`). Khóa không bao giờ đi qua giao thức MCP. Nếu biến chưa đặt hoặc rỗng, công cụ trả `INVALID_INPUT`; nếu kho mã hoá mà không có passphrase, `repo_snapshots` fail-closed bằng `AUTH_REQUIRED` vì metadata snapshot cũng được mã hoá.
+Với kho mã hóa, truyền `key_env` là tên biến môi trường của tiến trình server chứa passphrase (ví dụ `"key_env": "GFT_REPO_KEY"`). Khóa không bao giờ đi qua giao thức MCP. Nếu biến chưa được đặt hoặc có giá trị rỗng, công cụ trả `INVALID_INPUT`; nếu thiếu passphrase cho kho mã hóa, `repo_snapshots` từ chối an toàn với `AUTH_REQUIRED` vì metadata snapshot cũng được mã hóa.
 
 ## 5. Kết quả, lỗi và giới hạn
 
-Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON (`ensure_ascii=True`) và `structured_content` tương ứng:
+Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON (`ensure_ascii=True`) và `structured_content` tương ứng. `tools/list` công bố thêm `outputSchema` ổn định **`GofileToolMCPResultV1`** cho mọi tool: `ok=true` kèm `data`, hoặc `ok=false` kèm `error.code` và thông điệp cố định trong `error.message`. Schema cố ý để payload `data` tự do vì cấu trúc phụ thuộc tool; client nên dựa vào mô tả `data` của từng tool trong bảng danh mục để đọc các trường đó. Đây là bổ sung tương thích ngược, không thêm field vào envelope.
 
 ```json
 {"ok": true, "data": {"total": 2, "files": [{"path": "a.txt", "size": 12}]}}

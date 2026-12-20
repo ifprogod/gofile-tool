@@ -225,7 +225,7 @@ Default: `''`.
 
 #### `--prune`
 
-repo check: xóa chunk remo không tham chiếu (yêu cầu --yes)
+repo check: xóa các khối dữ liệu từ xa không còn được tham chiếu (yêu cầu --yes)
 
 Default: `False`.
 
@@ -345,7 +345,7 @@ Default: `False`.
 
 #### `--reconcile`
 
-đối soát record upload inflight với metadata remo trước --resume
+đối soát record upload inflight với metadata từ xa trước --resume
 
 Default: `False`.
 
@@ -371,19 +371,19 @@ Default: `False`.
 
 #### `--pull`
 
-sync: kéo thư mục remo về --out cục bộ (hướng mặc định là push)
+sync: kéo thư mục từ xa về --out cục bộ (hướng mặc định là push)
 
 Default: `False`.
 
 #### `--mirror`
 
-sync: tỉa file/thư mục remo mồ côi không có cục bộ (yêu cầu --yes trừ khi --dry-run)
+sync: tỉa file/thư mục từ xa mồ côi không có cục bộ (yêu cầu --yes trừ khi --dry-run)
 
 Default: `False`.
 
 #### `--bidirectional`
 
-sync: hợp nhất hai chiều với --folder-id; file cục bộ đổi thay bản remo
+sync: hợp nhất hai chiều với --folder-id; file cục bộ đổi thay bản từ xa
 
 Default: `False`.
 
@@ -395,7 +395,7 @@ Default: `67108864`.
 
 #### `--name`
 
-stream-upload / archive-upload: ghi đè tên file remo
+stream-upload / archive-upload: ghi đè tên file từ xa
 
 #### `--file`
 
@@ -603,7 +603,7 @@ SHA-256 mong đợi để verify
 
 #### `--strict`
 
-fail với UNSAFE_PATH thay vì bỏ qua entry remo có tên không an toàn
+báo lỗi UNSAFE_PATH thay vì bỏ qua mục từ xa có tên không an toàn
 
 Default: `False`.
 
@@ -853,11 +853,11 @@ Default: `4`.
 
 #### `--continue-on-error`
 
-tiếp tục sau khi đích fail (ghi đè profile)
+tiếp tục nếu một đích bị lỗi (ghi đè thiết lập trong profile)
 
 #### `--fail-fast`
 
-hủy hợp tác sau khi đích fail; việc song song đang chạy có thể hoàn tất
+hủy các đích còn lại khi một đích bị lỗi; những việc song song đang chạy vẫn có thể hoàn tất
 
 Default: `False`.
 

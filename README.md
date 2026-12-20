@@ -9,7 +9,7 @@
 > **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators. → [English README](README.en.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
-[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
@@ -32,7 +32,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiể
 
 Cho AI agent: `gft-mcp` (MCP server, tối đa 10 công cụ) · `gft skill install` (Agent Skill) · mọi lệnh đều có `--json` và exit code ổn định.
 
-**Phiên bản `0.2.4` · Beta · Python ≥3.9 · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
+**Bản PyPI gần nhất: `0.2.4` · Bản chuẩn bị: `0.2.5` (chưa phát hành; Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -222,7 +222,7 @@ nhỏ, không có giấy phép hoặc đã ngừng cập nhật, vì đã cho t�
 ## 6. Yêu cầu môi trường
 
 - Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ: mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
-- Python **3.9 trở lên** (MCP cần **3.10+** và extra `[mcp]`).
+- Python **3.11 trở lên** (mức tối thiểu mới cho toàn dự án, gồm `[mcp]`).
 - Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
 - Quyền đọc nguồn upload, quyền ghi thư mục output/job, thư mục tải trên POSIX phải thuộc sở hữu của bạn và **không group/world-writable**; file khóa runtime được cô lập sạch sẽ trong `/tmp/gft-locks-{uid}`.
@@ -716,8 +716,8 @@ with Gofile(auth_mode="quickjs", deadline=3600, cancel_event=cancel) as client:
 
 ## 17. MCP stdio server
 
-**MCP server thật** qua MCP Python SDK 2.3.x, entrypoint **`gft-mcp`**
-(Python ≥ 3.10, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định) hoặc `streamable-http`, và tối đa **10 công cụ** phân quyền tường minh cùng 1 resource xem trước:
+**MCP server thật** qua MCP Python SDK 2.4.x, entrypoint **`gft-mcp`**
+(Python ≥ 3.11, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định) hoặc `streamable-http`, và tối đa **10 công cụ** phân quyền tường minh cùng 1 resource xem trước:
 
 ```bash
 python -m pip install 'gofile-tool[mcp,quickjs]'
@@ -744,7 +744,7 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-re
 | `gofile_upload` | `+ --allow-upload --upload-folder-id` | Upload một file từ `read_root` vào đúng thư mục cố định (`public=False`) |
 | resource `gofile://content/{code}` | `+ --allow-resources` | Xem trước metadata hoặc tối đa `64 KiB` nội dung UTF-8 (chỉ đọc) |
 
-Mọi cờ được cố định lúc khởi động bởi operator, không bao giờ do model điều khiển. `--scope` giới hạn server theo phạm vi đã cấp; kết quả bị chặn bởi `--max-result-bytes` (`RESULT_TOO_LARGE`) và `--max-concurrent` (`BUSY`). Bind loopback qua HTTP kiểm tra `Host` (`421`) và `Origin` (`403`).
+Mọi cờ được cố định lúc khởi động bởi operator, không bao giờ do model điều khiển. `--scope` giới hạn server theo phạm vi đã cấp; kết quả bị chặn bởi `--max-result-bytes` (`RESULT_TOO_LARGE`) và `--max-concurrent` (`BUSY`). Bind loopback qua HTTP kiểm tra `Host` (`421`) và `Origin` (`403`). `tools/list` công bố `GofileToolMCPResultV1` cho envelope `ok/data` hoặc `ok/error`; các read-only tool gắn `readOnlyHint`/`idempotentHint` advisory, không dùng làm quyền truy cập. `data` vẫn có cấu trúc riêng theo từng tool.
 
 Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có gạch nối), không có lệnh `gft mcp`.
 
@@ -816,14 +816,11 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Suite offline (`2,613` test được thu thập trong `292` module) không cần
-  token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime
-  code (`fail_under=100`); kết quả và số test thực tế phụ thuộc checkout, môi
-  trường và lệnh chạy.
+- Bộ test nền `0.2.4` (`3.095` test trong `292` module ở lượt xác minh Python 3.13/Linux; `3.093` đạt, `2` bỏ qua vì thiếu `git-lfs`) không cần token/mạng. Quality gate yêu cầu coverage 100% statement + branch cho runtime code (`fail_under=100`); số đo phụ thuộc checkout, môi trường và lệnh chạy. Nhánh nâng cấp riêng, chưa phát hành, đạt `3.105` test và bỏ qua `2` test tùy chọn cần `git-lfs` ngày 2026-12-19, coverage statement/branch 100% trên Python 3.13. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14; đây là kết quả cục bộ phụ thuộc checkout, không phải tuyên bố về một bản phát hành đã công bố.
 - Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
   throttling, refresh identity, i18n, error mapping, đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
-- Matrix CI: Ubuntu/macOS × Python 3.9–3.14, push repo và chạy CI để kiểm chứng
+- Matrix CI: Ubuntu/macOS × Python 3.11–3.14, push repo và chạy CI để kiểm chứng
   nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ: mã nguồn dùng
   descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được
   trên Windows. Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
@@ -894,7 +891,7 @@ Tham khảo [quy trình phát hành](docs/development/releasing.md) để đóng
 | Job có `inflight` | Đối soát remote trước; không xóa journal để replay mù |
 | `DEADLINE` | Kiểm tra journal/trạng thái remote trước khi tăng `--deadline` |
 | Muốn thông báo tiếng Việt | Thêm `--lang vi` hoặc đặt `GFT_LANG=vi` |
-| Không có `gft mcp` | Dùng `gft-mcp` (Python ≥ 3.10 + extra `[mcp]`) |
+| Không có `gft mcp` | Dùng `gft-mcp` (Python ≥ 3.11 + extra `[mcp]`) |
 
 Khi báo lỗi: version, OS/Python, lệnh đã redact, `error.code`, input tối thiểu.
 Không gửi token, password, URL riêng tư hay journal chưa xem xét.

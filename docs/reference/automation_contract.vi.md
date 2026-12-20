@@ -22,15 +22,15 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `schema_version` | `"1"` (const) | Không đổi trong `0.2.x` (`0.2.4`). |
 | `ok` | boolean | `true` ngụ ý `error` là `null`; `false` ngụ ý `error` là object. |
 | `command` | string hoặc `null` | Tên lệnh chuẩn (`download`, `upload`, `check-downloads`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
-| `data` | any | Payload của lệnh; `null` khi fail sớm. |
+| `data` | any | Dữ liệu của lệnh; `null` nếu lỗi xảy ra trước khi tạo payload. |
 | `error` | object hoặc `null` | `code`, `message`, `retryable` là bắt buộc; `http_status` là integer hoặc `null`; `api_status` là string trong allowlist hoặc `null`. Không có khóa khác. |
-| `warnings` | `list[str]` | Có thể khác rỗng (ví dụ: thông báo giữ lại stderr của worker, bỏ qua export token khi `--dry-run`, thông báo kiểm theo size, cảnh báo endpoint thử nghiệm `restore`/`empty-recycle`, tên remote không an toàn bị bỏ). |
+| `warnings` | `list[str]` | Có thể không rỗng (ví dụ: thông báo stderr của worker bị giữ lại, bỏ qua export token khi `--dry-run`, cảnh báo chỉ xác minh theo kích thước, cảnh báo endpoint thử nghiệm `restore`/`empty-recycle`, hoặc bỏ qua tên từ xa không an toàn). |
 
 - `info` giữ payload `{status, data, metadata}` của Gofile dưới `data.data`; `download` đặt record mỗi file dưới `data.files`; `batch` đặt tóm tắt mỗi đích dưới `data.jobs`.
 - `error.message` và `warnings` được bản địa hóa theo `--lang {en,vi}` / `GFT_LANG`, trong khi `error.code`, `http_status`, `api_status`, exit code và khóa `data` **không bao giờ** đổi theo ngôn ngữ. Luôn branch theo `error.code`.
 - Cờ trình bày (`--theme`, `--width 40..1000`, `--rows 1..100000`, `--compact`, `--no-color`) chỉ ảnh hưởng render Rich TTY và không bao giờ cắt hay đổi JSON.
 - Lỗi usage do parser phát hiện (option lạ, thiếu giá trị, thiếu lệnh) vẫn báo dưới dạng envelope v1: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
-- Deadline CLI cứng (`--deadline`, mặc định `7200 s` cho lệnh truyền tải và `300 s` otherwise) được supervisor ép. Khi hết hạn, envelope mang `DEADLINE` (exit `4`) và có thể thêm cảnh báo stderr của worker bị giữ lại; kiểm trạng thái remo trước khi chạy lại một mutation.
+- Supervisor thực thi deadline cứng của CLI (`--deadline`, mặc định `7200 s` cho lệnh truyền tải và `300 s` cho lệnh khác). Khi hết hạn, envelope mang `DEADLINE` (exit `4`) và có thể kèm cảnh báo rằng stderr của worker đã bị giữ lại; hãy kiểm tra trạng thái từ xa trước khi chạy lại thao tác làm thay đổi dữ liệu.
 
 ### 1.1. Hợp đồng giao thức riêng
 
@@ -39,8 +39,8 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | CLI `gft` | envelope v1 (`schema_version: "1"`) | Trang này. |
 | `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Parser riêng; **luôn** in JSON, không nhận `--json`, `--format` hay cờ trình bày. |
 | `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check-downloads"` | Parser riêng; `gft check --help` liệt kê cờ của nó. |
-| `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`; xem [hướng dẫn MCP](../guides/mcp.md). |
-| Audit log control-plane | JSON Lines, chuỗi hash, tùy chọn ký Ed25519 từng record | `gft audit-verify AUDIT_JSONL` fail với `INTEGRITY_ERROR` khi chuỗi đứt; kèm `--verify-pubkey HEX` còn fail khi `sig` không khớp record (`--strict` từ chối cả record chưa ký). |
+| `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`. `tools/list` công bố output schema riêng `GofileToolMCPResultV1`; annotations của tool chỉ đọc là gợi ý, không phải quyền truy cập, và `data` vẫn có cấu trúc riêng theo từng tool. Xem [hướng dẫn MCP](../guides/mcp.vi.md). |
+| Nhật ký kiểm toán control-plane | JSON Lines, chuỗi hash, tùy chọn ký Ed25519 từng bản ghi | `gft audit-verify AUDIT_JSONL` trả `INTEGRITY_ERROR` nếu chuỗi bị đứt; kèm `--verify-pubkey HEX` sẽ báo lỗi nếu `sig` không khớp bản ghi (`--strict` còn từ chối bản ghi chưa ký). |
 
 ## 2. Exit code tất định
 
@@ -54,9 +54,9 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, và mọi mã không nhận dạng được | Payload upstream sai cấu trúc, lỗi I/O cục bộ, worker crash, thiếu runtime ký, hoặc trần cứng |
 | `130` | `CANCELLED` | Bị ngắt qua `SIGINT` / `SIGTERM` |
 
-`GofileError.exit_code` thực thi đúng bảng này; mã không được liệt kê ánh xạ về `6`. Parser `gft queue` theo cùng bảng: nó báo `OSError` thành `FILESYSTEM_ERROR` với exit `6`.
+`GofileError.exit_code` thực thi đúng bảng này; mã không được liệt kê được ánh xạ sang `6`. Parser `gft queue` tuân theo cùng bảng: lỗi `OSError` được báo thành `FILESYSTEM_ERROR` với exit `6`.
 
-`retryable: true` là metadata chẩn đoán cho read tất định, nó **không bao giờ** là giấy phép replay bừa upload, tạo thư mục hay xóa mà không kiểm trạng thái remo hay chạy `gft job-reconcile`.
+`retryable: true` là metadata chẩn đoán cho thao tác đọc có thể lặp an toàn; nó **không bao giờ** cho phép tự ý phát lại lệnh upload, tạo thư mục hay xóa khi chưa kiểm tra trạng thái từ xa hoặc chạy `gft job-reconcile`.
 
 ## 3. Danh mục mã lỗi đầy đủ
 
@@ -64,7 +64,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 
 | Mã | Exit | `retryable` | Ném khi |
 |---|---:|---|---|
-| `INVALID_INPUT` | 2 | false | Một tham số, cờ, đường dẫn, đơn vị hay giá trị chính sách bị từ chối trước mọi call remo (gồm lỗi parser, chính sách khởi động MCP, và response `error-field` / `error-contentsId` / `error-tags` của Gofile), hoặc thành viên tar không an toàn bị từ chối khi trích xuất cục bộ. |
+| `INVALID_INPUT` | 2 | false | Tham số, cờ, đường dẫn, đơn vị hoặc giá trị chính sách bị từ chối trước mọi lời gọi từ xa (gồm lỗi parser, chính sách khởi động MCP và phản hồi `error-field` / `error-contentsId` / `error-tags` của Gofile), hoặc thành viên tar không an toàn bị từ chối khi giải nén cục bộ. |
 | `UNSAFE_PATH` | 2 | false | Gặp symlink, thành viên traversal, device node, sai chủ sở hữu/quyền, hoặc — với `--strict` — tên remote không an toàn. |
 | `COLLISION` | 2 | false | File đích, export token, thư mục skill, job đã lên lịch hoặc principal control-plane đã tồn tại. |
 | `AUTH_REQUIRED` | 3 | false | Không có token, cần owner token, kho mã hóa thiếu `--key-env`, scope MCP chưa được cấp, hoặc token control-plane không hợp lệ. |
@@ -86,7 +86,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 | `FILESYSTEM_ERROR` | 6 | false | Lỗi I/O cục bộ: guarded store, keyring, journal, hash cache, cài skill hoặc khởi động web console. |
 | `WORKER_ERROR` | 6 | false | Supervisor không khởi động được worker, hoặc worker thoát không có kết quả hợp lệ. |
 | `INTERNAL_ERROR` | 6 | false | Lỗi nội bộ bất ngờ, hoặc Agent Skill đóng gói không khớp. |
-| `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | Không có provider `X-Website-Token` (thiếu QuickJS hoặc Chromium, sandbox fail, hoặc timeout). |
+| `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | Không có provider `X-Website-Token` khả dụng (thiếu QuickJS hoặc Chromium, sandbox gặp lỗi hoặc hết thời gian chờ). |
 | `LIMIT_EXCEEDED` | 6 | false | Vượt budget hardening, trần thành viên/byte archive, hoặc trần header/frame `GFTENC03`. |
 | `BUDGET_EXCEEDED` | 6 | false | Vượt budget payload download tạm. |
 | `INSUFFICIENT_SPACE` | 6 | false | Không đáp ứng biên an toàn dung lượng lưu trữ tạm. |
@@ -94,7 +94,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 | `APPROVAL_REQUIRED` | 6 | false | Tool MCP trong scope bị cổng phê duyệt được gọi không có token phê duyệt dùng một lần. |
 | `CANCELLED` | 130 | false | `SIGINT` / `SIGTERM`, hoặc `cancel_event` do caller đặt. |
 
-`INTEGRITY_ERROR` là ngoại lệ duy nhất của cột `retryable`: download worker ném nó với `retryable: true` khi nó reset một partial cục bộ không hợp lệ (HTTP `416`), khi kiểm size/checksum fail, hoặc khi fallback toàn thân không hoàn chỉnh (`transfers/download_worker/`), vì lượt truyền tải đó có thể replay từ đầu.
+`INTEGRITY_ERROR` là ngoại lệ duy nhất trong cột `retryable`: download worker trả lỗi này với `retryable: true` khi đặt lại một phần tải xuống cục bộ không hợp lệ (HTTP `416`), khi kiểm tra kích thước/checksum thất bại hoặc khi phương án tải toàn bộ thay thế không hoàn tất (`transfers/download_worker/`), vì có thể truyền lại từ đầu.
 
 `gft doctor --local` báo các mã kiểm tra khuyến nghị trong `data.checks[].code`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, với `status` `ok` hoặc `warning`. Đây là nhãn chẩn đoán, không phải mã `GofileError`, và không bao giờ đổi exit code.
 

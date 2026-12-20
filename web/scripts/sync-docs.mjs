@@ -45,9 +45,14 @@ async function writePage({ locale, srcRel, outRel, frontmatter, content, dates }
 async function main() {
   await buildDocsIndex();
 
-  // Fresh output trees.
+  // Fresh output trees. Starlight always loads an optional i18n collection;
+  // this project uses built-in locale strings only, so create the empty base
+  // directory during sync rather than emitting a missing-directory warning.
   await fs.rm(OUT, { recursive: true, force: true });
   await fs.mkdir(path.join(OUT, 'en'), { recursive: true });
+  const i18nOutput = path.join(WEB, 'src', 'content', 'i18n');
+  await fs.rm(i18nOutput, { recursive: true, force: true });
+  await copyDir(path.join(WEB, 'src', 'i18n'), i18nOutput);
   await fs.rm(path.join(PUBLIC, 'assets'), { recursive: true, force: true });
   await fs.mkdir(path.join(PUBLIC, 'assets'), { recursive: true });
 

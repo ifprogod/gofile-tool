@@ -18,6 +18,7 @@ from gofile_tool.cli.parser import build_parser, help_text_for_argv
 from gofile_tool.errors import GofileError
 
 _EXCLUDED = {
+    "_audit",
     ".git",
     ".venv",
     ".cache",

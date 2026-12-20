@@ -12,12 +12,12 @@ gft doctor --local --out ./diagnostics --diagnostic-file diagnostic.json --json
 # Kiểm live dùng sandbox website-token QuickJS nhúng (~210 ms cho token đầu trong
 # tiến trình, ~80 ms cho các lần sau):
 gft doctor --auth-mode quickjs --json
-# Dò các endpoint HTTPS cố định không tạo tài khoản (exit 4 khi --network-strict fail):
+# Kiểm tra các endpoint HTTPS cố định mà không tạo tài khoản (thoát mã 4 nếu --network-strict thất bại):
 gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
 `doctor --local` không bao giờ tạo client mạng, đọc file token, mint tài khoản khách, khởi
-động trình duyệt, liên hệ endpoint remo hay phát telemetry. Báo cáo được dựng từ allowlist
+động trình duyệt, liên hệ endpoint từ xa hay phát telemetry. Báo cáo được dựng từ allowlist
 nghiêm ngặt của sự kiện cục bộ thay vì log đã redact: `diagnostic_version`, `diagnostic_id`
 ngẫu nhiên, `version`, `python`, `platform`, `filesystem_guard`
 (`posix-dirfd-nofollow` hoặc `portable-private-directory`), sự hiện diện của các extra
@@ -71,8 +71,8 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 ### 2.2. Quy tắc binding job và resume
 
 - Mọi journal lưu một `binding`: SHA-256 của đường dẫn nguồn, đích, kế hoạch, digest token tài
-  khoản và hash từng file. `--resume` với nguồn, nội dung, tài khoản hoặc đích đổi fail với
-  `INVALID_INPUT`; thư mục hoặc ledger file không hợp lệ cũng fail tương tự.
+  khoản và hash từng file. Nếu nguồn, nội dung, tài khoản hoặc đích thay đổi, `--resume` bị từ chối
+  với `INVALID_INPUT`; thư mục hoặc file ledger không hợp lệ cũng bị từ chối tương tự.
 - Không có `--resume`, journal đã tồn tại là `COLLISION`; chọn `--job-dir` mới.
 - Record `inflight` khác null chặn `--resume` với `PARTIAL_FAILURE`
   ("Uncertain mutation requires manual reconciliation (or `--reconcile`); no replay"), nên
@@ -84,15 +84,15 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 `1000` (tới `1.000.000` trang; dừng khi `hasNextPage: false`, không có id mới hoặc trang ngắn).
 Với mỗi entry `inflight`, nó ghi một hành động:
 
-| `kind` | Bằng chứng remo | `resolution` | Hiệu lực của `--apply` |
+| `kind` | Bằng chứng từ xa | `resolution` | Hiệu lực của `--apply` |
 |---|---|---|---|
-| `upload` | đúng một file cùng `name`, `size` và `md5` | `confirmed_done` | trạng thái file thành `done` kèm id remo |
+| `upload` | đúng một file cùng `name`, `size` và `md5` | `confirmed_done` | trạng thái file thành `done` kèm id từ xa |
 | `upload` | không khớp | `absent_reset_pending` | trạng thái file về `pending` và id bị bỏ |
 | `upload` | hơn một khớp | — | `PARTIAL_FAILURE` ("Ambiguous remote state") |
 | `mkdir` | đúng một thư mục cùng tên | `confirmed_folder` | id thư mục được ghi lại |
 | `mkdir` | không khớp | `absent_folder` | entry thư mục bị xóa |
 
-Thư mục cha không có id remo đã ghi là `PARTIAL_FAILURE`; record sai cấu trúc là
+Thư mục cha không có id từ xa đã ghi là `PARTIAL_FAILURE`; record sai cấu trúc là
 `INVALID_INPUT`; journal có map `directories`/`files` không phải object là `SCHEMA_ERROR`;
 `kind` không hỗ trợ là `INVALID_INPUT`. Không có record `inflight` thì kết quả là
 `{"reconciled": true, "applied": false, "actions": [], "reason": "No inflight mutations present"}`.
@@ -149,7 +149,7 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
   chạy quan sát nó theo hợp tác và job kết thúc là `cancelled`. `cancel` trên job đã xong là
   no-op trả `done`.
 - **Khóa**: journal được bảo vệ bằng lock tiến trình `SafeStore`; lượt chạy chồng lấn cùng đích
-  fail với `BUSY` thay vì ghi hai lần.
+  trả lỗi `BUSY` thay vì ghi hai lần.
 - **Enqueue staged**: `add` ghi journal hoàn chỉnh vào thư mục riêng `.enqueue-<id>` (`0700`)
   và rename vào chỗ dưới khóa chỉ mục queue, nên crash không bao giờ để job lộ một phần. ID trùng
   là `COLLISION`.
@@ -165,7 +165,7 @@ Khi truyền tải lỗi hoặc `SIGINT`, job ghi `interrupted` hoặc `failed` 
 token tài khoản đã bind. `--resume` không bao giờ vượt qua OS lock đang hoạt động.
 
 Không bao giờ tự xóa `state.part.json` / `state.sqlite3` để ép upload mới: điều đó sẽ nhân bản
-mọi file đã push. Nếu có bản trùng remo, audit bằng
+mọi file đã tải lên. Nếu có bản trùng từ xa, hãy kiểm tra bằng
 `gft dedup FOLDER_ID --recursive --json` và prune bằng
 `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 
@@ -201,7 +201,7 @@ tải khi thiếu `-x/--execute`, và thực thi còn yêu cầu byte budget tư
 payload được admit dùng chung và `-U/--unlimited` chủ động chấp nhận không trần. `-j/--jobs`
 là `1..256` link đồng thời, `-w/--workers` là `1..1024` file song song mỗi link, và
 `jobs * workers` phải `<= 4096`. `--continue-on-error` và `--fail-fast` chọn hành vi sau khi
-một đích fail, `--forward` giữ thứ tự đầu vào, `--offset N` bỏ N đích duy nhất đầu tiên, và
+một đích bị lỗi, `--forward` giữ thứ tự đầu vào, `--offset N` bỏ qua N đích duy nhất đầu tiên, và
 `--take N` xử lý tối đa N đích duy nhất sau offset. Lệnh phát envelope JSON v1 với
 `command: "check-downloads"`; entry point độc lập `gft-check-downloads` là cùng chương trình.
 Không có bảo đảm giữ lại payload tạm nào sau lượt chạy.

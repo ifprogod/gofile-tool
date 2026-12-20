@@ -18,7 +18,7 @@ hypothesis>=6
 build>=1
 ruff>=0.17.7
 jsonschema>=4
-mcp>=2.3,<2.4; python_version >= '3.10'
+mcp>=2.4,<2.5
 playwright>=1.66.0,<2
 mypy==2.4.1
 types-defusedxml>=0.7

@@ -62,7 +62,7 @@ def test_fetch_remote_slice_variants(tmp_path: Path) -> None:
         calls["n"] += 1
         if calls["n"] == 1:
             return FakeResp(503, b"", {"Retry-After": "3"})
-        return FakeResp(206, payload[4:8], {})
+        return FakeResp(206, payload[4:8], {"Content-Range": "bytes 4-7/300"})
 
     client.get_hook = flaky
     assert range_util.fetch_remote_slice(client, url, 4, 4) == payload[4:8]
@@ -92,6 +92,36 @@ def test_fetch_remote_slice_variants(tmp_path: Path) -> None:
     with pytest.raises(GofileError, match="Remote slice failed with HTTP 500"):
         range_util.fetch_remote_slice(client, url, 0, 4)
     client.get_hook = None
+
+
+@pytest.mark.parametrize(
+    "header,body",
+    [
+        (None, b"1234"),
+        ("bytes x-y/10", b"1234"),
+        ("bytes 0-3/10", b"1234"),
+        ("bytes 4-3/10", b"1234"),
+        ("bytes 4-8/10", b"1234"),
+        ("bytes 4-7/7", b"1234"),
+        ("bytes 4-7/10", b"12345"),
+    ],
+)
+def test_fetch_rejects_invalid_upstream_partial_response(header: str | None, body: bytes) -> None:
+    client = GatewayClient()
+    url = "https://store1.gofile.io/download/x/blob.bin"
+    headers = {"Content-Range": header} if header is not None else {}
+    client.get_hook = lambda u, h, kw: FakeResp(206, body, headers)
+    with pytest.raises(GofileError) as err:
+        range_util.fetch_remote_slice(client, url, 4, 4)
+    assert err.value.code == "INTEGRITY_ERROR"
+    assert not err.value.retryable
+
+
+def test_fetch_accepts_short_partial_body_for_resumption() -> None:
+    client = GatewayClient()
+    url = "https://store1.gofile.io/download/x/blob.bin"
+    client.get_hook = lambda u, h, kw: FakeResp(206, b"45", {"Content-Range": "bytes 4-7/*"})
+    assert range_util.fetch_remote_slice(client, url, 4, 4) == b"45"
 
 
 def test_remote_virtual_file_modes(tmp_path: Path) -> None:
@@ -258,7 +288,9 @@ def test_fetch_remote_slice_chunk_boundaries(tmp_path: Path) -> None:
 
     # A 206 response that contains an empty chunk.
     client.get_hook = lambda u, h, kw: (
-        FakeResp(206, payload, {}, chunks=[b"", payload[:20]]) if u == url else None
+        FakeResp(206, payload, {"Content-Range": "bytes 0-19/100"}, chunks=[b"", payload[:20]])
+        if u == url
+        else None
     )
     assert range_util.fetch_remote_slice(client, url, 0, 20) == payload[:20]
     client.get_hook = None

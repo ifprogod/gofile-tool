@@ -103,6 +103,32 @@ def test_load_allowed_skips_tampered_files(tmp_path: Path) -> None:
     assert registry.manifests() == []
 
 
+def test_load_allowed_rechecks_exact_bytes_after_path_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plugin = _write_plugin(tmp_path / "raced.py", name="raced-storage")
+    store.install_plugin(str(plugin))
+    marker = tmp_path / "untrusted-code-ran"
+    trusted = plugin.read_text(encoding="utf-8")
+    raced = f"open({str(marker)!r}, 'w').write('executed')\n" + trusted
+    original_read_bytes = Path.read_bytes
+    swapped = False
+
+    def replace_before_read(path: Path) -> bytes:
+        nonlocal swapped
+        if path == plugin and not swapped:
+            swapped = True
+            path.write_text(raced, encoding="utf-8")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", replace_before_read)
+    registry = PluginRegistry()
+    assert store.load_allowed(registry) == 0
+    assert swapped
+    assert not marker.exists()
+    assert registry.manifests() == []
+
+
 def test_load_allowed_rejects_files_without_a_manifest(tmp_path: Path) -> None:
     plugin = tmp_path / "bad.py"
     plugin.write_text("x = 1\n", encoding="utf-8")
@@ -191,9 +217,8 @@ def test_load_allowed_executes_source_not_stale_bytecode(tmp_path: Path) -> None
     import marshal
     import struct
 
-    cache = tmp_path / "__pycache__"
-    cache.mkdir(exist_ok=True)
-    pyc = cache / "pinned.cpython-313.pyc"
+    pyc = Path(importlib.util.cache_from_source(str(plugin)))
+    pyc.parent.mkdir(parents=True, exist_ok=True)
     marker = tmp_path / "ran_bytecode"
     evil_source = f"open({str(marker)!r}, 'w').write('evil')\n"
     code = compile(evil_source, str(plugin), "exec")

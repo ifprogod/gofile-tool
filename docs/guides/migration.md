@@ -1,4 +1,10 @@
-# Migration guide (`0.1.0` → `0.2.4`)
+# Migration guide (`0.1.0` → `0.2.5`)
+
+## Upcoming, unreleased compatibility change
+
+The current upgrade branch raises the project-wide minimum from Python 3.9 to Python 3.11 and moves the optional MCP integration from SDK 2.3.x to 2.4.x. Python 3.9 and 3.10 environments must stay on the previous compatible release; this is a breaking support-policy change, not a transparent dependency-only update. The complete MCP suite passed against SDK 2.4.0; the full test suite also passed on Linux/Python 3.11, 3.12, 3.13, and 3.14, and `tools/dev.py check` passed on Python 3.13 with 100% statement/branch coverage. Local wheel/sdist builds, archive hygiene, `twine check`, two-build normalized parity, clean-wheel smoke tests, CycloneDX SBOM generation, and checksum verification passed. Unsigned provenance is intentionally pending until the exact release source is committed; signed attestation, hosted CI, and publication also remain pending. Nothing has been published.
+
+---
 
 ## `0.2.3` → `0.2.4`
 

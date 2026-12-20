@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import tomllib
+
 from gofile_tool.errors import GofileError
 
 
@@ -36,15 +38,6 @@ _PROGRAMMATIC_STORAGE_OPTIONS = frozenset({"client", "session", "sftp_client"})
 
 
 def _toml_loads(text: str) -> dict[str, Any]:
-    try:
-        import tomllib
-    except ImportError:
-        try:
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
-        except ImportError:
-            raise GofileError(
-                "INVALID_INPUT", "TOML job files require Python 3.11+ or `pip install tomli`"
-            ) from None
     return dict(tomllib.loads(text))
 
 

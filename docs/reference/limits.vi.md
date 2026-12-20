@@ -4,17 +4,17 @@ Mọi trần số, ranh giới phạm vi và kích thước bộ đệm mà `gof
 định nghĩa. Giá trị là mặc định biên dịch trong `src/gofile_tool`; chúng không phải cấu hình.
 Nơi cờ CLI hoặc tùy chọn launcher MCP ghi đè mặc định, tùy chọn đó được nêu trong cột **Hiệu lực**.
 
-> **Ghi chú bằng chứng audit (`2026-12-04`):** snapshot tham chiếu API dùng cho `maxdepth=1..16` có page age `2026-12-14`, sau ngày audit này. Trần cục bộ là 16, nhưng giá trị upstream còn tạm thời cho ngày này. Kho mã cũng chứa khẳng định hiệu năng dated `2026-12-13`; chúng dated tương lai và không phải bằng chứng có sẵn cho audit này.
+> **Ghi chú bằng chứng lịch sử:** snapshot tham chiếu API dùng cho `maxdepth=1..16` có page age `2026-12-14`, sau mốc audit gốc `2026-12-04`. Trần phía client là 16; trần upstream chưa được xác minh độc lập tại đây. Các khẳng định hiệu năng ngày `2026-12-13` là ghi nhận trong repository, không phải phép đo được lặp lại độc lập trong audit gốc. Rà soát tài liệu ngày `2026-12-19` thực hiện offline và không xác minh hành vi upstream hiện tại.
 
-`tests/contract/docs/test_limits_reference.py` đọc trang này và so từng giá trị với hằng trong
-cây nguồn, nên bảng không thể lệch khỏi code: hằng bị đổi tên hoặc đổi giá trị sẽ làm fail hợp đồng.
+`tests/contract/docs/test_limits_reference.py` đọc trang này và đối chiếu từng giá trị với hằng trong
+cây nguồn, nhờ đó bảng không lệch khỏi mã: đổi tên hoặc giá trị hằng sẽ làm kiểm tra hợp đồng thất bại.
 
 ## 1. Listing và phân trang API
 
 | Hằng | Giá trị | Định nghĩa trong | Hiệu lực |
 |---|---:|---|---|
 | `MAX_DEPTH` | 1.024 | `api/contents/options.py` | Độ sâu lồng thư mục mà `walk` chấp nhận; cây sâu hơn ném `SCHEMA_ERROR`. |
-| `MAX_LISTING_DEPTH` | 16 | `api/contents/options.py` | Trần kiểm tra `info --max-depth` cục bộ (`1..16`), khớp snapshot API đã lấy; trần upstream tại `2026-12-04` chưa được xác minh độc lập. Taversal cục bộ có `MAX_DEPTH=1.024` riêng. |
+| `MAX_LISTING_DEPTH` | 16 | `api/contents/options.py` | Trần kiểm tra `info --max-depth` cục bộ (`1..16`), khớp snapshot API đã lấy; trần upstream chưa được xác minh độc lập tại đây. Duyệt cây cục bộ có trần riêng `MAX_DEPTH=1.024`. |
 | `MAX_PAGES` | 1.000.000 | `api/contents/options.py` | Số trang `walk` đọc mỗi thư mục; chạm trần ném `SCHEMA_ERROR`. |
 | `MAX_DEDUP_PAGES` | 1.000.000 | `api/dedup.py` | Số trang `dedup` đọc mỗi thư mục trước khi dừng. |
 | `MAX_RECONCILE_PAGES` | 1.000.000 | `jobs/reconcile.py` | Số trang `job-reconcile` đọc mỗi thư mục trước khi dừng. |
@@ -46,7 +46,7 @@ lớn như vậy vẫn bị thu thập.
 | Hằng | Giá trị | Định nghĩa trong | Hiệu lực |
 |---|---:|---|---|
 | `_TAIL_WINDOW` | 64 KiB | `controlplane/audit.py` | Số byte đọc từ cuối audit log để tìm hash cuối cùng. |
-| `_LOCK_TIMEOUT` | 5,0 s | `controlplane/audit.py` | Thời gian một lần append audit chờ khóa log trước khi fail với `BUSY`. |
+| `_LOCK_TIMEOUT` | 5,0 s | `controlplane/audit.py` | Thời gian tối đa một lần ghi nối nhật ký kiểm toán chờ khóa trước khi trả `BUSY`. |
 | `PARALLEL_HASH_MIN_BYTES` | 8 MiB | `filesystem/source.py` | File từ kích thước này trở lên được hai thread băm (SHA-256 và MD5). |
 | `_HASH_CHUNK_BYTES` | 1 MiB | `filesystem/source.py` | Kích thước đọc của một chunk băm. |
 
@@ -84,7 +84,7 @@ lớn như vậy vẫn bị thu thập.
 
 | Hằng | Giá trị | Định nghĩa trong | Hiệu lực |
 |---|---:|---|---|
-| `MAX_RESULT_BYTES` | 128 KiB | `integrations/mcp/execution.py` | Trần mặc định của một tool result tuần tự hóa; kết quả lớn hơn fail với `RESULT_TOO_LARGE`. |
+| `MAX_RESULT_BYTES` | 128 KiB | `integrations/mcp/execution.py` | Giới hạn mặc định của một kết quả tool sau tuần tự hóa; kết quả vượt giới hạn trả `RESULT_TOO_LARGE`. |
 | `MIN_RESULT_BYTES` | 1.024 | `integrations/mcp/launcher_policy.py` | Giá trị `--max-result-bytes` nhỏ nhất được chấp nhận. |
 | `MAX_SUMMARY_JOBS` | 1.000.000 | `integrations/mcp/policy.py` | Số job một lần tóm tắt queue quét. |
 | `MAX_SCAN_ENTRIES` | 10.000.000 | `integrations/mcp/server/limits.py` | Số entry mà `gofile_plan_upload` quét. |

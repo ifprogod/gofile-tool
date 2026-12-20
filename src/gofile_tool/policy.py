@@ -19,6 +19,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+import tomllib
+
 from gofile_tool.errors import GofileError
 
 POLICY_ENV_BYPASS = "GFT_POLICY_BYPASS"
@@ -46,15 +48,6 @@ class Policy:
 
 
 def _load_toml(text: str) -> dict[str, Any]:
-    try:
-        import tomllib
-    except ModuleNotFoundError:  # Python 3.9/3.10
-        try:
-            import tomli as tomllib  # type: ignore[import-not-found,no-redef]
-        except ModuleNotFoundError:
-            raise GofileError(
-                "INVALID_INPUT", "TOML policy files require Python 3.11+ or `pip install tomli`"
-            ) from None
     try:
         data = tomllib.loads(text)
     except ValueError as exc:

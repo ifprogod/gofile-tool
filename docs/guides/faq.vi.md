@@ -17,7 +17,7 @@ python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 ```
 
-Core cần Python 3.9+, `[mcp]` cần 3.10+. Extras: `[quickjs]` sinh token không cần trình duyệt (khuyến nghị), `[crypto]` mã hóa/ký, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Ma trận đầy đủ: [cài đặt](installation.md).
+Toàn dự án, gồm `[mcp]`, cần Python 3.11+. Extras: `[quickjs]` sinh token không cần trình duyệt (khuyến nghị), `[crypto]` mã hóa/ký, `[browser]` Playwright, `[http2]`, `[zstd]`, `[keyring]`, `[all]`. Ma trận đầy đủ: [cài đặt](installation.md).
 
 ## Xác thực không cần trình duyệt thế nào?
 

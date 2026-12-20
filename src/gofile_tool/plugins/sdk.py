@@ -159,11 +159,7 @@ class PluginRegistry:
         """Load entry-point manifests; invalid third-party plugins fail closed."""
         loaded = 0
         entry_points = metadata.entry_points()
-        selected: Iterable[Any]
-        if hasattr(entry_points, "select"):
-            selected = entry_points.select(group=group)
-        else:  # pragma: no cover - Python 3.9 compatibility shape
-            selected = entry_points.get(group, [])  # type: ignore[attr-defined]
+        selected: Iterable[Any] = entry_points.select(group=group)
         for entry in selected:
             manifest = entry.load()
             if not isinstance(manifest, PluginManifest):

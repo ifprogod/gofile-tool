@@ -10,7 +10,7 @@ python -m venv .venv
 python -m pip install -e '.[quickjs,crypto,dev,mcp,browser,release]'
 ```
 
-Suite test chạy mọi extra runtime, nên môi trường đóng góp nên cài `[dev,all]` (hoặc tối thiểu `quickjs`, `crypto`, `mcp`, `browser`, `http2`, `zstd`, `keyring`). Các guard import optional-extra trong `tests/contract/tooling/` sẽ fail khi một tính năng import thư viện chưa được khai báo.
+Bộ test chạy mọi tính năng tùy chọn, vì vậy môi trường đóng góp nên cài `[dev,all]` (hoặc tối thiểu các extra `quickjs`, `crypto`, `mcp`, `browser`, `http2`, `zstd`, `keyring`). Các kiểm tra import extra tùy chọn trong `tests/contract/tooling/` sẽ thất bại nếu tính năng sử dụng thư viện chưa được khai báo.
 
 Để lock quality Python 3.13 Linux ghim bằng hash:
 

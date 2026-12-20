@@ -192,21 +192,10 @@ def test_load_policy_rejects_bad_field_shapes(
         load_policy()
 
 
-def test_toml_loader_requires_tomllib_or_tomli(monkeypatch: pytest.MonkeyPatch) -> None:
-    import builtins
-
+def test_toml_loader_uses_the_supported_runtime_parser() -> None:
     from gofile_tool.policy import _load_toml
 
-    real_import = builtins.__import__
-
-    def blocked(name: str, *args: object, **kwargs: object) -> object:
-        if name in ("tomllib", "tomli"):
-            raise ModuleNotFoundError(name)
-        return real_import(name, *args, **kwargs)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(builtins, "__import__", blocked)
-    with pytest.raises(GofileError, match="Python 3.11"):
-        _load_toml("deny = []")
+    assert _load_toml("deny = []") == {"deny": []}
 
 
 def test_bypass_survives_an_unwritable_audit_log(

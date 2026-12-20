@@ -10,14 +10,7 @@ jobs:
         # Windows is not in the matrix: the runtime relies on POSIX descriptors
         # (dir_fd, os.pwrite, os.fchmod), so the suite does not run there yet.
         os: [ubuntu-latest, macos-latest]
-        python: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
-        exclude:
-          # setup-python ships no Python 3.9 build for the current ubuntu-latest image.
-          - os: ubuntu-latest
-            python: '3.9'
-        include:
-          - os: ubuntu-22.04
-            python: '3.9'
+        python: ['3.11', '3.12', '3.13', '3.14']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

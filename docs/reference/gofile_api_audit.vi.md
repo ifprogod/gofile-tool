@@ -2,7 +2,9 @@
 
 **Mốc audit:** `2026-12-04` · **nền mã:** commit `2e482d2` + worktree chưa phát hành · **trạng thái:** audit offline, chưa xác nhận live.
 
-> **Caveat thời gian:** tài liệu [`gofile.io/api`](https://gofile.io/api) được truy xuất để đối chiếu; web-search index của lần tra cứu ghi page age `2026-12-14`, sau mốc audit `2026-12-04`. Snapshot được dùng như nội dung tham khảo lấy được, **không** chứng minh những semantics đó đã tồn tại vào ngày audit. Repo có ghi một lượt Live E2E `2026-12-02`; lượt này không tái chạy và log/artifact gốc không được kiểm tra. Không có API request, đăng ký email, thao tác Premium hay authenticated test live trong audit này.
+> **Caveat thời gian:** tài liệu [`gofile.io/api`](https://gofile.io/api) được truy xuất để đối chiếu; web-search index của lần tra cứu ghi page age `2026-12-14`, sau mốc audit `2026-12-04`. Snapshot được dùng như nội dung tham khảo lấy được, **không** chứng minh những semantics đó đã tồn tại vào ngày audit. Repo có ghi một lượt Live E2E `2026-12-02`; lượt này không tái chạy và log/artifact gốc không được kiểm tra. Audit gốc không gọi API, đăng ký email, thao tác Premium hay dùng tài khoản xác thực.
+>
+> **Rà soát tài liệu (`2026-12-19`):** giữ nguyên mốc lịch sử; lượt này chỉ rà soát offline nội dung tài liệu, không gọi API bên ngoài hoặc dùng tài khoản xác thực. Vì vậy hành vi dịch vụ hiện tại vẫn chưa được xác minh.
 
 ## 1. Phương pháp và mức bằng chứng
 

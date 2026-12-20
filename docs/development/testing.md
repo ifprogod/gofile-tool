@@ -1,6 +1,6 @@
 # Testing, coverage, static analysis, and benchmarks (`0.2.4` baseline + audit worktree)
 
-Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). The current audit worktree contains unreleased changes; do not treat the historical `0.2.4` gate as post-edit validation.
+Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). The current unreleased upgrade worktree contains changes beyond `0.2.4`; do not treat the historical `0.2.4` gate as post-edit validation.
 
 ## 1. Offline test suite and static gates
 
@@ -17,9 +17,9 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-The default offline suite (`2,613` collected tests) requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the same gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; the coverage gate fails below `100%` statement + branch coverage.
+The `0.2.4` baseline run collected `3,095` tests in the verified Python 3.13 Linux environment (`3,093` passed; `2` skipped because `git-lfs` was unavailable). On the separate unreleased upgrade working tree, the full gate on 2026-12-19 passed `3,105` tests and skipped `2` optional git-lfs tests on Python 3.13; statement and branch coverage were both `100%`. Full test runs also passed on Python 3.11, 3.12, 3.13, and 3.14. These counts are checkout-specific, not a release guarantee. The suite requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the gates in the order `lint`, `format-check`, `types`, `security`, `docs`, `test`; coverage fails below `100%` statement + branch coverage.
 
-`typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `244` runtime modules; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately.
+`typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `263` runtime modules in the current upgrade checkout; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately. The detailed console log for the latest upgrade gate was not retained in the repository; the checkout-specific summary above records its scope and result.
 
 ## 2. Test groups
 
@@ -57,7 +57,7 @@ Release-gate coverage for the `0.2.3 beta thử nghiệm` upgrades sits with the
 - `layout/`, exact membership of every test group, the package chain, descriptive file names, the mirror of `tests/unit/` against `src/gofile_tool/`, anchored tooling paths, and the bundled-skill mirror.
 - `release/`, package version, release artifacts, provenance, SBOM, version sync, reproducible sdist, supply-chain pins.
 - `security/`, container security updates, Docker build context, Bandit waivers.
-- `tooling/`, CI actions, developer workflow, generated-report hygiene, local profile, maintenance tools, optional-extra import guards, proxy-environment isolation, Python 3.9 compatibility, quality locks, type gate.
+- `tooling/`, CI actions, developer workflow, generated-report hygiene, local profile, maintenance tools, optional-extra import guards, proxy-environment isolation, Python support policy, quality locks, type gate.
 
 ### 2.3. Shared harnesses
 

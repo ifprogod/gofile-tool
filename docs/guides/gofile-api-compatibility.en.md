@@ -2,7 +2,9 @@
 
 Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit are **unreleased**, based on source `0.2.4`.
 
-> **Timing & evidence caveat:** `gofile.io/api` returns content describing email registration, `deleteAfterExpiry`, `maxdepth` and delete responses, but the web-search index shows a page age of `2026-12-14`, after the audit date `2026-12-04`. That snapshot cannot be treated as evidence that the API had the same semantics on the audit date. No live or authenticated calls were made in this pass. The repo records a Live E2E run on `2026-12-02`, but that run was not repeated and its original logs/artifacts were not inspected.
+> **Timing & evidence caveat:** `gofile.io/api` returns content describing email registration, `deleteAfterExpiry`, `maxdepth` and delete responses, but the web-search index shows a page age of `2026-12-14`, after the audit date `2026-12-04`. That snapshot cannot be treated as evidence that the API had the same semantics on the audit date. No live or authenticated calls were made in that audit pass. The repo records a Live E2E run on `2026-12-02`, but that run was not repeated and its original logs/artifacts were not inspected.
+>
+> **Documentation refresh (`2026-12-19`):** this page was reviewed for date and scope clarity only. No live API or authenticated call was made; the `2026-12-04` audit cutoff is retained, and current upstream behavior remains unverified here.
 
 Endpoint inventory and the CLI/SDK/MCP/web matrix: [gofile_api_inventory (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile_api_inventory/) · [audit report (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile_api_audit/) separates findings and evidence classes. Verification status: [verification.md](../development/verification.md).
 
@@ -44,7 +46,7 @@ Note: `error-notPremium` with `401`/`403` counts as a generic access denial, it 
 
 ## 3. Dependency & Python matrix
 
-- **Python**: `>=3.9` for the core CLI/SDK and `[quickjs]`, `[crypto]`, `[browser]`, `[http2]`, `[zstd]`, `[keyring]`; `>=3.10` for `[mcp]`. The source is type-checked with `mypy --strict` at `target-version = py39`.
+- **Python**: `>=3.11` for the entire project and all extras. The source is checked with `mypy --strict`; Ruff retains a conservative `py39` syntax target to avoid unnecessary syntax-only churn.
 - **Static & security checks**: `mypy --strict` clean across all `244` runtime modules; `ruff` clean; `bandit` 0 warnings. See [testing](../development/testing.md).
 - **Runtime dependencies**: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`. Full extras list: [installation](installation.md).
 

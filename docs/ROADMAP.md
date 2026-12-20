@@ -8,13 +8,22 @@ Tài liệu này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`
 thứ tự có thể thay đổi và một số mục có thể bị loại bỏ. Mọi đề xuất đều được xem xét qua
 [issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
 
-> **Caveat ngày tháng (`2026-12-04`):** tài liệu ghi release/state `2026-12-14` và hoạt động `2026-12-15`, tức là ở tương lai so với ngày audit. Những mục này chưa được xác minh và không được xem là release, đăng ký hoặc kiểm chứng đã xảy ra.
+> **Ghi chú kiểm chứng (`2026-12-19`):** các mốc `2026-12-14` và `2026-12-15` dưới đây là ngày ghi trong snapshot roadmap, không còn là ngày tương lai. Tài liệu này không tự xác nhận trạng thái xuất bản/đăng ký; hãy đối chiếu tag và artifact trước khi coi chúng là bản phát hành. Những nâng cấp đang được chuẩn bị cho `0.2.5` chưa phát hành và không thuộc `0.2.4`.
 
-## Trạng thái hiện tại, `0.2.4` (ngày ghi trong tài liệu: 2026-12-14; chưa xác minh tại audit)
+## Snapshot trạng thái dự án, `0.2.4` (mốc ghi nhận: 2026-12-14; không phải trạng thái phát hành được xác nhận tại đây)
 
 - CLI `gft` với `62` lệnh, Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
-- Hỗ trợ Linux và macOS; Python `3.9+` (MCP cần `3.10+`).
+- Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Nhánh nâng cấp hiện tại chưa phát hành nâng mức tối thiểu toàn dự án lên `3.11+`.
 - Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
+
+### Nâng cấp trong nhánh làm việc hiện tại (chưa phát hành)
+
+- Nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11; CI hiện kiểm thử Python 3.11–3.14. Đây là breaking change cho lần phát hành tới, không phải tuyên bố về mốc `0.2.4`.
+- Chuyển MCP SDK từ 2.3.x sang 2.4.x sau khi rà soát mức Python tối thiểu và chạy hồi quy cục bộ.
+- MCP công bố output schema `GofileToolMCPResultV1` cho envelope `ok/data` hoặc `ok/error`; shape payload `data` vẫn phụ thuộc từng tool.
+- MCP read-only tools có annotations `readOnlyHint`, `destructiveHint=false`, `idempotentHint=true`; đây là hints advisory, không thay thế startup grants/scopes. Upload/download không được đánh dấu idempotent.
+- CLI/MCP có fast path cho lệnh `--version`; số đo startup chỉ mang tính cục bộ, không phải cam kết benchmark.
+- Các thay đổi trong nhánh làm việc hiện tại chưa phát hành và không thuộc `0.2.4`; đối chiếu tag và artifact của bản phát hành kế tiếp để xác nhận nội dung nào đã được phát hành.
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 

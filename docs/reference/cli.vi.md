@@ -60,12 +60,12 @@ Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft
 - `--upload-region {auto,fastest,eu-par,na-phx,na-nyc,ap-sgp,ap-hkg,ap-tyo,ap-syd,sa-sao}`: `fastest` dò các host upload song song và chọn endpoint độ trễ thấp nhất.
 - `--limit-rate` / `--rate`: trần băng thông (đơn vị `20MiB/s`; `0` không giới hạn); `--adaptive-rate` bật pacing nhận biết tắc nghẽn AIMD.
 - `--hash-cache FILE`: cache SQLite `(dev, inode, size, mtime_ns)` cho `sync`, `watch` và `lifecycle`.
-- `--strict`: fail với `UNSAFE_PATH` thay vì bỏ qua entry remo có tên không an toàn.
+- `--strict`: báo lỗi `UNSAFE_PATH` thay vì bỏ qua mục từ xa có tên không an toàn.
 - `--verify` / `--no-verify`: bật kiểm hash (mặc định) hoặc chỉ kiểm theo size tường minh.
 - `stream-upload` (`su`) / `stream-download` (`sd`): truyền pipe UNIX không đĩa tạm (`stdin` → Gofile và Gofile → `stdout`) với kiểm chứng SHA-256 + MD5 đang bay (`--name FILENAME` bắt buộc với `stream-upload`; `--file NAME` chọn file trong share nhiều file với `stream-download`).
 - `archive-upload` (`au`) / `archive-download` (`ad`): đóng gói thư mục tất định (`--archive-compression gzip|zstd|none`; `none` không mã hóa còn xuất index `.gftidx.json` cho `archive-extract`, `zstd` cần extra `[zstd]`) + mã hóa tùy chọn `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`) + trích xuất `SafeTarExtractor` (`--overwrite` opt-in).
 - `pack-upload` (`pu`) / `pack-download` (`pd`): chunking `_SliceStream` không đĩa tạm (`--chunk-size`, mặc định `64MiB`, `ceil(size / chunk-size)` phần không trần số phần; với parity thì chunk size được nâng để tối đa `128` mảnh dữ liệu), parity Reed-Solomon GF(2^8) `--parity-shards 0..64`, manifest Merkle/SHA-256 và tái dựng zero-staging `--direct-unpack`.
-- `sync`: đồng bộ thư mục tăng dần `(size, md5)` hỗ trợ push (mặc định), `--pull`, `--mirror --yes` (xóa mồ côi remo) và `--bidirectional` (hợp nhất hai chiều). Push upload lại file đổi rồi gỡ bản remo cũ, nên mỗi đường dẫn cục bộ ánh xạ đúng một object remo; pull gặp nhiều object remo cho một đường dẫn thì tải bản mới nhất và cảnh báo các bản cũ.
+- `sync`: đồng bộ thư mục tăng dần `(size, md5)` theo các chế độ push (mặc định), `--pull`, `--mirror --yes` (xóa mục mồ côi ở phía từ xa) và `--bidirectional` (hợp nhất hai chiều). Khi push, file đã thay đổi được tải lên lại rồi bản cũ phía từ xa bị gỡ, để mỗi đường dẫn cục bộ tương ứng với đúng một đối tượng từ xa; khi pull gặp nhiều đối tượng từ xa cho cùng một đường dẫn, bản mới nhất được tải xuống và các bản cũ được cảnh báo.
 - `batch FILE_OR_DASH`: danh sách đích UTF-8 hoặc `-` (`stdin`), tối đa `1.000.000` đích và `8.192` ký tự/dòng.
 - `queue` (`q`): `add`, `list`, `status`, `run`, `drain --jobs 1..128`, `cancel` trên tới `1.000.000` job bền vững.
 - `check` (`ck`): download kiểm chứng tạm trên `1..256` job × `1..1024` worker (`<=4096` tổng).
@@ -82,7 +82,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 - `plan_upload` và `upload_tree` quét tới **`10.000.000` file** và độ sâu **`1024`**, còn `select_files` lọc tới `10.000.000` entry metadata; khi bộ lọc chọn (`--include`, `--exclude`, `--min-size`, `--max-size`) làm rỗng một thư mục, `plan_upload` tỉa nó và giữ các thư mục vốn rỗng trong nguồn.
 - `--journal-backend {json,sqlite}`: `json` (`state.part.json`, `<=512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)).
 - `job-status`: giải mã toàn bộ snapshot (`directories`, `files`, `inflight`); `--summary` báo `directory_count`, `file_count`, số theo trạng thái (`states`) và `inflight` không materialize row file (backend SQLite trả lời bằng truy vấn tổng hợp).
-- `job-reconcile` (`reconcile`): phân giải record `inflight` không chắc với metadata thư mục remo (`<=1.000.000` trang) và ghi backup có timestamp trước `--apply`.
+- `job-reconcile` (`reconcile`): phân giải record `inflight` không chắc với metadata thư mục từ xa (`<=1.000.000` trang) và ghi backup có timestamp trước `--apply`.
 
 ## 6. Kiểm tra, chống trùng, Cloud Clone, quản lý owner & Skill
 
@@ -100,8 +100,8 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Mã hóa/giải mã streaming cục bộ `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Quét file khóa runtime/legacy nhàn rỗi |
 | `repo` (`rp`) | Kho backup chống trùng theo nội dung FastCDC (`--repo-action init\|backup\|snapshots\|restore\|check` (mặc định `snapshots`), đích `FOLDER_ID` hoặc `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` tạo kho mã hóa khi có `--key-env`, và kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (không thì `AUTH_REQUIRED`) |
-| `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` remo và `--verify-pubkey` tùy chọn không tải phần |
-| `pack-heal` | Vá gói `.gftpack` remo bằng cách upload lại các mảnh có trong manifest nhưng thiếu trong thư mục: `--source local --source-file FILE` cắt lại từ bản gốc còn nguyên, `--source parity` tái dựng từ parity Reed-Solomon (`auto` ưu tiên file), `--dry-run` in kế hoạch, `--yes` là bắt buộc, và bước kiểm tra lại sau khi vá (`--no-verify` để bỏ qua) exit `5` nếu vẫn còn mảnh thiếu |
+| `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` từ xa và `--verify-pubkey` tùy chọn không tải phần |
+| `pack-heal` | Vá gói `.gftpack` từ xa bằng cách upload lại các mảnh có trong manifest nhưng thiếu trong thư mục: `--source local --source-file FILE` cắt lại từ bản gốc còn nguyên, `--source parity` tái dựng từ parity Reed-Solomon (`auto` ưu tiên file), `--dry-run` in kế hoạch, `--yes` là bắt buộc, và bước kiểm tra lại sau khi vá (`--no-verify` để bỏ qua) exit `5` nếu vẫn còn mảnh thiếu |
 | `archive-extract` (`ae`) | Trích một `--member PATH` từ thư mục giữ `.tar` có index và `.gftidx.json` của nó qua HTTP `Range` (index `.tar.zst` seekable được SDK dựng với `with_index=True`; CLI chỉ xuất index với `--archive-compression none`) |
 | `serve` (`sv`) | Gateway cục bộ (`--protocol http\|webdav\|s3`, `--bind-host 127.0.0.1`, `--port` (`0` = tạm), `--bucket` (mặc định `gofile`), `--gateway-auth-env`, `--key-env` / `--identity-key-env` cho nội dung mã hóa, `--serve-requests N` (`0` liên tục, `-1` kiểm tra bind)) |
 | `lifecycle` (`lc`) | `--lifecycle-action audit\|keepalive\|heal` (`--warn-days`, `--extend-days`; `keepalive` yêu cầu `--yes`) |
@@ -110,7 +110,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `keygen` (`kg`) / `sign` / `verify-sig` | Sinh khóa `x25519` / `ed25519` (`--key-type`), ký manifest (`--sign-key-env`) và xác minh (`--verify-pubkey`) |
 | `tui` | Trình explorer Rich hai cửa sổ & bảng quota (`--once` hoặc TTY tương tác) |
 | `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
-| `plugin` | `install FILE` (ghim SHA-256 vào `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (built-in, entry point, trạng thái ghim allowlist), `verify` (băm lại từng ghim; `missing`/`mismatch` fail-closed và file bị sửa không bao giờ được nạp) |
+| `plugin` | `install FILE` (ghim SHA-256 vào `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (plugin tích hợp, entry point và trạng thái ghim allowlist), `verify` (băm lại từng ghim; nếu thiếu hoặc sai hash thì từ chối nạp và không bao giờ chạy file đã bị sửa) |
 | `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish` |
 
 ## 7. Job backup, plugin lưu trữ, envelope, Web Console & Control Plane
@@ -124,7 +124,7 @@ Các lệnh này được parser CLI thực thi nhưng không được `gft comm
 | `schedule` | `sch` | Chạy job backup theo interval, một lần hoặc số vòng có chặn | `JOB_SPEC` có `schedule`, `--once`, `--max-cycles N` (`0` liên tục), `--watch-interval` giây poll |
 | `plugin-list` | — | Liệt kê plugin lưu trữ và version plugin API semver (offline) | `--json` |
 | `controlplane-user-add` | — | Tạo principal RBAC và in token dùng một lần của nó | `SUBJECT`, `--role viewer\|operator\|admin`, `--audit-log FILE` (mặc định `.gft-controlplane-audit.jsonl`) |
-| `audit-verify` | — | Xác minh chuỗi hash của file audit JSONL control-plane (fail với `INTEGRITY_ERROR` khi đứt) | `AUDIT_JSONL` |
+| `audit-verify` | — | Xác minh chuỗi hash của tệp nhật ký JSONL control-plane (trả `INTEGRITY_ERROR` nếu chuỗi bị đứt) | `AUDIT_JSONL` |
 | `envelope-encrypt` | `encm` | Mã hóa một file thành envelope đa người nhận `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.gftenc03`), `--key-env`, `--passphrase-env` lặp được, `--recipient HEX` lặp được, `--recipient-pubkey HEX`, `--kdf` |
 | `envelope-decrypt` | `decm` | Giải mã một envelope `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.plain`), `--key-env` hoặc `--identity-key-env` |
 | `webui` | `ui` | Chạy web console cục bộ read-only với access token theo tiến trình | `--bind-host` (mặc định `127.0.0.1`), `--port` (`0` tạm), `--once`, `--allow-remote` |
@@ -135,7 +135,7 @@ File job mô tả *cái gì* cần bảo vệ; credential nằm ở cơ chế to
 
 | Field | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|
-| `name` | string | — | Bắt buộc; cũng là tiền tố remo và khóa scheduler. |
+| `name` | string | — | Bắt buộc; cũng là tiền tố từ xa và khóa scheduler. |
 | `source` | string | — | Bắt buộc; đường dẫn tương đối resolve theo thư mục của spec. |
 | `folder_id` | string | — | Bắt buộc; thư mục đích sở hữu. |
 | `compression` | string | `gz` | `gz`, `zst`, `xz` hoặc `none`. |
@@ -167,7 +167,7 @@ gft webui --once --json
 ## 8. Timeout, retry & danh mục option đầy đủ
 
 - `--timeout N` (`-t`): timeout mỗi HTTP request (mặc định `30s`).
-- `--deadline N`: budget cứng của supervisor chuỗi tiến trình (`7200s` cho lệnh truyền tải; `300s` otherwise). Khi hết deadline, supervisor cố terminate chuỗi tiến trình worker; kiểm trạng thái remo trước khi chạy lại mutation.
+- `--deadline N`: budget cứng của supervisor chuỗi tiến trình (`7200s` cho lệnh truyền tải; `300s` trường hợp khác). Khi hết deadline, supervisor cố terminate chuỗi tiến trình worker; kiểm trạng thái từ xa trước khi chạy lại mutation.
 - `--retries N` (`-r`): `0..100` (mặc định `2`), áp cho GET tất định và upload bị từ chối HTTP `429`/`5xx` hoặc chưa từng gửi, với backoff/jitter lũy thừa và xử lý `Retry-After`; upload không rõ kết quả và các mutation nội dung khác không bị replay, và tạo tài khoản khách chỉ replay với `--retry-guest`.
 - Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.4`.
 

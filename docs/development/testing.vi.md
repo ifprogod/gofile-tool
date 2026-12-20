@@ -1,6 +1,6 @@
 # Kiểm thử, coverage, phân tích static và benchmark (`0.2.4` baseline + worktree audit)
 
-Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). Worktree audit hiện tại chứa thay đổi chưa phát hành; đừng coi gate `0.2.4` lịch sử là xác minh sau chỉnh sửa.
+Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). Worktree nâng cấp chưa phát hành hiện tại có thay đổi ngoài mốc `0.2.4`; đừng coi gate lịch sử `0.2.4` là xác minh sau chỉnh sửa.
 
 ## 1. Suite test offline và các cổng static
 
@@ -17,9 +17,9 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-Suite offline mặc định (`2.613` test được collect) yêu cầu **zero** truy cập mạng và **zero** tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `docs`, `test`; cổng coverage fail khi dưới `100%` statement + branch.
+Lượt chạy nền `0.2.4` thu thập `3.095` test trên Python 3.13/Linux (`3.093` đạt; `2` bỏ qua vì không có `git-lfs`). Trên nhánh nâng cấp chưa phát hành, full gate ngày 2026-12-19 trên Python 3.13 đạt `3.105` test và bỏ qua `2` test tùy chọn cần `git-lfs`; coverage statement và branch đều `100%`. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14. Số liệu phụ thuộc checkout, không phải cam kết cho bản phát hành. Suite không truy cập mạng và không cần tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `docs`, `test`; cổng coverage thất bại nếu dưới `100%` statement + branch.
 
-`typings/requests_toolbelt/` cung cấp stub cho upstream package không ship metadata typing. `mypy --strict src/gofile_tool` phủ toàn bộ `244` module runtime; `tools`, `examples` và `tests/fixtures/service.py` được kiểm riêng.
+`typings/requests_toolbelt/` cung cấp stub cho upstream package không có metadata typing. Trên checkout nâng cấp hiện tại, `mypy --strict src/gofile_tool` kiểm tra `263` module runtime; `tools`, `examples` và `tests/fixtures/service.py` được kiểm tra riêng. Log console chi tiết của full gate mới nhất không được giữ trong repository; phần tóm tắt checkout-specific ở trên ghi lại phạm vi và kết quả.
 
 ## 2. Nhóm test
 
@@ -57,7 +57,7 @@ Coverage gate phát hành cho các nâng cấp `0.2.3 beta thử nghiệm` nằm
 - `layout/`, thành viên chính xác của mọi nhóm test, chuỗi package, tên file mô tả, gương `tests/unit/` so với `src/gofile_tool/`, đường dẫn tooling có neo và gương skill đóng gói.
 - `release/`, phiên bản package, artifact phát hành, provenance, SBOM, đồng bộ phiên bản, sdist reproducible, pin chuỗi cung ứng.
 - `security/`, cập nhật bảo mật container, context build Docker, waiver Bandit.
-- `tooling/`, action CI, quy trình phát triển, vệ sinh báo cáo sinh tự động, profile cục bộ, tool bảo trì, guard import optional-extra, cách ly proxy-environment, tương thích Python 3.9, quality lock, cổng type.
+- `tooling/`, action CI, quy trình phát triển, vệ sinh báo cáo sinh tự động, profile cục bộ, tool bảo trì, guard import optional-extra, cách ly proxy-environment, chính sách hỗ trợ Python, quality lock, cổng type.
 
 ### 2.3. Harness dùng chung
 

@@ -23,6 +23,7 @@ from gofile_tool.transfers.fetch import FetchState, fetch_with_retries, transien
 from gofile_tool.transfers.pack import MANIFEST_SUFFIX, _load_manifest
 
 _RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
+_CONTENT_RANGE_RE = re.compile(r"^bytes (\d+)-(\d+)/(\d+|\*)$", re.IGNORECASE)
 
 # Gateway GET bodies are relayed in windows of this size: memory stays bounded and a
 # truncated store response can be resumed instead of being sent as a short body.
@@ -79,10 +80,25 @@ def fetch_remote_slice(client: Any, link: str, offset: int, length: int) -> byte
             ) as r:
                 state.retry_after = r.headers.get("Retry-After")
                 if r.status_code == 206:
+                    content_range = _CONTENT_RANGE_RE.fullmatch(r.headers.get("Content-Range", ""))
+                    if content_range is None:
+                        raise GofileError("INTEGRITY_ERROR", "Invalid upstream Content-Range")
+                    first, last = int(content_range[1]), int(content_range[2])
+                    total = content_range[3]
+                    if (
+                        first != offset
+                        or last < first
+                        or last >= offset + length
+                        or (total != "*" and int(total) <= last)
+                    ):
+                        raise GofileError("INTEGRITY_ERROR", "Unexpected upstream Content-Range")
+                    expected = last - first + 1
                     for chunk in r.iter_content(1 << 20):
                         if chunk:
+                            if len(out) + len(chunk) > expected:
+                                raise GofileError("INTEGRITY_ERROR", "Upstream range body too long")
                             out.extend(chunk)
-                    return bytes(out[:length])
+                    return bytes(out)
                 if r.status_code == 200:
                     # Server returned full body; slice the requested window safely:
                     pos = 0

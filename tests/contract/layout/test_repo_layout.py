@@ -59,12 +59,15 @@ IGNORED_ROOT = {
     "release",
     "reports",
     "site",
+    # Audit evidence and generated reports are session work products, not source or release files.
+    "_audit",
 }
 
 # Anchored tooling: the quality gate, docs gate, and smoke harnesses never move.
 QUALITY_TOOLS = (
     "audit_project_structure.py",
     "benchmark_local_download.py",
+    "benchmark_mcp_local.py",
     "benchmark_streaming.py",
     "build_pypi_description.py",
     "check_docs.py",

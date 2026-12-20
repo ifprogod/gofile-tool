@@ -180,7 +180,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         from gofile_tool.integrations.mcp.server import create_server
     except ImportError:
-        print("MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.", file=sys.stderr)
+        print("MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.", file=sys.stderr)
         return 2
     try:
         max_bytes = None if args.max_file_bytes == 0 else args.max_file_bytes

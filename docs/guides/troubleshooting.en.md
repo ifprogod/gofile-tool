@@ -116,7 +116,7 @@ gft clean-locks ./downloads --json
 
 ## 8. MCP (`gft-mcp`) and Agent Skill (`gft skill`) incidents
 
-- Use the real `gft-mcp` binary in a virtualenv with Python `>=3.10` and the `[mcp]` extra. If missing, the launcher prints `MCP requires Python >=3.10 and pip install 'gofile-tool[mcp]'.` and exits `2`.
+- Use the real `gft-mcp` binary in a virtualenv with Python `>=3.11` and the `[mcp]` extra. If missing, the launcher prints `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` and exits `2`.
 - Every startup policy error prints `Invalid MCP policy: …` (stderr) and exits `2` **before** the server runs: out-of-range flags, `--host/--port/--path` with `stdio`, unresolvable host, occupied port, missing `GOFILE_TOKEN`, missing scope, `--download-root` without `--allow-network`.
 - Tool results contain only `code` and a fixed remediation message; `BUSY` means `--max-concurrent` is reached; `RESULT_TOO_LARGE` means the JSON exceeded `--max-result-bytes`. See the [MCP guide](mcp.md).
 - To verify the bundled Agent Skill package, run `gft skill check --json`; after upgrading, run `gft skill install -o ~/.claude/skills --force --json`.

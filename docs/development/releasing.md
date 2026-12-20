@@ -1,13 +1,13 @@
-# Release procedure (`0.2.4`)
+# Release procedure (`0.2.5`)
 
 Follow this checklist to verify, build, canonicalize, and publish a `gofile-tool` release. Steps 1–3 verify and build; publication happens in step 4 through the `Release` workflow.
 
 ## 1. Freeze source, version, and synchronized artifacts
 
-1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.4`):
+1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.5`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - the first `CHANGELOG.md` heading (`## 0.2.4 — …`)
+   - the first `CHANGELOG.md` heading (`## 0.2.5 — …`)
    - `README.md` and `README.en.md`
    - `docs/PYPI_OVERVIEW.md` (source of the generated `docs/PYPI_DESCRIPTION.md`)
    - `skills/gofile-tool/SKILL.md` and `src/gofile_tool/skill/SKILL.md` (`package_version`)
@@ -70,7 +70,7 @@ PyPI versions are immutable: never attempt to overwrite an existing version; shi
 
 | Workflow | What it does |
 |---|---|
-| `.github/workflows/tests.yml` | `ubuntu-latest` (Python `3.10`–`3.14`), `ubuntu-22.04` (Python `3.9`), and `macos-latest` (Python `3.9`–`3.14`) with `pip install -e ".[dev,all]"` and `pytest -q`; a Python `3.13` job installs the hash-pinned lock, runs every `tools/dev.py` task, records unfiltered Bandit findings, builds, and checks release artifacts |
+| `.github/workflows/tests.yml` | `ubuntu-latest` and `macos-latest` (Python `3.11`–`3.14`) with `pip install -e ".[dev,all]"` and `pytest -q`; a Python `3.13` job installs the hash-pinned lock, runs every `tools/dev.py` task, records unfiltered Bandit findings, builds, and checks release artifacts |
 | `.github/workflows/ci.yml` | Docker validation: non-root read-only offline upload plan, Chromium sandbox with the reviewed seccomp profile, and seccomp namespace negative controls |
 | `.github/workflows/smoke.yml` | Scheduled upstream smoke: `gft doctor` with the browser sandbox enabled; it creates an account only and never uploads, deletes, or downloads content |
 | `.github/workflows/release.yml` | Double build, parity diff, artifact checks, `twine check --strict`, SBOM, provenance, and `SHA256SUMS`; on a published GitHub Release it also attaches those files to the release and publishes the wheel and sdist to PyPI through Trusted Publishing |

@@ -88,9 +88,10 @@ def test_cache_hit_skips_unidentified_source_and_unreadable_blob(
     from gofile_tool.cache import BlobStore
     from gofile_tool.transfers.download import _cache_hit
 
-    # No usable source id: the network path must run.
-    assert _cache_hit(BlobStore(), {"name": "x.bin"}, cache_env) is None
-    assert _cache_hit(BlobStore(), {"id": None, "name": "x.bin"}, cache_env) is None
+    # No usable source id: the network path must run. Close each SQLite store.
+    with BlobStore() as store:
+        assert _cache_hit(store, {"name": "x.bin"}, cache_env) is None
+        assert _cache_hit(store, {"id": None, "name": "x.bin"}, cache_env) is None
 
     # A blob whose file cannot be opened falls back instead of failing the download.
     client = DirectUnpackClient()

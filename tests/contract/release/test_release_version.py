@@ -27,7 +27,7 @@ def test_current_release_has_consistent_neutral_labels():
         readme = (ROOT / name).read_text(encoding="utf-8")
         assert f"`{__version__}`" in readme
         if heading.endswith("Unreleased"):
-            assert "unreleased" in readme.lower()
+            assert "unreleased" in readme.lower() or "chưa phát hành" in readme.lower()
 
 
 def test_pypi_sources_and_public_urls_are_release_ready():
@@ -38,8 +38,11 @@ def test_pypi_sources_and_public_urls_are_release_ready():
         text = (ROOT / name).read_text()
         assert f"`{__version__}`" in text
         if name.startswith("README"):
-            upcoming = f"## {__version__} — Unreleased" in (ROOT / "CHANGELOG.md").read_text()
-            assert ("unreleased" in text.lower()) == upcoming
+            upcoming = (
+                "## Unreleased" in (ROOT / "CHANGELOG.md").read_text()
+                or f"## {__version__} — Unreleased" in (ROOT / "CHANGELOG.md").read_text()
+            )
+            assert ("unreleased" in text.lower() or "chưa phát hành" in text.lower()) == upcoming
         else:
             assert "unreleased" not in text.lower()
         assert "chưa được publish" not in text
@@ -70,10 +73,8 @@ def test_project_metadata_is_complete():
         assert f'"{classifier}"' in project
     # PEP 639: the license expression replaces the deprecated license classifier.
     assert "License :: OSI Approved" not in project
-    # The per-version classifiers state the supported range (Python 3.9 to 3.14).
+    # The per-version classifiers state the supported range (Python 3.11 to 3.14).
     assert set(re.findall(r'"Programming Language :: Python :: 3\.(\d+)"', project)) == {
-        "9",
-        "10",
         "11",
         "12",
         "13",
