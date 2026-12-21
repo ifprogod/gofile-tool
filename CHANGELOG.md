@@ -225,6 +225,23 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   frame glow, conic hover borders on stats, page-load fade, table-row hover, sidebar active
   indicator, and a custom animated 404 page — all disabled under `prefers-reduced-motion`.
 
+### Fixed
+
+- **Site enhancements actually run now.** The inline script executed inside `<head>` before
+  `<body>` existed and threw on `document.body`, silently disabling the progress bar, stat
+  count-up, scroll reveal, hero canvas, card tilt, and back-to-top button; it now boots on
+  `DOMContentLoaded`. The count-up also targets the real markup contract (`.gft-stat-num`,
+  `data-count`, `data-suffix`), and the landing stats ship their true values (`64`, `3,151`,
+  `100%`, `75`) instead of `0` for readers without JavaScript.
+- **Open Graph image restored and refreshed.** `og:image` pointed at a non-existent
+  `assets/og/og-default.png`; it now serves the regenerated `assets/og.png` (0.2.5 ·
+  Apache-2.0 · no text overlap) with matching `twitter:*` card tags.
+- **Custom 404 buttons no longer link to 404s.** They now target the home page, the
+  installation guide, and the CLI reference instead of the non-existent `/docs/` and
+  `/blog/` routes.
+- **Commit attribution is `ifprogod` only.** The local git identity and `.mailmap` map every
+  development-sandbox author (`audit-agent`, `hieu`, …) to `ifprogod`.
+
 ## 0.2.4 — 2026-12-14
 
 Patch release for a Python built without hard links (Termux on Android). No flag, default, exit

@@ -1,6 +1,8 @@
-# Attribute the commits created in the development sandbox to the maintainer's GitHub account.
-hieu <132788589+ifprogod@users.noreply.github.com> gofile-tool local <local@example.invalid>
-hieu <132788589+ifprogod@users.noreply.github.com> Audit Engineer <audit@local.invalid>
-hieu <132788589+ifprogod@users.noreply.github.com> audit-agent <audit@local>
-hieu <132788589+ifprogod@users.noreply.github.com> Audit Remediation <audit-remediation@example.invalid>
-hieu <132788589+ifprogod@users.noreply.github.com> Arena.ai Agent <user@e2b.local>
+# Attribute every development-sandbox commit to the maintainer's GitHub account.
+# Display name is always ifprogod — never the sandbox identities.
+ifprogod <ifprogod@users.noreply.github.com> hieu <132788589+ifprogod@users.noreply.github.com>
+ifprogod <ifprogod@users.noreply.github.com> audit-agent <audit@local>
+ifprogod <ifprogod@users.noreply.github.com> gofile-tool local <local@example.invalid>
+ifprogod <ifprogod@users.noreply.github.com> Audit Engineer <audit@local.invalid>
+ifprogod <ifprogod@users.noreply.github.com> Audit Remediation <audit-remediation@example.invalid>
+ifprogod <ifprogod@users.noreply.github.com> Arena.ai Agent <user@e2b.local>
