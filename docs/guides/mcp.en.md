@@ -1,4 +1,4 @@
-# MCP server (`gft-mcp` `0.2.4`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
+# MCP server (`gft-mcp` `0.2.5`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
 
 ## 1. Status and architecture
 
@@ -93,7 +93,7 @@ Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host envir
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp
 ```
 
-## 4. The 10 MCP tools and their registration conditions (`0.2.4`)
+## 4. The 10 MCP tools and their registration conditions (`0.2.5`)
 
 | Tool | Required startup flags | Parameters (defaults) | `data` result |
 |---|---|---|---|

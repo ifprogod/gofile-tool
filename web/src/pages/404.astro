@@ -1,0 +1,20 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage frontmatter={{ title: '404 — Page not found' }}>
+  <div class="gft-404">
+    <div class="gft-404-num" aria-hidden="true">404</div>
+    <p class="gft-404-sub">
+      The page you requested does not exist — it may have moved, or the link is
+      stale.<br />
+      Trang bạn yêu cầu không tồn tại — có thể đã chuyển đi, hoặc đường dẫn đã
+      cũ.
+    </p>
+    <div class="gft-404-actions">
+      <a class="gft-404-btn primary" href="/gofile-tool/">← Back home · Về trang chủ</a>
+      <a class="gft-404-btn" href="/gofile-tool/docs/">Browse docs · Xem tài liệu</a>
+      <a class="gft-404-btn" href="/gofile-tool/blog/">Blog</a>
+    </div>
+  </div>
+</StarlightPage>

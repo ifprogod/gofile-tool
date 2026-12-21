@@ -1,7 +1,7 @@
-# CLI workflows, high-throughput transfers, sync, encryption, backup, and operations (`0.2.4`)
+# CLI workflows: high-throughput transfers, sync, encryption, backup, and operations (`0.2.5`)
 
-[CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
-This guide covers version **`0.2.4`**. Examples use `--json` wherever a machine-readable result is wanted; drop it for Rich tables. No example passes a raw token on the command line.
+This guide covers version **`0.2.5`**. [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
+Examples use `--json` wherever a machine-readable result is wanted; drop it for Rich tables. No example passes a raw token on the command line.
 
 ## 1. Discover commands offline before executing
 
@@ -16,7 +16,7 @@ gft help skill
 
 Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `64` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
 
-| Group | Commands in `0.2.4` |
+| Group | Commands in `0.2.5` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
@@ -32,10 +32,13 @@ The parser also accepts nine expansion commands that the catalogue does not list
 ## 2. Browser-free QuickJS auth & Multi-Account TokenPool
 
 ```bash
+# Create a guest token, request an email sign-in link, and log in an existing token:
 gft guest --export-token ./acc1.token --json
+gft guest --export-token ./acc2.token --json
 gft register --email you@example.com --json  # sends a sign-in link; no token is exported
+# Log multiple accounts into a pool (0600):
 gft login --token-file ./owner.token --export-token ./owner.copy.token --json
-gft quota --token-file ./acc1.token --auth-mode quickjs --json
+# Combined quota check (volume + rolling 30-day ipTraffic):
 gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ```
 
@@ -47,7 +50,7 @@ gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 - `--export-token FILE` is create-only (`0600` on POSIX; `--force` overwrites). Guest `upload`, `archive-upload`, and `stream-upload` require it to preserve management credentials; with `upload --dry-run` it is ignored with a warning because planning mints no credentials.
 - `gft guest` always mints a new guest account regardless of any environment token; `gft login` verifies an existing token and saves it to a private file.
 
-## 3. Segmented downloads, UNIX pipes, encrypted archives, zero-disk pack, sync, dedup & clone
+## 3. Segmented downloads, UNIX pipes, encrypted archives & zero-disk pack
 
 ```bash
 # 1024-worker / 128-segment parallel Range download with a resumable segment bitmap:
@@ -69,28 +72,50 @@ gft pack-inspect CONTENT_ID --verify-pubkey 0123456789abcdef0123456789abcdef0123
 # One member of an indexed .tar + .gftidx.json archive over HTTP Range:
 gft archive-upload ./src --folder-id FOLDER_ID --archive-compression none --token-file ./acc1.token --auth-mode quickjs --json
 gft archive-extract FOLDER_ID --member docs/report.pdf -o ./extracted --token-file ./acc1.token --auth-mode quickjs --json
+```
 
-# Incremental sync (push, --pull, --mirror --yes, --bidirectional), watch, dedup & cloud clone:
+- `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--resume-segments` persists a `.part.gftseg` bitmap so an interrupted transfer continues where it stopped.
+- `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth; `--adaptive-rate` enables AIMD pacing.
+- `--strict` turns unsafe remote names into `UNSAFE_PATH` instead of a warning-and-skip.
+- `--no-verify` degrades to size-only validation; the default checks hashes, and `--verify` overrides the profile's choice.
+- `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
+- `pack-upload --parity-shards 0..64` adds Reed-Solomon GF(2^8) parity shards; `pack-inspect` reports intact, missing, and recoverable shards without downloading the payload.
+- `gft public CONTENT_ID` updates the selected content's public attribute; actual read access remains server-controlled and may depend on folder inheritance. Before relying on privacy for a child inside a public folder, test with a disposable folder and a separate reader account. This audit did not run a live visibility test.
+
+## 4. Four-mode sync, `watch`, dedup, cloud clone & `lifecycle`
+
+```bash
+# Push new/changed files to Gofile (default mode):
 gft sync ./dataset --folder-id FOLDER_ID -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+# Pull remote changes into a local directory (TARGET is a content code, -o is the destination):
 gft sync CONTENT_ID -o ./dataset --pull -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+# Mirror push (deletes remote files that no longer exist locally — requires --yes):
 gft sync ./dataset --folder-id FOLDER_ID --mirror --yes -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+# Non-destructive two-way merge:
 gft sync ./dataset --folder-id FOLDER_ID --bidirectional -w 16 --auth-mode quickjs --token-file ./acc1.token --json
+
+# Watch a directory and push increments (default 1 cycle; 0 = run continuously):
 gft watch ./dataset --folder-id FOLDER_ID --watch-interval 5 --max-cycles 0 --hash-cache ./dataset.hash.sqlite3 --token-file ./acc1.token --auth-mode quickjs --json
+
+# Audit a folder and drop duplicate copies (size, md5) you own:
+gft dedup FOLDER_ID --recursive --auth-mode quickjs --token-file ./acc1.token --json
 gft dedup FOLDER_ID --recursive --apply --yes --auth-mode quickjs --token-file ./acc1.token --json
+
+# Server-side copy from a public share code into your folder (0 bytes of local bandwidth):
 gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./acc1.token --json
+
+# Content lifecycle: audit expiry, extend retention, heal from a local mirror:
 gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 14 --token-file ./acc1.token --auth-mode quickjs --json
 gft lifecycle FOLDER_ID --lifecycle-action keepalive --extend-days 30 --yes --token-file ./acc1.token --auth-mode quickjs --json
 gft lifecycle ./dataset --lifecycle-action heal --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
-- `--segments 1..128` only applies to files `>= 2 MiB` (`>= 1 MiB` per segment; smaller files use one stream). `--limit-rate 20MiB/s` (alias `--rate`) caps aggregate bandwidth, `--adaptive-rate` enables AIMD pacing, `--strict` turns unsafe remote names into `UNSAFE_PATH`, and `--no-verify` degrades to size-only validation.
-- `archive-upload --archive-compression none` without encryption also publishes a `.gftidx.json` index for `archive-extract`; `zstd` needs the `[zstd]` extra.
-- `gft public CONTENT_ID` updates the selected content's public attribute; actual read access remains server-controlled and may depend on folder inheritance. Before relying on privacy for a child inside a public folder, test with a disposable folder and a separate reader account. This audit did not run a live visibility test.
-- `sync --pull` takes the remote code as `TARGET` and the local directory as `-o`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`. A push re-uploads a changed file and then removes the superseded remote copy.
+- `sync --pull` takes the remote code as `TARGET` and does not use `--folder-id`; `--mirror` applies to push only and needs `--yes` (except with `--dry-run`); `--bidirectional` needs `--folder-id` and cannot be combined with `--pull` or `--mirror`.
 - `--hash-cache FILE` is a SQLite cache of `(device, inode, size, mtime_ns)` shared by `sync`, `watch` and `lifecycle`.
-- `lifecycle` adds `--lifecycle-action audit|keepalive|heal` (`keepalive` requires `--yes`, `heal` requires a local mirror target plus `--folder-id`). `heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files.
+- A push re-uploads a changed file and then removes the superseded remote copy, so each local path maps to exactly one remote object; a pull that meets several objects with the same path downloads the newest and warns about the older ones.
+- `lifecycle heal` re-uploads local files that are missing or altered remotely and never deletes remote-only files (it does not use `--mirror`); `keepalive` moves the expiry date, so it requires `--yes`.
 
-## 4. Ten-million-file SQLite WAL uploads, `gft queue`, and `gft check`
+## 5. Ten-million-file SQLite WAL uploads, `gft queue`, and `gft check`
 
 ```bash
 gft upload ./lake --recursive --folder-id FOLDER_ID --job-dir ./lake.job --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./acc1.token --json
@@ -108,29 +133,42 @@ gft ck links.txt -x --token-file ./acc1.token --budget 20GiB -j 8 -w 16 --auth-m
 - `gft queue` always prints one JSON document `{"queue_schema_version": 1, "ok", "data" | "error"}` and does not accept `--json`. Execution options require `run`, `drain`, or `worker` (the worker does not accept `--resume`); `run` executes exactly one job, `drain --jobs 1..128` runs in parallel, and a failed job returns `PARTIAL_FAILURE`. The foreground `worker` processes jobs serially until stopped.
 - `gft check` downloads only with `-x/--execute`; `-n/--dry-run` is an offline preview. `-b/--budget` (alias `--max-bytes`) caps admitted payload, `-U/--unlimited` removes the ceiling, `--continue-on-error` / `--fail-fast` decide what happens after a target fails, and `--offset N` skips the first N unique targets.
 
-## 5. FastCDC backup repository (`repo`), Git LFS, and local gateway (`serve`)
+## 6. FastCDC backup repository (`repo`), Git LFS, and local gateway (`serve`)
 
 ```bash
+# Initialise a repository (add --key-env for an encrypted one), back up, list, check, restore:
 gft repo FOLDER_ID --repo-action init --token-file ./acc1.token --auth-mode quickjs --json
 gft repo ./dataset --repo-action backup --folder-id FOLDER_ID --tag nightly -w 16 --token-file ./acc1.token --auth-mode quickjs --json
 gft repo FOLDER_ID --repo-action snapshots --token-file ./acc1.token --auth-mode quickjs --json
 gft repo FOLDER_ID --repo-action check --token-file ./acc1.token --auth-mode quickjs --json
 gft repo FOLDER_ID --repo-action restore --snapshot-id latest -o ./restored -w 16 --token-file ./acc1.token --auth-mode quickjs --json
+
+# Print a Git LFS custom transfer agent config snippet:
 gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode quickjs --json
+
+# Local gateway: HTTP 206 Range / WebDAV / S3:
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
+gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests -1 --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
 - `repo` defaults to `--repo-action snapshots`; `backup` needs both `SOURCE_DIR` and `--folder-id`; its result has `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, and `dedup_saved_bytes`. `init` with `--key-env` creates an encrypted repository, which then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise); a plaintext repository rejects a passphrase (`INVALID_INPUT`). `--sign-key-env` signs snapshots, `--verify-pubkey` verifies on restore, `--prune --yes` deletes orphan chunks.
 - `serve --serve-requests N`: `0` serves continuously, `-1` is a bind test, `N > 0` serves exactly N requests. `--port 0` picks an ephemeral port. `--gateway-auth-env` holds a Bearer/Basic secret, or `ACCESS_KEY:SECRET_KEY` for the S3 protocol.
 
-## 6. Encryption, asymmetric keys, signatures, and multi-recipient envelopes
+## 7. Encryption, asymmetric keys, signatures, and multi-recipient envelopes
 
 ```bash
+# Local encryption (GFTENC01 = PBKDF2; GFTENC02 = Argon2id or an X25519 recipient):
 GFT_KEY='passphrase' gft encrypt ./report.pdf -o ./report.pdf.gftenc --key-env GFT_KEY --json
+GFT_KEY='passphrase' gft encrypt ./report.pdf -o ./report.pdf.gftenc --key-env GFT_KEY --kdf argon2id --encrypt-filenames --json
 GFT_KEY='passphrase' gft decrypt ./report.pdf.gftenc -o ./report.pdf --key-env GFT_KEY --json
+
+# Generate keys, sign a manifest, verify it:
 gft keygen --key-type ed25519 -o ./signing.json --json
+gft keygen --key-type x25519 -o ./recipient.json --json
 GFT_SIGN_KEY='<private hex>' gft sign ./manifest.json --sign-key-env GFT_SIGN_KEY -o ./manifest.signed.json --force --json
 gft verify-sig ./manifest.signed.json --verify-pubkey 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --json
+
+# GFTENC03 envelope for multiple passphrases and X25519 recipients:
 GFT_KEY='passphrase' gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --key-env GFT_KEY --recipient 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --json
 GFT_KEY='passphrase' gft envelope-decrypt ./report.pdf.gftenc03 -o ./report.pdf --key-env GFT_KEY --json
 ```
@@ -140,7 +178,28 @@ GFT_KEY='passphrase' gft envelope-decrypt ./report.pdf.gftenc03 -o ./report.pdf 
 - Every `--verify-pubkey`, `--recipient`, and `--recipient-pubkey` value is exactly 64 hex characters (32 bytes), the form `gft keygen` prints in `public_key`; a shorter value is `INVALID_INPUT`. The repeating pattern in the examples is a placeholder.
 - `envelope-encrypt` accepts `--key-env`, repeatable `--passphrase-env`, and repeatable `--recipient HEX`; without `-o` the output defaults to `<input>.gftenc03`. `envelope-decrypt` needs one passphrase or one private key; the default output is `<input>.plain`.
 
-## 7. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)
+## 8. Backup jobs, storage plugins, control plane, envelopes, and web console
+
+```bash
+# Declarative backup job spec (JSON, or TOML on Python 3.11+ with tomli):
+gft backup-run ./nightly.json --token-file ./acc1.token --auth-mode quickjs --json
+gft backup-drill ./nightly.json -o ./drill --token-file ./acc1.token --auth-mode quickjs --json
+gft schedule ./nightly.json --once --token-file ./acc1.token --auth-mode quickjs --json
+
+# Storage plugins, control-plane RBAC, and hash-chain audit:
+gft plugin-list --json
+gft controlplane-user-add alice --role operator --audit-log ./audit.jsonl --json
+gft audit-verify ./audit.jsonl --json
+
+# Local read-only web console (token from GFT_WEB_TOKEN or generated per process):
+gft webui --once --json
+```
+
+- A job spec requires `name`, `source`, `folder_id` and accepts `compression` (`gz`, `st`, `xz`, `none`), `schedule` (`30s`, `5m`, `2h`, `1d`, or seconds), `include`, `exclude`, `min_size`, `max_size`, `max_files`, `retention`, `verify`, `storage` (`gofile`, `local`, `s3`, `sftp`, `webdav`, or a registered plugin) and `storage_options`. Unknown fields fail with `SCHEMA_ERROR`; credentials never live in the spec.
+- `backup-drill` restores the latest backup into an isolated directory and compares every file by SHA-256 without touching the source. `schedule` runs on the spec's interval: `--once` for a single run, `--max-cycles N` to bound the cycles (`0` = continuous).
+- `controlplane-user-add` prints a one-time token and stores only its SHA-256 digest; `audit-verify` returns `INTEGRITY_ERROR` on a broken hash chain. `webui` binds loopback only unless `--allow-remote` is combined with a strong `GFT_WEB_TOKEN`; wildcard binds are always refused.
+
+## 9. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)
 
 ```bash
 gft commands --format rich --theme violet --width 120 --rows 30 --compact
@@ -153,7 +212,7 @@ gft skill install -o ~/.claude/skills --json
 gft doctor --local --json
 ```
 
-| Control | Contract (`0.2.4`) |
+| Control | Contract (`0.2.5`) |
 |---|---|
 | `--theme cyan/violet/ocean/mono` | Fixed accent palette; `mono` disables color |
 | `--width 40..1000` | Rich output width, default terminal auto-detection |
@@ -165,25 +224,9 @@ gft doctor --local --json
 | `gft skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` (default `./.agents/skills`) for AI coding agents |
 | `gft doctor --local` | Offline preflight: version, Python, platform, filesystem guard, installed extras, and the `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` checks; `--network-only` probes fixed HTTPS endpoints without creating an account and `--network-strict` exits `4` when one is unreachable |
 
-## 8. Backup jobs, storage plugins, control plane, envelopes, and web console
-
-```bash
-gft backup-run ./nightly.json --token-file ./acc1.token --auth-mode quickjs --json
-gft backup-drill ./nightly.json -o ./drill --token-file ./acc1.token --auth-mode quickjs --json
-gft schedule ./nightly.json --once --token-file ./acc1.token --auth-mode quickjs --json
-gft plugin-list --json
-gft controlplane-user-add alice --role operator --audit-log ./audit.jsonl --json
-gft audit-verify ./audit.jsonl --json
-gft webui --once --json
-```
-
-- A job spec requires `name`, `source`, `folder_id` and accepts `compression` (`gz`, `zst`, `xz`, `none`), `schedule` (`30s`, `5m`, `2h`, `1d`, or seconds), `include`, `exclude`, `min_size`, `max_size`, `max_files`, `retention`, `verify`, `storage` (`gofile`, `local`, `s3`, `sftp`, `webdav`, or a registered plugin) and `storage_options`. Unknown fields fail with `SCHEMA_ERROR`; credentials never live in the spec.
-- `backup-drill` restores the latest backup into an isolated directory and compares every file by SHA-256 without touching the source. `schedule` runs on the spec's interval: `--once` for a single run, `--max-cycles N` to bound the cycles (`0` = continuous).
-- `controlplane-user-add` prints a one-time token and stores only its SHA-256 digest; `audit-verify` returns `INTEGRITY_ERROR` on a broken hash chain. `webui` binds loopback only unless `--allow-remote` is combined with a strong `GFT_WEB_TOKEN`; wildcard binds are always refused.
-
-## 9. Quick reference
+## 10. Quick reference
 
 - **Environment**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GOFILE_PROXY_PREFIX`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Reverse-proxy prefixes route only through an operator-trusted HTTPS endpoint; TLS verification remains enabled. Every other secret is passed by variable name: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` and `GFT_SIGN_KEY` are caller-chosen example names only.
 - **Exit codes**: `0` success; `2` `INVALID_INPUT` / `UNSAFE_PATH` / `COLLISION`; `3` `AUTH_REQUIRED` / `ACCESS_DENIED` / `NOT_FOUND` / `PREMIUM_REQUIRED` / `PASSWORD_REQUIRED` / `CONTENT_EXPIRED` / `CONTENT_FROZEN`; `4` `NETWORK_ERROR` / `RATE_LIMIT` / `DEADLINE` / `BUSY`; `5` `PARTIAL_FAILURE` / `INTEGRITY_ERROR`; `130` `CANCELLED`; `6` for every other code.
 - **Retries**: GET requests, uploads rejected with `429`/`5xx` or never sent, and guest creation with `--retry-guest`. An ambiguous mutation is never replayed.
-- Full details: [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md).
+- Full details: [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md) · [Troubleshooting](troubleshooting.md).

@@ -1,4 +1,4 @@
-# Quy trình phát triển (`0.2.4`)
+# Quy trình phát triển (`0.2.5`)
 
 Làm việc trong virtual environment cách ly từ thư mục gốc checkout `gofile-tool`. Mọi lệnh dưới đây đều offline trừ khi nói khác.
 

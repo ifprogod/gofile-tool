@@ -1,4 +1,4 @@
-# Troubleshooting, diagnostics and safe recovery (`0.2.4`)
+# Troubleshooting, diagnostics and safe recovery (`0.2.5`)
 
 When something fails, always start from `error.code`, the exit code, the version (`gft --version`) and an offline diagnostic. Never post token files, folder passwords, encryption keys or passphrases, raw URLs, or unfiltered logs into issues/chat. The full error-code table lives in the [Automation contract](../reference/automation_contract.md).
 

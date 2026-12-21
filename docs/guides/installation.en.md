@@ -1,6 +1,6 @@
-# Installation, extras, upgrading and uninstalling (`0.2.4`)
+# Installation, extras, upgrading and uninstalling (`0.2.5`)
 
-Match the source revision **`0.2.4`**. PyPI distribution: `gofile-tool`; Python namespace: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; download checker: `gft-check-downloads`; bundled Agent Skill: `gft skill` (`sk`).
+Match the source revision **`0.2.5`**. PyPI distribution: `gofile-tool`; Python namespace: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; download checker: `gft-check-downloads`; bundled Agent Skill: `gft skill` (`sk`).
 
 ## 1. Platform requirements and extras groups
 

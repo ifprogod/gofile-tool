@@ -1,139 +1,330 @@
 ---
-import Default from '@astrojs/starlight/components/Head.astro';
-import version from '../version.json';
+import Head from '@astrojs/starlight/components/Head.astro';
 
-// Social preview image + JSON-LD + canonical, appended after Starlight's own
-// head. Starlight core already emits og:title/og:description/og:type/og:url/
-// twitter:card from route data (read via Astro.locals.starlightRoute), so we
-// only add what core does not: og:image, twitter:title/description/image and
-// the SoftwareApplication JSON-LD (mirrors the old MkDocs hooks).
-const SITE = 'https://ifprogod.github.io';
-const BASE = '/gofile-tool';
-const ogImage = `${SITE}${BASE}/assets/og.png`;
-const route = Astro.locals.starlightRoute;
-const title: string =
-  route?.entry?.data?.title ?? route?.headTitle ?? 'gofile-tool';
-const description: string =
-  route?.entry?.data?.description ??
-  'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.';
+interface Props {
+  data?: {
+    lang?: string;
+    ogImage?: string;
+  };
+}
 
-const jsonld = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'gofile-tool',
-  alternateName: ['gft', 'gofile_tool'],
-  applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'Linux, macOS (POSIX)',
-  softwareVersion: version.version,
-  description:
-    'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io: stable JSON output and exit codes for scripts and AI agents.',
-  url: `${SITE}${BASE}/`,
-  license: 'https://www.apache.org/licenses/LICENSE-2.0',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  author: {
-    '@type': 'Person',
-    name: 'ifprogod (hieu)',
-    url: 'https://github.com/ifprogod',
-  },
-};
+// Starlight's own pages pass route `data`; custom StarlightPage routes (e.g. 404)
+// do not — fall back to defaults instead of crashing prerender.
+const data = Astro.props.data ?? {};
+const title = Astro.generator;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const image = new URL(
+  '/gofile-tool/assets/og/og-default.png',
+  Astro.site
+).href;
+const lang = data.lang || 'en';
+const isVI = lang === 'vi';
 ---
 
-<Default {...Astro.props} />
-<meta property="og:image" content={ogImage} />
-<meta name="twitter:title" content={title} />
-<meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={ogImage} />
-<script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
-<script is:inline>
-  // Site-wide micro-interactions (no dependencies): scroll progress bar and
-  // below-the-fold reveal. Runs before first paint so `html.gft-js` gating
-  // never flashes hidden content; elements already in view are left alone.
-  document.documentElement.classList.add('gft-js');
-  document.addEventListener('DOMContentLoaded', () => {
-    const bar = document.createElement('div');
-    bar.id = 'gft-progress';
-    bar.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(bar);
-    let ticking = false;
-    const update = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
-      bar.style.setProperty('--gft-progress', String(p));
-      bar.classList.toggle('on', p > 0 && p < 1);
-      ticking = false;
-    };
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(update);
-        }
-      },
-      { passive: true },
-    );
-    update();
-    const targets = document.querySelectorAll('.markdown-content h2, .markdown-content .aside');
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              e.target.classList.add('in');
-              io.unobserve(e.target);
-            }
-          }
-        },
-        { threshold: 0.15 },
-      );
-      targets.forEach((el) => {
-        // Only animate what starts below the fold — anything already visible
-        // stays untouched so there is no hide/show flash on load.
-        if (el.getBoundingClientRect().top > window.innerHeight * 0.9) {
-          el.classList.add('gft-reveal');
-          io.observe(el);
-        }
-      });
-    }
+<Head {...Astro.props}>
+  <slot />
+</Head>
 
-    // Landing stats: count up once when the strip scrolls into view.
-    const strip = document.querySelector('.gft-stats');
-    if (strip) {
-      const lang = document.documentElement.lang === 'vi' ? 'vi-VN' : 'en-US';
-      const fmt = (n, suffix) => n.toLocaleString(lang) + suffix;
-      const run = (el) => {
-        const target = Number(el.dataset.count || 0);
-        const suffix = el.dataset.suffix || '';
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          el.textContent = fmt(target, suffix);
-          return;
-        }
-        const t0 = performance.now();
-        const step = (t) => {
-          const p = Math.min(1, (t - t0) / 1400);
-          const eased = 1 - Math.pow(1 - p, 3);
-          el.textContent = fmt(Math.round(target * eased), suffix);
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      };
-      const nums = strip.querySelectorAll('.gft-stat-num');
-      if ('IntersectionObserver' in window) {
-        const sio = new IntersectionObserver(
-          (entries) => {
-            for (const e of entries) {
-              if (e.isIntersecting) {
-                nums.forEach(run);
-                sio.disconnect();
-              }
-            }
-          },
-          { threshold: 0.4 },
-        );
-        sio.observe(strip);
-      } else {
-        nums.forEach(run);
+<meta property="og:type" content="website" />
+<meta property="og:url" content={canonicalURL.href} />
+<meta property="og:image" content={image} />
+<meta property="og:locale" content={isVI ? 'vi_VN' : 'en_US'} />
+<meta property="og:site_name" content={isVI ? 'gofile-tool — Công cụ Gofile' : 'gofile-tool — Gofile CLI & SDK'} />
+
+{lang === 'vi' ? (
+  <>
+    <meta name="description" content="gofile-tool: tải lên và tải xuống Gofile từ dòng lệnh với QuickJS, không cần trình duyệt. CLI + SDK Python 3.11+, MCP server, Docker, gft queue / sync / watch / serve, mã hóa AES-256-GCM." />
+    <meta property="og:title" content="gofile-tool — Công cụ Gofile (CLI + SDK + MCP)" />
+    <meta property="og:description" content="Tải lên/tải xuống Gofile từ dòng lệnh không cần trình duyệt, có QuickJS auth, pool token, queue, sync, mã hóa." />
+  </>
+) : (
+  <>
+    <meta name="description" content="gofile-tool: upload and download Gofile from the command line with browser-free QuickJS auth. CLI + Python SDK 3.11+, MCP server, Docker, gft queue / sync / watch / serve, AES-256-GCM encryption." />
+    <meta property="og:title" content="gofile-tool — Gofile CLI & SDK" />
+    <meta property="og:description" content="Browser-free Gofile uploader and downloader with QuickJS auth, token pools, queue, sync, and encryption." />
+  </>
+)}
+
+<script is:inline type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "gofile-tool",
+  "url": "https://ifprogod.github.io/gofile-tool/",
+  "description": "gofile-tool: upload and download Gofile from the command line with browser-free QuickJS auth. CLI + Python SDK 3.11+, MCP server, Docker, gft queue / sync / watch / serve, AES-256-GCM encryption."
+}
+</script>
+
+<script is:inline define:vars={{ base: '/gofile-tool' }}>
+(function () {
+  if (typeof document === 'undefined') { return; }
+
+  // Persist language preference
+  var path = location.pathname;
+  if (path.indexOf('/vi/') === 0 || path === '/vi') {
+    document.documentElement.lang = 'vi';
+  } else {
+    document.documentElement.lang = 'en';
+  }
+
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var root = document.documentElement;
+  var nav = document.querySelector('.sl-nav');
+  var navLink = nav ? nav.querySelector('a') : null;
+  var navIcon = navLink ? navLink.querySelector('.sl-nav-title') : null;
+  var navText = navLink ? (navIcon ? navIcon.textContent || '' : navLink.textContent || '') : '';
+  var main = document.querySelector('main');
+  var hero = document.querySelector('.hero');
+  var statsWrap = document.querySelector('.gft-stats');
+  var hasStats = statsWrap ? !!statsWrap.querySelector('.gft-stat') : false;
+  var hasHero = !!hero;
+
+  // Reading progress bar
+  var progressBar = document.createElement('div');
+  progressBar.id = 'reading-progress';
+  progressBar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(progressBar);
+
+  // Header compact state + back-to-top FAB (share the scroll listener below)
+  var header = document.querySelector('.site-header');
+  var topBtn = null;
+  if (!document.getElementById('gft-top')) {
+    topBtn = document.createElement('button');
+    topBtn.id = 'gft-top';
+    topBtn.type = 'button';
+    topBtn.setAttribute('aria-label', 'Back to top');
+    topBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+    document.body.appendChild(topBtn);
+    topBtn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  } else {
+    topBtn = document.getElementById('gft-top');
+  }
+
+  function update() {
+    var y = window.scrollY || 0;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, y / max) : 0;
+    progressBar.style.transform = 'scaleX(' + p + ')';
+    if (header) header.classList.toggle('compact', y > 12);
+    if (topBtn) topBtn.classList.toggle('on', y > 500);
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+
+  // Hero constellation canvas + cursor spotlight
+  if (hero && !reduced) {
+    var cv = document.createElement('canvas');
+    cv.id = 'gft-hero-canvas';
+    cv.setAttribute('aria-hidden', 'true');
+    hero.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var W = 0, H = 0, dots = [], rafId = 0, running = false;
+    var palette = ['rgba(167,139,250,', 'rgba(245,158,11,', 'rgba(255,255,255,'];
+
+    function sizeCanvas() {
+      var r = hero.getBoundingClientRect();
+      W = Math.max(1, r.width);
+      H = Math.max(1, r.height);
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.max(26, Math.min(72, Math.round(W / 18)));
+      dots = [];
+      for (var i = 0; i < n; i++) {
+        dots.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.32,
+          vy: (Math.random() - 0.5) * 0.32,
+          r: Math.random() * 1.6 + 0.6,
+          c: palette[i % 3] + (Math.random() * 0.4 + 0.45).toFixed(2) + ')'
+        });
       }
     }
+
+    function step() {
+      if (!running) { return; }
+      ctx.clearRect(0, 0, W, H);
+      var i, j, a, b, dx, dy, d2, maxD = 130;
+      for (i = 0; i < dots.length; i++) {
+        a = dots[i];
+        a.x += a.vx; a.y += a.vy;
+        if (a.x < -8) { a.x = W + 8; } else if (a.x > W + 8) { a.x = -8; }
+        if (a.y < -8) { a.y = H + 8; } else if (a.y > H + 8) { a.y = -8; }
+      }
+      ctx.lineWidth = 1;
+      for (i = 0; i < dots.length; i++) {
+        a = dots[i];
+        for (j = i + 1; j < dots.length; j++) {
+          b = dots[j];
+          dx = a.x - b.x; dy = a.y - b.y;
+          d2 = dx * dx + dy * dy;
+          if (d2 < maxD * maxD) {
+            var alpha = (1 - Math.sqrt(d2) / maxD) * 0.32;
+            ctx.strokeStyle = 'rgba(167,139,250,' + alpha.toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+      for (i = 0; i < dots.length; i++) {
+        a = dots[i];
+        ctx.fillStyle = a.c;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      rafId = requestAnimationFrame(step);
+    }
+
+    sizeCanvas();
+    window.addEventListener('resize', sizeCanvas);
+    var heroIO = new IntersectionObserver(function (entries) {
+      var vis = entries[0].isIntersecting;
+      if (vis && !running) {
+        running = true;
+        step();
+      } else if (!vis && running) {
+        running = false;
+        cancelAnimationFrame(rafId);
+      }
+    }, { threshold: 0 });
+    heroIO.observe(hero);
+
+    if (matchMedia('(hover: hover)').matches) {
+      hero.addEventListener('pointermove', function (e) {
+        var r = hero.getBoundingClientRect();
+        hero.style.setProperty('--sx', (e.clientX - r.left) + 'px');
+        hero.style.setProperty('--sy', (e.clientY - r.top) + 'px');
+      });
+    }
+  }
+
+  // Cards: 3D tilt + glare tracking
+  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var tiltCard = null;
+    function resetTilt(c) {
+      if (!c) { return; }
+      c.style.setProperty('--rx', '0deg');
+      c.style.setProperty('--ry', '0deg');
+      c.style.setProperty('--mx', '50%');
+      c.style.setProperty('--my', '0%');
+    }
+    document.addEventListener('pointermove', function (e) {
+      var t = e.target;
+      var c = t && t.closest ? t.closest('.card, .sl-card') : null;
+      if (c !== tiltCard) {
+        resetTilt(tiltCard);
+        tiltCard = c;
+      }
+      if (!c) { return; }
+      var r = c.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width;
+      var py = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--rx', ((0.5 - py) * 7).toFixed(2) + 'deg');
+      c.style.setProperty('--ry', ((px - 0.5) * 9).toFixed(2) + 'deg');
+      c.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      c.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+    }, { passive: true });
+  }
+
+  if (reduced) { return; }
+
+  // Scroll reveal for content blocks
+  if (main) {
+    var els = main.querySelectorAll('h2, h3, aside, blockquote, table');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  }
+
+  // Stat count-up
+  if (statsWrap && hasStats) {
+    var numbers = statsWrap.querySelectorAll('.gft-stat-number');
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        cio.unobserve(entry.target);
+        var raw = entry.target.getAttribute('data-value') || entry.target.textContent || '0';
+        var target = parseFloat(raw.replace(/,/g, ''));
+        if (isNaN(target)) { return; }
+        var dur = 1400;
+        var start = null;
+        function tick(ts) {
+          if (start === null) { start = ts; }
+          var t = Math.min(1, (ts - start) / dur);
+          var eased = 1 - Math.pow(1 - t, 4);
+          var val = Math.round(target * eased);
+          if (target > 1000000000) {
+            entry.target.textContent = (val / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B+';
+          } else if (target >= 1000000) {
+            entry.target.textContent = (val / 1000000).toFixed(1).replace(/\.0$/, '') + 'M+';
+          } else {
+            entry.target.textContent = val.toLocaleString() + '+';
+          }
+          if (t < 1) { requestAnimationFrame(tick); }
+        }
+        if (target === 0) { return; }
+        if (target > 1000000000) {
+          entry.target.textContent = target.toFixed(1).replace(/\.0$/, '') + 'B+';
+        } else if (target >= 1000000) {
+          entry.target.textContent = (target / 1000000).toFixed(1).replace(/\.0$/, '') + 'M+';
+        } else {
+          entry.target.textContent = target.toLocaleString() + '+';
+        }
+        requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.5 });
+    numbers.forEach(function (n) { cio.observe(n); });
+  }
+
+  // Scroll-linked hero fade (splash pages only)
+  if (hero && hasHero && !hasStats) {
+    var ticking = false;
+    function onScroll() {
+      if (ticking) { return; }
+      ticking = true;
+      requestAnimationFrame(function () {
+        var y = window.scrollY || 0;
+        var vh = window.innerHeight || 1;
+        var p = Math.min(1, y / (vh * 0.7));
+        hero.style.opacity = String(1 - p * 0.55);
+        ticking = false;
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  // Ensure first-visit theme matches the site default
+  if (!localStorage.getItem('starlight-theme')) {
+    root.setAttribute('data-theme', 'dark');
+  }
+
+  // Re-sync nav text after language change without reload
+  var observer = new MutationObserver(function () {
+    var link = document.querySelector('.sl-nav a');
+    var icon = link ? link.querySelector('.sl-nav-title') : null;
+    var txt = link ? (icon ? icon.textContent || '' : link.textContent || '') : '';
+    if (txt !== navText) {
+      navText = txt;
+      root.dataset.navText = txt;
+    }
   });
+  observer.observe(document.querySelector('.site-header') || document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+})();
 </script>

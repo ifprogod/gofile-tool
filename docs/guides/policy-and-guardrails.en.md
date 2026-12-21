@@ -1,4 +1,4 @@
-# Policy & guardrails (`gft.policy.toml`) (`0.2.4`)
+# Policy & guardrails (`gft.policy.toml`) (`0.2.5`)
 
 Declarative safety rails that run **before every command** — local or network —
 at a single dispatch choke point. A policy file can deny commands, cap how many
