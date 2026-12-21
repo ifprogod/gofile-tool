@@ -6,7 +6,7 @@ from gofile_tool import __version__
 from gofile_tool.launcher import entrypoint
 
 
-@pytest.mark.parametrize("flag", ["--version", "-V"])
+@pytest.mark.parametrize("flag", ["--version", "-V", "-v"])
 def test_version_fast_path_does_not_import_cli(monkeypatch, capsys, flag):
     monkeypatch.delitem(sys.modules, "gofile_tool.cli", raising=False)
     monkeypatch.setattr(sys, "argv", ["gft", flag])

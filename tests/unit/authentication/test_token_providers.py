@@ -43,6 +43,37 @@ def test_quickjs_and_auto_token_provider(monkeypatch: pytest.MonkeyPatch) -> Non
     assert auto.get("tok999999", timeout=5.0).startswith("qjs_wt_")
 
 
+def test_quickjs_window_offset_generates_and_caches_adjacent_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_script = "function generateWT(data) { return 'wt_' + Date.now(); }"
+
+    class FakeResp:
+        status_code = 200
+        headers = {"Content-Length": str(len(fake_script))}
+
+        def __enter__(self) -> "FakeResp":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            pass
+
+        def iter_content(self, chunk_size: int = 65536):  # type: ignore[no-untyped-def]
+            yield fake_script.encode("utf-8")
+
+    monkeypatch.setattr("requests.Session.get", lambda self, url, **kw: FakeResp())
+    provider = QuickJSTokenProvider()
+    current = provider.get("tok-window", timeout=5.0)
+    previous = provider.get("tok-window", timeout=5.0, window_offset=-1)
+    assert current != previous
+    # The provider keeps one cached entry, so the offset token must stay cache-resident.
+    assert provider.get("tok-window", timeout=5.0, window_offset=-1) == previous
+    auto = AutoTokenProvider()
+    auto_current = auto.get("tok-auto", timeout=5.0)
+    auto_previous = auto.get("tok-auto", timeout=5.0, window_offset=-1)
+    assert auto_current != auto_previous
+
+
 def test_token_pool_file_security_rotation_and_pool_quota(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

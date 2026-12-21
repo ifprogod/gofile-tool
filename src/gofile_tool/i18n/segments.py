@@ -56,6 +56,15 @@ _SEGMENTS = (
     ("Unknown command for help: ", "Lệnh không xác định cho help: "),
     ("unrecognized arguments: ", "tham số không được nhận diện: "),
     ("the following arguments are required: ", "thiếu tham số bắt buộc: "),
+    (
+        "COMMAND is required; run `gft -h` for the full command list "
+        "or `gft help COMMAND` for one command",
+        "thiếu tham số bắt buộc: COMMAND; chạy `gft -h` để xem toàn bộ danh sách "
+        "lệnh hoặc `gft help COMMAND` cho một lệnh",
+    ),
+    ("; did you mean `gft ", "; phải chăng bạn muốn `gft "),
+    ("Invalid duration ", "thời lượng không hợp lệ "),
+    ("(use s, m, h, d)", "(dùng s, m, h, d)"),
     ("invalid choice: ", "lựa chọn không hợp lệ: "),
     ("Permission denied", "Không có quyền truy cập"),
     ("Invalid input", "Đầu vào không hợp lệ"),

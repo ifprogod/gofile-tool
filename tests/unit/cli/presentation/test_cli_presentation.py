@@ -74,9 +74,19 @@ def test_help_is_grouped_complete_and_has_compact_usage():
     for name in set(COMMANDS + EXTENDED_COMMANDS + list(ALIASES)):
         assert name in text
     assert "gft help COMMAND" in text
+    for section in (
+        "upload and sync jobs",
+        "archive and pack",
+        "crypto",
+        "repo and backup",
+        "serve and controlplane",
+        "automation (lifecycle, watch, git-lfs, tui)",
+    ):
+        assert section in text
+    assert "-v, -V, --version" in text
 
 
-@pytest.mark.parametrize("flag", ["--help", "--version"])
+@pytest.mark.parametrize("flag", ["--help", "--version", "-v"])
 def test_help_version_do_not_load_network_browser_or_render_stack(flag):
     code = (
         "import sys; from gofile_tool.cli import entrypoint; "

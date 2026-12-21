@@ -127,6 +127,47 @@ def test_documented_owner_and_quota_errors_are_nonretryable(monkeypatch, g, stat
     assert session.request.call_count == 1
 
 
+def test_website_token_window_mismatch_resends_adjacent_windows(monkeypatch, g):
+    g.retries = 0
+    provider = Mock()
+    provider.get.side_effect = ["wt-current", "wt-minus", "wt-plus"]
+    g.provider = provider
+    s = network(
+        monkeypatch,
+        g,
+        [
+            Response(status=401, payload={"status": "error-notPremium"}),
+            Response(status=401, payload={"status": "error-notPremium"}),
+            Response(payload={"status": "ok", "data": {}}),
+        ],
+    )
+    assert g.request("GET", "/test", website=True)["status"] == "ok"
+    assert s.request.call_count == 3
+    assert provider.get.call_count == 3
+    assert provider.get.call_args_list[1].kwargs["window_offset"] == -1
+    assert provider.get.call_args_list[2].kwargs["window_offset"] == 1
+    assert provider.invalidate.call_count == 2
+
+
+def test_website_token_window_retry_exhausts_before_failing(monkeypatch, g):
+    g.retries = 0
+    provider = Mock()
+    provider.get.return_value = "wt"
+    g.provider = provider
+    s = network(
+        monkeypatch,
+        g,
+        [Response(status=401, payload={"status": "error-notPremium"})] * 3,
+    )
+    with pytest.raises(GofileError) as error:
+        g.request("GET", "/test", website=True)
+    assert error.value.code == "ACCESS_DENIED"
+    assert error.value.api_status == "error-notPremium"
+    assert s.request.call_count == 3
+    assert provider.get.call_count == 3
+    assert provider.invalidate.call_count == 2
+
+
 @pytest.mark.parametrize("failure", ["timeout", "unavailable"])
 def test_guest_account_creation_is_never_automatically_replayed(monkeypatch, g, failure):
     import requests

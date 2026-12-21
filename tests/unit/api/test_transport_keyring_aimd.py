@@ -30,7 +30,7 @@ class _Resp:
 
 
 class _Provider:
-    def get(self, token: str, timeout: float = 45) -> str:  # noqa: ARG002
+    def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:  # noqa: ARG002
         return "website-token"
 
 

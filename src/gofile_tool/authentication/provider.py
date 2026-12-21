@@ -33,9 +33,11 @@ class BrowserTokenProvider:
         self.proxy_prefix = proxy_prefix
         self.sandbox = sandbox
         self.script_sha256: Optional[str] = None
-        self.cache: Optional[tuple[tuple[str, int], float, str]] = None
+        self.cache: Optional[tuple[tuple[str, int, int], float, str]] = None
 
-    def _spawn_browser(self, token: str, timeout: float) -> tuple[str, Optional[str]]:
+    def _spawn_browser(
+        self, token: str, timeout: float, window_offset: int = 0
+    ) -> tuple[str, Optional[str]]:
         """Run the browser worker subprocess; return `(website_token, script_sha256)`."""
         try:
             result = subprocess.run(
@@ -49,6 +51,7 @@ class BrowserTokenProvider:
                         "language": LANG,
                         "sandbox": self.sandbox,
                         "timeout_ms": max(100, int((timeout - 2) * 1000)),
+                        "window_offset_ms": int(window_offset) * 14400 * 1000,
                     }
                 ),
                 text=True,
@@ -97,13 +100,13 @@ class BrowserTokenProvider:
                 "The website generator may also have changed.",
             ) from None
 
-    def get(self, token: str, timeout: float = 45) -> str:
+    def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:
         """Return a cached or freshly generated website token from the browser worker."""
         now = time.time()
-        key = (token, int(now // 14400))
+        key = (token, int(now // 14400), int(window_offset))
         if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
             return self.cache[2]
-        wt, script_sha256 = self._spawn_browser(token, timeout)
+        wt, script_sha256 = self._spawn_browser(token, timeout, window_offset=window_offset)
         self.script_sha256 = script_sha256
         self.cache = (key, now, wt)
         return wt
@@ -137,10 +140,10 @@ class AutoTokenProvider:
         self.script_sha256: Optional[str] = None
         self.backend: Optional[str] = None
 
-    def get(self, token: str, timeout: float = 45) -> str:
+    def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:
         """Return a website token from QuickJS, falling back to the browser provider."""
         try:
-            wt = self.quickjs.get(token, timeout=min(timeout, 15))
+            wt = self.quickjs.get(token, timeout=min(timeout, 15), window_offset=window_offset)
             self.script_sha256 = self.quickjs.script_sha256
             self.backend = "quickjs"
             return wt
@@ -149,7 +152,7 @@ class AutoTokenProvider:
                 # Chromium does not honor the explicit Requests CA bundle; failing closed is
                 # preferable to silently using a different trust store.
                 raise
-            wt = self.browser.get(token, timeout=timeout)
+            wt = self.browser.get(token, timeout=timeout, window_offset=window_offset)
             self.script_sha256 = self.browser.script_sha256
             self.backend = "browser"
             return wt

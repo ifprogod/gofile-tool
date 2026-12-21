@@ -31,9 +31,9 @@ content ID, đường dẫn hoặc target lệnh
 
 in thông báo help này rồi thoát
 
-#### `-V / --version`
+#### `-v / -V / --version`
 
-in số phiên bản chương trình rồi thoát
+show program's version number and exit
 
 ### truyền tải
 
@@ -79,6 +79,12 @@ bật pacing worker/request nhận biết tắc nghẽn AIMD
 
 Default: `False`.
 
+#### `--max-rps`
+
+cooperative ceiling: never exceed N API requests/sec (0 = unlimited)
+
+Default: `0`.
+
 #### `--hash-cache`
 
 sync/watch/lifecycle: file hash cache SQLite cục bộ (dev, inode, size, mtime_ns)
@@ -93,223 +99,61 @@ Default: `False`.
 
 download: quota cache blob với xóa LRU (mặc định 5G, env GFT_CACHE_MAX_BYTES)
 
-#### `--parity-shards`
+#### `--folder-id`
 
-pack-upload: mảnh parity Reed-Solomon GF(2^8), 0..64 (mặc định 0; <=128 mảnh dữ liệu)
+thư mục đích sở hữu cho upload hoặc sync
 
-Default: `0`.
+#### `--upload-region`
 
-#### `--direct-unpack`
+vùng upload (`fastest` dò endpoint độ trễ thấp nhất; mặc định: auto)
 
-pack-download: tái dựng pwrite song song zero-staging
-
-Default: `False`.
-
-#### `--source`
-
-pack-heal: nguồn vá (auto: dùng --source-file nếu có, không thì parity; mặc định auto)
-
-Choices: `auto`, `local`, `parity`.
+Choices: `auto`, `fastest`, `eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao`.
 
 Default: `'auto'`.
 
-#### `--source-file`
+#### `--public`
 
-pack-heal: bản gốc còn nguyên trên đĩa cục bộ để cắt lại các mảnh thiếu
-
-#### `--archive-compression`
-
-archive-upload: codec nén (gzip, zstd hoặc none; none không mã hóa sẽ thêm index .gftidx.json cho archive-extract
-
-Choices: `gzip`, `zstd`, `none`.
-
-Default: `'gzip'`.
-
-#### `--member`
-
-archive-extract: đường dẫn thành viên tương đối trong .tar có index (+ .gftidx.json)
-
-#### `--kdf`
-
-encrypt/archive-upload: KDF passphrase AEAD (pbkdf2 hoặc argon2id)
-
-Choices: `pbkdf2`, `argon2id`.
-
-Default: `'pbkdf2'`.
-
-#### `--recipient-pubkey`
-
-encrypt/archive-upload: khóa công khai người nhận X25519 (hex) cho GFTENC02
-
-#### `--identity-key-env`
-
-decrypt/archive-download/serve: biến môi trường chứa khóa riêng X25519 (hex)
-
-#### `--encrypt-filenames`
-
-encrypt: mã hóa tên file metadata HMAC-SIV tất định
+công bố file đã upload và thư mục cha
 
 Default: `False`.
 
-#### `--sign-key-env`
+#### `-y / --yes`
 
-sign/pack-upload/repo: biến môi trường chứa khóa riêng ký Ed25519 (hex)
-
-#### `--verify-pubkey`
-
-verify-sig/pack-download/pack-inspect/pack-heal/repo: khóa công khai Ed25519 (hex)
-
-#### `--key-type`
-
-keygen: thuật toán cặp khóa bất đối xứng (x25519 hoặc ed25519)
-
-Choices: `x25519`, `ed25519`.
-
-Default: `'x25519'`.
-
-#### `--audit`
-
-keygen: sinh keypair Ed25519 ký audit vào thư mục cấu hình (0600)
+xác nhận thay đổi xóa/expiry không hỏi lại
 
 Default: `False`.
 
-#### `--recipient`
+#### `--include`
 
-envelope-encrypt: khóa công khai người nhận X25519 (lặp được, hex)
+glob đường dẫn tương đối để bao gồm
 
-Default: `[]`.
+#### `--exclude`
 
-#### `--passphrase-env`
+glob đường dẫn tương đối để loại
 
-envelope-encrypt: biến môi trường chứa passphrase (lặp được)
+#### `--min-size`
 
-Default: `[]`.
-
-#### `--role`
-
-controlplane-user-add: vai trò RBAC (mặc định viewer)
-
-Choices: `viewer`, `operator`, `admin`.
-
-Default: `'viewer'`.
-
-#### `--audit-log`
-
-controlplane-user-add: đường dẫn audit JSONL (mặc định .gft-controlplane-audit.jsonl)
-
-#### `--allow-remote`
-
-webui: cho bind đúng một địa chỉ không-loopback phía sau TLS reverse-proxy (yêu cầu GFT_WEB_TOKEN mạnh; bind wildcard vẫn bị từ chối)
-
-Default: `False`.
-
-#### `--repo-action`
-
-repo: sub-action kho backup FastCDC
-
-Choices: `init`, `backup`, `snapshots`, `restore`, `check`.
-
-Default: `'snapshots'`.
-
-#### `--snapshot-id`
-
-repo restore: định danh snapshot hoặc 'latest'
-
-Default: `'latest'`.
-
-#### `--tag`
-
-repo backup: tag snapshot tùy chọn
-
-Default: `''`.
-
-#### `--prune`
-
-repo check: xóa các khối dữ liệu từ xa không còn được tham chiếu (yêu cầu --yes)
-
-Default: `False`.
-
-#### `--protocol`
-
-serve: giao thức gateway cục bộ (http, webdav hoặc s3)
-
-Choices: `http`, `webdav`, `s3`.
-
-Default: `'http'`.
-
-#### `--bind-host`
-
-serve: địa chỉ interface cục bộ (mặc định 127.0.0.1)
-
-Default: `'127.0.0.1'`.
-
-#### `--port`
-
-serve: cổng TCP cục bộ (0 chọn cổng tạm)
-
-Default: `8080`.
-
-#### `--bucket`
-
-serve --protocol s3: tên bucket ảo (mặc định gofile)
-
-Default: `'gofile'`.
-
-#### `--gateway-auth-env`
-
-serve: biến môi trường chứa secret Bearer/Basic, hoặc S3 ACCESS_KEY:SECRET_KEY
-
-#### `--serve-requests`
-
-serve: xử lý N request rồi thoát (0 liên tục, -1 chỉ kiểm bind)
+số byte tối thiểu
 
 Default: `0`.
 
-#### `--lifecycle-action`
+#### `--max-size`
 
-lifecycle: sub-action watchdog expiry & mirror
+số byte tối đa
 
-Choices: `audit`, `keepalive`, `heal`.
+#### `--max-files`
 
-Default: `'audit'`.
+Tham số vị trí.
 
-#### `--warn-days`
+Default: `10000000`.
 
-lifecycle audit: cảnh báo khi expiry còn trong N ngày (mặc định 7)
+#### `-n / --dry-run`
 
-Default: `7`.
-
-#### `--extend-days`
-
-lifecycle keepalive: kéo dài expiry thêm N ngày (mặc định 30)
-
-Default: `30`.
-
-#### `--watch-interval`
-
-watch/schedule: khoảng poll tính bằng giây (mặc định 2,0)
-
-Default: `2.0`.
-
-#### `--max-cycles`
-
-watch/schedule: số vòng poll có chặn trước khi thoát (0 chạy liên tục)
-
-Default: `1`.
-
-#### `--lfs-mode`
-
-git-lfs: in đoạn config git hoặc chạy transfer agent JSONL tùy chỉnh
-
-Choices: `config`, `transfer`.
-
-Default: `'config'`.
-
-#### `--once`
-
-tui: render một frame dashboard rồi thoát; schedule: chạy một vòng; webui: kiểm bind rồi thoát
+lập kế hoạch truyền tải; kế hoạch upload chỉ đọc metadata cục bộ
 
 Default: `False`.
+
+### upload và đồng bộ
 
 #### `--upload-workers`
 
@@ -324,6 +168,12 @@ bật kiểm hash; ghi đè profile
 #### `--no-verify`
 
 kiểm theo size tường minh
+
+Default: `False`.
+
+#### `--replace`
+
+single file: swap an existing same-name file in --folder-id (upload under a temp name, verify, delete the old records, rename) — never deletes before the new bytes verify
 
 Default: `False`.
 
@@ -447,57 +297,231 @@ seed lấy mẫu tất định cho `--verify-sample` (mặc định 0)
 
 phát lại kết quả upload đã hoàn thành thay vì gửi lần nữa; bỏ KEY để tự sinh khóa theo kế hoạch + đích, chia bucket10 phút
 
-#### `--folder-id`
+### archive và pack
 
-thư mục đích sở hữu cho upload hoặc sync
+#### `--parity-shards`
 
-#### `--upload-region`
-
-vùng upload (`fastest` dò endpoint độ trễ thấp nhất; mặc định: auto)
-
-Choices: `auto`, `fastest`, `eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao`.
-
-Default: `'auto'`.
-
-#### `--public`
-
-công bố file đã upload và thư mục cha
-
-Default: `False`.
-
-#### `-y / --yes`
-
-xác nhận thay đổi xóa/expiry không hỏi lại
-
-Default: `False`.
-
-#### `--include`
-
-glob đường dẫn tương đối để bao gồm
-
-#### `--exclude`
-
-glob đường dẫn tương đối để loại
-
-#### `--min-size`
-
-số byte tối thiểu
+pack-upload: mảnh parity Reed-Solomon GF(2^8), 0..64 (mặc định 0; <=128 mảnh dữ liệu)
 
 Default: `0`.
 
-#### `--max-size`
+#### `--direct-unpack`
 
-số byte tối đa
+pack-download: tái dựng pwrite song song zero-staging
 
-#### `--max-files`
+Default: `False`.
 
-Tham số vị trí.
+#### `--source`
 
-Default: `10000000`.
+pack-heal: nguồn vá (auto: dùng --source-file nếu có, không thì parity; mặc định auto)
 
-#### `-n / --dry-run`
+Choices: `auto`, `local`, `parity`.
 
-lập kế hoạch truyền tải; kế hoạch upload chỉ đọc metadata cục bộ
+Default: `'auto'`.
+
+#### `--source-file`
+
+pack-heal: bản gốc còn nguyên trên đĩa cục bộ để cắt lại các mảnh thiếu
+
+#### `--archive-compression`
+
+archive-upload: codec nén (gzip, zstd hoặc none; none không mã hóa sẽ thêm index .gftidx.json cho archive-extract
+
+Choices: `gzip`, `zstd`, `none`.
+
+Default: `'gzip'`.
+
+#### `--member`
+
+archive-extract: đường dẫn thành viên tương đối trong .tar có index (+ .gftidx.json)
+
+### mã hóa
+
+#### `--kdf`
+
+encrypt/archive-upload: KDF passphrase AEAD (pbkdf2 hoặc argon2id)
+
+Choices: `pbkdf2`, `argon2id`.
+
+Default: `'pbkdf2'`.
+
+#### `--recipient-pubkey`
+
+encrypt/archive-upload: khóa công khai người nhận X25519 (hex) cho GFTENC02
+
+#### `--identity-key-env`
+
+decrypt/archive-download/serve: biến môi trường chứa khóa riêng X25519 (hex)
+
+#### `--encrypt-filenames`
+
+encrypt: mã hóa tên file metadata HMAC-SIV tất định
+
+Default: `False`.
+
+#### `--sign-key-env`
+
+sign/pack-upload/repo: biến môi trường chứa khóa riêng ký Ed25519 (hex)
+
+#### `--verify-pubkey`
+
+verify-sig/pack-download/pack-inspect/pack-heal/repo: khóa công khai Ed25519 (hex)
+
+#### `--key-type`
+
+keygen: thuật toán cặp khóa bất đối xứng (x25519 hoặc ed25519)
+
+Choices: `x25519`, `ed25519`.
+
+Default: `'x25519'`.
+
+#### `--audit`
+
+keygen: sinh keypair Ed25519 ký audit vào thư mục cấu hình (0600)
+
+Default: `False`.
+
+#### `--recipient`
+
+envelope-encrypt: khóa công khai người nhận X25519 (lặp được, hex)
+
+Default: `[]`.
+
+#### `--passphrase-env`
+
+envelope-encrypt: biến môi trường chứa passphrase (lặp được)
+
+Default: `[]`.
+
+### repo và backup
+
+#### `--repo-action`
+
+repo: sub-action kho backup FastCDC
+
+Choices: `init`, `backup`, `snapshots`, `restore`, `check`.
+
+Default: `'snapshots'`.
+
+#### `--snapshot-id`
+
+repo restore: định danh snapshot hoặc 'latest'
+
+Default: `'latest'`.
+
+#### `--tag`
+
+repo backup: tag snapshot tùy chọn
+
+Default: `''`.
+
+#### `--prune`
+
+repo check: xóa các khối dữ liệu từ xa không còn được tham chiếu (yêu cầu --yes)
+
+Default: `False`.
+
+### serve và controlplane
+
+#### `--role`
+
+controlplane-user-add: vai trò RBAC (mặc định viewer)
+
+Choices: `viewer`, `operator`, `admin`.
+
+Default: `'viewer'`.
+
+#### `--audit-log`
+
+controlplane-user-add: đường dẫn audit JSONL (mặc định .gft-controlplane-audit.jsonl)
+
+#### `--allow-remote`
+
+webui: cho bind đúng một địa chỉ không-loopback phía sau TLS reverse-proxy (yêu cầu GFT_WEB_TOKEN mạnh; bind wildcard vẫn bị từ chối)
+
+Default: `False`.
+
+#### `--protocol`
+
+serve: giao thức gateway cục bộ (http, webdav hoặc s3)
+
+Choices: `http`, `webdav`, `s3`.
+
+Default: `'http'`.
+
+#### `--bind-host`
+
+serve: địa chỉ interface cục bộ (mặc định 127.0.0.1)
+
+Default: `'127.0.0.1'`.
+
+#### `--port`
+
+serve: cổng TCP cục bộ (0 chọn cổng tạm)
+
+Default: `8080`.
+
+#### `--bucket`
+
+serve --protocol s3: tên bucket ảo (mặc định gofile)
+
+Default: `'gofile'`.
+
+#### `--gateway-auth-env`
+
+serve: biến môi trường chứa secret Bearer/Basic, hoặc S3 ACCESS_KEY:SECRET_KEY
+
+#### `--serve-requests`
+
+serve: xử lý N request rồi thoát (0 liên tục, -1 chỉ kiểm bind)
+
+Default: `0`.
+
+### tự động hóa (lifecycle, watch, git-lfs, tui)
+
+#### `--lifecycle-action`
+
+lifecycle: sub-action watchdog expiry & mirror
+
+Choices: `audit`, `keepalive`, `heal`.
+
+Default: `'audit'`.
+
+#### `--warn-days`
+
+lifecycle audit: cảnh báo khi expiry còn trong N ngày (mặc định 7)
+
+Default: `7`.
+
+#### `--extend-days`
+
+lifecycle keepalive: kéo dài expiry thêm N ngày (mặc định 30)
+
+Default: `30`.
+
+#### `--watch-interval`
+
+watch/schedule: khoảng poll tính bằng giây (mặc định 2,0)
+
+Default: `2.0`.
+
+#### `--max-cycles`
+
+watch/schedule: số vòng poll có chặn trước khi thoát (0 chạy liên tục)
+
+Default: `1`.
+
+#### `--lfs-mode`
+
+git-lfs: in đoạn config git hoặc chạy transfer agent JSONL tùy chỉnh
+
+Choices: `config`, `transfer`.
+
+Default: `'config'`.
+
+#### `--once`
+
+tui: render một frame dashboard rồi thoát; schedule: chạy một vòng; webui: kiểm bind rồi thoát
 
 Default: `False`.
 
@@ -705,13 +729,13 @@ cũng replay tạo tài khoản khách sau lỗi retryable (có thể tạo thê
 
 Default: `False`.
 
-### output
-
 ### policy
 
 #### `--policy`
 
 guardrail policy TOML (mặc định: $XDG_CONFIG_HOME/gofile-tool/gft.policy.toml, rồi ./gft.policy.toml)
+
+### output
 
 #### `--json`
 

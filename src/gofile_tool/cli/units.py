@@ -43,6 +43,12 @@ def byte_rate(value: str) -> float:
 
 def duration(value: str) -> float:
     """Parse a duration such as `30m` and return seconds."""
-    return float(
-        quantity(value, {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}, "duration (s, m, h, d)")
-    )
+    try:
+        return float(
+            quantity(
+                value, {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}, "duration (s, m, h, d)"
+            )
+        )
+    except argparse.ArgumentTypeError:
+        # Name the offending value: argparse's `-tui` cluster error otherwise hides it.
+        raise argparse.ArgumentTypeError(f"Invalid duration {value!r} (use s, m, h, d)") from None

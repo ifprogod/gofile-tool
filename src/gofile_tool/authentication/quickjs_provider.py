@@ -40,7 +40,7 @@ class QuickJSTokenProvider:
         self.ua = ua
         self.language = language
         self.script_sha256: Optional[str] = None
-        self.cache: Optional[tuple[tuple[str, int], float, str]] = None
+        self.cache: Optional[tuple[tuple[str, int, int], float, str]] = None
 
     def _fetch_script(self, timeout: float) -> bytes:
         with requests.Session() as session:
@@ -70,7 +70,9 @@ class QuickJSTokenProvider:
                         chunks.append(chunk)
                 return b"".join(chunks)
 
-    def _evaluate(self, script_text: str, token: str, timeout: float) -> str:
+    def _evaluate(
+        self, script_text: str, token: str, timeout: float, window_offset: int = 0
+    ) -> str:
         import importlib
 
         quickjs: Any = importlib.import_module("quickjs")
@@ -83,6 +85,13 @@ class QuickJSTokenProvider:
             f"var navigator = {{userAgent: {json.dumps(self.ua)}, language: {json.dumps(self.language)}}};"
             "var window = globalThis; var self = globalThis;"
         )
+        if window_offset:
+            # wt.obf.js derives the 4-hour bucket from Date.now; shifting it generates the
+            # token for an adjacent window when the server clock disagrees at the boundary.
+            prelude += (
+                "var __gftRealNow = Date.now;"
+                f"Date.now = function() {{ return __gftRealNow() + ({int(window_offset)} * 14400000); }};"
+            )
         ctx.eval(prelude)
         ctx.eval(script_text)
         fn = ctx.get("generateWT")
@@ -91,16 +100,16 @@ class QuickJSTokenProvider:
             raise ValueError("Invalid website token output from QuickJS")
         return wt
 
-    def get(self, token: str, timeout: float = 45) -> str:
+    def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:
         """Return a cached or freshly generated website token from the sandboxed QuickJS script."""
         now = time.time()
-        key = (token, int(now // 14400))
+        key = (token, int(now // 14400), int(window_offset))
         if self.cache and self.cache[0] == key and now - self.cache[1] < 600:
             return self.cache[2]
         try:
             body = self._fetch_script(timeout)
             digest = hashlib.sha256(body).hexdigest()
-            wt = self._evaluate(body.decode("utf-8"), token, timeout)
+            wt = self._evaluate(body.decode("utf-8"), token, timeout, window_offset)
             secrets = [token, wt]
             if self.proxy:
                 try:

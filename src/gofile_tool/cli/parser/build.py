@@ -94,7 +94,7 @@ def build_parser() -> Parser:
             "Executables: gft, gofile-tool, gf · MCP: gft-mcp"
         ),
     )
-    parser.add_argument("-V", "--version", action="version", version="gft " + __version__)
+    parser.add_argument("-v", "-V", "--version", action="version", version="gft " + __version__)
     parser.add_argument(
         "cmd",
         metavar="COMMAND",

@@ -26,12 +26,14 @@ def test_provider_auto_fallback_and_quickjs_builder(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(
         auto.quickjs,
         "get",
-        lambda token, timeout=15: (_ for _ in ()).throw(
+        lambda token, timeout=15, window_offset=0: (_ for _ in ()).throw(
             GofileError("WEBSITE_TOKEN_UNAVAILABLE", "x")
         ),
     )
     auto.browser.script_sha256 = "a" * 64
-    monkeypatch.setattr(auto.browser, "get", lambda token, timeout=45: "browser-wt")
+    monkeypatch.setattr(
+        auto.browser, "get", lambda token, timeout=45, window_offset=0: "browser-wt"
+    )
     assert auto.get("tok123") == "browser-wt"
     assert auto.backend == "browser"
     assert auto.script_sha256 == "a" * 64
@@ -115,12 +117,14 @@ def test_auto_provider_does_not_change_ca_trust_on_browser_fallback(
     monkeypatch.setattr(
         auto.quickjs,
         "get",
-        lambda token, timeout=15: (_ for _ in ()).throw(
+        lambda token, timeout=15, window_offset=0: (_ for _ in ()).throw(
             GofileError("WEBSITE_TOKEN_UNAVAILABLE", "quickjs unavailable")
         ),
     )
     browser_calls: list[str] = []
-    monkeypatch.setattr(auto.browser, "get", lambda token, timeout=45: browser_calls.append(token))
+    monkeypatch.setattr(
+        auto.browser, "get", lambda token, timeout=45, window_offset=0: browser_calls.append(token)
+    )
     with pytest.raises(GofileError, match="quickjs unavailable"):
         auto.get("fixture-token")
     assert browser_calls == []
