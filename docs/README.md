@@ -14,6 +14,22 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (nhánh phát hành; bản PyPI g�
 - **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [English troubleshooting guide](guides/troubleshooting.en.md) · [Website token đổi khi nào, vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md) · [Câu hỏi thường gặp](guides/faq.vi.md) · [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
 - **Định hướng & so sánh**: [Roadmap](ROADMAP.md) · [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](ecosystem/gofile-projects.md) · [Ghi công trong README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md#5-ghi-công).
 
+## Tất cả hướng dẫn
+
+- [Cài đặt, extras, nâng cấp và gỡ bỏ](guides/installation.vi.md)
+- [Tải lên Gofile từ dòng lệnh](guides/cli-upload.vi.md)
+- [Tải xuống từ dòng lệnh](guides/downloads.vi.md)
+- [Quy trình CLI: sync, streaming, mã hóa, sao lưu](guides/cli-workflows.vi.md)
+- [Vận hành offline, journal SQLite và hàng đợi download](guides/operations-and-queue.vi.md)
+- [Chính sách & hàng rào (`gft.policy.toml`)](guides/policy-and-guardrails.vi.md)
+- [MCP server cho Claude / Cursor](guides/mcp.vi.md)
+- [Python SDK v3 (`Gofile`, `AsyncGofile`)](guides/python-sdk.vi.md)
+- [Xoay website token — vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md)
+- [Xử lý sự cố, chẩn đoán và phục hồi](guides/troubleshooting.vi.md)
+- [Câu hỏi thường gặp](guides/faq.vi.md)
+- [Đối chiếu Gofile API và tương thích](guides/gofile-api-compatibility.vi.md)
+- [Di chuyển giữa các phiên bản](guides/migration.vi.md)
+
 ## Tham chiếu kỹ thuật đầy đủ
 
 - [CLI Reference: toàn bộ lệnh, alias, quyền và ví dụ (`0.2.5`)](reference/cli.md).

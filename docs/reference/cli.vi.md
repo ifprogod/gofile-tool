@@ -1,4 +1,4 @@
-# Tham chiếu CLI (`0.2.4`)
+# Tham chiếu CLI (`0.2.5`)
 
 ![Mẫu output Rich thực tế](../assets/cli-preview.svg)
 
@@ -169,7 +169,7 @@ gft webui --once --json
 - `--timeout N` (`-t`): timeout mỗi HTTP request (mặc định `30s`).
 - `--deadline N`: budget cứng của supervisor chuỗi tiến trình (`7200s` cho lệnh truyền tải; `300s` trường hợp khác). Khi hết deadline, supervisor cố terminate chuỗi tiến trình worker; kiểm trạng thái từ xa trước khi chạy lại mutation.
 - `--retries N` (`-r`): `0..100` (mặc định `2`), áp cho GET tất định và upload bị từ chối HTTP `429`/`5xx` hoặc chưa từng gửi, với backoff/jitter lũy thừa và xử lý `Retry-After`; upload không rõ kết quả và các mutation nội dung khác không bị replay, và tạo tài khoản khách chỉ replay với `--retry-guest`.
-- Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.4`.
+- Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.5`.
 
 ## 9. Biến môi trường & đầu vào bí mật
 

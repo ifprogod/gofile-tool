@@ -1,9 +1,9 @@
-# Tải lên Gofile từ dòng lệnh (`0.2.4`)
+# Tải lên Gofile từ dòng lệnh (`0.2.5`)
 
 `gft upload` là cách không tương tác để đẩy file và thư mục lên [gofile.io](https://gofile.io) từ shell, cron job hay CI pipeline: JSON ổn định trên stdout, mã thoát có tài liệu, journal chống đứt quãng, và không cần trình duyệt.
 
 - Danh mục cờ đầy đủ: [Tham chiếu CLI](../reference/cli.md) · [Catalog cờ sinh tự động](../reference/cli-options.md).
-- Hướng dẫn này mô tả phiên bản **`0.2.4`**. Không ví dụ nào truyền token thô trên dòng lệnh.
+- Hướng dẫn này mô tả phiên bản **`0.2.5`**. Không ví dụ nào truyền token thô trên dòng lệnh.
 
 ## 1. Cài đặt và xác thực trong một phút
 

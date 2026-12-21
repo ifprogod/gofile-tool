@@ -1,4 +1,4 @@
-# Bố cục workspace và vệ sinh artifact (`0.2.4`)
+# Bố cục workspace và vệ sinh artifact (`0.2.5`)
 
 Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoint CLI là `gft` / `gofile-tool` / `gf` / `gft-check-downloads`, MCP server là `gft-mcp`, và Agent Skill chính thức đóng gói nằm ở cả `skills/gofile-tool/` (khám phá từ repo-root) lẫn `src/gofile_tool/skill/` (resource wheel/sdist cho `gft skill`).
 

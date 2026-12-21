@@ -1,4 +1,4 @@
-# Gofile website token rotation in 2026, and why downloaders keep breaking (`0.2.4`)
+# Gofile website token rotation in 2026, and why downloaders keep breaking (`0.2.5`)
 
 Several Gofile tools died in 2026 for the same reason: they hardcoded one way of obtaining the `X-Website-Token` header, and the site changed. This page explains what the token is, what actually changed, how to verify your own toolchain against it, and what `gofile-tool` does differently, with numbers measured on `2026-12-16`, not guesses.
 

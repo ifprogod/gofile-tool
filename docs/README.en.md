@@ -14,6 +14,22 @@ Documentation set for **`gofile-tool 0.2.5`** (development branch; the latest Py
 - **Diagnostics & security**: [Error handling and recovery](guides/troubleshooting.en.md) · [When website tokens rotate and why tools break](guides/gofile-token-rotation.en.md) · [FAQ](guides/faq.en.md) · [Security policy](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
 - **Direction & comparisons**: [Roadmap](ROADMAP.en.md) · [Gofile tool ecosystem: full list](ecosystem/gofile-projects.en.md) · [Credits in the README](https://github.com/ifprogod/gofile-tool/blob/main/README.md#5-credits).
 
+## All guides
+
+- [Installation, extras, upgrading and uninstalling](guides/installation.en.md)
+- [Upload files from the command line](guides/cli-upload.en.md)
+- [Downloads from the command line](guides/downloads.en.md)
+- [CLI workflows: sync, streaming, encryption, backup](guides/cli-workflows.en.md)
+- [Offline operations, SQLite journals and the download queue](guides/operations-and-queue.en.md)
+- [Policy & guardrails (`gft.policy.toml`)](guides/policy-and-guardrails.en.md)
+- [MCP server for Claude / Cursor](guides/mcp.en.md)
+- [Python SDK v3 (`Gofile`, `AsyncGofile`)](guides/python-sdk.en.md)
+- [Website token rotation — why downloaders break](guides/gofile-token-rotation.en.md)
+- [Troubleshooting, diagnostics and recovery](guides/troubleshooting.en.md)
+- [Frequently asked questions](guides/faq.en.md)
+- [Gofile API cross-reference and compatibility](guides/gofile-api-compatibility.en.md)
+- [Migration between versions](guides/migration.md)
+
 ## Full technical reference
 
 - [CLI Reference: every command, alias, permission and example (`0.2.5`)](reference/cli.md).

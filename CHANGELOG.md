@@ -214,6 +214,16 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   for bug reports and feature requests replace the Markdown bug template.
 - **New maintainer commits are signed.** They carry an SSH signature registered on GitHub and
   show as Verified; already-pushed history stays unsigned and is not rewritten.
+- **Documentation: every guide re-stamped to the `0.2.5` contract.** Version headers, gate counts,
+  and evidence numbers across `docs/` now match the current tree; `cli-workflows` (English) was
+  restructured into the ten-section layout its Vietnamese counterpart already used (sync, watch,
+  dedup, clone, and lifecycle get their own section); the documentation hub gained a complete
+  one-line catalog of all thirteen guides in both languages.
+- **Site: hand-crafted motion layer for the docs UI.** Constellation particle canvas and cursor
+  spotlight in the hero, 3D tilt + glare on cards, custom gradient scrollbar, compact-on-scroll
+  header, back-to-top button, film-grain overlay, gradient link-underline sweeps, Expressive Code
+  frame glow, conic hover borders on stats, page-load fade, table-row hover, sidebar active
+  indicator, and a custom animated 404 page — all disabled under `prefers-reduced-motion`.
 
 ## 0.2.4 — 2026-12-14
 

@@ -1,4 +1,4 @@
-# Danh mục option CLI, 0.2.4
+# Danh mục option CLI, 0.2.5
 
 Sinh bởi `python tools/quality/generate_cli_reference.py`. Không sửa tay.
 

@@ -1,4 +1,4 @@
-# Architecture (`0.2.4`)
+# Architecture (`0.2.5`)
 
 ## 1. Layered module map (`244` runtime modules)
 
@@ -19,7 +19,7 @@ Every path is relative to `src/gofile_tool/`. Packages that replaced a former si
 | **MCP integration** | `integrations/mcp/` (`launcher`, `launcher_policy`, `policy`, `scopes`, `execution`), `integrations/mcp/server/` (`factory`, `tools_local`, `tools_remote`, `tools_upload`, `tools_repo`, `resources`, `models`, `limits`, `context`) | `gft-mcp` stdio or `streamable-http` server (MCP SDK `2.4.x`) with up to 10 operator-gated tools, one resource template, scope checks, single-use approval tokens, result-size and concurrency caps |
 | **Platform services** | `i18n/` (`catalog`, `segments`), `controlplane/` (`__init__`, `audit`), `plugins/` (`sdk`), `observability/`, `webui/`, `skill/` | EN/VI message catalog keyed by English source text; hash-chained audit log with principals stored in `<audit>.principals.json`; plugin manifest SDK; dependency-free metrics, JSON events, and Prometheus export; loopback web console; bundled skill assets and scripts |
 
-## 2. Key architectural flows in `0.2.4`
+## 2. Key architectural flows in `0.2.5`
 
 ### 2.1. Multi-segment `Range` download and zero-litter atomic commit
 

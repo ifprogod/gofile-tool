@@ -452,3 +452,381 @@ button:focus-visible {
     display: none;
   }
 }
+
+/* ===================== Motion layer v2 — hand-crafted, non-generic ===================== */
+
+/* ---------- Custom scrollbar ---------- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a5e transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #07070a;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #34344a, #23233a);
+  border-radius: 999px;
+  border: 2px solid #07070a;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--gft-purple), var(--gft-purple-dark));
+}
+
+/* ---------- Header compact on scroll ---------- */
+.site-header {
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.site-header.compact {
+  background-color: rgba(7, 7, 10, 0.88) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  border-bottom-color: rgba(139, 92, 246, 0.3) !important;
+}
+
+/* ---------- Prose link underline sweep ---------- */
+.markdown-content p a,
+.markdown-content li a,
+.markdown-content td a,
+.markdown-content dd a {
+  text-decoration: none !important;
+  background-image: linear-gradient(92deg, var(--gft-purple), var(--gft-amber));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 0.35s ease,
+    color 0.2s ease;
+}
+.markdown-content p a:hover,
+.markdown-content li a:hover,
+.markdown-content td a:hover,
+.markdown-content dd a:hover {
+  background-size: 100% 1.5px;
+  color: #c4b5fd;
+}
+
+/* ---------- Expressive Code: glow frame + gradient accent ---------- */
+.expressive-code .frame {
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  position: relative;
+  transition:
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+.expressive-code .frame:hover {
+  box-shadow: 0 14px 40px rgba(139, 92, 246, 0.28);
+}
+.expressive-code .frame::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(167, 139, 250, 0.7),
+    rgba(245, 158, 11, 0.55),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 14px 14px 0 0;
+}
+.expressive-code .frame:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Film grain ---------- */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Hero: constellation canvas + cursor spotlight ---------- */
+#gft-hero-canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0 !important;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.hero {
+  --sx: 50%;
+  --sy: 38%;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    400px circle at var(--sx) var(--sy),
+    rgba(196, 181, 253, 0.15),
+    transparent 62%
+  );
+  transition: opacity 0.4s ease;
+}
+
+/* ---------- Stat cards: conic gradient border on hover ---------- */
+.gft-stat {
+  position: relative;
+}
+.gft-stat::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 18px;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--gft-angle, 0deg),
+    transparent 0 62%,
+    rgba(167, 139, 250, 0.95) 78%,
+    rgba(245, 158, 11, 0.95) 92%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.gft-stat:hover::before {
+  opacity: 1;
+  animation: gft-stat-spin 2.8s linear infinite;
+}
+@property --gft-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes gft-stat-spin {
+  to {
+    --gft-angle: 360deg;
+  }
+}
+
+/* ---------- Back-to-top FAB ---------- */
+#gft-top {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 9990;
+  background: rgba(10, 10, 15, 0.85);
+  color: #e4e4e9;
+  border: 1px solid var(--gft-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: translateY(14px) scale(0.9);
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    color 0.3s ease;
+}
+#gft-top.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+#gft-top:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.28);
+  color: var(--gft-amber);
+  transform: translateY(-2px);
+}
+#gft-top svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Cards: 3D tilt + glare ---------- */
+.card,
+.sl-card {
+  position: relative;
+  transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateY(var(--ty, 0px));
+  transition:
+    transform 0.18s ease-out,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  will-change: transform;
+}
+.card:hover,
+.sl-card:hover {
+  transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateY(-5px);
+}
+.card::after,
+.sl-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(255, 255, 255, 0.09),
+    transparent 46%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.card:hover::after,
+.sl-card:hover::after {
+  opacity: 1;
+}
+
+/* ---------- Page-load content fade ---------- */
+main {
+  animation: gft-page-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gft-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Table row hover ---------- */
+.markdown-content tbody tr {
+  transition: background-color 0.2s ease;
+}
+.markdown-content tbody tr:hover {
+  background-color: rgba(139, 92, 246, 0.07);
+}
+
+/* ---------- Selection color ---------- */
+::selection {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fff;
+}
+
+/* ---------- Sidebar active indicator ---------- */
+.sidebar-content a[aria-current] {
+  position: relative;
+}
+.sidebar-content a[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18%;
+  height: 64%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--gft-purple), var(--gft-amber));
+  animation: gft-bar-in 0.4s ease both;
+}
+@keyframes gft-bar-in {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+/* ---------- Custom 404 ---------- */
+.gft-404 {
+  text-align: center;
+  padding: clamp(1.5rem, 5vw, 3.5rem) 1rem 2rem;
+}
+.gft-404-num {
+  font-size: clamp(5rem, 17vw, 9.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  background: linear-gradient(120deg, var(--gft-purple), var(--gft-amber) 62%, var(--gft-green));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gft-404-float 3.6s ease-in-out infinite;
+}
+@keyframes gft-404-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(1.5deg);
+  }
+}
+.gft-404-sub {
+  margin: 1.1rem auto 0;
+  max-width: 34rem;
+  color: var(--gft-muted);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  animation: gft-rise 0.7s 0.2s both;
+}
+.gft-404-actions {
+  display: flex;
+  gap: 0.9rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1.7rem;
+  animation: gft-rise 0.7s 0.38s both;
+}
+.gft-404-btn {
+  display: inline-block;
+  padding: 0.65rem 1.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--gft-border);
+  background: rgba(17, 17, 24, 0.6);
+  color: #e4e4e9;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    color 0.25s ease;
+}
+.gft-404-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 92, 246, 0.65);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(139, 92, 246, 0.3);
+}
+.gft-404-btn.primary {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(245, 158, 11, 0.18));
+}
+.gft-404-btn.primary:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.3);
+}
