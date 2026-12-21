@@ -12,7 +12,7 @@ from gofile_tool import __version__
 def entrypoint() -> NoReturn:
     """Print the package version without importing the full CLI command graph."""
     argv = sys.argv[1:]
-    if argv in (["--version"], ["-V"]):
+    if argv in (["--version"], ["-V"], ["-v"]):
         try:
             sys.stdout.write(f"gft {__version__}\n")
             sys.stdout.flush()

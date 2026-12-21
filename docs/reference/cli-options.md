@@ -31,7 +31,7 @@ content ID, path or command target
 
 show this help message and exit
 
-#### `-V / --version`
+#### `-v / -V / --version`
 
 show program's version number and exit
 
@@ -99,223 +99,61 @@ Default: `False`.
 
 download: blob cache quota with LRU eviction (default 5G, env GFT_CACHE_MAX_BYTES)
 
-#### `--parity-shards`
+#### `--folder-id`
 
-pack-upload: Reed-Solomon GF(2^8) parity shards, 0..64 (default 0; <=128 data shards)
+owned destination folder for upload or sync
 
-Default: `0`.
+#### `--upload-region`
 
-#### `--direct-unpack`
+upload region (`fastest` probes lowest-latency endpoint; default: auto)
 
-pack-download: zero-staging parallel pwrite reconstruction
-
-Default: `False`.
-
-#### `--source`
-
-pack-heal: repair source (auto: --source-file when given, else parity; default auto)
-
-Choices: `auto`, `local`, `parity`.
+Choices: `auto`, `fastest`, `eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao`.
 
 Default: `'auto'`.
 
-#### `--source-file`
+#### `--public`
 
-pack-heal: intact local original to re-slice missing parts from
-
-#### `--archive-compression`
-
-archive-upload: compression codec (gzip, zstd, or none; none without encryption adds the .gftidx.json index for archive-extract)
-
-Choices: `gzip`, `zstd`, `none`.
-
-Default: `'gzip'`.
-
-#### `--member`
-
-archive-extract: relative member path inside an indexed .tar (+ .gftidx.json)
-
-#### `--kdf`
-
-encrypt/archive-upload: AEAD passphrase KDF (pbkdf2 or argon2id)
-
-Choices: `pbkdf2`, `argon2id`.
-
-Default: `'pbkdf2'`.
-
-#### `--recipient-pubkey`
-
-encrypt/archive-upload: X25519 recipient public key (hex) for GFTENC02
-
-#### `--identity-key-env`
-
-decrypt/archive-download/serve: env var containing X25519 private key (hex)
-
-#### `--encrypt-filenames`
-
-encrypt: deterministic HMAC-SIV metadata filename encryption
+publish uploaded file and parent
 
 Default: `False`.
 
-#### `--sign-key-env`
+#### `-y / --yes`
 
-sign/pack-upload/repo: env var containing Ed25519 signing private key (hex)
-
-#### `--verify-pubkey`
-
-verify-sig/pack-download/pack-inspect/pack-heal/repo: Ed25519 public key (hex)
-
-#### `--key-type`
-
-keygen: asymmetric keypair algorithm (x25519 or ed25519)
-
-Choices: `x25519`, `ed25519`.
-
-Default: `'x25519'`.
-
-#### `--audit`
-
-keygen: generate an Ed25519 audit-signing keypair into the config directory (0600)
+confirm deletion or expiry changes without a prompt
 
 Default: `False`.
 
-#### `--recipient`
+#### `--include`
 
-envelope-encrypt: X25519 recipient public key (repeatable, hex)
+relative-path glob to include
 
-Default: `[]`.
+#### `--exclude`
 
-#### `--passphrase-env`
+relative-path glob to exclude
 
-envelope-encrypt: environment variable holding a passphrase (repeatable)
+#### `--min-size`
 
-Default: `[]`.
-
-#### `--role`
-
-controlplane-user-add: RBAC role (default viewer)
-
-Choices: `viewer`, `operator`, `admin`.
-
-Default: `'viewer'`.
-
-#### `--audit-log`
-
-controlplane-user-add: audit JSONL path (default .gft-controlplane-audit.jsonl)
-
-#### `--allow-remote`
-
-webui: permit binding one specific non-loopback address behind a TLS reverse proxy (requires a strong GFT_WEB_TOKEN; wildcard binds stay refused)
-
-Default: `False`.
-
-#### `--repo-action`
-
-repo: FastCDC backup repository sub-action
-
-Choices: `init`, `backup`, `snapshots`, `restore`, `check`.
-
-Default: `'snapshots'`.
-
-#### `--snapshot-id`
-
-repo restore: snapshot identifier or 'latest'
-
-Default: `'latest'`.
-
-#### `--tag`
-
-repo backup: optional snapshot tag
-
-Default: `''`.
-
-#### `--prune`
-
-repo check: delete unreferenced remote chunks (requires --yes)
-
-Default: `False`.
-
-#### `--protocol`
-
-serve: local gateway protocol (http, webdav, or s3)
-
-Choices: `http`, `webdav`, `s3`.
-
-Default: `'http'`.
-
-#### `--bind-host`
-
-serve: local interface address (default 127.0.0.1)
-
-Default: `'127.0.0.1'`.
-
-#### `--port`
-
-serve: local TCP port (0 selects an ephemeral port)
-
-Default: `8080`.
-
-#### `--bucket`
-
-serve --protocol s3: virtual bucket name (default gofile)
-
-Default: `'gofile'`.
-
-#### `--gateway-auth-env`
-
-serve: env var with Bearer/Basic secret, or S3 ACCESS_KEY:SECRET_KEY
-
-#### `--serve-requests`
-
-serve: handle N requests then exit (0 continuous, -1 bind-test only)
+minimum bytes
 
 Default: `0`.
 
-#### `--lifecycle-action`
+#### `--max-size`
 
-lifecycle: expiry & mirror watchdog sub-action
+maximum bytes
 
-Choices: `audit`, `keepalive`, `heal`.
+#### `--max-files`
 
-Default: `'audit'`.
+Positional argument.
 
-#### `--warn-days`
+Default: `10000000`.
 
-lifecycle audit: warn when expiry is within N days (default 7)
+#### `-n / --dry-run`
 
-Default: `7`.
-
-#### `--extend-days`
-
-lifecycle keepalive: extend expiry by N days (default 30)
-
-Default: `30`.
-
-#### `--watch-interval`
-
-watch/schedule: polling interval in seconds (default 2.0)
-
-Default: `2.0`.
-
-#### `--max-cycles`
-
-watch/schedule: bounded poll cycles before exit (0 runs continuously)
-
-Default: `1`.
-
-#### `--lfs-mode`
-
-git-lfs: print git config snippet or run JSONL custom transfer agent
-
-Choices: `config`, `transfer`.
-
-Default: `'config'`.
-
-#### `--once`
-
-tui: render one dashboard frame and exit; schedule: run one cycle; webui: bind test and exit
+plan transfers; upload planning reads local metadata only
 
 Default: `False`.
+
+### upload and sync jobs
 
 #### `--upload-workers`
 
@@ -459,57 +297,231 @@ deterministic sampling seed for --verify-sample (default 0)
 
 replay a completed upload result instead of sending twice; omit KEY for a plan+destination key bucketed over 10 minutes
 
-#### `--folder-id`
+### archive and pack
 
-owned destination folder for upload or sync
+#### `--parity-shards`
 
-#### `--upload-region`
-
-upload region (`fastest` probes lowest-latency endpoint; default: auto)
-
-Choices: `auto`, `fastest`, `eu-par`, `na-phx`, `na-nyc`, `ap-sgp`, `ap-hkg`, `ap-tyo`, `ap-syd`, `sa-sao`.
-
-Default: `'auto'`.
-
-#### `--public`
-
-publish uploaded file and parent
-
-Default: `False`.
-
-#### `-y / --yes`
-
-confirm deletion or expiry changes without a prompt
-
-Default: `False`.
-
-#### `--include`
-
-relative-path glob to include
-
-#### `--exclude`
-
-relative-path glob to exclude
-
-#### `--min-size`
-
-minimum bytes
+pack-upload: Reed-Solomon GF(2^8) parity shards, 0..64 (default 0; <=128 data shards)
 
 Default: `0`.
 
-#### `--max-size`
+#### `--direct-unpack`
 
-maximum bytes
+pack-download: zero-staging parallel pwrite reconstruction
 
-#### `--max-files`
+Default: `False`.
 
-Positional argument.
+#### `--source`
 
-Default: `10000000`.
+pack-heal: repair source (auto: --source-file when given, else parity; default auto)
 
-#### `-n / --dry-run`
+Choices: `auto`, `local`, `parity`.
 
-plan transfers; upload planning reads local metadata only
+Default: `'auto'`.
+
+#### `--source-file`
+
+pack-heal: intact local original to re-slice missing parts from
+
+#### `--archive-compression`
+
+archive-upload: compression codec (gzip, zstd, or none; none without encryption adds the .gftidx.json index for archive-extract)
+
+Choices: `gzip`, `zstd`, `none`.
+
+Default: `'gzip'`.
+
+#### `--member`
+
+archive-extract: relative member path inside an indexed .tar (+ .gftidx.json)
+
+### crypto
+
+#### `--kdf`
+
+encrypt/archive-upload: AEAD passphrase KDF (pbkdf2 or argon2id)
+
+Choices: `pbkdf2`, `argon2id`.
+
+Default: `'pbkdf2'`.
+
+#### `--recipient-pubkey`
+
+encrypt/archive-upload: X25519 recipient public key (hex) for GFTENC02
+
+#### `--identity-key-env`
+
+decrypt/archive-download/serve: env var containing X25519 private key (hex)
+
+#### `--encrypt-filenames`
+
+encrypt: deterministic HMAC-SIV metadata filename encryption
+
+Default: `False`.
+
+#### `--sign-key-env`
+
+sign/pack-upload/repo: env var containing Ed25519 signing private key (hex)
+
+#### `--verify-pubkey`
+
+verify-sig/pack-download/pack-inspect/pack-heal/repo: Ed25519 public key (hex)
+
+#### `--key-type`
+
+keygen: asymmetric keypair algorithm (x25519 or ed25519)
+
+Choices: `x25519`, `ed25519`.
+
+Default: `'x25519'`.
+
+#### `--audit`
+
+keygen: generate an Ed25519 audit-signing keypair into the config directory (0600)
+
+Default: `False`.
+
+#### `--recipient`
+
+envelope-encrypt: X25519 recipient public key (repeatable, hex)
+
+Default: `[]`.
+
+#### `--passphrase-env`
+
+envelope-encrypt: environment variable holding a passphrase (repeatable)
+
+Default: `[]`.
+
+### repo and backup
+
+#### `--repo-action`
+
+repo: FastCDC backup repository sub-action
+
+Choices: `init`, `backup`, `snapshots`, `restore`, `check`.
+
+Default: `'snapshots'`.
+
+#### `--snapshot-id`
+
+repo restore: snapshot identifier or 'latest'
+
+Default: `'latest'`.
+
+#### `--tag`
+
+repo backup: optional snapshot tag
+
+Default: `''`.
+
+#### `--prune`
+
+repo check: delete unreferenced remote chunks (requires --yes)
+
+Default: `False`.
+
+### serve and controlplane
+
+#### `--role`
+
+controlplane-user-add: RBAC role (default viewer)
+
+Choices: `viewer`, `operator`, `admin`.
+
+Default: `'viewer'`.
+
+#### `--audit-log`
+
+controlplane-user-add: audit JSONL path (default .gft-controlplane-audit.jsonl)
+
+#### `--allow-remote`
+
+webui: permit binding one specific non-loopback address behind a TLS reverse proxy (requires a strong GFT_WEB_TOKEN; wildcard binds stay refused)
+
+Default: `False`.
+
+#### `--protocol`
+
+serve: local gateway protocol (http, webdav, or s3)
+
+Choices: `http`, `webdav`, `s3`.
+
+Default: `'http'`.
+
+#### `--bind-host`
+
+serve: local interface address (default 127.0.0.1)
+
+Default: `'127.0.0.1'`.
+
+#### `--port`
+
+serve: local TCP port (0 selects an ephemeral port)
+
+Default: `8080`.
+
+#### `--bucket`
+
+serve --protocol s3: virtual bucket name (default gofile)
+
+Default: `'gofile'`.
+
+#### `--gateway-auth-env`
+
+serve: env var with Bearer/Basic secret, or S3 ACCESS_KEY:SECRET_KEY
+
+#### `--serve-requests`
+
+serve: handle N requests then exit (0 continuous, -1 bind-test only)
+
+Default: `0`.
+
+### automation (lifecycle, watch, git-lfs, tui)
+
+#### `--lifecycle-action`
+
+lifecycle: expiry & mirror watchdog sub-action
+
+Choices: `audit`, `keepalive`, `heal`.
+
+Default: `'audit'`.
+
+#### `--warn-days`
+
+lifecycle audit: warn when expiry is within N days (default 7)
+
+Default: `7`.
+
+#### `--extend-days`
+
+lifecycle keepalive: extend expiry by N days (default 30)
+
+Default: `30`.
+
+#### `--watch-interval`
+
+watch/schedule: polling interval in seconds (default 2.0)
+
+Default: `2.0`.
+
+#### `--max-cycles`
+
+watch/schedule: bounded poll cycles before exit (0 runs continuously)
+
+Default: `1`.
+
+#### `--lfs-mode`
+
+git-lfs: print git config snippet or run JSONL custom transfer agent
+
+Choices: `config`, `transfer`.
+
+Default: `'config'`.
+
+#### `--once`
+
+tui: render one dashboard frame and exit; schedule: run one cycle; webui: bind test and exit
 
 Default: `False`.
 

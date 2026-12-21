@@ -11,6 +11,16 @@ if TYPE_CHECKING:
     from playwright.sync_api import Route
 
 
+def _install_window_offset(context: Any, data: dict[str, Any]) -> None:
+    """Shift `Date.now` before any page script runs so `wt.obf.js` signs an adjacent window."""
+    offset_ms = int(data.get("window_offset_ms") or 0)
+    if offset_ms:
+        context.add_init_script(
+            "(() => { const real = Date.now.bind(Date); "
+            f"Date.now = () => real() + {offset_ms}; }})();"
+        )
+
+
 def run(data: dict[str, Any]) -> dict[str, Any]:
     """Generate one website token in headless Chromium and return it with the script digest."""
     from playwright.sync_api import sync_playwright
@@ -38,6 +48,7 @@ def run(data: dict[str, Any]) -> dict[str, Any]:
                 accept_downloads=False,
                 service_workers="block",
             )
+            _install_window_offset(context, data)
             script_hash: list[Optional[str]] = [None]
 
             proxy_prefix = data.get("proxy_prefix") or ""

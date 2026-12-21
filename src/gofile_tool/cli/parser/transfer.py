@@ -134,11 +134,11 @@ def _add_selection_options(transfer: argparse._ActionsContainer) -> None:
 
 
 def _add_transfer_arguments(parser: Parser) -> None:
-    """Declare every transfer-group option, in help order."""
+    """Declare transfer options in grouped help sections instead of one mixed list."""
     transfer = parser.add_argument_group("transfer")
     _add_transport_options(transfer)
-    _add_pack_and_archive_options(transfer)
-    _add_crypto_options(transfer)
-    _add_service_options(transfer)
-    _add_upload_options(transfer)
     _add_selection_options(transfer)
+    _add_upload_options(parser.add_argument_group("upload and sync jobs"))
+    _add_pack_and_archive_options(parser.add_argument_group("archive and pack"))
+    _add_crypto_options(parser.add_argument_group("crypto"))
+    _add_service_options(parser)

@@ -87,10 +87,12 @@ def test_auto_falls_back_to_browser_when_quickjs_is_unavailable(
     monkeypatch.setattr(
         auto.quickjs,
         "get",
-        lambda token, timeout=15: (_ for _ in ()).throw(
+        lambda token, timeout=15, window_offset=0: (_ for _ in ()).throw(
             GofileError("WEBSITE_TOKEN_UNAVAILABLE", "no quickjs")
         ),
     )
-    monkeypatch.setattr(auto.browser, "get", lambda token, timeout=45: "browser-wt")
+    monkeypatch.setattr(
+        auto.browser, "get", lambda token, timeout=45, window_offset=0: "browser-wt"
+    )
     assert auto.get("tok") == "browser-wt"
     assert auto.backend == "browser"

@@ -70,8 +70,13 @@ def network_failure_message(exc: requests.RequestException) -> str:
 
 
 class _TokenProvider(Protocol):
-    def get(self, token: str, timeout: float = 45) -> str:
-        """Return the website token for the account `token`."""
+    def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:
+        """Return the website token for the account `token`, shifted by `window_offset`
+        four-hour windows when the caller is retrying a boundary mismatch."""
+        ...
+
+    def invalidate(self) -> None:
+        """Drop the cached website token so the next call regenerates it."""
         ...
 
 

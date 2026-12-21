@@ -9,6 +9,26 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
+## 0.2.6 — Unreleased
+
+### Changed
+
+- **Main help output is grouped by area** instead of one mixed `transfer` list: `transfer`,
+  `upload and sync jobs`, `archive and pack`, `crypto`, `repo and backup`,
+  `serve and controlplane`, and `automation (lifecycle, watch, git-lfs, tui)` now separate every
+  flag in `gft -h`; the generated CLI option reference follows the same layout.
+- **Friendlier parser errors:** `-v` now aliases `-V`/`--version`; a missing `COMMAND` points at
+  `gft -h` / `gft help COMMAND`; an invalid `--timeout` value names the offending value and, when
+  a short-flag cluster was meant as a command, suggests it (`gft -tui` → `did you mean gft tui`).
+
+### Fixed
+
+- **Website-token 4-hour window boundary handling:** when a request carrying `X-Website-Token`
+  is rejected with `error-notPremium` / `error-token` / `error-wrongToken` (HTTP 401/403), the
+  transport now regenerates the token for the previous and the next window (QuickJS `Date.now`
+  shim; Chromium init script) and resends before failing, covering client/server clock skew at a
+  window boundary instead of reporting a spurious access denial.
+
 ## 0.2.5 — 2026-12-21
 
 ### Changed

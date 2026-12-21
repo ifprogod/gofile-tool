@@ -40,6 +40,12 @@ def _api_base() -> str:
     return API
 
 
+# A website token rejected with one of these statuses usually means the 4-hour window the
+# client signed differs from the server's (clock skew or an in-flight boundary crossing),
+# not a wrong account token; the transport retries adjacent windows before failing.
+_TOKEN_WINDOW_STATUSES = frozenset({"error-notPremium", "error-token", "error-wrongToken"})
+
+
 def _prepare_request_headers(
     client: Any,
     method: str,
@@ -319,6 +325,7 @@ class Transport:
         )
         with self.session() as session:
             attempt = 0
+            window_offsets = [-1, 1]
             while True:
                 retry_after = None
                 # Pace first, then borrow an AIMD slot: a pacing wait that raises
@@ -354,6 +361,23 @@ class Transport:
                         else:
                             self.aimd.release_success()
                     error = e
+                if (
+                    website
+                    and self.auth_mode != "api"
+                    and error.http_status in (401, 403)
+                    and error.api_status in _TOKEN_WINDOW_STATUSES
+                    and window_offsets
+                ):
+                    # Resend once per adjacent 4-hour window with a freshly generated token
+                    # before treating the rejection as final; the rejected request did not
+                    # commit, so replaying it is safe even for mutations.
+                    self.provider.invalidate()
+                    headers["X-Website-Token"] = self.provider.get(
+                        cast(str, self.token),
+                        timeout=self.remaining(end),
+                        window_offset=window_offsets.pop(0),
+                    )
+                    continue
                 if account_creation and error.retryable and attempt == attempts - 1:
                     message = _account_creation_failure_message(
                         guest_creation, self.retry_guest, attempt

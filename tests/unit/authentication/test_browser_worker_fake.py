@@ -94,6 +94,40 @@ def test_browser_worker_main_success_and_failure(monkeypatch, capsys):
     assert browser.main() == 1
 
 
+def test_browser_window_offset_installs_init_script(monkeypatch):
+    context = Mock()
+    page = Mock()
+    page.evaluate.return_value = "signature"
+    context.new_page.return_value = page
+    browser = Mock()
+    browser.new_context.return_value = context
+    pw = Mock()
+    pw.chromium.launch.return_value = browser
+    manager = Mock()
+    manager.__enter__ = Mock(return_value=pw)
+    manager.__exit__ = Mock(return_value=False)
+    package = ModuleType("playwright")
+    module = ModuleType("playwright.sync_api")
+    module.sync_playwright = lambda: manager
+    monkeypatch.setitem(sys.modules, "playwright", package)
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", module)
+    result = run(
+        {
+            "token": "fixture-token",
+            "ua": "fixture-ua",
+            "language": "en-US",
+            "sandbox": True,
+            "timeout_ms": 1000,
+            "proxy": None,
+            "proxy_prefix": None,
+            "window_offset_ms": -14400000,
+        }
+    )
+    assert result["wt"] == "signature"
+    script = context.add_init_script.call_args.args[0]
+    assert "-14400000" in script
+
+
 def test_browser_module_entrypoint_when_dependency_unavailable(monkeypatch, capsys):
     import io
     import runpy
