@@ -73,7 +73,7 @@ gft upload ./report.pdf --public --json          # tải lên với đầu ra đ
 gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
 ```
 
-![gofile-tool CLI preview](assets/cli-preview.svg){ loading=lazy }
+![Terminal hiển thị bảng lệnh gft chia nhóm upload, download và bảo trì kèm các cờ tùy chọn](assets/cli-preview.svg){ loading=lazy }
 
 <div class="grid cards" markdown>
 
