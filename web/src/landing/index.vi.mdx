@@ -1,13 +1,13 @@
 ---
 title: Công cụ CLI, SDK Python và MCP cho Gofile.io
-description: gofile-tool — công cụ dòng lệnh tải tệp đa backend, MCP server và Python SDK cho Gofile.io, với checkpoint JSONL và đầu ra ổn định cho script.
+description: gofile-tool — công cụ dòng lệnh tải tệp đa backend, MCP server và Python SDK cho Gofile.io, với journal có thể tiếp tục và đầu ra ổn định cho script.
 template: splash
 hero:
   title: Công cụ CLI, SDK Python và MCP cho Gofile.io
   tagline: Tải tệp ổn định cho gofile.io — dành cho tác nhân AI trước, vận hành viên sau.
   actions:
-    - text: Bắt đầu trong 60 giây
-      link: /gofile-tool/vi/guides/installation/
+    - text: Bắt đầu trong 5 phút
+      link: /gofile-tool/vi/guides/quickstart/
       icon: right-arrow
       variant: primary
     - text: Xem trên GitHub
@@ -21,6 +21,7 @@ import LinkedCard from '~/components/LinkedCard.astro';
 
 <p class="hero-badges">
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6" alt="PyPI" /></a>
+  <a href="https://pypi.org/project/gofile-tool/#history"><img src="https://img.shields.io/pypi/dw/gofile-tool?label=downloads&color=5b21b6" alt="Số lượt tải PyPI" /></a>
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="https://github.com/ifprogod/gofile-tool/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-5b21b6" alt="License Apache 2.0" /></a>
   <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-3151%20%7C%20100%25%20coverage-5b21b6" alt="3151 test, độ phủ 100%" /></a>
@@ -62,14 +63,13 @@ import LinkedCard from '~/components/LinkedCard.astro';
 
 ```bash
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
-gft --version
-gft doctor --local --json
+gft upload ./report.pdf --public --json          # → trả về CONTENT_ID
+gft download CONTENT_ID -o ./downloads --json    # tải về, tự kiểm chứng
 ```
 
-```bash
-gft upload ./report.pdf --public --json          # tải lên với đầu ra đọc bằng máy
-gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
-```
+Chuộng `pipx install 'gofile-tool[quickjs,crypto,mcp]'` cho môi trường CLI cách ly, hoặc
+`brew tap ifprogod/gofile-tool && brew install gofile-tool` trên macOS/Linux.
+
 
 <img class="gft-img" src="/gofile-tool/assets/cli-preview.svg" alt="gofile-tool CLI preview" loading="lazy" />
 

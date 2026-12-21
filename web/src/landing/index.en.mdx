@@ -1,13 +1,13 @@
 ---
 title: File transfer CLI, Python SDK and MCP for Gofile.io
-description: Multi-backend file transfer CLI with JSONL checkpoints, Gofile API compatibility audit, MCP automation, and Python SDK.
+description: Multi-backend file transfer CLI with resumable journals, Gofile API compatibility audit, MCP automation, and Python SDK.
 template: splash
 hero:
   title: gofile-tool
   tagline: Verified file transfer for gofile.io — built for AI agents first, operators second.
   actions:
-    - text: Get started in 60 seconds
-      link: /gofile-tool/guides/installation/
+    - text: Get started in 5 minutes
+      link: /gofile-tool/guides/quickstart/
       icon: right-arrow
       variant: primary
     - text: View on GitHub
@@ -21,6 +21,7 @@ import LinkedCard from '~/components/LinkedCard.astro';
 
 <p class="hero-badges">
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6" alt="PyPI" /></a>
+  <a href="https://pypi.org/project/gofile-tool/#history"><img src="https://img.shields.io/pypi/dw/gofile-tool?label=downloads&color=5b21b6" alt="PyPI downloads" /></a>
   <a href="https://pypi.org/project/gofile-tool/"><img src="https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="https://github.com/ifprogod/gofile-tool/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-5b21b6" alt="License Apache 2.0" /></a>
   <a href="https://github.com/ifprogod/gofile-tool"><img src="https://img.shields.io/badge/tests-3151%20%7C%20100%25%20coverage-5b21b6" alt="3151 tests, 100% coverage" /></a>
@@ -62,14 +63,13 @@ import LinkedCard from '~/components/LinkedCard.astro';
 
 ```bash
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
-gft --version
-gft doctor --local --json
+gft upload ./report.pdf --public --json          # → returns a CONTENT_ID
+gft download CONTENT_ID -o ./downloads --json    # download it back, verified
 ```
 
-```bash
-gft upload ./report.pdf --public --json          # upload with machine-readable output
-gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --json
-```
+Prefer `pipx install 'gofile-tool[quickjs,crypto,mcp]'` for an isolated CLI, or
+`brew tap ifprogod/gofile-tool && brew install gofile-tool` on macOS/Linux.
+
 
 <img class="gft-img" src="/gofile-tool/assets/cli-preview.svg" alt="gofile-tool CLI preview" loading="lazy" />
 

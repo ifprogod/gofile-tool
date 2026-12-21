@@ -16,6 +16,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (nhánh phát hành; bản PyPI g�
 
 ## Tất cả hướng dẫn
 
+- [Bắt đầu trong 5 phút: upload và tải file đầu tiên](guides/quickstart.vi.md)
 - [Cài đặt, extras, nâng cấp và gỡ bỏ](guides/installation.vi.md)
 - [Tải lên Gofile từ dòng lệnh](guides/cli-upload.vi.md)
 - [Tải xuống từ dòng lệnh](guides/downloads.vi.md)

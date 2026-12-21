@@ -225,6 +225,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   frame glow, conic hover borders on stats, page-load fade, table-row hover, sidebar active
   indicator, and a custom animated 404 page — all disabled under `prefers-reduced-motion`.
 
+- **Five-minute quickstart guide** (`docs/guides/quickstart.{en,vi}.md`): install → upload one file →
+  download it back, with an "Advanced" pointer section; wired into the sidebar, `llms.txt`, and both
+  documentation hubs. README and site hero CTAs are unified on "5 minutes" (they previously said
+  30 and 60 seconds).
+- **Alternative installers**: `pipx install 'gofile-tool[quickjs,crypto,mcp]'` and a Homebrew formula
+  (`Formula/gofile-tool.rb`; `brew tap ifprogod/gofile-tool && brew install gofile-tool`).
+- **README hardening**: PyPI downloads badge, Discussions link, `01.`-style TOC normalized, the
+  documentation-index typo fixed, and the issue-triage commitment tightened from 48 h to 24 h.
+
 ### Fixed
 
 - **Site enhancements actually run now.** The inline script executed inside `<head>` before

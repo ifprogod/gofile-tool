@@ -9,18 +9,19 @@
 > **Tiếng Việt:** `gofile-tool` là CLI, Python SDK và MCP server truyền file có kiểm chứng cho gofile.io, viết cho AI agent trước, cho người vận hành sau. → [README tiếng Việt](README.vi.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
+[![PyPI downloads](https://img.shields.io/pypi/dw/gofile-tool.svg)](https://pypi.org/project/gofile-tool/#history)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-**English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+**English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/ifprogod/gofile-tool/discussions)
 
 ![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
 *A real screen recording of `gft 0.2.4` in `--dry-run` mode, no bytes were sent over the network.*
 
-## Start in 30 seconds
+## Start in 5 minutes
 
 ```bash
 python -m pip install 'gofile-tool[quickjs,crypto,mcp]'
@@ -227,6 +228,13 @@ python -m pip install --upgrade 'gofile-tool[browser,quickjs,crypto,mcp]'
 python -m playwright install chromium
 ```
 
+Alternative installers:
+
+```bash
+pipx install 'gofile-tool[quickjs,crypto,mcp]'   # isolated CLI environment
+brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Linux)
+```
+
 ## 8. Quick start
 
 ![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
@@ -241,6 +249,8 @@ gft doctor --json          # reports missing browser instead of failing
 
 Aliases: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
 Command-specific help is available with `gft help upload` or `gft upload --help`.
+
+New here? Follow the [five-minute quickstart](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — install, upload one file, download it back.
 
 ## 9. Tokens, ownership, passwords, proxy
 
@@ -527,7 +537,7 @@ never reused.
 
 ## 23. Documentation and license
 
-Full documentation set (guides, contracts, release notes) lives in `docs/` , 
+Full documentation set (guides, contracts, release notes) lives in `docs/`, 
 see the [documentation index](docs/README.md); this English README is the default
 document, with the [Vietnamese README](README.vi.md) alongside. The [runtime limits reference](docs/reference/limits.md)
 lists every numeric cap and range bound with the module that defines it.

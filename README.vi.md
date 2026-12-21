@@ -9,18 +9,19 @@
 > **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators. → [English README](README.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
+[![PyPI downloads](https://img.shields.io/pypi/dw/gofile-tool.svg)](https://pypi.org/project/gofile-tool/#history)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-**Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md)
+**Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md) · [Thảo luận](https://github.com/ifprogod/gofile-tool/discussions)
 
 ![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
 
 *Bản ghi màn hình thật của `gft 0.2.4` ở chế độ `--dry-run`, không có byte nào được gửi lên mạng.*
 
-## Bắt đầu trong 30 giây
+## Bắt đầu trong 5 phút
 
 ```bash
 python -m pip install 'gofile-tool[quickjs,crypto,mcp]'
@@ -249,6 +250,15 @@ Trên Linux, nếu dùng Chromium và thiếu thư viện hệ thống:
 ```bash
 python -m playwright install-deps chromium
 ```
+
+Cách cài thay thế:
+
+```bash
+pipx install 'gofile-tool[quickjs,crypto,mcp]'   # môi trường CLI cách ly
+brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Linux)
+```
+
+Mới bắt đầu? Làm theo [quickstart5 phút](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — cài, upload1 file, tải về.
 
 ### 7.2. Từ wheel local
 
