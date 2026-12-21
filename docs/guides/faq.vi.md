@@ -66,6 +66,17 @@ Có: `gft-mcp` với tối đa 10 công cụ theo phạm vi cộng 1 resource, `
 
 Không. Nền tảng hỗ trợ là Linux và macOS (POSIX; classifier `Operating System :: POSIX` / `MacOS`). Termux/Android chạy được từ `0.2.3` trên bản không có hard link. Cần Windows? Danh sách hệ sinh thái có option GUI/downloader: [hệ sinh thái](../ecosystem/gofile-projects.md).
 
+## Có chạy trên Termux / Android không?
+
+Có. Các lệnh CLI cốt lõi (upload, download, kiểm tra toàn vẹn và xuất JSON) chạy được trên Termux, kể cả bản Python không có `os.link` từ `0.2.4`. Cài các extra gọn nhẹ không cần trình duyệt:
+
+```bash
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto]'
+gft doctor --local --json
+```
+
+Dùng `--auth-mode quickjs` (không cần Chromium) hoặc `--auth-mode api`. Tránh cài `[browser]` trên Termux. Xem [hướng dẫn cài đặt](installation.md) về yêu cầu Python và các nhóm extras.
+
 ## Làm sao chứng minh upload/download thực sự khớp?
 
 `gft verify FILE --sha256 EXPECTED --json` cục bộ; transfer đối chiếu kích thước + MD5 với từ xa và báo `verified_remote` / `md5_ok`. Không khớp toàn vẹn exit `5` (`INTEGRITY_ERROR`).

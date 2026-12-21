@@ -66,6 +66,17 @@ Yes: `gft-mcp` with up to 10 scoped tools plus one resource, `stdio` or `streama
 
 No. Supported targets are Linux and macOS (POSIX; `Operating System :: POSIX` / `MacOS` classifiers). Termux/Android works on builds without hard links since `0.2.3`. Windows-only need? The ecosystem list has GUI/downloader options: [ecosystem](../ecosystem/gofile-projects.md).
 
+## Does it work on Termux / Android?
+
+Yes. Core CLI uploads, downloads, verification, and JSON output work on Termux (including Python builds without `os.link` since `0.2.4`). Install the lightweight extras without a browser:
+
+```bash
+python -m pip install --upgrade 'gofile-tool[quickjs,crypto]'
+gft doctor --local --json
+```
+
+Use `--auth-mode quickjs` (no Chromium required) or `--auth-mode api`. Avoid `[browser]` on Termux. See the [installation guide](installation.md) for Python version and extras details.
+
 ## How do I verify a download or upload actually matched?
 
 `gft verify FILE --sha256 EXPECTED --json` locally; transfers compare size + MD5 with the remote and report `verified_remote` / `md5_ok`. Integrity mismatches exit `5` (`INTEGRITY_ERROR`).
