@@ -13,6 +13,8 @@ import pytest
 from gofile_tool.errors import GofileError
 from gofile_tool.transfers import pack
 from gofile_tool.transfers.pack import heal as heal_mod
+from gofile_tool.transfers.pack.compression import decode_bytes
+from tests.support.pack_manifest import pack_manifest_url, read_manifest
 from tests.support.repo_client import InMemoryGofileRepoClient
 
 
@@ -112,7 +114,15 @@ def test_heal_from_local_restores_part_and_journals(
         for entry in client.folders[folder]["children"].values()
         if str(entry["name"]).endswith(".part.000001")
     )
-    assert client.http_blobs[restored["link"]] == src.read_bytes()[1 << 20 : 2 << 20]
+    # The remote stores wire bytes when the part carries a codec; the plaintext
+    # slice is what must round-trip.
+    manifest = read_manifest(client, pack_manifest_url(client, folder))
+    part = next(p for p in manifest["parts"] if str(p["name"]).endswith(".part.000001"))
+    stored = client.http_blobs[restored["link"]]
+    codec = part.get("codec")
+    assert (decode_bytes(stored, str(codec)) if codec else stored) == src.read_bytes()[
+        1 << 20 : 2 << 20
+    ]
     lines = _journal_lines(state)
     assert [(line["part"], line["state"]) for line in lines] == [
         ("payload.bin.part.000001", "planned"),
@@ -637,7 +647,14 @@ def test_heal_local_uses_the_zero_disk_slice_path(
     calls: list[tuple[int, int]] = []
 
     def fake_slice(
-        c: Any, source: Path, name: str, offset: int, length: int, fid: str, end: float
+        c: Any,
+        source: Path,
+        name: str,
+        offset: int,
+        length: int,
+        fid: str,
+        end: float,
+        codec: Any = None,
     ) -> dict[str, Any]:
         calls.append((offset, length))
         payload = source.read_bytes()[offset : offset + length]

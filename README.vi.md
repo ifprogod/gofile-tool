@@ -258,7 +258,7 @@ pipx install 'gofile-tool[quickjs,crypto,mcp]'   # môi trường CLI cách ly
 brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Linux)
 ```
 
-Mới bắt đầu? Làm theo [quickstart5 phút](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — cài, upload1 file, tải về.
+Mới bắt đầu? Làm theo [quickstart5 phút](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — cài, upload1 file, tải về — hoặc giữ [thẻ lệnh nhanh10 lệnh mỗi ngày](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) bên mình.
 
 ### 7.2. Từ wheel local
 

@@ -243,6 +243,14 @@ pack-upload: chunk size >=1MiB (mặc định 64MiB; pack parity nâng nó trên
 
 Default: `67108864`.
 
+#### `--compression`
+
+pack-upload: nén các mảnh trên đường truyền (auto: deflate/zstd khi có lợi, off: bytes thô)
+
+Choices: `auto`, `off`.
+
+Default: `'auto'`.
+
 #### `--name`
 
 stream-upload / archive-upload: ghi đè tên file từ xa

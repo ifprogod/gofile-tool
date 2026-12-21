@@ -78,6 +78,12 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         help="pack-upload: chunk size >=1MiB (default 64MiB; parity packs raise it above 128 shards)",
     )
     transfer.add_argument(
+        "--compression",
+        choices=("auto", "off"),
+        default="auto",
+        help="pack-upload: wire compression for parts (auto: deflate/zstd when beneficial, off: raw)",
+    )
+    transfer.add_argument(
         "--name",
         help="stream-upload / archive-upload: remote filename override",
     )

@@ -8,6 +8,7 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 
 - [Home / documentation index](https://ifprogod.github.io/gofile-tool/)
 - [Five-minute quickstart: upload and download your first file](https://ifprogod.github.io/gofile-tool/guides/quickstart/)
+- [One-page command cheat sheet: the 10 commands you use every day](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/)
 - [Installation and extras](https://ifprogod.github.io/gofile-tool/guides/installation/)
 - [Upload files from the command line](https://ifprogod.github.io/gofile-tool/guides/cli-upload/)
 - [Downloads from the command line](https://ifprogod.github.io/gofile-tool/guides/downloads/)

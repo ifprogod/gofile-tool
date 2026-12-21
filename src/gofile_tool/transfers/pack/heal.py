@@ -27,6 +27,7 @@ from gofile_tool.telemetry import state_dir
 from gofile_tool.transfers.aimd import gated, transfer_window
 from gofile_tool.transfers.erasure import rs_encode, rs_reconstruct
 
+from .compression import compress_from, decode_bytes
 from .inspect import (
     _fetch_remote_bytes,
     _index_remote_pack_files,
@@ -167,6 +168,13 @@ def _fetch_present_shards(
         if meta is None:
             continue
         raw = _fetch_remote_bytes(client, meta, end)
+        codec = part.get("codec")
+        if codec:
+            # Reconstruction runs on plaintext; the remote stores wire bytes.
+            try:
+                raw = decode_bytes(raw, str(codec))
+            except GofileError:
+                continue  # a corrupt present shard is treated as absent
         if hashlib.sha256(raw).hexdigest() != part["sha256"]:
             continue  # a corrupt present shard is treated as absent for reconstruction
         if len(raw) < shard_unit:
@@ -229,6 +237,7 @@ def _upload_local_part(
         if res["sha256"] != part["sha256"]:
             raise GofileError("INTEGRITY_ERROR", f"Local source part failed SHA-256: {name}")
         return
+    codec = part.get("codec")
     if _can_stream_directly(client):
         res = gated(
             controller,
@@ -240,25 +249,37 @@ def _upload_local_part(
             length,
             folder_id,
             end,
+            codec,
         )
         if res["sha256"] != part["sha256"]:
             raise GofileError("INTEGRITY_ERROR", f"Local source part failed SHA-256: {name}")
         return
-    digest = hashlib.sha256()
     with tempfile.TemporaryDirectory(prefix="gft-heal-") as tmpdir:
         part_file = Path(tmpdir) / Path(name).name  # manifest names stay basenames
-        with open_source(src) as rfh, open(part_file, "wb") as wfh:
-            rfh.seek(offset)
-            remaining = length
-            while remaining > 0:
-                chunk = rfh.read(min(1 << 20, remaining))
-                if not chunk:
-                    raise GofileError("INTEGRITY_ERROR", "Source truncated during pack heal")
-                digest.update(chunk)
-                wfh.write(chunk)
-                remaining -= len(chunk)
-        if digest.hexdigest() != part["sha256"]:
-            raise GofileError("INTEGRITY_ERROR", f"Local source part failed SHA-256: {name}")
+        if codec:
+            # The manifest fixed the codec, so the re-upload always produces a
+            # stream the download side can decode back to these plaintext bytes.
+            with open_source(src) as rfh:
+                rfh.seek(offset)
+                plain_sha_hex, _wire_md5, _wire_len = compress_from(
+                    rfh, length, str(codec), part_file
+                )
+            if plain_sha_hex != part["sha256"]:
+                raise GofileError("INTEGRITY_ERROR", f"Local source part failed SHA-256: {name}")
+        else:
+            digest = hashlib.sha256()
+            with open_source(src) as rfh, open(part_file, "wb") as wfh:
+                rfh.seek(offset)
+                remaining = length
+                while remaining > 0:
+                    chunk = rfh.read(min(1 << 20, remaining))
+                    if not chunk:
+                        raise GofileError("INTEGRITY_ERROR", "Source truncated during pack heal")
+                    digest.update(chunk)
+                    wfh.write(chunk)
+                    remaining -= len(chunk)
+            if digest.hexdigest() != part["sha256"]:
+                raise GofileError("INTEGRITY_ERROR", f"Local source part failed SHA-256: {name}")
         gated(controller, client.upload, part_file, folder_id=folder_id, public=False)
 
 

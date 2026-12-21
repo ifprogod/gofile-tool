@@ -19,6 +19,7 @@ from gofile_tool.transfers.erasure import MAX_DATA_SHARDS, MAX_PARITY_SHARDS, rs
 from gofile_tool.transfers.signing import SIGNATURE_FIELD, sign_manifest
 
 from .common import MANIFEST_SUFFIX
+from .compression import prepare_spool, sample_codec
 from .limits import DEFAULT_CHUNK_BYTES, MAX_PACK_WORKERS, MIN_CHUNK_BYTES
 from .transport import (
     _can_stream_directly,
@@ -26,6 +27,7 @@ from .transport import (
     _upload_bytes_zero_disk,
     _upload_raw_buffer,
     _upload_slice_zero_disk,
+    _upload_spool_zero_disk,
 )
 
 
@@ -251,9 +253,12 @@ def pack_upload(
     single_pass: bool = False,
     sign_private_key: Optional[str] = None,
     shard_clients: Optional[Sequence[Any]] = None,
+    compression: str = "auto",
     progress_callback: Optional[Callable[[int, Optional[int]], None]] = None,
 ) -> dict[str, Any]:
     """Split `source_path` into verified parts (+ optional RS parity & signature) and upload."""
+    if compression not in ("auto", "off"):
+        raise GofileError("INVALID_INPUT", "compression must be 'auto' or 'off'")
     src = _validate_pack_upload(chunk_size, workers, parity_shards, source_path)
     base_name = component(src.name)
 
@@ -283,39 +288,98 @@ def pack_upload(
         s_client, s_folder, s_code = shard_targets[idx % len(shard_targets)]
         direct = _can_stream_directly(s_client)
         try:
-            if direct:
-                res = gated(
-                    controller,
-                    _upload_slice_zero_disk,
-                    s_client,
-                    src,
-                    part_name,
-                    offset,
-                    length,
-                    s_folder,
-                    end,
-                )
-                part_sha_hex = res["sha256"]
-            else:
-                with tempfile.TemporaryDirectory(prefix="gft-pack-") as tmpdir:
-                    part_file = Path(tmpdir) / part_name
-                    part_sha = hashlib.sha256()
-                    with open_source(src) as rfh, open(part_file, "wb") as wfh:
-                        rfh.seek(offset)
-                        rem = length
-                        while rem > 0:
-                            chunk = rfh.read(min(1 << 20, rem))
-                            if not chunk:
+            # Adaptive wire compression: the bounded sample picks a codec, the
+            # full spool re-checks the ratio, and incompressible parts stay raw.
+            codec: Optional[str] = None
+            if compression != "off" and length > 0:
+                codec = sample_codec(src, offset, length)
+            res: Optional[dict[str, Any]] = None
+            if codec is not None:
+                with tempfile.TemporaryDirectory(prefix="gft-pack-zip-") as zdir:
+                    spool = Path(zdir) / part_name
+                    prepared = prepare_spool(src, offset, length, codec, spool)
+                    if prepared is None:
+                        codec = None  # the full ratio missed the promise; go raw
+                    else:
+                        plain_sha_hex, wire_md5, wire_len = prepared
+                        if direct:
+                            res = gated(
+                                controller,
+                                _upload_spool_zero_disk,
+                                s_client,
+                                spool,
+                                part_name,
+                                wire_md5,
+                                wire_len,
+                                plain_sha_hex,
+                                s_folder,
+                                end,
+                            )
+                        else:
+                            ures = gated(
+                                controller,
+                                s_client.upload,
+                                spool,
+                                folder_id=s_folder,
+                                public=False,
+                            )
+                            remote_md5 = ures.get("md5")
+                            if (
+                                isinstance(remote_md5, str)
+                                and remote_md5
+                                and remote_md5.lower() != wire_md5
+                            ):
                                 raise GofileError(
-                                    "INTEGRITY_ERROR", "Source truncated during pack upload"
+                                    "INTEGRITY_ERROR", "Uploaded pack part MD5 mismatch"
                                 )
-                            part_sha.update(chunk)
-                            wfh.write(chunk)
-                            rem -= len(chunk)
+                            res = {
+                                "file_id": ures["file_id"],
+                                "md5": remote_md5 or wire_md5,
+                                "sha256": plain_sha_hex,
+                            }
+                        res["codec"] = codec
+            if res is None:
+                if direct:
                     res = gated(
-                        controller, s_client.upload, part_file, folder_id=s_folder, public=False
+                        controller,
+                        _upload_slice_zero_disk,
+                        s_client,
+                        src,
+                        part_name,
+                        offset,
+                        length,
+                        s_folder,
+                        end,
                     )
-                    part_sha_hex = part_sha.hexdigest()
+                else:
+                    with tempfile.TemporaryDirectory(prefix="gft-pack-") as tmpdir:
+                        part_file = Path(tmpdir) / part_name
+                        part_sha = hashlib.sha256()
+                        with open_source(src) as rfh, open(part_file, "wb") as wfh:
+                            rfh.seek(offset)
+                            rem = length
+                            while rem > 0:
+                                chunk = rfh.read(min(1 << 20, rem))
+                                if not chunk:
+                                    raise GofileError(
+                                        "INTEGRITY_ERROR", "Source truncated during pack upload"
+                                    )
+                                part_sha.update(chunk)
+                                wfh.write(chunk)
+                                rem -= len(chunk)
+                        ures = gated(
+                            controller,
+                            s_client.upload,
+                            part_file,
+                            folder_id=s_folder,
+                            public=False,
+                        )
+                        res = {
+                            "file_id": ures["file_id"],
+                            "md5": ures.get("md5"),
+                            "sha256": part_sha.hexdigest(),
+                        }
+            part_sha_hex = res["sha256"]
             entry: dict[str, Any] = {
                 "index": idx,
                 "name": part_name,
@@ -325,6 +389,8 @@ def pack_upload(
                 "md5": res.get("md5"),
                 "file_id": res["file_id"],
             }
+            if res.get("codec"):
+                entry["codec"] = res["codec"]
             if s_code is not None:
                 entry["shard_code"] = s_code
             with lock:

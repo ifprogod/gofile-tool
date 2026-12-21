@@ -123,6 +123,7 @@ export default defineConfig({
           translations: { vi: 'Hướng dẫn' },
           items: [
             { slug: 'guides/quickstart', translations: { vi: 'Bắt đầu 5 phút' } },
+            { slug: 'guides/cheatsheet', translations: { vi: 'Thẻ lệnh nhanh' } },
             { slug: 'guides/installation', translations: { vi: 'Cài đặt' } },
             { slug: 'guides/cli-upload', translations: { vi: 'Tải lên từ dòng lệnh' } },
             { slug: 'guides/downloads', translations: { vi: 'Tải xuống từ dòng lệnh' } },

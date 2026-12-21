@@ -5,7 +5,8 @@ import io
 import os
 import shutil
 import tempfile
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -17,6 +18,8 @@ from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.source import identity, open_source, unchanged
 from gofile_tool.transfers.upload import UPLOAD_URL, UploadMixin, _validated_upload_response
 from gofile_tool.transfers.upload_regions import REGIONAL_UPLOAD_URLS, probe_fastest_region
+
+from .compression import compress_part
 
 
 class _SliceStream:
@@ -97,26 +100,75 @@ def _can_stream_directly(client: Any) -> bool:
     return all(hasattr(client, attr) for attr in ("session", "remaining", "limiter", "deadline"))
 
 
-def _upload_slice_zero_disk(
+def _post_upload_with_retries(
+    client: Any, end: float, make_post: Callable[[dict[str, Any]], dict[str, Any]], what: str
+) -> dict[str, Any]:
+    """Run one upload POST with the `UploadMixin` retry semantics.
+
+    `make_post(state)` returns the decoded payload and is re-invoked for every
+    attempt because multipart encoders and slice streams are single-use. It
+    records `state["retry_after"]` before decoding so a retryable API error
+    still carries the response's `Retry-After` into the pause. Only failures
+    where nothing (or nothing acknowledged) was sent are replayed: retryable
+    API errors and connect timeouts; other transport errors keep the
+    "completion is unknown" contract and are not retried.
+    """
+    attempt = 0
+    while True:
+        state: dict[str, Any] = {}
+        try:
+            return make_post(state)
+        except requests.ConnectTimeout:
+            # The connection was never established, so nothing was sent.
+            error = GofileError(
+                "NETWORK_ERROR",
+                f"{what} connection timed out before any data was sent",
+                retryable=True,
+            )
+        except requests.RequestException:
+            raise GofileError("NETWORK_ERROR", f"{what} failed; completion is unknown.") from None
+        except GofileError as exc:
+            if not exc.retryable:
+                raise
+            error = exc
+        retries = int(getattr(client, "retries", 0) or 0)
+        if attempt >= retries:
+            raise GofileError(
+                error.code,
+                f"{error} (pack upload gave up after {attempt + 1} attempt(s))",
+                retryable=error.retryable,
+                http_status=error.http_status,
+                api_status=error.api_status,
+            ) from None
+        pause = getattr(client, "pause", None)
+        if callable(pause):
+            pause(attempt, end, state.get("retry_after"))
+        else:
+            time.sleep(min(0.5 * (2**attempt), 4.0))
+        attempt += 1
+
+
+def _upload_spool_zero_disk(
     client: Any,
-    src: Path,
+    spool: Path,
     part_name: str,
-    offset: int,
-    length: int,
+    wire_md5: str,
+    wire_len: int,
+    plain_sha_hex: str,
     folder_id: str,
     end: float,
 ) -> dict[str, Any]:
-    with open_source(src) as fh, client.session() as s:
-        snap = identity(fh)
-        stream = _SliceStream(fh, offset, length, snap, client, end)
-        fields: dict[str, Any] = {
-            "folderId": folder_id,
-            "token": client.token,
-            "file": (part_name, stream, "application/octet-stream"),
-        }
-        encoder = MultipartEncoder(fields)
-        target_url = _resolve_upload_url(client, end)
-        try:
+    """POST an already-compressed spool file; verify size/MD5 and report plaintext SHA-256."""
+
+    def attempt_post(state: dict[str, Any]) -> dict[str, Any]:
+        with open(spool, "rb") as fh, client.session() as s:
+            fields: dict[str, Any] = {
+                "folderId": folder_id,
+                "token": client.token,
+                "file": (part_name, fh, "application/octet-stream"),
+            }
+            encoder = MultipartEncoder(fields)
+            target_url = _resolve_upload_url(client, end)
             with s.post(
                 target_url,
                 data=encoder,
@@ -127,23 +179,92 @@ def _upload_slice_zero_disk(
                 timeout=client.remaining(end),
                 allow_redirects=False,
             ) as r:
-                j = decode_response(r)
-        except requests.RequestException:
-            raise GofileError(
-                "NETWORK_ERROR", "Pack part upload failed; completion is unknown."
-            ) from None
-        unchanged(fh, snap)
+                headers = getattr(r, "headers", None)
+                state["retry_after"] = headers.get("Retry-After") if headers else None
+                return decode_response(r)
+
+    j = _post_upload_with_retries(client, end, attempt_post, "Pack part upload")
+    d, _, _ = _validated_upload_response(j)
+    remote_size = d.get("size")
+    if remote_size is not None and remote_size != wire_len:
+        raise GofileError("INTEGRITY_ERROR", "Uploaded pack part size mismatch")
+    remote_md5 = d.get("md5")
+    if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != wire_md5:
+        raise GofileError("INTEGRITY_ERROR", "Uploaded pack part MD5 mismatch")
+    return {
+        "file_id": d["id"],
+        "md5": remote_md5 or wire_md5,
+        "sha256": plain_sha_hex,
+    }
+
+
+def _upload_slice_zero_disk(
+    client: Any,
+    src: Path,
+    part_name: str,
+    offset: int,
+    length: int,
+    folder_id: str,
+    end: float,
+    codec: Any = None,
+) -> dict[str, Any]:
+    if codec:
+        # The caller already committed to this codec (the manifest records it),
+        # so the part is always spooled compressed — no ratio fallback here.
+        with tempfile.TemporaryDirectory(prefix="gft-pack-zip-") as zdir:
+            spool = Path(zdir) / "part.bin"
+            plain_sha_hex, wire_md5, wire_len = compress_part(
+                src, offset, length, str(codec), spool
+            )
+            res = _upload_spool_zero_disk(
+                client, spool, part_name, wire_md5, wire_len, plain_sha_hex, folder_id, end
+            )
+            res["codec"] = str(codec)
+            return res
+
+    digests: dict[str, str] = {}
+
+    def attempt_post(state: dict[str, Any]) -> dict[str, Any]:
+        with open_source(src) as fh, client.session() as s:
+            snap = identity(fh)
+            stream = _SliceStream(fh, offset, length, snap, client, end)
+            fields: dict[str, Any] = {
+                "folderId": folder_id,
+                "token": client.token,
+                "file": (part_name, stream, "application/octet-stream"),
+            }
+            encoder = MultipartEncoder(fields)
+            target_url = _resolve_upload_url(client, end)
+            with s.post(
+                target_url,
+                data=encoder,
+                headers={
+                    "Content-Type": encoder.content_type,
+                    "Authorization": "Bearer " + cast(str, client.token),
+                },
+                timeout=client.remaining(end),
+                allow_redirects=False,
+            ) as r:
+                headers = getattr(r, "headers", None)
+                state["retry_after"] = headers.get("Retry-After") if headers else None
+                payload = decode_response(r)
+            unchanged(fh, snap)
+            digests["md5"] = stream.md5.hexdigest()
+            digests["sha256"] = stream.sha256.hexdigest()
+            return payload
+
+    j = _post_upload_with_retries(client, end, attempt_post, "Pack part upload")
     d, _, _ = _validated_upload_response(j)
     remote_size = d.get("size")
     if remote_size is not None and remote_size != length:
         raise GofileError("INTEGRITY_ERROR", "Uploaded pack part size mismatch")
     remote_md5 = d.get("md5")
-    if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != stream.md5.hexdigest():
+    if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != digests["md5"]:
         raise GofileError("INTEGRITY_ERROR", "Uploaded pack part MD5 mismatch")
     return {
         "file_id": d["id"],
-        "md5": remote_md5 or stream.md5.hexdigest(),
-        "sha256": stream.sha256.hexdigest(),
+        "md5": remote_md5 or digests["md5"],
+        "sha256": digests["sha256"],
     }
 
 
@@ -163,10 +284,12 @@ def _upload_bytes_zero_disk(
         "token": client.token,
         "file": (filename, bio, content_type),
     }
-    encoder = MultipartEncoder(fields)
     target_url = _resolve_upload_url(client, end)
-    with client.session() as s:
-        try:
+
+    def attempt_post(state: dict[str, Any]) -> dict[str, Any]:
+        bio = io.BytesIO(payload)
+        encoder = MultipartEncoder(fields | {"file": (filename, bio, content_type)})
+        with client.session() as s:
             with s.post(
                 target_url,
                 data=encoder,
@@ -177,9 +300,11 @@ def _upload_bytes_zero_disk(
                 timeout=client.remaining(end),
                 allow_redirects=False,
             ) as r:
-                j = decode_response(r)
-        except requests.RequestException:
-            raise GofileError("NETWORK_ERROR", "Pack buffer upload failed") from None
+                headers = getattr(r, "headers", None)
+                state["retry_after"] = headers.get("Retry-After") if headers else None
+                return decode_response(r)
+
+    j = _post_upload_with_retries(client, end, attempt_post, "Pack buffer upload")
     d, page, _ = _validated_upload_response(j)
     remote_md5 = d.get("md5")
     if isinstance(remote_md5, str) and remote_md5 and remote_md5.lower() != md5_hex:

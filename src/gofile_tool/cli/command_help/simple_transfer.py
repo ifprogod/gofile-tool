@@ -40,6 +40,7 @@ def _configure_transfer_help(
             | {
                 "folder_id",
                 "chunk_size",
+                "compression",
                 "workers",
                 "upload_region",
                 "public",
