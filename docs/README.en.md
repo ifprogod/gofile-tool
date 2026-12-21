@@ -16,6 +16,7 @@ Documentation set for **`gofile-tool 0.2.5`** (development branch; the latest Py
 
 ## All guides
 
+- [Five-minute quickstart: upload and download your first file](guides/quickstart.en.md)
 - [Installation, extras, upgrading and uninstalling](guides/installation.en.md)
 - [Upload files from the command line](guides/cli-upload.en.md)
 - [Downloads from the command line](guides/downloads.en.md)

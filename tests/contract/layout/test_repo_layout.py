@@ -29,6 +29,7 @@ ROOT_FILES = (
 ROOT_DIRS = (
     ".github",
     ".ssh",
+    "Formula",
     "LICENSES",
     "constraints",
     "docker",
@@ -143,6 +144,8 @@ DOCS = (
     "docs/guides/policy-and-guardrails.vi.md",
     "docs/guides/python-sdk.en.md",
     "docs/guides/python-sdk.vi.md",
+    "docs/guides/quickstart.en.md",
+    "docs/guides/quickstart.vi.md",
     "docs/guides/troubleshooting.en.md",
     "docs/guides/troubleshooting.vi.md",
     "docs/index.en.md",

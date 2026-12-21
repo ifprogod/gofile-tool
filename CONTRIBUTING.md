@@ -58,8 +58,10 @@ Register the public key on GitHub under Settings → SSH and GPG keys with key t
 
 ## 5. Issue Triage and Response Time
 
-- **Every new issue gets a first maintainer response within 48 hours of being opened.** A triage note counts: a label, a
-  confirmation, a clarifying question, or a pointer to an existing issue. The 48-hour clock runs on calendar days.
+- **Every new issue gets a first maintainer response within 24 hours of being opened.** A triage note counts: a label, a
+  confirmation, a clarifying question, or a pointer to an existing issue. The 24-hour clock runs on calendar days.
+- Questions, usage help and show-and-tell belong in [Discussions](https://github.com/ifprogod/gofile-tool/discussions);
+  issues stay for bugs and feature requests.
 - Use the [issue forms](https://github.com/ifprogod/gofile-tool/issues/new/choose) for bugs and feature requests; blank
   issues are disabled. Search first — duplicates are closed with a link.
 - Issues labelled `good first issue` are scoped so that a newcomer can finish them in one pull request; each one lists
