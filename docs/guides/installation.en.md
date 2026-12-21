@@ -118,7 +118,7 @@ gft skill install -o ~/.claude/skills --json
 
 The official image runs as the unprivileged user `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]`, with a `HEALTHCHECK` running `gft --version` every 60 seconds. See [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) for the Chromium seccomp profile and token mounting.
 
-### Homebrew (macOS / Linux)
+## 8. Homebrew (macOS / Linux)
 
 ```bash
 brew tap ifprogod/gofile-tool
@@ -129,7 +129,7 @@ brew uninstall gofile-tool
 brew untap ifprogod/gofile-tool
 ```
 
-## 8. Safe upgrades and uninstalling
+## 9. Safe upgrades and uninstalling
 
 Before upgrading:
 
