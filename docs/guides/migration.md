@@ -129,3 +129,47 @@ Version `0.2.3` is **100% backward-compatible** with existing `0.2.2` CLI script
 | Cooperative CLI timeout only | Hard process-tree supervisor deadline watchdog |
 
 Read [the automation contract](../reference/automation_contract.md) and [API compatibility](gofile-api-compatibility.md) before upgrading automated pipelines.
+
+---
+
+## Migrating from other Gofile uploaders
+
+If you are moving from `gofilepy`, `pygofile`, or a hand-rolled `curl` script, these three patterns map common workflows directly to documented `gft` flags (no raw token on argv).
+
+### 1. One-off upload
+
+```bash
+# Before (curl)
+curl -sS -F "file=@./photo.jpg" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile
+
+# After (gft)
+gft upload ./photo.jpg --folder-id FOLDER_ID --json
+```
+
+See [CLI upload](cli-upload.en.md) for `--token-file`, `--public`, and remote hash verification.
+
+### 2. Folder upload with resume
+
+```bash
+# Before (shell loop / gofilepy script with no crash recovery)
+for f in ./dataset/*; do curl -sS -F "file=@$f" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile; done
+
+# After (gft — crash-safe journal + resume)
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --upload-workers 8 --json
+# Resume after an interruption:
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --auth-mode quickjs --token-file ./acc1.token --json
+```
+
+See [CLI upload](cli-upload.en.md) and [CLI workflows](cli-workflows.en.md) for `job-status`, `job-reconcile`, and `--journal-backend sqlite`.
+
+### 3. Scripted download
+
+```bash
+# Before (curl)
+curl -fsSL -o ./downloads/archive.bin "https://store1.gofile.io/download/web/CONTENT_ID/archive.bin"
+
+# After (gft — collision-safe, verified download)
+gft download CONTENT_ID -o ./downloads --auth-mode quickjs --json
+```
+
+See [Downloads](downloads.en.md) for `--segments`, `--resume-segments`, and `--use-cache`.

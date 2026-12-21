@@ -129,3 +129,47 @@ Phiên bản `0.2.3` **tương thích ngược 100%** với script CLI, envelope
 | Chỉ có timeout CLI hợp tác | Watchdog deadline cứng giám sát chuỗi tiến trình |
 
 Đọc [hợp đồng tự động hóa](../reference/automation_contract.md) và [tương thích API](gofile-api-compatibility.md) trước khi nâng cấp pipeline tự động.
+
+---
+
+## Di chuyển từ các công cụ upload Gofile khác
+
+Nếu bạn chuyển từ `gofilepy`, `pygofile` hoặc script `curl` tự viết, ba ví dụ sau ánh xạ trực tiếp sang các cờ `gft` đã tài liệu hóa (không truyền token thô qua argv).
+
+### 1. Upload một file
+
+```bash
+# Trước (curl)
+curl -sS -F "file=@./photo.jpg" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile
+
+# Sau (gft)
+gft upload ./photo.jpg --folder-id FOLDER_ID --json
+```
+
+Xem [Upload từ CLI](cli-upload.vi.md) về `--token-file`, `--public` và kiểm tra hash từ xa.
+
+### 2. Upload thư mục có resume
+
+```bash
+# Trước (vòng lặp shell / script gofilepy không có khôi phục khi gián đoạn)
+for f in ./dataset/*; do curl -sS -F "file=@$f" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile; done
+
+# Sau (gft — journal an toàn khi crash + resume)
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --upload-workers 8 --json
+# Tiếp tục sau khi gián đoạn:
+gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --auth-mode quickjs --token-file ./acc1.token --json
+```
+
+Xem [Upload từ CLI](cli-upload.vi.md) và [Quy trình CLI](cli-workflows.vi.md) về `job-status`, `job-reconcile` và `--journal-backend sqlite`.
+
+### 3. Tải file bằng script
+
+```bash
+# Trước (curl)
+curl -fsSL -o ./downloads/archive.bin "https://store1.gofile.io/download/web/CONTENT_ID/archive.bin"
+
+# Sau (gft — tải an toàn, tránh ghi đè và có kiểm tra toàn vẹn)
+gft download CONTENT_ID -o ./downloads --auth-mode quickjs --json
+```
+
+Xem [Tải file](downloads.vi.md) về `--segments`, `--resume-segments` và `--use-cache`.
