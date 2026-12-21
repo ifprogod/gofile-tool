@@ -1,4 +1,4 @@
-# Security model (`0.2.5` development branch; released baseline `0.2.4`)
+# Security model (`0.2.5`)
 
 ## Reporting a vulnerability
 
@@ -62,6 +62,6 @@ Re-runnable checks executed against this tree by an independent audit session; e
 - `gitleaks detect --source . --log-opts=--all` — `0` findings across all `172` commits.
 - `pip-audit` over the pinned runtime dependency set in `constraints/` — `0` known CVEs.
 - Reproducible build: two `python -m build` runs with a fixed `SOURCE_DATE_EPOCH` produce byte-identical wheel and sdist hashes; `twine check --strict` passes on both artifacts.
-- SBOM: `cyclonedx-bom==8.0.1` regenerates `docs/reference/sbom.cdx.json` for `gofile-tool==0.2.4` with `bom_ref == component.purl`.
+- SBOM: `cyclonedx-bom==8.0.1` generates `release-sbom.cdx.json` in the Release workflow from an isolated wheel install, with `bom_ref == component.purl`, and attaches it to the GitHub Release.
 - Fuzz corpus of `106` malformed CLI invocations returns documented error messages within a `10 s` deadline — `0` crashes.
 - `python tools/quality/complexity_gate.py` enforces the cyclomatic-complexity ratchet in `tools/dev.py check` so refactors cannot reintroduce unbounded complexity growth.
