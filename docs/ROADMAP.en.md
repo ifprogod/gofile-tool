@@ -8,22 +8,22 @@ This document describes the direction of `gofile-tool` after `0.2.4`. It is a **
 schedule**: the order may change and some items may be dropped. Every proposal is considered through an
 [issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
 
-> **Verification note (`2026-12-19`):** the `2026-12-14` and `2026-12-15` dates below are dates recorded in this roadmap snapshot, not future dates. This document does not independently confirm publication/registration status; verify tags and artifacts before treating them as releases. The upgrades being prepared for `0.2.5` are unreleased and are not part of `0.2.4`.
+> **Verification note (`2026-12-19`):** the `2026-12-14` and `2026-12-15` dates below are dates recorded in this roadmap snapshot, not future dates. This document does not independently confirm publication/registration status; verify tags and artifacts before treating them as releases. The upgrades in `0.2.5` (released 2026-12-21) are not part of `0.2.4`.
 
 ## Project snapshot, `0.2.4` (recorded: 2026-12-14; release status is not confirmed here)
 
 - The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
-- At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The current unreleased upgrade branch raises the project-wide minimum to `3.11+`.
-- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4`.
+- At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5`.
 
-### Current working-branch upgrades (unreleased)
+### Upgrades released in `0.2.5`
 
 - Python support minimum raised from 3.9 to 3.11 across core/extras; CI now tests Python 3.11–3.14. This is a breaking change for the next release, not a claim about the `0.2.4` baseline.
 - MCP SDK moves from 2.3.x to 2.4.x after a Python-floor review and local regression runs.
 - MCP publishes the `GofileToolMCPResultV1` output schema for the `ok/data` or `ok/error` envelope; the `data` payload remains tool-specific.
 - MCP read-only tools carry `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations. These are advisory hints, not replacements for startup grants/scopes. Upload/download are not labeled idempotent.
 - CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
-- Changes in the current working branch are unreleased and are not part of `0.2.4`; check the next release tag and artifacts to confirm what ships.
+- Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
 ## Priority 1, Releases and reliability
 
@@ -32,8 +32,8 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 | PyPI Trusted Publishing with provenance | Registered (2026-12-15) | Publisher on PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`. The next release goes through OIDC, no API token |
 | Maintainer commits show **Verified** | Done (2026-12-15) | The SSH key was added as a **Signing Key**; commits `6810fd0`, `18f5a06` and `4d9d899` now show Verified |
 | Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
-| Fix upload under macOS system symlinks | Fixed | Ships in the next release |
-| Next release (`0.2.5`) | Not released | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
+| Fix upload under macOS system symlinks | Fixed | Shipped in `0.2.5` |
+| Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

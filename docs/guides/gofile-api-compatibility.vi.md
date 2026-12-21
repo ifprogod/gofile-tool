@@ -1,6 +1,6 @@
 # Đối chiếu Gofile API và tương thích (`0.2.4` + audit worktree 2026-12-04)
 
-Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit là **chưa phát hành** trên nền source `0.2.4`.
+Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit đã phát hành trong `0.2.5`; chính audit này dựa trên nền source `0.2.4`.
 
 > **Caveat thời gian và bằng chứng:** `gofile.io/api` trả nội dung mô tả email registration, `deleteAfterExpiry`, `maxdepth` và response delete, nhưng web-search index hiển thị page age `2026-12-14`, sau ngày audit `2026-12-04`. Không thể coi snapshot đó là bằng chứng API đã có cùng semantics vào ngày audit. Lượt audit đó không gọi API live hoặc dùng tài khoản xác thực. Repo có ghi một lượt Live E2E `2026-12-02`, nhưng lượt này không tái chạy và không kiểm tra log/artifact gốc.
 >

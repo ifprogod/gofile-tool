@@ -1,6 +1,6 @@
 # Gofile API inventory and audit-worktree support level (`2026-12-04`)
 
-Cross-check of the [Gofile API document](https://gofile.io/api) against the code in `src/gofile_tool/`; the audit changes are **unreleased** on top of `0.2.4`. API base URL in code: `https://api.gofile.io`; uploads use dedicated hosts.
+Cross-check of the [Gofile API document](https://gofile.io/api) against the code in `src/gofile_tool/`; the audit changes shipped in `0.2.5` on top of `0.2.4`. API base URL in code: `https://api.gofile.io`; uploads use dedicated hosts.
 
 > **Evidence limit:** the web-search index of the API lookup recorded page age `2026-12-14`, after the `2026-12-04` audit cutoff. The content below distinguishes **D** = returned documentation snapshot, **S** = worktree source, **T** = mock/loopback tests. The original audit made no live request or authenticated test; the `2026-12-02` Live E2E is only a pre-existing repo record, not re-run or log-verified. **Documentation review (`2026-12-19`) was offline only; current service behavior remains unverified.** See the [full audit report](gofile_api_audit.en.md) and the [compatibility guide](../guides/gofile-api-compatibility.en.md).
 

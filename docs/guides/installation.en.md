@@ -4,7 +4,7 @@ Match the source revision **`0.2.5`**. PyPI distribution: `gofile-tool`; Python 
 
 ## 1. Platform requirements and extras groups
 
-The current upgrade branch targets **Python 3.11+** for the full project, including all extras. The `0.2.4` baseline remains on its previous support range; this unreleased floor increase is breaking, so check the [migration guide](migration.md) before upgrading. Always use a dedicated virtualenv (never `sudo pip`).
+The current upgrade branch targets **Python 3.11+** for the full project, including all extras. The `0.2.4` baseline remains on its previous support range; this floor increase in `0.2.5` is breaking, so check the [migration guide](migration.md) before upgrading. Always use a dedicated virtualenv (never `sudo pip`).
 
 The base dependencies are always installed: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`.
 

@@ -1,6 +1,6 @@
 # Gofile API cross-reference and compatibility (`0.2.4` + audit worktree 2026-12-04)
 
-Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit are **unreleased**, based on source `0.2.4`.
+Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit shipped in `0.2.5`; the audit itself is based on source `0.2.4`.
 
 > **Timing & evidence caveat:** `gofile.io/api` returns content describing email registration, `deleteAfterExpiry`, `maxdepth` and delete responses, but the web-search index shows a page age of `2026-12-14`, after the audit date `2026-12-04`. That snapshot cannot be treated as evidence that the API had the same semantics on the audit date. No live or authenticated calls were made in that audit pass. The repo records a Live E2E run on `2026-12-02`, but that run was not repeated and its original logs/artifacts were not inspected.
 >

@@ -4,7 +4,7 @@
 
 ## 1. Yêu cầu nền tảng và nhóm extras
 
-Nhánh nâng cấp hiện tại nhắm **Python 3.11+** cho toàn dự án, gồm mọi extra. Mốc `0.2.4` vẫn giữ chính sách hỗ trợ trước đó; việc nâng mức tối thiểu trong nhánh chưa phát hành này là breaking change, hãy xem [hướng dẫn migration](migration.md) trước khi nâng cấp. Luôn dùng virtualenv riêng (không `sudo pip`).
+Nhánh nâng cấp hiện tại nhắm **Python 3.11+** cho toàn dự án, gồm mọi extra. Mốc `0.2.4` vẫn giữ chính sách hỗ trợ trước đó; việc nâng mức tối thiểu trong `0.2.5` là breaking change, hãy xem [hướng dẫn migration](migration.md) trước khi nâng cấp. Luôn dùng virtualenv riêng (không `sudo pip`).
 
 Phụ thuộc cơ sở luôn được cài: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`.
 
