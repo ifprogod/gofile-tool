@@ -63,6 +63,7 @@ Việc xuất bản được tự động hóa bởi `.github/workflows/release.
 3. Job `package` chạy lại toàn bộ suite và build đôi reproducible trên commit có tag, rồi staging wheel, sdist, SBOM, `PROVENANCE.json` và `SHA256SUMS` làm một artifact.
 4. Job `publish` (GitHub environment `pypi`, giới hạn tag `v*`) kiểm tag khớp phiên bản package và checksum đúng, đính kèm mọi file vào GitHub Release, rồi chỉ upload wheel và sdist lên PyPI qua `pypa/gh-action-pypi-publish`. OIDC identity thay token, và action sinh attestations PEP 740 nên PyPI hiển thị provenance cho cả hai file.
 5. Chạy workflow thủ công chỉ đóng gói và xác minh; nó không bao giờ upload hay xuất bản.
+6. **Khôi phục — đính kèm asset khi lượt chạy Release không qua được:** nếu tag được cắt trước khi lock được làm mới và job `package` thất bại, chạy workflow `Attach release assets` (`workflow_dispatch`) với tag đó làm input. Workflow build lại từ tag, chạy lại các kiểm artifact, rồi đính kèm wheel, sdist, `PROVENANCE.json` và `SHA256SUMS` vào Release đã có bằng workflow token; nó không bao giờ publish lên PyPI.
 
 Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; mang fix như phiên mới và chỉ yank bản bị thay khi maintainer đồng ý.
 
