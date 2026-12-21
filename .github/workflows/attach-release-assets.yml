@@ -1,0 +1,68 @@
+name: Attach release assets
+# Recovery path: rebuild and attach files to an existing GitHub Release when the
+# Release workflow's package job cannot pass (e.g. the tag predates a lock refresh).
+# It verifies the artifacts exactly like Release does, then attaches them with the
+# workflow token. It never publishes to PyPI.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to package and attach (e.g. v0.2.5)"
+        required: true
+        type: string
+permissions:
+  contents: write  # gh release upload writes release assets
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install hash-pinned release and quality locks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes -r constraints/release-py313-linux.txt
+          python -m pip install --require-hashes -r constraints/quality-py313-linux.txt
+          python -m pip install --no-deps --no-build-isolation .
+      - name: The tag must match the package version
+        env:
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          test "v${version}" = "${TAG}"
+      - name: Build, canonicalize, and verify artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          mkdir -p .cache/source
+          git archive HEAD | tar -x -C .cache/source
+          (cd .cache/source && python -m build --no-isolation --outdir "$GITHUB_WORKSPACE/.cache/raw")
+          mkdir -p dist
+          cp .cache/raw/*.whl dist/
+          for archive in .cache/raw/*.tar.gz; do
+            python tools/quality/reproducible_sdist.py "$archive" --epoch "$SOURCE_DATE_EPOCH" \
+              --output "dist/$(basename "$archive")"
+          done
+          python tools/quality/check_release_artifacts.py --artifacts dist
+          twine check --strict dist/*
+          python tools/quality/release_provenance.py --artifacts dist --commit "$(git rev-parse HEAD)" --output PROVENANCE.json
+          python tools/quality/release_provenance.py --artifacts dist --verify PROVENANCE.json
+          mkdir -p release
+          cp dist/* PROVENANCE.json release/
+          (cd release && sha256sum * > SHA256SUMS)
+      - name: Attach the verified files to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "${TAG}" release/* --clobber

@@ -63,6 +63,7 @@ Publication is automated by `.github/workflows/release.yml` and needs no API tok
 3. The `package` job reruns the whole suite and the reproducible double build on the tag commit, then stages the wheel, sdist, SBOM, `PROVENANCE.json`, and `SHA256SUMS` as one artifact.
 4. The `publish` job (GitHub environment `pypi`, restricted to `v*` tags) checks that the tag matches the package version and that the checksums verify, attaches every file to the GitHub Release, and uploads only the wheel and sdist to PyPI with `pypa/gh-action-pypi-publish`. The OIDC identity replaces a token, and the action generates PEP 740 attestations, so PyPI shows provenance for both files.
 5. A manual run of the workflow packages and verifies only; it never uploads or publishes.
+6. **Recovery — attaching assets when the Release run cannot pass:** if a tag was cut before a lock refresh and the `package` job fails, run the `Attach release assets` workflow (`workflow_dispatch`) with that tag as the input. It rebuilds from the tag, re-runs the artifact checks, and attaches the wheel, sdist, `PROVENANCE.json`, and `SHA256SUMS` to the existing release using the workflow token; it never publishes to PyPI.
 
 PyPI versions are immutable: never attempt to overwrite an existing version; ship fixes as a new version and yank superseded releases only with maintainer approval.
 
