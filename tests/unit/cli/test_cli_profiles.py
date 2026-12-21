@@ -182,6 +182,28 @@ def test_init_list_show_validate_create_only(tmp_path, capsys, monkeypatch):
     assert "already exists" in collision["error"]["message"]
 
 
+@pytest.mark.parametrize(
+    ("configured", "exit_code", "code", "message"),
+    [
+        (True, 3, "NOT_FOUND", "Unknown profile 'missing'; available: fast, weekly"),
+        (False, 2, "INVALID_INPUT", "Profile config not found"),
+    ],
+)
+def test_resolve_unknown_profile_is_read_only(config, capsys, configured, exit_code, code, message):
+    path = config if configured else config.with_name("absent.json")
+    before = config.read_bytes()
+
+    assert (
+        profiles.profile_main(["resolve", "missing", "--config", str(path), "--json"]) == exit_code
+    )
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] is False
+    assert result["error"]["code"] == code
+    assert message in result["error"]["message"]
+    assert config.read_bytes() == before
+    assert list(config.parent.iterdir()) == [config]
+
+
 def test_profile_not_a_directory_is_reported_as_filesystem_error(tmp_path, capsys):
     from gofile_tool.cli.profiles import profile_main
 
