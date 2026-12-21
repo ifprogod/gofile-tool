@@ -1,6 +1,6 @@
 # Kiểm thử, coverage, phân tích static và benchmark (`0.2.4` baseline + worktree audit)
 
-Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). Worktree nâng cấp chưa phát hành hiện tại có thay đổi ngoài mốc `0.2.4`; đừng coi gate lịch sử `0.2.4` là xác minh sau chỉnh sửa.
+Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). Worktree nâng cấp (đã phát hành thành `0.2.5`) có thay đổi ngoài mốc `0.2.4`; đừng coi gate lịch sử `0.2.4` là xác minh sau chỉnh sửa.
 
 ## 1. Suite test offline và các cổng static
 
@@ -17,7 +17,7 @@ python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
 ```
 
-Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test tại checkout `9971cb6` (2026-12-19) trên Python 3.13/Linux (`3.093` đạt; `2` bỏ qua vì không có `git-lfs`); chính tag `v0.2.4` (`8cfc719`, 2026-12-14) thu thập `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, không được trộn. Trên nhánh nâng cấp chưa phát hành, full gate chạy trên Python 3.13 với coverage statement và branch `100%`; số test tăng theo từng commit — đo lại bằng `pytest --collect-only`. Full test suite cũng được ghi nhận pass trên Python 3.11, 3.12, 3.13 và 3.14. Số liệu phụ thuộc checkout, không phải cam kết cho bản phát hành. Suite không truy cập mạng và không cần tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test`; cổng coverage thất bại nếu dưới `100%` statement + branch.
+Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test tại checkout `9971cb6` (2026-12-19) trên Python 3.13/Linux (`3.093` đạt; `2` bỏ qua vì không có `git-lfs`); chính tag `v0.2.4` (`8cfc719`, 2026-12-14) thu thập `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, không được trộn. Trên nhánh nâng cấp (đã phát hành trong `0.2.5`), full gate chạy trên Python 3.13 với coverage statement và branch `100%`; số test tăng theo từng commit — đo lại bằng `pytest --collect-only`. Full test suite cũng được ghi nhận pass trên Python 3.11, 3.12, 3.13 và 3.14. Số liệu phụ thuộc checkout, không phải cam kết cho bản phát hành. Suite không truy cập mạng và không cần tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test`; cổng coverage thất bại nếu dưới `100%` statement + branch.
 
 `typings/requests_toolbelt/` cung cấp stub cho upstream package không có metadata typing. Trên checkout nâng cấp hiện tại, `mypy --strict src/gofile_tool` kiểm tra `263` module runtime; `tools`, `examples` và `tests/fixtures/service.py` được kiểm tra riêng. Log console chi tiết của full gate mới nhất không được giữ trong repository; phần tóm tắt checkout-specific ở trên ghi lại phạm vi và kết quả.
 

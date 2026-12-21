@@ -1,8 +1,8 @@
-# Tài liệu gofile-tool `0.2.5` (chưa phát hành; bản trên PyPI: `0.2.4`)
+# Tài liệu gofile-tool `0.2.5` (bản trên PyPI: `0.2.5`)
 
 [English README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [README tiếng Việt](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
-Bộ tài liệu cho **`gofile-tool 0.2.5`** (nhánh phát hành; bản PyPI gần nhất là `0.2.4`): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http`), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), và các tiêu chuẩn bảo mật/kiểm chứng.
+Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhất): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http`), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), và các tiêu chuẩn bảo mật/kiểm chứng.
 
 ## Bắt đầu theo nhu cầu
 
@@ -39,7 +39,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (nhánh phát hành; bản PyPI g�
 - [Giới hạn runtime: mọi trần số, phạm vi cờ và kích thước bộ đệm (`0.2.5`)](reference/limits.md).
 - [Đối chiếu Gofile API và tương thích dependency](guides/gofile-api-compatibility.vi.md).
 - [Danh mục endpoint công khai Gofile và mức hỗ trợ client](reference/gofile_api_inventory.vi.md).
-- [Migration & Compatibility đến `0.2.4`](guides/migration.md).
+- [Migration & Compatibility đến `0.2.5`](guides/migration.md).
 - [Docker, QuickJS/Chromium sandbox và giới hạn container](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
 ## Phát triển, kiểm thử và phát hành

@@ -33,7 +33,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiể
 
 Cho AI agent: `gft-mcp` (MCP server, tối đa 10 công cụ) · `gft skill install` (Agent Skill) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
 
-**Bản PyPI gần nhất: `0.2.4` · Bản chuẩn bị: `0.2.5` (chưa phát hành; Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
+**Bản PyPI gần nhất: `0.2.5` (Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -826,7 +826,7 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test nền `0.2.4` (`3.095` test trong `318` module test ở lượt xác minh Python 3.13/Linux, checkout `9971cb6` ngày 2026-12-19; `3.093` đạt, `2` bỏ qua vì thiếu `git-lfs`) không cần token/mạng. (Tag `v0.2.4` (`8cfc719`, 2026-12-14) nhỏ hơn: `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, đừng trộn.) Quality gate yêu cầu coverage 100% statement + branch cho runtime code (`fail_under=100`); số đo phụ thuộc checkout, môi trường và lệnh chạy. Nhánh nâng cấp riêng, chưa phát hành, đã chạy xanh với coverage statement/branch 100% trên Python 3.13; số test tăng theo từng commit — kiểm tra lại bằng `pytest --collect-only` trong checkout của bạn. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14; đây là kết quả cục bộ phụ thuộc checkout, không phải tuyên bố về một bản phát hành đã công bố.
+- Bộ test nền `0.2.4` (`3.095` test trong `318` module test ở lượt xác minh Python 3.13/Linux, checkout `9971cb6` ngày 2026-12-19; `3.093` đạt, `2` bỏ qua vì thiếu `git-lfs`) không cần token/mạng. (Tag `v0.2.4` (`8cfc719`, 2026-12-14) nhỏ hơn: `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, đừng trộn.) Quality gate yêu cầu coverage 100% statement + branch cho runtime code (`fail_under=100`); số đo phụ thuộc checkout, môi trường và lệnh chạy. Nhánh nâng cấp riêng đã chạy xanh với coverage statement/branch 100% trên Python 3.13; số test tăng theo từng commit — kiểm tra lại bằng `pytest --collect-only` trong checkout của bạn. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14; đây là kết quả cục bộ phụ thuộc checkout, không phải tuyên bố về một bản phát hành đã công bố.
 - Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
   throttling, refresh identity, i18n, error mapping, đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.

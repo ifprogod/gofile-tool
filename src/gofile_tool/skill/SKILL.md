@@ -46,6 +46,10 @@ See [references/limits-and-contracts.md](references/limits-and-contracts.md) for
    gft help stream-upload
    ```
 
+New operators: the five-minute quickstart at
+https://ifprogod.github.io/gofile-tool/guides/quickstart/ covers install, first upload,
+and first download before anything below.
+
 ## 2. Hard Security & Credential Rules
 
 - **Never pass tokens, passwords, or encryption/signing keys on argv.**

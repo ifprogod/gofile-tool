@@ -1,8 +1,8 @@
 # Hướng dẫn di chuyển (`0.1.0` → `0.2.5`)
 
-## Thay đổi tương thích sắp tới, chưa phát hành
+## Thay đổi tương thích trong `0.2.5`
 
-Nhánh nâng cấp hiện tại nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11 và chuyển MCP SDK tùy chọn từ 2.3.x sang 2.4.x. Môi trường Python 3.9/3.10 cần tiếp tục dùng bản tương thích trước đó; đây là thay đổi breaking về chính sách hỗ trợ, không chỉ là cập nhật dependency trong suốt. Toàn bộ bộ test MCP đã pass với SDK 2.4.0; full test suite cũng pass trên Linux/Python 3.11, 3.12, 3.13 và 3.14; `tools/dev.py check` pass trên Python 3.13 với coverage statement/branch 100%. Build wheel/sdist, kiểm vệ sinh archive, `twine check`, parity hai build đã chuẩn hóa, smoke-test wheel cài sạch, tạo SBOM CycloneDX và xác minh checksum đều pass local. Tạm để provenance unsigned chờ commit đúng source release; signed attestation, hosted CI và publish cũng còn. Chưa publish gì.
+Phiên bản `0.2.5` nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11 và chuyển MCP SDK tùy chọn từ 2.3.x sang 2.4.x. Môi trường Python 3.9/3.10 cần tiếp tục dùng bản tương thích trước đó; đây là thay đổi breaking về chính sách hỗ trợ, không chỉ là cập nhật dependency trong suốt. Toàn bộ bộ test MCP đã pass với SDK 2.4.0; full test suite cũng pass trên Linux/Python 3.11, 3.12, 3.13 và 3.14; `tools/dev.py check` pass trên Python 3.13 với coverage statement/branch 100%. Build wheel/sdist, kiểm vệ sinh archive, `twine check`, parity hai build đã chuẩn hóa, smoke-test wheel cài sạch, tạo SBOM CycloneDX và xác minh checksum đều pass local. Provenance, SBOM và checksum SHA-256 đi cùng GitHub Release `v0.2.5`; việc publish qua PyPI Trusted Publishing.
 
 ---
 
