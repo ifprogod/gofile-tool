@@ -2,7 +2,7 @@
 
 import argparse
 
-from gofile_tool.cli.units import byte_rate, byte_size
+from gofile_tool.cli.units import byte_rate, byte_size, duration
 
 
 def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
@@ -49,7 +49,14 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
     transfer.add_argument(
         "--apply",
         action="store_true",
-        help="job-reconcile: apply repaired state (saves timestamped backup)",
+        help="job-reconcile/clean-locks/cleanup: apply changes (saves timestamped backup)",
+    )
+    transfer.add_argument(
+        "--older-than",
+        metavar="DURATION",
+        type=duration,
+        default=86400,
+        help="cleanup: only remove temp directories idle this long (default 24h)",
     )
     transfer.add_argument(
         "--summary",

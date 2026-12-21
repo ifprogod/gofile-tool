@@ -99,12 +99,17 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 
 # Dọn sạch các file khóa không còn tiến trình giữ (idle locks):
 gft clean-locks ./downloads --json
+
+# Quét các thư mục tạm gft-download-check-* còn sót sau SIGKILL/mất điện:
+gft cleanup --json                 # chỉ xem trước (mặc định)
+gft cleanup --apply --json         # xóa thư mục đã nghỉ quá 24h
 ```
 
 - `--resume` bị từ chối bằng `INVALID_INPUT` khi nguồn, nội dung, tài khoản hoặc thư mục đích đã thay đổi so với lúc tạo job; bằng `PARTIAL_FAILURE` khi còn bản ghi `inflight` chưa đối soát; bằng `COLLISION` khi job đã tồn tại mà không có `--resume`.
 - `job-reconcile` phân loại từng bản ghi: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Nhiều kết quả khớp là `PARTIAL_FAILURE` (“Ambiguous remote state”), tuyệt đối không tự động chọn.
 - Tuyệt đối **không xóa tay** `state.part.json` / `state.sqlite3` để ép upload lại từ đầu, việc đó sẽ nhân bản toàn bộ file đã đẩy thành công lên thư mục đích. Nếu lỡ phát sinh file trùng trên Gofile, hãy kiểm tra bằng `gft dedup FOLDER_ID --recursive --json` rồi dọn sạch bằng `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 - Trong hàng đợi, thư mục `.enqueue-<id>` còn sót sau sự cố được bỏ qua an toàn; thư mục job hoàn chỉnh nhưng hỏng sẽ báo lỗi rõ ràng thay vì biến mất.
+- `gft cleanup` quét các thư mục `gft-download-check-*` còn sót do SIGKILL/mất điện: mặc định chỉ xem trước, chỉ xóa mục đã nghỉ lâu hơn `--older-than` (mặc định `24h`), và tuyệt đối không đi theo symlink.
 
 ## 7. Lỗi giải mã (`INTEGRITY_ERROR`), giải nén archive (`INVALID_INPUT`, `LIMIT_EXCEEDED`) và `COLLISION`
 
@@ -121,7 +126,25 @@ gft clean-locks ./downloads --json
 - Kết quả công cụ chỉ chứa `code` và thông điệp khắc phục cố định; `BUSY` nghĩa là đã đủ `--max-concurrent`; `RESULT_TOO_LARGE` nghĩa là JSON vượt `--max-result-bytes`. Xem [hướng dẫn MCP](mcp.md).
 - Để kiểm tra tính toàn vẹn của gói Agent Skill tích hợp sẵn, chạy `gft skill check --json`; nếu cập nhật lên phiên bản mới, chạy `gft skill install -o ~/.claude/skills --force --json`.
 
-## 9. Những việc không nên làm
+## 9. Khi Gofile thay đổi API (website script và token hỏng)
+
+Gofile là API không chính thức: website script (`wt.obf.js`), salt và cửa sổ token thay đổi mà không báo trước. Tool lấy script lúc runtime và `gft doctor` vân tay hóa nó, nên thay đổi được nhìn thấy trước khi biến thành sự cố khó hiểu:
+
+```bash
+# Vân tay website script; doctor so với lần chạy trước:
+gft doctor --json
+# -> "website_script_sha256": "…"
+# Khi script đổi, doctor cảnh báo một lần kèm cả hai hash (cũ -> mới).
+```
+
+Playbook phục hồi:
+
+1. Nâng cấp gofile-tool rồi chạy lại `gft doctor`; cảnh báo đổi script biến mất khi tool đã xử lý script mới.
+2. Nếu token vẫn lỗi `AUTH_REQUIRED` / `ACCESS_DENIED`, đổi `--auth-mode` (mục 3): `quickjs` sửa nhanh nhất, `browser` cần Playwright, `api` bỏ qua website token hoàn toàn ( quyền tài khoản vẫn áp dụng).
+3. Website token xoay theo bucket 4 giờ — đọc [Xoay website token](gofile-token-rotation.md) trước khi kết luận tool hỏng.
+4. Nếu vẫn lỗi, mở issue kèm output `gft doctor --json` (chỉ script SHA và trạng thái provider — tuyệt đối không kèm token).
+
+## 10. Những việc không nên làm
 
 - Không truyền token, mật khẩu hay khóa riêng qua `argv`, biến lịch sử shell, hoặc URL.
 - Không dùng `--retry-guest` trừ khi chấp nhận việc tạo thêm tài khoản guest.

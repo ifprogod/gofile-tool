@@ -577,7 +577,7 @@ Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs p
 
 - [Queue operations and recovery](docs/guides/operations-and-queue.en.md).
 - [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
-- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md).
+- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md), [rclone integration](docs/guides/rclone.en.md).
 - [Download guide](docs/guides/downloads.en.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.en.md).
 - [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
 

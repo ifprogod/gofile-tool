@@ -134,6 +134,7 @@ export default defineConfig({
             { slug: 'guides/python-sdk', translations: { vi: 'SDK Python' } },
             { slug: 'guides/gofile-token-rotation', translations: { vi: 'Xoay token website' } },
             { slug: 'guides/troubleshooting', translations: { vi: 'Xử lý sự cố' } },
+            { slug: 'guides/rclone', translations: { vi: 'Tích hợp rclone' } },
             { slug: 'guides/operations-and-queue', translations: { vi: 'Vận hành & hàng đợi' } },
             {
               slug: 'guides/gofile-api-compatibility',

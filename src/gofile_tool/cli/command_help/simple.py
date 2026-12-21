@@ -54,6 +54,10 @@ def _configure_content_help(
         usage_args.extend(("[DIRECTORY]", "[--apply]"))
         allowed.add("apply")
         return True, "DIRECTORY"
+    elif canonical == "cleanup":
+        usage_args.extend(("[DIRECTORY]", "[--older-than DURATION]", "[--apply]"))
+        allowed.update({"apply", "older_than"})
+        return True, "DIRECTORY"
     elif canonical == "cache":
         usage_args.append("[stats|purge]")
         return True, "ACTION"

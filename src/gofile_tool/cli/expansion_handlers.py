@@ -277,6 +277,14 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
         from gofile_tool.filesystem.store import clean_idle_locks
 
         return clean_idle_locks(args.target, apply=bool(args.apply))
+    if args.cmd == "cleanup":
+        from gofile_tool.jobs.temp_downloads.cleanup import cleanup_temp_dirs
+
+        return cleanup_temp_dirs(
+            args.target,
+            apply=bool(getattr(args, "apply", False)),
+            older_than=float(getattr(args, "older_than", 86400)),
+        )
     if args.cmd == "plugin-list":
         return run_plugin_list_command(args)
     if args.cmd == "controlplane-user-add":

@@ -27,6 +27,7 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 - [Python SDK v3 (`Gofile`, `AsyncGofile`)](guides/python-sdk.en.md)
 - [Website token rotation — why downloaders break](guides/gofile-token-rotation.en.md)
 - [Troubleshooting, diagnostics and recovery](guides/troubleshooting.en.md)
+- [rclone integration: official backend and `gft serve` endpoint](guides/rclone.en.md)
 - [Frequently asked questions](guides/faq.en.md)
 - [Gofile API cross-reference and compatibility](guides/gofile-api-compatibility.en.md)
 - [Migration between versions](guides/migration.md)
