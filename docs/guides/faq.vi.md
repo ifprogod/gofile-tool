@@ -89,6 +89,18 @@ Tham số đường dẫn của MCP là **tương đối so với read root củ
 
 Có. JSON hỏng exit `2` (`INVALID_INPUT`); giá trị JSON hợp lệ nhưng không phải object cũng bị từ chối tương tự; event gửi trước `init` trả dòng lỗi protocol với exit `0` (semantics custom-transfer của Git LFS).
 
+## Một gói `pack-upload` có thể lớn đến mức nào?
+
+Bản thân gói không có trần byte cứng: khi không dùng parity, `pack-upload` chia file thành bao nhiêu phần cũng được theo `--chunk-size` (tối thiểu `MIN_CHUNK_BYTES` = 1 MiB, mặc định `DEFAULT_CHUNK_BYTES` = 64 MiB; xem `src/gofile_tool/transfers/pack/limits.py`).
+
+Khi bật parity Reed-Solomon (`--parity-shards`), `src/gofile_tool/transfers/erasure.py` giới hạn gói ở `MAX_DATA_SHARDS = 128` shard dữ liệu, `MAX_PARITY_SHARDS = 64` shard parity và tổng cộng `MAX_TOTAL_SHARDS = 255` shard. Thay vì từ chối file lớn, `pack-upload` tự nâng `chunk_size` lên bội số 1 MiB nhỏ nhất để giữ tối đa 128 shard dữ liệu và phát cảnh báo. Mỗi shard parity được đệm bằng đúng `chunk_size` mới này, nên `pack_extra_bytes(total_size, chunk_size, parity_shards)` cộng thêm `parity_shards * chunk_size_đã_nâng` byte ngoài file nguồn. Bước kiểm tra trước của `gft.policy.toml` đối chiếu `total_bytes + pack_extra_bytes(...)` với ngân sách byte của bạn trước khi upload.
+
+**Ví dụ minh họa (100 GiB, chunk mặc định 64 MiB, `--parity-shards 4`):**
+- Với chunk 64 MiB, 100 GiB cần `1,600` shard dữ liệu (vượt mức `128`).
+- `chunk_size` được nâng lên `ceil(100 GiB / 128)` làm tròn lên bội số 1 MiB = **800 MiB** (`838,860,800` byte), cho ra **128** shard dữ liệu.
+- Parity cộng thêm `4 × 800 MiB` = **3,200 MiB** (**3.125 GiB**, `3,355,443,200` byte) theo `pack_extra_bytes`.
+- `gft.policy.toml` tính tổng ngân sách là **103.125 GiB** (`110,729,625,600` byte).
+
 ## Báo lỗi hay đặt câu hỏi ở đâu?
 
 GitHub issues: https://github.com/ifprogod/gofile-tool/issues, kèm `gft --version`, `gft doctor --local --json` và `error.code` thất bại. Không dán token, mật khẩu hay URL trực tiếp.

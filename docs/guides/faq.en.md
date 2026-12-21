@@ -89,6 +89,18 @@ MCP path arguments are **relative to the operator's read root**; absolute paths,
 
 Yes. Malformed JSON exits `2` (`INVALID_INPUT`); a valid JSON value that is not an object is rejected the same way; events before `init` return protocol error lines with exit `0` (Git LFS custom-transfer semantics).
 
+## How large can a `pack-upload` get?
+
+There is no fixed byte ceiling on a pack itself: without parity, `pack-upload` splits a file into as many chunks as needed at `--chunk-size` (minimum `MIN_CHUNK_BYTES` = 1 MiB, default `DEFAULT_CHUNK_BYTES` = 64 MiB; see `src/gofile_tool/transfers/pack/limits.py`).
+
+With Reed-Solomon parity (`--parity-shards`), `src/gofile_tool/transfers/erasure.py` caps the pack at `MAX_DATA_SHARDS = 128` data shards, `MAX_PARITY_SHARDS = 64` parity shards, and `MAX_TOTAL_SHARDS = 255` total shards. Instead of refusing larger files, `pack-upload` raises `chunk_size` to the smallest whole MiB that keeps the pack at or below 128 data shards and emits a warning. Each parity shard is padded to that raised `chunk_size`, so `pack_extra_bytes(total_size, chunk_size, parity_shards)` adds `parity_shards * raised_chunk_size` bytes on top of the source file. Policy preflights in `gft.policy.toml` check `total_bytes + pack_extra_bytes(...)` against your byte budget before uploading.
+
+**Worked example (100 GiB, default 64 MiB chunk, `--parity-shards 4`):**
+- At 64 MiB, 100 GiB would need `1,600` data shards (over `128`).
+- `chunk_size` is raised to `ceil(100 GiB / 128)` rounded up to 1 MiB = **800 MiB** (`838,860,800` bytes), giving **128** data shards.
+- Parity adds `4 × 800 MiB` = **3,200 MiB** (**3.125 GiB**, `3,355,443,200` bytes) via `pack_extra_bytes`.
+- `gft.policy.toml` budgets **103.125 GiB** (`110,729,625,600` bytes) total.
+
 ## Where should I report bugs or ask questions?
 
 GitHub issues: https://github.com/ifprogod/gofile-tool/issues, include `gft --version`, `gft doctor --local --json`, and the failing `error.code`. Never paste tokens, passwords, or direct URLs.
