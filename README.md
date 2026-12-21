@@ -17,7 +17,7 @@
 
 **English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/ifprogod/gofile-tool/discussions)
 
-![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
+![Terminal session running gft offline upload planning, SHA-256 verification, and structured JSON output](docs/assets/quickstart.gif)
 
 *A real screen recording of `gft 0.2.4` in `--dry-run` mode, no bytes were sent over the network.*
 
@@ -237,7 +237,7 @@ brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Li
 
 ## 8. Quick start
 
-![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
+![Terminal session running gft offline upload planning, SHA-256 verification, and structured JSON output](docs/assets/quickstart.gif)
 
 ```bash
 gft info CONTENT_ID --json
