@@ -46,6 +46,7 @@ def _validate_parts(manifest: dict[str, Any], parts: list[Any]) -> tuple[set[str
         if not isinstance(part, dict):
             raise _manifest_error(f"part #{position} is not an object")
         name = part.get("name")
+        codec = part.get("codec")
         if (
             not isinstance(name, str)
             or not name
@@ -54,6 +55,7 @@ def _validate_parts(manifest: dict[str, Any], parts: list[Any]) -> tuple[set[str
             or not isinstance(part.get("sha256"), str)
             or not part["sha256"]
             or not _optional_str(part.get("shard_code"))
+            or (codec is not None and codec not in ("deflate", "zstd"))
             or name in names
         ):
             raise _manifest_error(f"part #{position} has missing, malformed or duplicate fields")

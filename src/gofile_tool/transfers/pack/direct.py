@@ -19,6 +19,7 @@ from gofile_tool.transfers.fetch import FetchState, fetch_with_retries, transien
 from gofile_tool.transfers.signing import verify_manifest
 
 from .common import MANIFEST_SUFFIX
+from .compression import PartDecoder
 from .inspect import _fetch_remote_bytes, _index_remote_pack_files
 from .manifest import _load_manifest
 from .transport import _merkle_root
@@ -198,9 +199,11 @@ def _direct_pwrite_unpack(
                     }
 
                     def fetch(state: FetchState) -> int:
-                        """Fetch one part, hash it, and write it at its offset."""
+                        """Fetch one part, decode the wire codec, hash it, and write it."""
                         part_sha = hashlib.sha256()
                         written = 0
+                        codec = part.get("codec")
+                        decoder = PartDecoder(str(codec)) if codec else None
                         with client.session() as s:
                             with s.get(
                                 url,
@@ -215,16 +218,22 @@ def _direct_pwrite_unpack(
                                 for chunk in r.iter_content(1 << 20):
                                     client.remaining(end)
                                     if chunk:
-                                        if written + len(chunk) > expected_size:
-                                            raise GofileError(
-                                                "INTEGRITY_ERROR", "Part exceeded size"
-                                            )
+                                        # The limiter paces real wire bytes; the
+                                        # store and digests see plaintext.
                                         client.limiter.consume(
                                             len(chunk), end, getattr(client, "cancel_event", None)
                                         )
-                                        pwrite_fn(rw_fd, chunk, offset + written)
-                                        part_sha.update(chunk)
-                                        written += len(chunk)
+                                        out = decoder.feed(chunk) if decoder else chunk
+                                        if out:
+                                            if written + len(out) > expected_size:
+                                                raise GofileError(
+                                                    "INTEGRITY_ERROR", "Part exceeded size"
+                                                )
+                                            pwrite_fn(rw_fd, out, offset + written)
+                                            part_sha.update(out)
+                                            written += len(out)
+                        if decoder is not None:
+                            decoder.finish()
                         if written != expected_size or part_sha.hexdigest() != part["sha256"]:
                             raise GofileError(
                                 "INTEGRITY_ERROR", f"Corrupt pack part: {part['name']}"

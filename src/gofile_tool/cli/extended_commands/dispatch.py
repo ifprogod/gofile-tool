@@ -80,6 +80,9 @@ def _cmd_pack_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]
     pu_extra: dict[str, Any] = {}
     if parity_shards:
         pu_extra["parity_shards"] = parity_shards
+    compression = getattr(args, "compression", "auto")
+    if compression != "auto":
+        pu_extra["compression"] = compression
     sign_env = getattr(args, "sign_key_env", None)
     if sign_env:
         if not os.environ.get(sign_env):

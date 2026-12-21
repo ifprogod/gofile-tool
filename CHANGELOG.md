@@ -11,6 +11,18 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.6 — Unreleased
 
+### Added
+
+- **Adaptive wire compression for `pack-upload`:** each part samples its first MiB and, when a
+  codec promises a clear win, ships compressed (`deflate` from the stdlib, or `zstd` when the
+  `gofile-tool[zstd]` extra is installed) while the manifest records the per-part codec; downloads
+  and heals decode back to the plaintext the digests cover, and incompressible content stays raw.
+  `--compression {auto,off}` selects the behavior (default `auto`).
+- **Pack part uploads now honor the `--retries` budget:** retryable API errors (429/5xx) and
+  connect timeouts on pack part/buffer POSTs back off with `Retry-After` and replay within the
+  configured attempts, matching the regular upload path instead of failing the whole pack on the
+  first transient rejection.
+
 ### Changed
 
 - **Main help output is grouped by area** instead of one mixed `transfer` list: `transfer`,

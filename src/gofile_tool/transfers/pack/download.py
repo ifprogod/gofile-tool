@@ -15,20 +15,39 @@ from gofile_tool.transfers.erasure import rs_reconstruct
 from gofile_tool.transfers.signing import verify_manifest
 
 from .common import MANIFEST_SUFFIX
+from .compression import PartDecoder, compress_bytes, decode_bytes
 from .direct import _direct_pwrite_unpack
 from .inspect import _can_direct_unpack
 from .manifest import _load_manifest
 
 
 def _staged_part_matches(path: Path, part: Mapping[str, Any]) -> bool:
-    """Return True when the staged file has the size and SHA-256 the manifest records."""
-    if path.stat().st_size != int(part["size"]):
+    """Return True when the staged file decodes to the size and SHA-256 the manifest records."""
+    codec = part.get("codec")
+    if not codec:
+        if path.stat().st_size != int(part["size"]):
+            return False
+        digest = hashlib.sha256()
+        with open_source(path) as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(chunk)
+        return digest.hexdigest() == str(part["sha256"])
+    # A compressed part stages as wire bytes; only the decoded plaintext may
+    # match the manifest. Any codec defect classifies the part as corrupt so
+    # parity healing can rebuild it.
+    try:
+        digest = hashlib.sha256()
+        written = 0
+        decoder = PartDecoder(str(codec))
+        with open_source(path) as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                out = decoder.feed(chunk)
+                digest.update(out)
+                written += len(out)
+        decoder.finish()
+    except GofileError:
         return False
-    digest = hashlib.sha256()
-    with open_source(path) as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest() == str(part["sha256"])
+    return written == int(part["size"]) and digest.hexdigest() == str(part["sha256"])
 
 
 def _classify_staged_parts(
@@ -76,7 +95,12 @@ def _heal_pack_parts(
     k = len(parts_list)
     stripe: list[Optional[bytes]] = [None] * (k + parity_count)
     for idx, path in intact:
+        part = parts_list[idx]
         raw = path.read_bytes()
+        codec = part.get("codec")
+        if codec:
+            # Reed-Solomon operates on plaintext; staged bytes are wire format.
+            raw = decode_bytes(raw, str(codec))
         if len(raw) < shard_unit:
             raw = raw + bytes(shard_unit - len(raw))
         stripe[idx] = raw
@@ -94,7 +118,10 @@ def _heal_pack_parts(
         if hashlib.sha256(actual).hexdigest() != part["sha256"]:
             raise GofileError("INTEGRITY_ERROR", f"Reed-Solomon healed shard failed SHA-256: {idx}")
         target = staging / component(part["name"])
-        target.write_bytes(actual)
+        codec = part.get("codec")
+        # Keep the staging area uniform: every part sits in wire format, so the
+        # assembly pass decodes each one the same way.
+        target.write_bytes(compress_bytes(actual, str(codec)) if codec else actual)
         staged[idx] = target
     return len(failed_indices)
 
@@ -113,6 +140,43 @@ def _stage_pack_parts(staging: Path, manifest: Mapping[str, Any]) -> tuple[list[
         return [p for p in staged if p is not None], 0
     healed_count = _heal_pack_parts(staging, manifest, staged, intact, failed_indices, parity_count)
     return [p for p in staged if p is not None], healed_count
+
+
+def _assemble_staged_parts(
+    store: SafeStore,
+    part_paths: list[Path],
+    parts_list: list[dict[str, Any]],
+    total_size: int,
+    progress_callback: Optional[Callable[[int, Optional[int]], None]],
+) -> tuple[str, int]:
+    """Stream every staged part (decoding wire codecs) into the store.
+
+    Returns the plaintext SHA-256 and the number of bytes written.
+    """
+    full_sha = hashlib.sha256()
+    written_total = 0
+    with store.open(".part", "wb") as out_fh:
+        for part_path, part in zip(part_paths, parts_list):
+            codec = part.get("codec")
+            with open_source(part_path) as pfh:
+                if codec:
+                    decoder = PartDecoder(str(codec))
+                    for chunk in iter(lambda: pfh.read(1 << 20), b""):
+                        out = decoder.feed(chunk)
+                        full_sha.update(out)
+                        out_fh.write(out)
+                        written_total += len(out)
+                    decoder.finish()
+                else:
+                    for chunk in iter(lambda: pfh.read(1 << 20), b""):
+                        full_sha.update(chunk)
+                        out_fh.write(chunk)
+                        written_total += len(chunk)
+            if progress_callback is not None:
+                progress_callback(written_total, total_size)
+        out_fh.flush()
+        os.fsync(out_fh.fileno())
+    return full_sha.hexdigest(), written_total
 
 
 def pack_download(
@@ -175,25 +239,17 @@ def pack_download(
                 ) from None
             raise
 
-        full_sha = hashlib.sha256()
-        written_total = 0
         with SafeStore(out_root, {"name": orig_name}) as store:
-            with store.open(".part", "wb") as out_fh:
-                for part_path, _part in zip(part_paths, manifest["parts"]):
-                    with open_source(part_path) as pfh:
-                        for chunk in iter(lambda: pfh.read(1 << 20), b""):
-                            full_sha.update(chunk)
-                            out_fh.write(chunk)
-                            written_total += len(chunk)
-                    if progress_callback is not None:
-                        progress_callback(written_total, int(manifest["total_size"]))
-                out_fh.flush()
-                os.fsync(out_fh.fileno())
+            full_hex, written_total = _assemble_staged_parts(
+                store,
+                part_paths,
+                manifest["parts"],
+                int(manifest["total_size"]),
+                progress_callback,
+            )
             expected_sha = manifest.get("sha256")
             if written_total != manifest["total_size"] or (
-                isinstance(expected_sha, str)
-                and expected_sha
-                and full_sha.hexdigest() != expected_sha
+                isinstance(expected_sha, str) and expected_sha and full_hex != expected_sha
             ):
                 store.remove(".part")
                 raise GofileError("INTEGRITY_ERROR", "Reassembled file failed SHA-256 verification")
@@ -204,7 +260,7 @@ def pack_download(
         "file": orig_name,
         "path": str(final_path),
         "size": written_total,
-        "sha256": full_sha.hexdigest(),
+        "sha256": full_hex,
         "part_count": len(manifest["parts"]),
         "recovered_shards": recovered_shards,
         "zero_temp_disk": False,

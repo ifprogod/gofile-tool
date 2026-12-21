@@ -132,6 +132,8 @@ DOCS = (
     "docs/guides/gofile-api-compatibility.vi.md",
     "docs/guides/gofile-token-rotation.en.md",
     "docs/guides/gofile-token-rotation.vi.md",
+    "docs/guides/cheatsheet.en.md",
+    "docs/guides/cheatsheet.vi.md",
     "docs/guides/installation.en.md",
     "docs/guides/installation.vi.md",
     "docs/guides/mcp.en.md",

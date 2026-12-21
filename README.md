@@ -250,7 +250,7 @@ gft doctor --json          # reports missing browser instead of failing
 Aliases: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
 Command-specific help is available with `gft help upload` or `gft upload --help`.
 
-New here? Follow the [five-minute quickstart](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — install, upload one file, download it back.
+New here? Follow the [five-minute quickstart](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — install, upload one file, download it back — or keep the [one-page cheat sheet](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) of the 10 everyday commands at hand.
 
 ## 9. Tokens, ownership, passwords, proxy
 

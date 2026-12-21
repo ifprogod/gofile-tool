@@ -243,6 +243,14 @@ pack-upload: chunk size >=1MiB (default 64MiB; parity packs raise it above 128 s
 
 Default: `67108864`.
 
+#### `--compression`
+
+pack-upload: wire compression for parts (auto: deflate/zstd when beneficial, off: raw)
+
+Choices: `auto`, `off`.
+
+Default: `'auto'`.
+
 #### `--name`
 
 stream-upload / archive-upload: remote filename override
