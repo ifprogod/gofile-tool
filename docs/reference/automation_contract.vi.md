@@ -165,3 +165,22 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as clie
 - **Document queue**: `gft queue` in `{"queue_schema_version": 1, "ok": true, "data": …}` hoặc `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` trên mọi action và không bao giờ phát envelope v1.
 - **Kết quả MCP**: kết quả tool `gft-mcp` mang `structured_content` `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message}}` kèm `is_error`; thông điệp là văn bản khắc phục cố định, không bao giờ là chi tiết exception.
 - **Frontend & trình bày**: `commands`, `examples`, `profile` và `skill` phát envelope CLI v1 (`--theme`, `--width 40..1000`, `--rows 1..100000` và `--compact` chỉ ảnh hưởng render Rich TTY, không bao giờ đổi output JSON).
+
+## 7. `gofile-tool` so với `curl` thuần
+
+Một lệnh `curl` đủ cho upload thủ công nhanh, còn `gft` bổ sung hợp đồng ổn định cho script và CI:
+
+```bash
+# curl thuần
+curl -sS -F "file=@./photo.jpg" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile
+
+# gofile-tool
+gft upload ./photo.jpg --folder-id FOLDER_ID --json
+```
+
+Những gì `gft` bổ sung so với `curl` thuần:
+
+- **Sinh token không cần trình duyệt**: `--auth-mode quickjs` (hoặc `api`) tự xử lý website token mà không cần lấy token thủ công hay chạy Chromium.
+- **Retry kèm mã thoát cố định**: lỗi tạm thời được phân loại retryable/non-retryable và ánh xạ sang mã thoát tài liệu hóa (`2`, `3`, `4`, `5`, `6`, `130`).
+- **Journal và resume**: upload đệ quy ghi journal nguyên tử (`state.part.json` hoặc `state.sqlite3`) để các lượt chạy bị gián đoạn đối soát và tiếp tục an toàn.
+- **Envelope JSON ổn định**: mọi lệnh trả về phản hồi `schema_version: "1"` nhất quán (`ok`, `command`, `data` hoặc `error`) kèm kiểm tra MD5/SHA-256.

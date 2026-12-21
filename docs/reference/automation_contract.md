@@ -165,3 +165,22 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as clie
 - **Queue document**: `gft queue` prints `{"queue_schema_version": 1, "ok": true, "data": …}` or `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` on every action and never emits the v1 envelope.
 - **MCP results**: `gft-mcp` tool results carry `structured_content` `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}` with `is_error` set; messages are fixed remediation texts, never exception details.
 - **Frontend & presentation**: `commands`, `examples`, `profile`, and `skill` emit the v1 CLI envelope (`--theme`, `--width 40..1000`, `--rows 1..100000`, and `--compact` affect Rich TTY rendering only, never JSON output).
+
+## 7. `gofile-tool` vs raw `curl`
+
+A one-line `curl` call works for a quick manual upload, whereas `gft` adds a stable contract for scripts and CI:
+
+```bash
+# Raw curl
+curl -sS -F "file=@./photo.jpg" -F "folderId=FOLDER_ID" https://upload.gofile.io/uploadfile
+
+# gofile-tool
+gft upload ./photo.jpg --folder-id FOLDER_ID --json
+```
+
+What `gft` adds on top of raw `curl`:
+
+- **Browser-free token minting**: `--auth-mode quickjs` (or `api`) handles website token setup without manually scraping tokens or running Chromium.
+- **Retries with documented exit codes**: transient errors are classified into retryable/non-retryable failures and mapped to fixed exit codes (`2`, `3`, `4`, `5`, `6`, `130`).
+- **Journal and resume**: recursive uploads write an atomic journal (`state.part.json` or `state.sqlite3`) so interrupted runs reconcile and resume safely.
+- **Stable JSON envelope**: every command emits a consistent `schema_version: "1"` response (`ok`, `command`, `data` or `error`) plus MD5/SHA-256 verification.
