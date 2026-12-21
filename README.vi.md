@@ -91,7 +91,7 @@ Tôi bực đến mức tự viết luôn, và viết **cho agent trước, cho 
 - **Kiểm chứng, không đoán.** Tải xuống đối chiếu size và MD5; upload băm SHA-256/MD5; `gft verify` kiểm tra SHA-256 của file đã tải.
 - **Không vượt rào.** Công cụ chỉ làm những gì tài khoản của bạn được phép: không vượt quyền private, password, Premium hay hạn mức của Gofile.
 
-Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
+Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
 
 ## 2. Tên dự án và phạm vi
 
@@ -118,7 +118,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 > **Tích hợp:** JSON/JSON Schema dành cho script và chương trình; `gft-mcp` dành cho MCP host; `gft skill` dành cho Claude Code / Codex / Cursor / Arena Agent. Xem [phạm vi kiểm thử](#20-test-và-kiểm-chứng) khi chọn môi trường triển khai.
 
-### Tính năng chính (`0.2.4`)
+### Tính năng chính (`0.2.5`)
 
 | Nhóm | Khả năng |
 |---|---|
@@ -265,7 +265,7 @@ Mới bắt đầu? Làm theo [quickstart5 phút](https://ifprogod.github.io/gof
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'gofile_tool-0.2.4-py3-none-any.whl[quickjs,crypto]'
+python -m pip install 'gofile_tool-0.2.5-py3-none-any.whl[quickjs,crypto]'
 gft --help
 ```
 
@@ -573,7 +573,7 @@ Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu t
 
 ## 13. Băng thông, retry, timeout và hủy
 
-| Tham số | Mặc định | Phạm vi (`0.2.4`) |
+| Tham số | Mặc định | Phạm vi (`0.2.5`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Byte/giây chung mỗi client (ví dụ `20MiB/s`); 0 = không giới hạn |
 | `--timeout` / `-t` | 30 | Timeout mỗi HTTP call |
@@ -678,7 +678,7 @@ ngôn ngữ tên cột không thay đổi theo lựa chọn ngôn ngữ thông b
 
 ## 16. Python SDK
 
-Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.4`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
+Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.5`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
 
 ```python
 import io
@@ -740,7 +740,7 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-re
   --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp --auth-mode quickjs
 ```
 
-| Tool | Điều kiện kích hoạt | Phạm vi (`0.2.4`) |
+| Tool | Điều kiện kích hoạt | Phạm vi (`0.2.5`) |
 |---|---|---|
 | `gofile_plan_upload` | Luôn bật | Kế hoạch metadata local tới `10.000.000` file, không mạng |
 | `gofile_job_status` | Luôn bật | Tóm tắt journal JSON/SQLite hoặc queue (nhận `directory` hoặc `job_dir`) |
