@@ -55,7 +55,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 - `examples/`: ví dụ import-safe, kiểu chặt (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
 - `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `benchmark_local_download.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
 - `typings/requests_toolbelt/`: stub cho upstream package không ship metadata typing.
-- `docs/`: `README.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `assets/*`, `guides/*` (gồm `operations-and-queue.en.md`), `reference/*` và `development/*` (gồm `layout-map.md`).
+- `docs/`: `README.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `assets/*`, `guides/*` (gồm `operations-and-queue.en.md`), `reference/*`, `development/*` (gồm `layout-map.md`), cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
 - `docker/` và `constraints/`: `seccomp-chromium.json`, `docker/README.md` và file constraint Linux hash-pinned (`quality-py313-linux`, `release-py313-linux`).
 - `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `release.yml`.
 

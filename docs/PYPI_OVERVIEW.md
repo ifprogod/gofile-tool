@@ -159,7 +159,7 @@ Tra cứu trực tiếp bằng `gft --help`, `gft commands`, `gft examples` và 
 - [Mã nguồn trên GitHub](https://github.com/ifprogod/gofile-tool)
 - [Báo lỗi và yêu cầu tính năng](https://github.com/ifprogod/gofile-tool/issues/new/choose)
 - [Roadmap](https://github.com/ifprogod/gofile-tool/blob/main/docs/ROADMAP.md)
-- [So sánh với các công cụ Gofile khác và ghi công](https://github.com/ifprogod/gofile-tool/blob/main/README.md)
+- [So sánh với các công cụ Gofile khác và ghi công](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md)
 - [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](https://github.com/ifprogod/gofile-tool/blob/main/docs/ecosystem/gofile-projects.md)
 - [Lịch sử phiên bản (CHANGELOG)](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md)
 - [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/security/policy)

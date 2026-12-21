@@ -1,18 +1,18 @@
 # Tài liệu gofile-tool `0.2.5` (chưa phát hành; bản trên PyPI: `0.2.4`)
 
-[README tiếng Việt](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [English README](https://github.com/ifprogod/gofile-tool/blob/main/README.en.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
+[English README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [README tiếng Việt](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
 Bộ tài liệu cho **`gofile-tool 0.2.5`** (nhánh phát hành; bản PyPI gần nhất là `0.2.4`): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http`), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), và các tiêu chuẩn bảo mật/kiểm chứng.
 
 ## Bắt đầu theo nhu cầu
 
-- **Người dùng mới**: [Hướng dẫn cài đặt, extras và nâng cấp](guides/installation.vi.md) · [English installation guide](guides/installation.en.md), [Upload lên Gofile từ dòng lệnh](guides/cli-upload.vi.md) · [FAQ ngắn](guides/faq.vi.md), sau đó xem [README chính](https://github.com/ifprogod/gofile-tool/blob/main/README.md) và [tham chiếu CLI](reference/cli.md).
+- **Người dùng mới**: [Hướng dẫn cài đặt, extras và nâng cấp](guides/installation.vi.md) · [English installation guide](guides/installation.en.md), [Upload lên Gofile từ dòng lệnh](guides/cli-upload.vi.md) · [FAQ ngắn](guides/faq.vi.md), sau đó xem [README chính](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) và [tham chiếu CLI](reference/cli.md).
 - **CLI nâng cao, truyền tải tốc độ cao & đồng bộ**: [Workflow tiếng Việt](guides/cli-workflows.vi.md) · [English CLI workflows](guides/cli-workflows.en.md) (`--auth-mode quickjs`, `--segments 1..128`, `--upload-workers 1..256`, `stream-upload`/`stream-download`, `archive-upload`/`archive-download`, `pack-upload`/`pack-download`, `sync`, `dedup`, `clone`, `token-pool`, profiles, themes, scheduler).
 - **Job bền vững, SQLite WAL & Hàng đợi tải xuống (`gft queue`)**: [Vận hành offline, đối soát journal và hàng đợi download](guides/operations-and-queue.en.md).
 - **Tích hợp Python SDK v3**: [Hướng dẫn Python SDK](guides/python-sdk.vi.md) và [Automation Contract](reference/automation_contract.md).
 - **AI Agent, MCP Host & Agent Skill**: [Hướng dẫn MCP (`gft-mcp`, tối đa 10 công cụ + 1 resource; output schema v1 và tool hints)](guides/mcp.vi.md) và [Official Agent Skill (`gft skill` / `skills/gofile-tool/SKILL.md`)](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md).
 - **Chẩn đoán sự cố & Bảo mật**: [Xử lý lỗi và phục hồi](guides/troubleshooting.vi.md) · [English troubleshooting guide](guides/troubleshooting.en.md) · [Website token đổi khi nào, vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md) · [Câu hỏi thường gặp](guides/faq.vi.md) · [Chính sách bảo mật](https://github.com/ifprogod/gofile-tool/blob/main/SECURITY.md).
-- **Định hướng & so sánh**: [Roadmap](ROADMAP.md) · [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](ecosystem/gofile-projects.md) · [Ghi công trong README](https://github.com/ifprogod/gofile-tool/blob/main/README.md#5-ghi-công).
+- **Định hướng & so sánh**: [Roadmap](ROADMAP.md) · [Hệ sinh thái công cụ Gofile: danh sách đầy đủ](ecosystem/gofile-projects.md) · [Ghi công trong README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md#5-ghi-công).
 
 ## Tham chiếu kỹ thuật đầy đủ
 

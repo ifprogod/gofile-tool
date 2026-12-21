@@ -4,9 +4,9 @@
 
 # gofile-tool
 
-**CLI, Python SDK và MCP server cho Gofile: truyền file có kiểm chứng, viết cho AI agent trước, cho người vận hành sau.**
+**The verified file-transfer CLI, Python SDK and MCP server for Gofile, built for AI agents first, operators second.**
 
-> **English:** `gofile-tool` is a verified file-transfer CLI, Python SDK and MCP server for gofile.io, built for AI agents and operators. → [English README](README.en.md)
+> **Tiếng Việt:** `gofile-tool` là CLI, Python SDK và MCP server truyền file có kiểm chứng cho gofile.io, viết cho AI agent trước, cho người vận hành sau. → [README tiếng Việt](README.vi.md)
 
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
@@ -14,667 +14,386 @@
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-**Tiếng Việt (mặc định)** · [English](README.en.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md)
+**English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
+![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
-*Bản ghi màn hình thật của `gft 0.2.4` ở chế độ `--dry-run`, không có byte nào được gửi lên mạng.*
+*A real screen recording of `gft 0.2.4` in `--dry-run` mode, no bytes were sent over the network.*
 
-## Bắt đầu trong 30 giây
+## Start in 30 seconds
 
 ```bash
 python -m pip install 'gofile-tool[quickjs,crypto,mcp]'
 
-gft upload ./photos --recursive --dry-run --json     # lập kế hoạch offline, chưa gửi byte nào
-gft upload ./photos --recursive                      # upload có journal: dừng rồi chạy lại vẫn tiếp tục
-gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiểm tra size và MD5
+gft upload ./photos --recursive --dry-run --json     # offline plan, nothing uploaded yet
+gft upload ./photos --recursive                      # journalled upload: stop and rerun to resume
+gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD5 verification
 ```
 
-Cho AI agent: `gft-mcp` (MCP server, tối đa 10 công cụ) · `gft skill install` (Agent Skill) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
+For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
-**Bản PyPI gần nhất: `0.2.4` · Bản chuẩn bị: `0.2.5` (chưa phát hành; Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
+**Latest PyPI release: `0.2.4` · Preparing `0.2.5` (unreleased; Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
-## Mục lục
+## Table of contents
 
-1. [Vì sao gofile-tool ra đời](#1-vì-sao-gofile-tool-ra-đời)
-2. [Tên dự án và phạm vi](#2-tên-dự-án-và-phạm-vi)
-3. [Tính năng và giới hạn](#3-tính-năng-và-giới-hạn)
-4. [So sánh với các công cụ khác](#4-so-sánh-với-các-công-cụ-khác)
-5. [Ghi công](#5-ghi-công)
-6. [Yêu cầu môi trường](#6-yêu-cầu-môi-trường)
-7. [Cài đặt và cập nhật](#7-cài-đặt-và-cập-nhật)
-8. [Làm quen nhanh](#8-làm-quen-nhanh)
-9. [Token, quyền sở hữu, mật khẩu và proxy](#9-token-quyền-sở-hữu-mật-khẩu-và-proxy)
-10. [Tải xuống, lọc và batch](#10-tải-xuống-lọc-và-batch)
-11. [Upload file và thư mục](#11-upload-file-và-thư-mục)
-12. [Journal, resume và chống trùng](#12-journal-resume-và-chống-trùng)
-13. [Băng thông, retry, timeout và hủy](#13-băng-thông-retry-timeout-và-hủy)
-14. [Các lệnh quản lý](#14-các-lệnh-quản-lý)
-15. [JSON, exit code, ngôn ngữ và agent](#15-json-exit-code-ngôn-ngữ-và-agent)
+1. [Why gofile-tool exists](#1-why-gofile-tool-exists)
+2. [Project name and scope](#2-project-name-and-scope)
+3. [Features and limits](#3-features-and-limits)
+4. [Comparison with other tools](#4-comparison-with-other-tools)
+5. [Credits](#5-credits)
+6. [Requirements](#6-requirements)
+7. [Installation](#7-installation)
+8. [Quick start](#8-quick-start)
+9. [Tokens, ownership, passwords, proxy](#9-tokens-ownership-passwords-proxy)
+10. [Downloads, filters, batch](#10-downloads-filters-batch)
+11. [File and directory uploads](#11-file-and-directory-uploads)
+12. [Journal, resume, dedup](#12-journal-resume-dedup)
+13. [Bandwidth, retries, timeouts, cancellation](#13-bandwidth-retries-timeouts-cancellation)
+14. [Management commands](#14-management-commands)
+15. [JSON, exit codes, language (i18n), agents](#15-json-exit-codes-language-i18n-agents)
 16. [Python SDK](#16-python-sdk)
 17. [MCP stdio server](#17-mcp-stdio-server)
-18. [Bảo mật và dữ liệu nhạy cảm](#18-bảo-mật-và-dữ-liệu-nhạy-cảm)
-19. [Cấu trúc dự án](#19-cấu-trúc-dự-án)
-20. [Test và kiểm chứng](#20-test-và-kiểm-chứng)
-21. [Build và phát hành PyPI](#21-build-và-phát-hành-pypi)
-22. [Xử lý lỗi thường gặp](#22-xử-lý-lỗi-thường-gặp)
-23. [Tài liệu và giấy phép](#23-tài-liệu-và-giấy-phép)
-24. [Terminal và hiệu năng](#24-giao-diện-terminal-và-hiệu-năng)
-25. [Ví dụ queue đầy đủ](#25-hàng-đợi-download-ví-dụ-đầy-đủ)
-26. [Bản đồ tài liệu và nâng cấp](#26-bản-đồ-tài-liệu-và-quy-trình-nâng-cấp)
-27. [Giao diện và khám phá lệnh](#27-giao-diện-và-khám-phá-lệnh)
-28. [Profile và cấu hình CLI](#28-profile-và-cấu-hình-cli)
-29. [Tải tạm hàng loạt và tự dọn](#29-tải-tạm-hàng-loạt-và-tự-dọn)
-30. [Streaming, Archive mã hóa, Sync, Dedup, Clone và Agent Skill](#30-streaming-archive-mã-hóa-sync-dedup-clone-và-agent-skill)
-31. [Lịch sử phát triển 0.2.3–0.2.4](#31-lịch-sử-phát-triển-023024)
+18. [Security](#18-security)
+19. [Project layout](#19-project-layout)
+20. [Testing](#20-testing)
+21. [Building and PyPI releases](#21-building-and-pypi-releases)
+22. [Troubleshooting](#22-troubleshooting)
+23. [Documentation and license](#23-documentation-and-license)
+24. [Terminal and performance](#24-terminal-presentation-and-performance)
+25. [Queue and further guides](#25-persistent-queue-and-further-guides)
+26. [Presentation and command discovery](#26-presentation-and-command-discovery)
+27. [Profiles and CLI configuration](#27-profiles-and-cli-configuration)
+28. [Disposable batch download checks](#28-disposable-batch-download-checks)
+29. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#29-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
+30. [Development history 0.2.3–0.2.4](#30-development-history-023024)
 
 ---
 
-## 1. Vì sao gofile-tool ra đời
+## 1. Why gofile-tool exists
 
-Ban đầu tôi chỉ cần một thứ rất cụ thể: **một CLI để AI agent tự gọi mỗi khi cần tải hoặc upload file trên Gofile**.
-Tôi đã thử lần lượt mọi công cụ tìm được trên mạng. Hầu hết đều rơi vào một trong năm kiểu thất bại:
+At first I needed one very specific thing: **a CLI an AI agent could call whenever it had to download or upload a file on Gofile**.
+I tried every tool I could find. Most of them failed in one of five ways:
 
-1. **Chỉ làm được một chiều.** Phần lớn là downloader, số còn lại chỉ upload. Một agent cần cả hai chiều trong cùng một công cụ, cùng một cách xác thực.
-2. **Hỏng ngay khi Gofile đổi cách xác thực.** Nhiều script đọc `X-Website-Token` tĩnh từ `config.js`. Khi Gofile chuyển sang token tính động phía trình duyệt trong năm 2026, chúng bắt đầu trả `error-notPremium` hoặc im lặng; có dự án phải ghi “BROKEN” ngay đầu README.
-3. **Bị chặn hoặc đòi Premium ở bước cơ bản.** Có công cụ ghi rõ trong README rằng liệt kê, tải xuống và tìm kiếm cần tài khoản Premium; số khác chỉ chạy được khi đã có sẵn token lấy tay từ trình duyệt.
-4. **Không dùng được cho agent.** Menu tương tác, prompt hỏi mật khẩu, thanh tiến độ bằng màu, không có JSON ổn định, không có exit code: agent không trả lời được câu hỏi trên terminal và không đọc được kết quả.
-5. **Phụ thuộc trình duyệt thật.** Có công cụ phải mở Chromium qua Playwright để upload, trong khi container và CI không có trình duyệt.
+1. **One direction only.** Most are downloaders; the rest only upload. An agent needs both directions in one tool with one authentication model.
+2. **Broken the moment Gofile changed authentication.** Many scripts read a static `X-Website-Token` from `config.js`. When Gofile moved to a dynamically generated browser-side token in 2026, they started returning `error-notPremium` or went silent; one project had to put “BROKEN” at the top of its README.
+3. **Blocked or paywalled at the basic step.** Some tools state in their README that listing, downloading and searching require a Premium account; others only run once you have hand-copied a token from a browser.
+4. **Unusable by an agent.** Interactive menus, password prompts, colour-only progress bars, no stable JSON, no exit codes: an agent cannot answer a terminal prompt and cannot parse the result.
+5. **Tied to a real browser.** Some tools drive Chromium through Playwright to upload, while containers and CI runners have no browser.
 
-Tôi bực đến mức tự viết luôn, và viết **cho agent trước, cho người dùng tay sau**. Từ đó ra bốn nguyên tắc mà gofile-tool giữ đến hôm nay:
+I got frustrated enough to write my own, and I wrote it **for agents first, for humans second**. That produced the four principles gofile-tool still follows:
 
-- **Agent-first.** Mọi lệnh chạy không tương tác, trả JSON theo schema ổn định khi thêm `--json`, có exit code rõ ràng, và có bản kế hoạch offline (`--dry-run`) trước khi chạm vào mạng.
-- **Bền trước thay đổi của dịch vụ.** Xác thực `websiteToken` được thực thi bằng sandbox QuickJS nhúng (không cần trình duyệt), có fallback sang `api` và `browser`; truyền tải có journal để dừng rồi chạy lại.
-- **Kiểm chứng, không đoán.** Tải xuống đối chiếu size và MD5; upload băm SHA-256/MD5; `gft verify` kiểm tra SHA-256 của file đã tải.
-- **Không vượt rào.** Công cụ chỉ làm những gì tài khoản của bạn được phép: không vượt quyền private, password, Premium hay hạn mức của Gofile.
+- **Agent-first.** Every command is non-interactive, returns JSON against a stable schema with `--json`, exits with a documented code, and offers an offline plan (`--dry-run`) before touching the network.
+- **Resilient to service changes.** `websiteToken` authentication runs in an embedded QuickJS sandbox (no browser), with `api` and `browser` fallbacks; transfers keep a journal so you can stop and rerun.
+- **Verify, never guess.** Downloads check size and MD5; uploads hash SHA-256/MD5; `gft verify` checks the SHA-256 of a downloaded file.
+- **No bypassing.** The tool only does what your account is allowed to do: it does not circumvent private, password, Premium or quota restrictions.
 
-Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
+The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
 
-## 2. Tên dự án và phạm vi
+## 2. Project name and scope
 
-| Tên | Ý nghĩa |
+| Name | Meaning |
 |---|---|
-| `gofile-tool` | Distribution trên PyPI; lệnh CLI đầy đủ |
-| `gft` / `gf` | Lệnh viết tắt; `gf` là alias tương thích cũ |
-| `gofile_tool` | Namespace Python khi import (`Gofile`, `GofileError`, `TokenPool`) |
-| `gft-mcp` | Entrypoint MCP stdio server (optional extra `[mcp]`) |
-| `gft skill` (`sk`) | Quản lý và cài đặt Agent Skill chính thức tích hợp sẵn |
+| `gofile-tool` | PyPI distribution and full CLI command |
+| `gft` / `gf` | Short commands (`gf` kept for compatibility) |
+| `gofile_tool` | Python import namespace (`Gofile`, `GofileError`, `TokenPool`) |
+| `gft-mcp` | MCP stdio server entrypoint (extra `[mcp]`) |
+| `gft skill` (`sk`) | Inspect, validate, and install the bundled official Agent Skill |
 
-Dự án là **client không chính thức**, không được Gofile bảo trợ hay chứng nhận.
-Công cụ không vượt quyền private, password, Premium, frozen hay giới hạn tài khoản
-của dịch vụ, các hàng rào truy cập do **server quyết định**.
+This is an **unofficial client**, not endorsed by Gofile. It never bypasses
+private/password/Premium/frozen gates or account limits, access is
+**server-authoritative**.
 
-Các chuỗi `CONTENT_ID`, `FILE_ID`, `FOLDER_ID`, `ROOT_FOLDER_ID`, `LINK_ID` trong
-ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa xác định rõ đối tượng.
+## 3. Features and limits
 
-## 3. Tính năng và giới hạn
+### Technical overview
 
-### Tổng quan kỹ thuật
+`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio` or `streamable-http`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
 
-`gofile-tool` là bộ công cụ hiệu năng cao để tải xuống, upload, sao lưu chống trùng FastCDC (`gft repo`), đồng bộ hai chiều, truyền luồng UNIX pipe, đóng gói mã hóa `GFTENC02`, mở cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), Git LFS, chống trùng và quản lý nội dung Gofile **bạn sở hữu hoặc được phép truy cập**, với kết quả JSON ổn định để tích hợp chương trình và AI agent. Lệnh viết tắt được ưu tiên là **`gft`**; **`gofile-tool`** và **`gf`** là các tên đầy đủ cùng một implementation. Kèm theo **Python SDK v3** (`Gofile` & `AsyncGofile`), **MCP v2 server** (`gft-mcp`, hỗ trợ `stdio` & `streamable-http`) và **Agent Skill chính thức** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+> **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
 
-> **Tích hợp:** JSON/JSON Schema dành cho script và chương trình; `gft-mcp` dành cho MCP host; `gft skill` dành cho Claude Code / Codex / Cursor / Arena Agent. Xem [phạm vi kiểm thử](#20-test-và-kiểm-chứng) khi chọn môi trường triển khai.
-
-### Tính năng chính (`0.2.4`)
-
-| Nhóm | Khả năng |
+| Area | Capability (`0.2.4`) |
 |---|---|
-| Xác thực nhanh & Pool | Sandbox nhúng `QuickJS` (thực thi script ~80 ms, `64 MiB` RAM, không cần trình duyệt qua `--auth-mode quickjs` / `auto`), Chromium (`browser`), `api`, và `--token-pool FILE` tự xoay vòng khi gặp HTTP `429` + gộp `quota` |
-| HTTP & Download | Keep-Alive `HTTPAdapter(64, 1024)`, kiểm tra size/MD5, song song `--workers 1..1024`, chia mảnh HTTP `Range` `--segments 1..128` (`os.pwrite`), partial manifest, publish atomic |
-| Upload file & cây | Buffer đọc luồng `1 MiB` (giảm `16x` syscall), `--upload-region fastest`, upload đệ quy tới trần `10.000.000` file (kế hoạch giữ ~`2 KiB` RAM/file) với `--upload-workers 1..256` và băm SHA-256/MD5 đa nhân |
-| Journal & Đối soát | Hỗ trợ cả JSON (`<=512 MiB`) và **SQLite WAL O(1)** (`--journal-backend sqlite`), cộng lệnh đối soát tự động sau sự cố `gft job-reconcile --apply` (`--resume --reconcile`) |
-| Streaming & Archive | `stream-upload` (`su`) / `stream-download` (`sd`) qua `stdin`/`stdout` (0 byte đĩa tạm); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
-| Pack & Mã hóa | `pack-upload` (`pu`) cắt mảnh Zero-Disk (`_SliceStream`, số mảnh = `ceil(kích thước / --chunk-size)`, không trần số mảnh) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) chuẩn `GFTENC01` AES-256-GCM |
-| Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
-| Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
-| Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks` |
-| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http`); `gft skill` |
-| Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
-| Chính sách & Guardrail | `gft.policy.toml` khai báo chạy trước mọi lệnh: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive dùng chung), `require_dry_run_first`, `allow_overwrite=false`; sai khóa = fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` được ghi vào nhật ký kiểm toán |
+| Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
+| HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
+| File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, recursive uploads up to the `10,000,000`-file ceiling (~`2 KiB` RAM per planned file) with `--upload-workers 1..256` & multi-core hashing |
+| Journals & Reconcile | Both atomic JSON (`<=512 MiB`) and **O(1) SQLite WAL** (`--journal-backend sqlite`), plus `gft job-reconcile --apply` (`--resume --reconcile`) |
+| Streaming & Archives | `stream-upload` (`su`) / `stream-download` (`sd`) over `stdin`/`stdout` (zero temp disk); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
+| Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
+| Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
+| Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
+| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http`); `gft skill` |
+| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
+| Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 
-### Giới hạn được công bố
+Known limits: MCP runs over local `stdio` or `streamable-http` (loopback by default, with DNS-rebinding protection) and never exposes delete or publish tools; there is no background daemon (`sync`, `queue drain`, and `check` run explicitly or via cron); `/contents/restore` and `/contents/recycle` carry experimental warnings due to upstream Gofile HTTP 404/400 responses. See [testing scope](#20-testing) for platform validation.
 
-- MCP chạy qua `stdio` cục bộ hoặc `streamable-http` (mặc định loopback, có chống DNS rebinding); chỉ cung cấp các công cụ đọc, tải có giới hạn và `gofile_upload` vào thư mục cố định do operator chỉ định, **không** có công cụ xóa hoặc công khai qua MCP.
-- Không có daemon chạy ngầm tự động: `sync`, `queue drain` và `check` chạy tường minh theo lệnh hoặc bộ lập lịch hệ thống (cron / systemd).
-- Hai endpoint `/contents/restore` và `/contents/recycle` hiện trả lỗi HTTP 404/400 trên dịch vụ Gofile thực tế và được gắn cảnh báo thực nghiệm.
-- Không tự động replay mù quáng các thao tác ghi (`inflight`) khi chưa đối soát qua `job-reconcile`.
-- Phạm vi kiểm thử theo nền tảng được nêu tại [mục 20](#20-test-và-kiểm-chứng).
+## 4. Comparison with other tools
 
-## 4. So sánh với các công cụ khác
+The table below compares `gofile-tool` with the most popular Gofile tools I could find, **by capability only**, deliberately no star counts or dates, so nothing here goes stale. Details of third-party projects are not audit-verified; before treating any figure as current, check the [Gofile tool ecosystem](docs/ecosystem/gofile-projects.md), which records snapshot dates and collection criteria. Every third-party project belongs to its own authors.
 
-Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile khác theo **năng lực**, cố ý không kèm số sao hay ngày tháng để tránh số liệu phai theo thời gian. Thông tin về dự án bên thứ ba chưa được audit xác minh, trước khi dùng làm số liệu “hiện tại”, kiểm tra lại [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md) (nơi có ngày chụp và tiêu chí thu thập). Mọi dự án bên thứ ba thuộc về tác giả tương ứng.
-
-| Dự án | Ngôn ngữ · Giấy phép | Làm được gì | Điểm mạnh | Khi nào nên chọn nó |
+| Project | Language · Licence | What it does | Strengths | When to choose it |
 |---|---|---|---|---|
-| **gofile-tool** (dự án này) | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, mã hóa, cổng cục bộ | JSON ổn định, exit code, không tương tác, journal/resume, kiểm chứng, QuickJS không cần trình duyệt | Khi agent hoặc script cần tự động hóa cả hai chiều |
-| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | Go · MIT | Đồng bộ, copy, mount với hơn 70 backend, trong đó có Gofile | Hệ sinh thái đồng bộ trưởng thành: `rclone mount`, `crypt`, `bisync` | Khi cần đồng bộ Gofile với dịch vụ khác hoặc mount thành ổ đĩa |
-| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | Python · GPL-3.0 | Tải một link hoặc cả file danh sách URL, có mật khẩu | Một file script, chạy bằng `uv run`, không cần cài đặt | Khi chỉ cần tải nhanh một link công khai và không muốn cài gói |
-| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | Python · MIT | Tải cả thư mục, batch, chọn thư mục đích | Nhỏ gọn (417 dòng), có test hồi quy, nêu rõ ranh giới pháp lý | Khi cần downloader nhỏ, dễ tự kiểm soát mã nguồn |
-| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Python · GPL-3.0 | Tải album công khai và album có mật khẩu, song song, batch | Thanh tiến độ, tự tạo cấu trúc thư mục, ghi log URL lỗi | Khi muốn tải album có mật khẩu bằng script có tiến độ trực quan |
-| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Python · MIT | CLI + ứng dụng web + Docker để tải thư mục | Giao diện web, quản lý tác vụ, pause/resume, chế độ sync | Khi muốn một giao diện web để quản lý tải xuống |
-| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Bash · không có giấy phép | Upload một file | 27 dòng, chỉ cần `curl` và `jq` | Khi máy chủ tối thiểu và chỉ cần upload một file |
-| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | C# · không có giấy phép | Tải album có mật khẩu bằng menu | File `.exe` chạy trên Windows, không cần cài Python | Khi cần GUI trên Windows (gofile-tool chưa hỗ trợ Windows) |
-| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Python · MIT theo PyPI | Wrapper và CLI upload | `pip install gofilepy`, một lệnh `gofile <path>` | Khi chỉ cần upload từ Python hoặc CLI |
-| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Python · MIT | Wrapper API bất đồng bộ | API gọn (`async with Gofile()`), ghi rõ yêu cầu Premium | Khi cần thư viện Python bất đồng bộ tối giản |
-| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Python · MIT | Wrapper bất đồng bộ | API đơn giản, `pip install pygofile` | Khi chấp nhận dự án không còn bảo trì (commit cuối 2021) |
-| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | Python · Apache-2.0 | Trích xuất metadata file từ nhiều dịch vụ (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Đa dịch vụ, tách metadata khỏi truyền tải | Khi cần lấy link trực tiếp từ nhiều dịch vụ khác nhau |
-| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | Python · MIT | Wrapper REST API | Có tài liệu tham chiếu API đầy đủ | Khi cần thư viện Python đồng bộ, có docs |
-| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Go · MIT | Thư viện upload và binary `gofilego-upload` | Nhỏ, dễ nhúng vào chương trình Go | Khi ứng dụng viết bằng Go chỉ cần upload |
-| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Uploader song song viết bằng `asyncio` | Cấu hình rõ ràng, có retry | Chỉ để tham khảo: README ghi **BROKEN** từ 3/2026 do Gofile đổi website token |
-| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | Rust · MIT | CLI và web downloader | Một binary, `#![forbid(unsafe_code)]` | Khi không muốn cài Python |
-| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Bash · MIT | CLI Bash: upload, download, quản lý thư mục, tìm kiếm, direct link | Không cần Python, nhiều lệnh quản lý | Khi muốn CLI thuần Bash trên máy chủ |
-| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Thư viện và CLI | Upload streaming cho file rất lớn, có JSON | Khi cần thư viện Python có JSON output |
-| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Python/Bash · MIT | Agent skill: guest token, upload, quota, tham chiếu REST | Đóng gói sẵn cho agent, script shell đơn giản | Khi agent chỉ cần upload guest và xem quota |
+| **gofile-tool** (this project) | Python · Apache-2.0 | CLI + SDK + MCP server + Agent Skill: upload, download, sync, backup, encryption, local gateways | Stable JSON, exit codes, non-interactive, journal/resume, verification, QuickJS without a browser | When an agent or script must automate both directions |
+| [rclone](https://github.com/rclone/rclone) (`backend/gofile`) | Go · MIT | Sync, copy and mount across 70+ backends, Gofile included | Mature sync ecosystem: `rclone mount`, `crypt`, `bisync` | When you need to sync Gofile with other services or mount it as a drive |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | Python · GPL-3.0 | Downloads one link or a file of URLs, with password | A single script run with `uv run`, nothing to install | When you only need a quick download of a public link and want no package |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | Python · MIT | Downloads whole folders, batch, custom destination | Small (417 lines), regression tests, clear legal boundary | When you want a small downloader you can audit yourself |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Python · GPL-3.0 | Downloads public and password-protected albums, concurrently, in batch | Progress bar, recreates the folder tree, logs failed URLs | When you want to download a password-protected album with visual progress |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Python · MIT | CLI + web app + Docker for folder downloads | Web interface, task management, pause/resume, sync mode | When you want a web UI to manage downloads |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Bash · no licence | Uploads a single file | 27 lines, needs only `curl` and `jq` | When the server is minimal and you only need to upload one file |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | C# · no licence | Menu-driven download of password-protected albums | A Windows `.exe`, no Python needed | When you need a GUI on Windows (gofile-tool does not support Windows yet) |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Python · MIT per PyPI | Upload wrapper and CLI | `pip install gofilepy`, one `gofile <path>` command | When you only need uploads from Python or a CLI |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Python · MIT | Asynchronous API wrapper | Clean API (`async with Gofile()`), states the Premium requirement | When you need a minimal asynchronous Python library |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Python · MIT | Asynchronous wrapper | Simple API, `pip install pygofile` | When you accept an unmaintained project (last commit 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | Python · Apache-2.0 | Extracts file metadata from many services (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Multi-service, separates metadata from transfer | When you need direct links from several different services |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | Python · MIT | REST API wrapper | Ships a complete API reference | When you need a synchronous Python library with docs |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Go · MIT | Upload library and `gofilego-upload` binary | Small, easy to embed in Go programs | When a Go application only needs uploads |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Parallel uploader written with `asyncio` | Clear configuration, retries | Reference only: its README says **BROKEN** since 03/2026 after Gofile changed the website token |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | Rust · MIT | CLI and web downloader | Single binary, `#![forbid(unsafe_code)]` | When you do not want to install Python |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Bash · MIT | Bash CLI: upload, download, folder management, search, direct links | No Python, many management commands | When you want a pure-Bash CLI on a server |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Library and CLI | Streaming uploads for very large files, JSON output | When you need a Python library with JSON output |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Python/Bash · MIT | Agent skill: guest token, upload, quota, REST reference | Ready-made for agents, simple shell scripts | When an agent only needs guest uploads and quota checks |
 
-### Khi nào nên dùng gofile-tool, và khi nào không
+### When to use gofile-tool, and when not to
 
-| Tình huống | Dùng gofile-tool? | Nên dùng gì |
+| Situation | Use gofile-tool? | Use instead |
 |---|---|---|
-| Agent, cron job hoặc CI cần upload **và** download, kết quả JSON, exit code, không tương tác | ✅ | — |
-| Cần MCP server hoặc Agent Skill cho Claude Code, Codex, Cursor, Arena Agent | ✅ | — |
-| Job lớn cần journal, resume, đối soát sau sự cố; kiểm chứng MD5/SHA-256 | ✅ | — |
-| Sao lưu chống trùng, đồng bộ hai chiều, đóng gói mã hóa, cổng WebDAV/S3 cục bộ | ✅ | — |
-| Chỉ tải một link công khai, không muốn cài gì | ❌ | `ltsdw/gofile-downloader` hoặc `rkwyu/gofile-dl` |
-| Chỉ upload một file trên máy chủ tối thiểu (có `curl` và `jq`) | ❌ | `Sushrut1101/GoFile-Upload` |
-| Muốn giao diện web để quản lý tải xuống | ❌ | `martadams89/gofile-dl` |
-| Cần GUI chạy trên Windows | ❌ | `sim0n00ps/GoFile-DL` — gofile-tool chưa hỗ trợ Windows |
-| Cần tải từ nhiều dịch vụ khác (Bunkr, PixelDrain, Cyberdrop…) | ❌ | `totallynotdavid/megaloader` |
-| Cần mount Gofile thành ổ đĩa hoặc đồng bộ với dịch vụ khác | ❌ | `rclone` |
-| Chỉ cần một thư viện Python nhỏ để nhúng vào ứng dụng | ❌ | `m0bb1n/gofilepy`, `partiallywritten/Gofile2` |
-| Không muốn cài Python | ❌ | `fdkevin0/gofile-dl-rs` (Rust) hoặc `Ognisty321/gofile-cli` (Bash) |
-| Tải nội dung bạn không có quyền truy cập, hoặc cần vượt hạn mức của Gofile | ❌ | Không công cụ nào trong bảng này làm được điều đó |
+| An agent, cron job or CI needs upload **and** download with JSON results, exit codes and no prompts | ✅ | — |
+| You need an MCP server or Agent Skill for Claude Code, Codex, Cursor or Arena Agent | ✅ | — |
+| Large jobs need journals, resume, post-crash reconciliation and MD5/SHA-256 verification | ✅ | — |
+| Deduplicated backups, two-way sync, encrypted archives, local WebDAV/S3 gateways | ✅ | — |
+| You only download one public link and want to install nothing | ❌ | `ltsdw/gofile-downloader` or `rkwyu/gofile-dl` |
+| You only upload one file from a minimal server (with `curl` and `jq`) | ❌ | `Sushrut1101/GoFile-Upload` |
+| You want a web interface to manage downloads | ❌ | `martadams89/gofile-dl` |
+| You need a GUI on Windows | ❌ | `sim0n00ps/GoFile-DL` — gofile-tool does not support Windows yet |
+| You need downloads from several services (Bunkr, PixelDrain, Cyberdrop…) | ❌ | `totallynotdavid/megaloader` |
+| You need to mount Gofile as a drive or sync it with other services | ❌ | `rclone` |
+| You only need a small Python library to embed in an application | ❌ | `m0bb1n/gofilepy`, `partiallywritten/Gofile2` |
+| You do not want to install Python | ❌ | `fdkevin0/gofile-dl-rs` (Rust) or `Ognisty321/gofile-cli` (Bash) |
+| You want content you are not allowed to access, or to exceed Gofile's limits | ❌ | No tool in this table can do that |
 
-## 5. Ghi công
+## 5. Credits
 
-`gofile-tool` là implementation độc lập, không phải bản fork hay bản chuyển ngữ (port) của dự án nào dưới đây.
-Những dự án sau là **nguồn tham khảo và cảm hứng** khi tôi thiết kế gofile-tool: từ cách đặt vấn đề, cách đóng gói,
-đến những bài học về thứ không nên làm. Mỗi dự án giữ nguyên bản quyền và giấy phép của tác giả; nếu bạn thấy
-gofile-tool hữu ích, hãy dành một ngôi sao cho họ.
+`gofile-tool` is an independent implementation, it is not a fork or a port of any project below.
+These projects are the **references and inspiration** I drew on while designing gofile-tool: how they frame the problem,
+how they package it, and the lessons about what not to do. Each project keeps its authors' copyright and licence; if
+gofile-tool is useful to you, please give them a star.
 
-| Dự án | Tác giả / chủ sở hữu | Giấy phép | Điều gofile-tool học hỏi |
+| Project | Author / owner | Licence | What gofile-tool learned |
 |---|---|---|---|
-| [rclone](https://github.com/rclone/rclone) — `backend/gofile` | rclone | MIT | Một client Gofile có thể cắm vào cả một hệ sinh thái đồng bộ: điều phối tốc độ (pacer), cache thư mục, băm MD5 |
-| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | ltsdw | GPL-3.0 | Sự tối giản: một file script chạy bằng `uv run` là đủ để tải cả album — và bài học ngược lại: không có JSON hay exit code thì agent không dùng được |
-| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | ray (rkwyu) | MIT | Nêu rõ ranh giới pháp lý ngay đầu README (“chỉ tải nội dung bạn được phép”) và giữ test hồi quy cho một công cụ rất nhỏ |
-| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Lysagxra | GPL-3.0 | Ghi log URL lỗi để xử lý lại, tự dựng cấu trúc thư mục, thanh tiến độ rõ ràng |
-| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Martin Adams | MIT | Công bố công khai nguyên nhân `error-notPremium` năm 2026 và cách Gofile đổi `X-Website-Token`; giao diện web kèm Docker cho người không quen CLI |
-| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Sushrut1101 | không có giấy phép | 27 dòng Bash với `curl` và `jq` là đủ để upload — và là nguồn gốc của nhiều bản fork upload khác |
-| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | sim0n00ps | không có giấy phép | Menu tương tác và file `.exe` là cách tiếp cận hợp lý cho người dùng Windows |
-| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Mohammad Alyetama | MIT theo PyPI | Một lệnh `gofile <path>` cho upload là đủ để dùng hằng ngày |
-| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Hirusha Himath | MIT | API bất đồng bộ gọn (`async with Gofile()`) và ghi rõ trong README rằng phần lớn endpoint cần Premium |
-| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Gautam Kumar | MIT | Wrapper bất đồng bộ đầu tiên tôi đọc; cũng là ví dụ về việc thư viện không đổi kịp dịch vụ (commit cuối 2021) |
-| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | totallynotdavid | Apache-2.0 | Tách riêng bước trích xuất metadata khỏi bước truyền tải, và thiết kế plugin cho nhiều dịch vụ |
-| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) | m0bb1n | MIT | Tài liệu tham chiếu API đầy đủ đi kèm thư viện |
-| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Daniel Pérez | MIT | Thư viện Go nhỏ kèm binary upload độc lập |
-| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | FDKevin | MIT | `#![forbid(unsafe_code)]` và một binary duy nhất cho cả CLI lẫn web |
-| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Ognisty321 | MIT | Một CLI Bash đầy đủ chứng minh không cần Python vẫn quản lý được thư mục, tìm kiếm và direct link |
-| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Garnajee | MIT | Upload streaming cho file rất lớn và chế độ JSON cho pipeline |
-| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Chiu Chun-Hsien | MIT | Đóng gói kiến thức cho agent dưới dạng skill: `SKILL.md` cộng script shell |
-| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Alex Mihailescu | MIT | Bài học quý: chỉ một thay đổi của Gofile (website token) là đủ làm một uploader đang chạy tốt ngừng hoạt động |
-| [londarks/Unofficial-gofile.io-API-Documentation](https://github.com/londarks/Unofficial-gofile.io-API-Documentation) | Gabriel (londarks) | MIT theo badge README | Tài liệu API cộng đồng để đối chiếu endpoint khi tài liệu chính thức còn sơ sài |
-| [Gofile](https://gofile.io/api) | WOJTEK SAS (Gofile) | — | API công khai của Gofile là nền tảng của mọi client; gofile-tool là client không chính thức và không được Gofile bảo trợ |
+| [rclone](https://github.com/rclone/rclone) — `backend/gofile` | rclone | MIT | A Gofile client can plug into a whole sync ecosystem: pacing, directory cache, MD5 hashing |
+| [ltsdw/gofile-downloader](https://github.com/ltsdw/gofile-downloader) | ltsdw | GPL-3.0 | Minimalism: one script run with `uv run` is enough to fetch an album — and the reverse lesson: without JSON or exit codes an agent cannot use it |
+| [rkwyu/gofile-dl](https://github.com/rkwyu/gofile-dl) | ray (rkwyu) | MIT | Stating the legal boundary up front (“only download content you are allowed to”) and keeping regression tests for a very small tool |
+| [Lysagxra/GoFileDownloader](https://github.com/Lysagxra/GoFileDownloader) | Lysagxra | GPL-3.0 | Logging failed URLs for retry, recreating the folder tree, a clear progress bar |
+| [martadams89/gofile-dl](https://github.com/martadams89/gofile-dl) | Martin Adams | MIT | Publicly documenting the 2026 `error-notPremium` cause and how Gofile changed `X-Website-Token`; a web UI with Docker for people who do not live in a terminal |
+| [Sushrut1101/GoFile-Upload](https://github.com/Sushrut1101/GoFile-Upload) | Sushrut1101 | no licence | 27 lines of Bash with `curl` and `jq` are enough to upload — and the origin of many upload forks |
+| [sim0n00ps/GoFile-DL](https://github.com/sim0n00ps/GoFile-DL) | sim0n00ps | no licence | Interactive menus and a `.exe` are a reasonable approach for Windows users |
+| [Alyetama/Gofile](https://github.com/Alyetama/Gofile) (`gofilepy`) | Mohammad Alyetama | MIT per PyPI | One `gofile <path>` command is enough for everyday uploads |
+| [partiallywritten/Gofile2](https://github.com/partiallywritten/Gofile2) | Hirusha Himath | MIT | A clean asynchronous API (`async with Gofile()`) and an honest note that most endpoints need Premium |
+| [gautamajay52/pygofile](https://github.com/gautamajay52/pygofile) | Gautam Kumar | MIT | The first asynchronous wrapper I read; also an example of a library not keeping up with the service (last commit 2021) |
+| [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | totallynotdavid | Apache-2.0 | Separating metadata extraction from the transfer itself, and a plugin design for many services |
+| [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) | m0bb1n | MIT | Shipping a complete API reference with the library |
+| [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Daniel Pérez | MIT | A small Go library with a standalone upload binary |
+| [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | FDKevin | MIT | `#![forbid(unsafe_code)]` and a single binary for both CLI and web |
+| [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Ognisty321 | MIT | A full Bash CLI proving that folder management, search and direct links do not need Python |
+| [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Garnajee | MIT | Streaming uploads for very large files and a JSON mode for pipelines |
+| [911218sky/gofile-skill](https://github.com/911218sky/gofile-skill) | Chiu Chun-Hsien | MIT | Packaging knowledge for agents as a skill: `SKILL.md` plus shell scripts |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Alex Mihailescu | MIT | A valuable lesson: one Gofile change (the website token) was enough to stop a healthy uploader |
+| [londarks/Unofficial-gofile.io-API-Documentation](https://github.com/londarks/Unofficial-gofile.io-API-Documentation) | Gabriel (londarks) | MIT per README badge | Community API documentation to cross-check endpoints when the official docs were thin |
+| [Gofile](https://gofile.io/api) | WOJTEK SAS (Gofile) | — | Gofile's public API is the foundation of every client; gofile-tool is an unofficial client and is not endorsed by Gofile |
 
-Ngoài ra, xin cảm ơn mọi dự án trong [danh sách hệ sinh thái đầy đủ](docs/ecosystem/gofile-projects.md), kể cả những dự án
-nhỏ, không có giấy phép hoặc đã ngừng cập nhật, vì đã cho tôi thấy bài toán này có nhiều cách giải như thế nào.
+Thanks as well to every project in the [full ecosystem list](docs/ecosystem/gofile-projects.md): including the small,
+unlicensed or unmaintained ones, for showing me how many ways there are to solve this problem.
 
-## 6. Yêu cầu môi trường
+## 6. Requirements
 
-- Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ: mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
-- Python **3.11 trở lên** (mức tối thiểu mới cho toàn dự án, gồm `[mcp]`).
-- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
-- Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
-- Quyền đọc nguồn upload, quyền ghi thư mục output/job, thư mục tải trên POSIX phải thuộc sở hữu của bạn và **không group/world-writable**; file khóa runtime được cô lập sạch sẽ trong `/tmp/gft-locks-{uid}`.
-- Mạng tới dịch vụ cho thao tác remote; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` là thao tác **offline**.
+- Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet: the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
+- Python **3.11+** (the new minimum for the full project, including `[mcp]`).
+- Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
+- Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
+- Read access to upload sources; write access to output/job directories, on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
+- Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
 
-`--auth-mode api` bỏ qua signing provider nhưng **không phải cách vượt hạn chế truy cập**, endpoint/tài khoản vẫn cần quyền hoặc gói dịch vụ phù hợp.
-
-## 7. Cài đặt và cập nhật
-
-### 7.1. Từ PyPI (khuyến nghị)
+## 7. Installation
 
 ```bash
-# Bộ cài đặt khuyến nghị nhẹ & đầy đủ (QuickJS + Mã hóa AES-256-GCM + MCP):
+# Recommended install (QuickJS + AES-256-GCM Crypto + MCP):
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 
-# Hoặc cài thêm trình duyệt nếu cần --auth-mode browser:
+# Optional Chromium browser install if you use --auth-mode browser:
 python -m pip install --upgrade 'gofile-tool[browser,quickjs,crypto,mcp]'
 python -m playwright install chromium
 ```
 
-Trên Linux, nếu dùng Chromium và thiếu thư viện hệ thống:
+## 8. Quick start
+
+![Real recording of gft 0.2.4: offline upload plan, SHA-256 verification and JSON output for agents](docs/assets/quickstart.gif)
 
 ```bash
-python -m playwright install-deps chromium
-```
-
-### 7.2. Từ wheel local
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install 'gofile_tool-0.2.4-py3-none-any.whl[quickjs,crypto]'
-gft --help
-```
-
-### 7.3. Cho phát triển
-
-```bash
-cd gofile-tool
-python -m pip install -e '.[quickjs,crypto,browser,dev,mcp]'
-python -m pytest -q
-```
-
-Sau khi di chuyển checkout, cài lại editable package (`.pth`/shebang có thể chứa
-đường dẫn cũ).
-
-## 8. Làm quen nhanh
-
-![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
-
-```bash
-# Metadata nội dung được phép truy cập
 gft info CONTENT_ID --json
-
-# Tải xuống với kiểm tra MD5
 gft dl CONTENT_ID -o ./downloads --workers 4 --json
-
-# Cây nội dung và danh sách link
 gft tree CONTENT_ID --json
-gft links CONTENT_ID --json
-
-# Kế hoạch upload local — không gửi byte nào lên dịch vụ
 gft upload ./photos --recursive --dry-run --include '*.jpg' --json
-
-# Chẩn đoán cấu hình (không chết khi thiếu browser — tự báo cáo)
-gft doctor --json
+gft doctor --json          # reports missing browser instead of failing
 ```
 
-Alias: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
+Aliases: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
+Command-specific help is available with `gft help upload` or `gft upload --help`.
 
-Mỗi lệnh có help riêng: `gft help upload`, `gft upload --help`, `gft help mkdir`.
-Help hiển thị cú pháp và tham số bắt buộc; `gft --help` vẫn hiển thị tổng quan.
+## 9. Tokens, ownership, passwords, proxy
 
-## 9. Token, quyền sở hữu, mật khẩu và proxy
-
-### Owner token
-
-Không có tuỳ chọn token dạng đối số dòng lệnh. Dùng `GOFILE_TOKEN` qua secret
-manager, `--token-file` (file riêng tư), hoặc `--token-stdin` (đọc một dòng từ
-stdin; worker nhận secret trong request JSON qua stdin, không qua argv hoặc environment). Không ghi token vào source/log/issue. Các lệnh
-`account`, mutation quản lý và upload thư mục cần **owner token**; có token không
-nghĩa sở hữu mọi folder, server quyết định quyền thực tế.
-
-### Tạo guest, yêu cầu sign-in link hoặc đăng nhập bằng API token
+Create a guest or sign in using an existing account API token:
 
 ```bash
-# Tạo một guest mới và lưu account token. Hãy giữ file này để dùng lại.
 gft guest --export-token ./guest.token --json
-
-# Yêu cầu Gofile tạo tài khoản chuẩn và gửi link đăng nhập tới email.
-# Lệnh không nhận token và không xuất token; hoàn tất đăng nhập qua email của Gofile.
-gft register --email you@example.com --json
-
-# Tài khoản thật: đăng nhập vào Gofile trên trình duyệt, lấy account/API token
-# trong profile. Sau đó chạy lệnh dưới và dán token vào prompt ẩn:
-gft login --export-token ./account.token --json
-
-# Dùng lại file token cho mọi lần truyền hoặc quản lý
+gft login --export-token ./account.token --json  # paste the token at a hidden prompt
 gft account --token-file ./account.token --json
 gft upload ./document.pdf --token-file ./guest.token --json
-gft download CONTENT_ID --token-file ./account.token -o ./downloads --json
 ```
 
-`login` xác thực token với API trước khi lưu; không thu thập mật khẩu/email, không
-phải OAuth và không tạo API key riêng. `guest` chủ động tạo một tài khoản mới;
-nó bỏ qua `GOFILE_TOKEN` đang có để tránh ghi nhầm, và không chấp nhận file token.
-CLI không còn nhận token thô qua argv; dùng `--token-file`, `GOFILE_TOKEN` hoặc `--token-stdin`, ví dụ `gft info CONTENT_ID --token-stdin < ./private-token.txt`. Nếu không có terminal tương tác, `login` dùng `GOFILE_TOKEN`
-được cấp bởi secret manager hoặc `--token-file FILE` thay cho prompt. Nếu
-`GOFILE_TOKEN` đã được đặt, `login` dùng giá trị đó và không hiện prompt; bỏ biến
-này nếu muốn dán một token khác. File nhập
-không được là symlink, phải là file thường và không được cấp quyền cho
-group/others (`chmod 600 FILE` nếu cần). `--token-file` được ưu tiên hơn `GOFILE_TOKEN`. `--token-stdin` không dùng cùng
-`--token-file`, `--token-pool`, `--token-keyring` hay `GOFILE_TOKEN` và chỉ nhận một dòng ASCII riêng tư.
+Get your account token from your Gofile profile. Login validates the token with
+the API before saving; it is not OAuth, password login, or a new API key. In
+non-interactive use supply `GOFILE_TOKEN` from a secret manager or `--token-file`.
+If `GOFILE_TOKEN` is already set, login uses it instead of prompting; unset it to
+paste a different token interactively.
+Token input must be a regular file (no final symlink) and inaccessible to
+group/others (`chmod 600 FILE`).
+`--token-file` overrides `GOFILE_TOKEN`. Raw token arguments are not accepted by
+the CLI. Use `--token-file`, `GOFILE_TOKEN`, or `--token-stdin` (one private stdin
+line; the supervised worker receives the secret in its stdin JSON request, not argv or its environment; `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`). `guest` explicitly creates a new account,
+ignores `GOFILE_TOKEN`, and rejects token files.
+Tokens grant account access; never put them in logs, chat or source control.
 
-File token là mật khẩu có toàn quyền: không gửi vào chat, log hay Git. `--force`
-chỉ dùng khi thực sự muốn thay thế file đích; login lỗi không thay thế file cũ.
-Trần/quyền Premium và rate limit vẫn do Gofile quyết định.
+- The CLI has no raw-token argv option. Prefer a private `--token-file`, a secret-manager
+  injected `GOFILE_TOKEN`, or `--token-stdin` for a piped one-line secret.
+- Guest single-file uploads **require** `--export-token FILE` (create-only, 0600
+  on POSIX) so management credentials survive. Re-running with an existing file
+  fails with `COLLISION` and guidance: remove it, pick another path, or pass
+  **`--force`** to overwrite deliberately. `upload --dry-run` never creates it.
+  With `--force`, the new token is staged and atomically replaces the destination;
+  initialization failures preserve the old file and symlink destinations are rejected.
+  An abrupt kill can leave sensitive `.gft-token-*` staging files; inspect and
+  remove only your own. Power-loss durability is not guaranteed.
+- Directory uploads (`--recursive`) require an owner token and `--folder-id`.
+- Passwords: pass the **variable name** via `--password-env`; never a literal.
+- `info` supports page/page-size, sort-field/direction, content-filter and max-depth. Each response is one server page; listing filters do not apply to tree/download.
+- `--proxy`/`GOFILE_PROXY`: explicit HTTP/HTTPS/SOCKS5/SOCKS5H with host and port;
+  explicit proxy is exclusive (no silent fallback).
 
-### Guest upload một file
-
-```bash
-gft upload ./document.pdf --export-token ./guest.token --json
-```
-
-- Guest upload **bắt buộc** `--export-token FILE` để giữ credential quản lý file
-  đã upload (file create-only, mode 0600 trên POSIX).
-- Chạy lại cùng lệnh khi file token đã tồn tại sẽ nhận `COLLISION` kèm hướng dẫn:
-  xóa file, đổi đường dẫn, hoặc thêm **`--force`** để chủ động ghi đè.
-- Credential được ghi **sớm** khi account được tạo, không chỉ khi lệnh kết thúc.
-- Với `--force`, token mới được ghi vào file tạm cùng thư mục rồi thay thế đích;
-  lỗi khởi tạo không xóa file cũ và đích symlink bị từ chối. Nếu process bị kill
-  giữa chừng, file tạm `.gft-token-*` có thể còn dữ liệu nhạy cảm; chỉ người sở
-  hữu nên kiểm tra và xóa file tạm của chính mình. Không cam kết chống mất điện.
-- `upload --dry-run` không tạo file token (có warning trong envelope).
-- Upload thư mục (`--recursive`) cần owner token, không tự tạo guest.
-
-### Password nội dung
+## 10. Downloads, filters, batch
 
 ```bash
-gft info CONTENT_ID --password-env GOFILE_FOLDER_PASSWORD --json
-# Info trả một trang; tùy chọn listing không áp dụng cho download/tree
-gft info CONTENT_ID --page 1 --page-size 100 --sort-field name --sort-direction 1 --content-filter photo --json
-```
-
-Truyền **tên biến** môi trường, không truyền password literal. Đây là hash theo
-metadata protocol của dịch vụ, không phải mã hóa phía client.
-
-### Proxy
-
-`--proxy`/`GOFILE_PROXY` với scheme HTTP/HTTPS/SOCKS5/SOCKS5H, host và port tường
-minh. Proxy explicit là tuyến **độc quyền**, không âm thầm fallback. Không có
-proxy explicit, Requests có thể dùng cấu hình environment của hệ thống.
-
-Nếu tổ chức của bạn vận hành reverse proxy HTTPS được ủy quyền và proxy đó nhận URL Gofile
-đầy đủ ở cuối một URL prefix, có thể đặt `GOFILE_PROXY_PREFIX` (hoặc truyền `proxy_prefix=`
-cho SDK). Đây là tuyến tường minh, không phải fallback. Reverse proxy sẽ nhận bearer token và
-metadata request; chỉ cấu hình endpoint bạn tin cậy. Cấu hình proxy không thay đổi quyền truy
-cập, giới hạn lưu lượng hay quyết định của Gofile. `REQUESTS_CA_BUNDLE`/`CURL_CA_BUNDLE`
-cho phép chỉ định PEM CA bundle riêng mà vẫn bật xác minh TLS; chế độ website-token `browser`
-không hỗ trợ CA bundle riêng, nên dùng `quickjs`/`api` hoặc bỏ cấu hình đó.
-
-### Chẩn đoán mạng trong agent/container
-
-* `curl -I --connect-timeout 10 https://gofile.io/` và tương tự với
-  `https://api.gofile.io/`. HTTP 200 chỉ chứng minh endpoint gốc có phản hồi,
-  không chứng minh nội dung cụ thể được phép tải. Thử `gft doctor --json` và
-  `gft info URL --auth-mode browser --json`.
-* `NETWORK_ERROR` là lỗi kết nối API, không tự chứng minh IP bị chặn. So sánh
-  DNS, timeout/kết nối, TLS và mạng khác; nếu cần, dùng proxy đáng tin cậy do
-  bạn quản lý qua `GOFILE_PROXY` hoặc `--proxy` (xem lưu ý ở trên). Cả browser
-  và HTTP cần truy cập được proxy; không có fallback trực tiếp. Không công bố
-  credential proxy hoặc token trong log.
-* `WEBSITE_TOKEN_UNAVAILABLE`: cài browser và thư viện Linux theo mục 7, sau đó
-  kiểm tra sandbox. Docker seccomp mặc định có thể chặn user namespace; xem
-  profile opt-in và cảnh báo mở rộng syscall ở `docker/README.md`. Không tự tắt
-  Chromium sandbox hoặc dùng `--privileged` để ép chạy.
-* `ACCESS_DENIED` có thể do mã nội dung sai hoặc quyền không đủ; HTTP 401/403
-  không xác nhận content ID tồn tại hay Premium là nguyên nhân. Kiểm tra token,
-  quyền và mã nội dung, rồi tôn trọng quyết định của dịch vụ. `PREMIUM_REQUIRED`
-  chỉ dùng khi service báo rõ giới hạn tier; không thử vượt hạn chế bằng browser.
-* `RATE_LIMIT`: chờ và thử lại, tôn trọng Retry-After; tránh tạo nhiều guest
-  account liên tục. Có thể lưu token guest bằng `--export-token` (file nhạy cảm,
-  0600) và dùng lại qua `GOFILE_TOKEN` từ secret manager. Không paste token vào
-  issue, terminal log công khai hoặc process arguments.
-
-#### Kiểm tra và xử lý đường mạng bị chặn
-
-```bash
-# Không tạo account, không gửi token, không retry, không theo redirect.
-gft doctor --network-only --json --timeout 10
-# Tùy chọn cho automation: exit 4 nếu có endpoint không nhận được HTTP response.
-gft doctor --network-only --network-strict --json --timeout 10
-```
-
-Lệnh gửi HEAD tới ba host cố định `gofile.io`, `api.gofile.io` và
-`upload.gofile.io` theo cùng chính sách proxy của HTTP transport. Kết quả
-`--network-strict` chỉ kiểm tra kết nối; 403 hoặc 429 vẫn là HTTP response và
-không làm strict mode fail. Dữ liệu chẩn đoán được giữ trong JSON khi có lỗi.
-`reachable: true` chỉ nghĩa là nhận được HTTP response (kể cả 403 hoặc 429),
-không chứng minh nội dung có thể tải; `ok: true` ở envelope chỉ nghĩa là lệnh
-chẩn đoán đã chạy. Store thực tế, browser, phân giải DNS phía browser và quyền
-truy cập file vẫn cần kiểm tra riêng bằng `gft info`/`gft download`. Không có
-proxy explicit, Requests có thể dùng proxy từ environment, nhưng browser không
-nhất thiết dùng cùng proxy: với browser hãy cấu hình `GOFILE_PROXY` rõ ràng.
-
-1. **Firewall/DNS**: nhờ quản trị viên cho phép outbound TCP 443 và DNS tới
-   `gofile.io`, `api.gofile.io`, `upload.gofile.io` và các store Gofile cần
-   thiết, kể cả `store-*.gofile.io` và `storeN.gofile.io`. Host/IP có thể thay
-   đổi; kiểm tra cấu hình hiện tại của dịch vụ, đừng hard-code một IP. Với mạng
-   IPv4/IPv6, so sánh phân giải và kết nối từng family trước khi kết luận.
-2. **Proxy được phép và do bạn quản lý**: cấu hình proxy đủ quyền kết nối tới
-   các host trên. Biến môi trường tránh để credential trong argv:
-
-   ```bash
-   # Lấy giá trị từ secret manager; chỉ ví dụ proxy không cần mật khẩu.
-   export GOFILE_PROXY='http://proxy.internal:3128'
-   gft doctor --network-only --json
-   gft info 'https://gofile.io/d/CODE' --auth-mode browser --json
-   gft download 'https://gofile.io/d/CODE' -o downloads --auth-mode browser --json
-   ```
-
-   `GOFILE_PROXY`/`--proxy` là exclusive: API, tải và browser dùng proxy,
-   không fallback trực tiếp. Để trở lại tuyến mặc định cần chủ động bỏ cấu hình.
-   Browser support cho các loại proxy/xác thực phụ thuộc Chromium/Playwright;
-   test cả browser, không suy ra từ HEAD. `HTTP_PROXY`/`HTTPS_PROXY` không đảm
-   bảo tuyến browser trùng với Requests.
-3. **SSH tunnel SOCKS5 tới máy của bạn** (chỉ khi chính sách mạng cho phép):
-
-   ```bash
-   # Chạy trong terminal/process riêng; cần SSH key và bastion được cấp phép.
-   ssh -N -D 127.0.0.1:1080 your-approved-bastion
-   # Trong môi trường CÙNG container/network namespace với SSH:
-   export GOFILE_PROXY='socks5h://127.0.0.1:1080'
-   gft doctor --network-only --json
-   gft info 'https://gofile.io/d/CODE' --auth-mode browser --json
-   ```
-
-   `socks5h` cho Requests phân giải tên qua proxy; browser dùng `socks5` tương
-   ứng. SOCKS này không có xác thực: chỉ bind loopback, không expose công khai,
-   dừng tunnel khi không dùng và xác nhận bastion được phép truy cập Gofile.
-   Nếu firewall không cho kết nối tới proxy/bastion, cần sửa policy hoặc chuyển
-   job sang môi trường được phép; không có tùy chọn client nào tự sửa firewall.
-4. **TLS/proxy doanh nghiệp**: nếu nhận TLS error, nhờ admin kiểm tra trust
-   store/CA, HTTPS CONNECT và chính sách kiểm tra TLS cho cả Python lẫn Chromium.
-   Không tắt xác minh TLS. Với proxy bị lỗi, kiểm tra host, port, auth, DNS và
-   ACL của proxy; không dùng proxy công cộng không tin cậy vì proxy thấy metadata
-   kết nối và có thể nhận credential qua cấu hình không an toàn.
-
-Với HTTP 429 `RATE_LIMIT`, giảm tần suất/đồng thời, dùng lại guest token, tôn
-trọng `Retry-After` và thử lại sau. Không đổi proxy/IP để né quota hay block của
-Gofile; nếu block kéo dài, liên hệ Gofile hoặc dùng tài khoản/quyền phù hợp.
-
-## 10. Tải xuống, lọc và batch
-
-```bash
-gft download CONTENT_ID -o ./downloads --workers 16 --segments 8 --auth-mode quickjs --json
-
-# Bộ lọc
-gft dl CONTENT_ID -o ./downloads \
+gft dl CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs \
   --include '*.jpg' --exclude '*thumbnail*' \
   --min-size 1024 --max-size 10485760 --max-files 500 --json
-```
-
-| Flag | Ý nghĩa |
-|---|---|
-| `--workers` / `-w` | Số file tải đồng thời (`1..1024`, mặc định `4`) |
-| `--segments` | Số phân đoạn HTTP `Range` song song trên mỗi file lớn (`1..128`, tối thiểu `1 MiB`/đoạn, ghi qua `os.pwrite`) |
-| `--resume-segments` | Ghi bitmap `.part.gftseg` để tiếp tục tải đa đoạn bị ngắt đúng chỗ dừng |
-| `--adaptive-schedule` | Giảm song song phân đoạn khi thông lượng sụp; phân đoạn lỗi/quá hạn được xếp lại một lần ở cuối hàng |
-| `--region-probe` | Dò host lưu trữ ứng viên qua HTTPS lúc bắt đầu và tải từ host độ trễ thấp nhất (chỉ đổi host, không failover giữa chừng) |
-| `--use-cache` / `--cache-size` | Tái sử dụng blob đã xác minh từ cache theo nội dung (`~/.cache/gofile-tool/blobs`, trần LRU mặc định `5G`, env `GFT_CACHE_MAX_BYTES`) |
-| `--adaptive-rate` | Pace worker/request theo AIMD chống nghẽn thay vì trần tốc độ cứng |
-| `--include` / `--exclude` | Một glob mỗi flag trên đường dẫn tương đối POSIX (`fnmatchcase`, phân biệt hoa/thường) |
-| `--min-size` / `--max-size` | Kích thước tối thiểu/tối đa (byte hoặc đơn vị `MiB`/`GiB`) |
-| `--max-files` | Giới hạn số file chọn (mặc định `10.000.000`; vượt quá → lỗi rõ ràng) |
-| `--no-verify` | Giảm kiểm tra xuống size-only — chủ động chấp nhận rủi ro |
-| `--refresh-links` | Làm mới link bị 401/403 tối đa một lần/file, có kiểm tra định danh |
-| `--dry-run` | Vẫn gọi metadata (có thể cần auth) nhưng không tải nội dung |
-
-Công cụ reserve đường dẫn (kể cả va chạm `a.part`/`a`), lock destination, xử lý
-partial/Range, xác minh size + MD5 khi server cung cấp, publish atomic. File đích
-khác nội dung **không bị ghi đè âm thầm** (`COLLISION`).
-
-### Batch (`1.000.000` target & hỗ trợ `stdin`)
-
-```bash
 gft batch ./targets.txt -o ./downloads --workers 8 --auth-mode quickjs --json
 cat ./targets.txt | gft batch - -o ./downloads --workers 8 --auth-mode quickjs --json
 ```
 
-`targets.txt` UTF-8 (hoặc `-` để đọc từ `stdin`): mỗi dòng một URL/code, `#` là comment. Giới hạn **`1.000.000` target**, **`8.192` ký tự/dòng**. Mỗi target có thư mục output riêng; job lỗi nằm trong `data.jobs`.
+- Up to **`1..1024` workers** (`-w`) and **`1..128` HTTP `Range` segments** (`--segments`, `>=1 MiB` per segment via `os.pwrite`).
+- `--resume-segments` persists the `.part.gftseg` bitmap; `--adaptive-schedule` shrinks segment concurrency when throughput collapses (a failed segment is requeued once); `--region-probe` downloads from the lowest-latency store host (host rewrite only, no mid-transfer failover).
+- `--use-cache` reuses verified blobs from the content-addressed cache (`~/.cache/gofile-tool/blobs`, `--cache-size` LRU quota, default `5G`, env `GFT_CACHE_MAX_BYTES`); `--adaptive-rate` paces requests with AIMD.
+- One glob per `--include`/`--exclude` (POSIX relative paths, case-sensitive), `--max-files` default **`10,000,000`**.
+- Destination collisions fail loudly (`COLLISION`); `--refresh-links` refreshes denied links at most once per file.
+- Batch lists (`targets.txt` or `-` for `stdin`): UTF-8, `#` comments, max **`1,000,000` targets**, **`8,192` characters per line**.
 
-## 11. Upload file và thư mục
-
-### Một file
+## 11. File and directory uploads
 
 ```bash
 gft upload ./document.pdf --folder-id FOLDER_ID --upload-region fastest --auth-mode quickjs --token-file ./account.token --json
-gft upload ./photo.jpg --public --export-token ./guest.token --json
+gft up ./photos --recursive --dry-run --include '*.jpg' --json
+gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/photos --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./account.token --json
 ```
 
-Nguồn được mở có kiểm soát (regular file, no-follow), truyền luồng với buffer **`1 MiB`** và kiểm tra identity/hash trước/sau. `--upload-region fastest` tự thăm dò độ trễ song song để chọn endpoint upload nhanh nhất.
+- Sources are guarded regular files streamed in **`1 MiB`** chunks; `--upload-region fastest` probes the lowest-latency upload endpoint.
+- Offline plans scan up to **`10,000,000` entries** and depth **`1024`**.
+- Durable jobs support **`<=10,000,000` files** via `--journal-backend sqlite` (O(1) WAL) or `json` (`<=512 MiB`), multi-core SHA-256 + MD5 preflight hashing, and **`--upload-workers 1..256`**.
 
-### Kế hoạch thư mục (offline, tới `10.000.000` file)
+## 12. Journal, resume, dedup
 
-```bash
-gft up ./photos --recursive --dry-run --include '*.jpg' --max-files 500000 --json
-```
+`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3`, atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
 
-Plan báo file, path, size, source identity, danh sách thư mục, tổng byte. Quét tối đa **`10.000.000` entry**, độ sâu **`1024`**; symlink/special file bị từ chối.
+## 13. Bandwidth, retries, timeouts, cancellation
 
-### Upload thư mục thật (durable job, song song `1..256` workers + SQLite WAL)
-
-```bash
-gft up ./photos --recursive --folder-id FOLDER_ID \
-  --job-dir ./transfer-jobs/photos --journal-backend sqlite \
-  --upload-workers 32 --auth-mode quickjs --token-file ./account.token --json
-```
-
-1. Bắt buộc owner token (`--token-file` hoặc `--token-pool`); `--folder-id` là **bắt buộc** với `--recursive`.
-2. `--job-dir` phải nằm **ngoài source**; hỗ trợ tối đa **`10.000.000` file/job** với `--journal-backend sqlite` (O(1) WAL) hoặc `json` (`<=512 MiB`).
-3. Mọi file được băm SHA-256 + MD5 đa nhân trước mutation đầu tiên; upload song song qua `--upload-workers 1..256`.
-
-## 12. Journal, resume và chống trùng
-
-```bash
-gft job-status --job-dir ./transfer-jobs/photos --json
-gft job-status --job-dir ./transfer-jobs/photos --summary --json
-gft job-reconcile --job-dir ./transfer-jobs/photos --apply --auth-mode quickjs --token-file ./account.token --json
-gft up ./photos --recursive --folder-id FOLDER_ID \
-  --job-dir ./transfer-jobs/photos --journal-backend sqlite --resume --reconcile --json
-```
-
-`job-status` trả về toàn bộ snapshot đã giải mã; `--summary` chỉ trả số thư mục, số file, số file theo trạng thái và `inflight`, nên journal SQLite hàng triệu file vẫn xem được mà không đọc dòng file nào.
-
-Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu token/password). Khi tiến trình chết giữa cửa sổ POST (`inflight`), `gft job-reconcile --apply` (hoặc `--resume --reconcile`) quét tới `1.000.000` trang metadata từ xa để đối soát chính xác `(name, size, md5)` trước khi tiếp tục mà không gửi lặp file. Ngoài ra, lệnh **`gft dedup FOLDER_ID --recursive [--apply --yes]`** cho phép kiểm toán và xóa file trùng lặp toàn cục trong thư mục sở hữu.
-
-## 13. Băng thông, retry, timeout và hủy
-
-| Tham số | Mặc định | Phạm vi (`0.2.4`) |
+| Flag | Default | Scope (`0.2.4`) |
 |---|---:|---|
-| `--limit-rate` / `--rate` | 0 | Byte/giây chung mỗi client (ví dụ `20MiB/s`); 0 = không giới hạn |
-| `--timeout` / `-t` | 30 | Timeout mỗi HTTP call |
-| `--deadline` | 7200s (transfer) / 300s (khác) | Hard wall-clock watchdog của CLI; SDK mặc định 300 giây |
-| `--retries` / `-r` | 2 | **`0..100`**; áp cho GET + tự xoay token trong `--token-pool` khi gặp `429` |
+| `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
+| `--timeout` / `-t` | 30 | Per HTTP call |
+| `--deadline` | 7200 s for transfers; 300 s otherwise | Hard CLI watchdog; SDK default remains 300 s |
+| `--retries` / `-r` | 2 | **`0..100`**; GETs + automatic `--token-pool` rotation on HTTP `429` |
 | `--workers` / `-w` | 4 | Download / sync / pack workers, **`1..1024`** |
-| `--segments` | 1 | Phân đoạn HTTP `Range` mỗi file, **`1..128`** |
-| `--upload-workers` | 1 | Upload đệ quy song song, **`1..256`** |
+| `--segments` | 1 | Parallel HTTP `Range` segments per file, **`1..128`** |
+| `--upload-workers` | 1 | Parallel recursive upload workers, **`1..256`** |
 
-## 14. Các lệnh quản lý
+## 14. Management commands
 
-Cần owner scope (trừ `servers`); quyền Premium/feature do **server quyết định**. Dùng `--value` hoặc `--value-file`.
+Owner scope required (except `servers`); Premium/feature gates are server-authoritative. Use `--value` **or** `--value-file`, never both.
 
-Tài liệu API công khai của Gofile đánh dấu `copy`, `move`, `import` và `search` là Premium-gated; server mới quyết định quyền tại thời điểm gọi, và `error-notPremium` không chứng minh nội dung tồn tại hay không. `public --private` đặt lại thuộc tính công khai của nội dung; quyền đọc cuối cùng vẫn do Gofile quyết định, đặc biệt khi nội dung nằm trong thư mục cha public. Audit hiện tại không chạy thao tác live để xác nhận hành vi quyền truy cập.
+`move` (`PUT /contents/move`) requires a Premium account on gofile.io: guests get HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); in the 2026-12-13 live pass a guest account also got `401 error-notPremium` for `copy` and `search`. `public --private` makes already-public content private again. The parent folder decides access: a file inside a public folder stays readable and downloadable by other accounts even when it was never published or was made private again with `public FILE_ID --private`; make the parent private or move the file out to hide it.
 
-| Lệnh | Ví dụ |
+| Command | Example |
 |---|---|
-| `quota` | `gft quota --token-file ./account.token --auth-mode quickjs --json` (hoặc `--token-pool`) |
+| `quota` | `gft quota --token-file ./account.token --auth-mode quickjs --json` (or `--token-pool`) |
 | `account` / `servers` | `gft account --token-file ./account.token --json` |
 | `mkdir` / `rename` / `set` | `gft mkdir ROOT_FOLDER_ID --value '"Photos"' --json` |
 | `copy` / `clone` / `move` | `gft clone SHARE_CODE --destination FOLDER_ID --json` |
 | `dedup` (`dd`) | `gft dedup FOLDER_ID --recursive --apply --yes --json` |
 | `import` / `search` | `gft search FOLDER_ID --query photo --json` |
 | `public` / `delete` (`rm`) | `gft delete FILE_ID --yes --json` |
-| `direct-link` / `update-link` / `delete-link` | `gft direct-link CONTENT_ID --value '{}' --json` |
+| `direct-link` / `update-link` / `delete-link` | `--value '{}'`, `--link-id`; destructive needs `--yes` |
 | `clean-locks` | `gft clean-locks ./downloads --json` |
-| `restore` / `empty-recycle` | Endpoint thực nghiệm (có cảnh báo compatibility) |
+| `restore` / `empty-recycle` | Experimental endpoints (carry compatibility warnings) |
 
-Kết quả quản lý loại trường `auth` (có thể chứa `user:password`), cùng các trường
-credential đã biết. Đường dẫn `directLink` vẫn được trả về để sử dụng; hãy coi nó là
-thông tin nhạy cảm và không ghi vào log công khai.
+Management results omit `auth` fields that may contain credentials. Direct URLs
+are still returned and should be treated as sensitive. Some legacy server/recycle
+operations are not confirmed in the current public API; see the
+[API compatibility guide](docs/guides/gofile-api-compatibility.vi.md).
 
-Attribute hỗ trợ: `name`, `public`, `password`, `expiry`, `tags`, `description`,
-`modTime`, giá trị/quyền thực tế phụ thuộc API. Thao tác phá hủy (`delete`,
-`empty-recycle`, `delete-link`) đều yêu cầu `--yes`.
+Attributes: `name`, `public`, `password`, `expiry`, `tags`, `description`,
+`modTime`. Utilities: `verify`, `schema`, `completion bash|zsh|fish`.
 
-Lệnh tiện ích: `verify FILE --sha256 HASH`, `schema`, `completion bash|zsh|fish`
-(trả script trong response, kiểm tra trước khi dùng). `schema` là schema của
-**CLI envelope**, không phải MCP tool schema.
+## 15. JSON, exit codes, language (i18n), agents
 
-## 15. JSON, exit code, ngôn ngữ và agent
+Auto output: Rich on a TTY, JSON when piped. Check defaults to JSON in both cases.
+Use `--json` for automation
+(`--format auto|json|plain|rich`, `--no-color`). Envelope schema: `gft schema --json`.
 
-Lệnh CLI dùng auto mặc định: Rich trên terminal, JSON khi redirect. Riêng check
-mặc định JSON ở cả hai trường hợp. Dùng `--json` cho automation;
-`--format auto|json|plain|rich`, `--no-color` được hỗ trợ.
-
-```json
-{
-  "schema_version": "1",
-  "ok": true,
-  "command": "upload",
-  "data": { "planned": true, "operation": "upload", "files": [], "total": 0, "total_bytes": 0, "failed": 0 },
-  "error": null,
-  "warnings": []
-}
-```
-
-Schema authoritative: `src/gofile_tool/schema.json` (đóng trong wheel, xem
-`gft schema --json`). `info` giữ envelope dịch vụ → metadata ở `data.data`;
-download ở `data.files`; batch ở `data.jobs`. Luôn kiểm tra **exit code và `ok`**.
-
-| Exit code | Ý nghĩa |
+| Exit | Meaning |
 |---:|---|
-| 0 | Thành công |
-| 2 | Input/path không hợp lệ, `COLLISION`, `UNSAFE_PATH` |
+| 0 | Success |
+| 2 | Invalid input/path, `COLLISION`, `UNSAFE_PATH` |
 | 3 | Auth/access, not-found, password, expiry/frozen/Premium |
 | 4 | Network, rate limit, deadline, busy |
-| 5 | Partial failure, integrity failure |
+| 5 | Partial or integrity failure |
 | 6 | Schema/internal/filesystem/provider/worker |
-| 130 | Đã hủy (Ctrl+C) |
+| 130 | Cancelled |
 
-### Ngôn ngữ thông báo (i18n), `--lang vi|en`
+**Message language:** `--lang vi|en` or `GFT_LANG` (priority: flag > env >
+default `en`). `error.message` and `warnings` are translated; `error.code`,
+`http_status`, `api_status` and all data fields are not. To avoid reflecting
+server-controlled secrets, `api_status` is preserved only for the fixed labels
+`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`,
+`error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, and
+`error-limits`. Other statuses are not echoed: `api_status` is `null`, and the
+message says the status is unrecognized. Owner and quota statuses are classified
+as non-retryable `ACCESS_DENIED`, even with HTTP 200; this changes behavior for
+consumers of those statuses or unknown raw labels. SDK:
+`gofile_tool.i18n.set_language("vi")`.
 
-Thông báo lỗi và cảnh báo có thể là **tiếng Việt hoặc tiếng Anh**; **mã lỗi**
-(`COLLISION`, `PREMIUM_REQUIRED`…), exit code và trường dữ liệu **không được dịch**.
-
-```bash
-gft dl CONTENT_ID -o ./downloads --lang vi --json
-GFT_LANG=vi gft up ./document.pdf --export-token guest.token --json
-```
-
-- Thứ tự ưu tiên: `--lang` > `GFT_LANG` > mặc định `en`.
-- Python SDK: `from gofile_tool import i18n; i18n.set_language("vi")`.
-- `error.message` và `warnings` được dịch; `error.code`, `http_status` và
-  `api_status` không được dịch. Vì status do server trả về có thể chứa thông tin
-  nhạy cảm, chỉ các giá trị cố định được client biết được giữ trong `api_status`:
-  `ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`,
-  `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, `error-limits`.
-  Các lỗi owner/quota được phân loại `ACCESS_DENIED`, không tự thử lại, kể cả HTTP 200. Status khác không được
-  phản chiếu: `api_status` là `null` và message ghi status không được nhận diện.
-  Đây là thay đổi có thể gây lỗi tương thích cho consumer dựa vào status chưa biết; phân loại
-  lỗi dựa trên HTTP vẫn được giữ.
-
-### Agent
-
-Gọi subprocess với timeout ngoài rồi parse JSON (xem `examples/cli_download.py`).
-Không parse bảng terminal, không đặt secret vào prompt/log. **Đây là tích hợp CLI,
-không phải MCP** (xem mục 17).
-
-Các lệnh frontend `check`, `profile`, `commands` và `examples` không nhận `--lang`;
-ngôn ngữ tên cột không thay đổi theo lựa chọn ngôn ngữ thông báo.
+The frontend commands `check`, `profile`, `commands` and `examples` do not accept
+`--lang`; column labels are independent of message-language selection.
 
 ## 16. Python SDK
 
-Gói có marker PEP 561 để type checker nhận diện annotation. SDK v3 (`0.2.4`) hỗ trợ context manager `with Gofile(...) as client:`, `TokenPool`, `progress_callback` và đầy đủ phương thức đồng bộ/streaming/mã hóa/dedup/clone (tài liệu cũ và `examples/sdk_v2_workflows.py` gọi cùng API này là “SDK v2”):
+The package ships a PEP 561 marker and Python SDK v3 (`with Gofile(...) as client:`, `TokenPool`, `progress_callback`, streaming, archives, sync, dedup, and cloud clone). Older documents and `examples/sdk_v2_workflows.py` call the same API “SDK v2”:
 
 ```python
 import io
 from gofile_tool import Gofile, GofileError, TokenPool, i18n
 
-i18n.set_language("vi")
+i18n.set_language("en")
 pool = TokenPool(["token_primary", "token_backup"])
 
 with Gofile(
@@ -682,7 +401,6 @@ with Gofile(
     auth_mode="auto",
     timeout=20,
     deadline=600,
-    limit_rate=20 * 1024 * 1024,
     progress_callback=lambda chunk, total: None,
 ) as client:
     try:
@@ -694,360 +412,216 @@ with Gofile(
         print(error.code, error.retryable, error.as_dict()["message"])
 ```
 
-Upload job quy mô lớn với SQLite WAL + đối soát tự động:
-
-```python
-import threading
-from gofile_tool import Gofile
-
-cancel = threading.Event()
-with Gofile(auth_mode="quickjs", deadline=3600, cancel_event=cancel) as client:
-    result = client.upload_tree(
-        source="photos",
-        destination="FOLDER_ID",
-        job_dir="transfer-jobs/photos",
-        journal_backend="sqlite",
-        workers=32,
-        resume=True,
-        reconcile=True,
-        include="*.jpg",
-    )
-```
-
 ## 17. MCP stdio server
 
-**MCP server thật** qua MCP Python SDK 2.4.x, entrypoint **`gft-mcp`**
-(Python ≥ 3.11, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định) hoặc `streamable-http`, và tối đa **10 công cụ** phân quyền tường minh cùng 1 resource xem trước:
+Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default) or `streamable-http` transport, and up to **10 operator-gated tools** plus one preview resource:
+- Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
+- With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
+- With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).
+- With `+ --allow-account`: `gofile_quota` and read-only `gofile_dedup` (`apply=False`).
+- With `+ --allow-pack`: `gofile_pack_inspect` (remote `.gftpack.json` manifest, Merkle digest, Reed-Solomon healability).
+- With `+ --allow-repo`: `gofile_repo_snapshots` (FastCDC snapshot listing; `key_env` for an encrypted repository).
+- With `+ --download-root`: `gofile_download` (`1..1024` workers, `1..128` segments).
+- With `+ --allow-upload --upload-folder-id UUID`: `gofile_upload` (`public=False`).
+- With `+ --allow-resources`: the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
 
-```bash
-python -m pip install 'gofile-tool[mcp,quickjs]'
-gft-mcp --read-root /ABS/gofile-mcp/read
-gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --auth-mode quickjs
-gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-tree --allow-account \
-  --download-root /ABS/gofile-mcp/downloads --allow-upload --upload-folder-id FOLDER_ID \
-  --auth-mode quickjs --download-workers 8 --download-segments 4
-gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-repo --allow-resources \
-  --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp --auth-mode quickjs
-```
+Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope; read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, not access grants. The `data` payload remains tool-specific. See the [MCP guide](docs/guides/mcp.en.md).
 
-| Tool | Điều kiện kích hoạt | Phạm vi (`0.2.4`) |
-|---|---|---|
-| `gofile_plan_upload` | Luôn bật | Kế hoạch metadata local tới `10.000.000` file, không mạng |
-| `gofile_job_status` | Luôn bật | Tóm tắt journal JSON/SQLite hoặc queue (nhận `directory` hoặc `job_dir`) |
-| `gofile_info` | `--allow-network` + `GOFILE_TOKEN` | Metadata phân trang (`page`, `page_size`) đã lọc sạch secret |
-| `gofile_tree` | `+ --allow-tree` | Duyệt đệ quy danh sách file có lọc `include`/`exclude` |
-| `gofile_quota` | `+ --allow-account` | Dung lượng + lưu lượng `ipTraffic` trượt 30 ngày (chỉ đọc) |
-| `gofile_dedup` | `+ --allow-account` | Kiểm toán file trùng `(size, md5)` chỉ đọc (`apply=False`) |
-| `gofile_pack_inspect` | `+ --allow-pack` | Đọc manifest `.gftpack.json`, digest Merkle và khả năng phục hồi Reed-Solomon (chỉ đọc) |
-| `gofile_repo_snapshots` | `+ --allow-repo` | Liệt kê snapshot của kho FastCDC; kho mã hóa cần `key_env` |
-| `gofile_download` | `+ --download-root` | Tải không ghi đè, hỗ trợ `1..1024` workers & `1..128` segments |
-| `gofile_upload` | `+ --allow-upload --upload-folder-id` | Upload một file từ `read_root` vào đúng thư mục cố định (`public=False`) |
-| resource `gofile://content/{code}` | `+ --allow-resources` | Xem trước metadata hoặc tối đa `64 KiB` nội dung UTF-8 (chỉ đọc) |
+## 18. Security
 
-Mọi cờ được cố định lúc khởi động bởi operator, không bao giờ do model điều khiển. `--scope` giới hạn server theo phạm vi đã cấp; kết quả bị chặn bởi `--max-result-bytes` (`RESULT_TOO_LARGE`) và `--max-concurrent` (`BUSY`). Bind loopback qua HTTP kiểm tra `Host` (`421`) và `Origin` (`403`). `tools/list` công bố `GofileToolMCPResultV1` cho envelope `ok/data` hoặc `ok/error`; các read-only tool gắn `readOnlyHint`/`idempotentHint` advisory, không dùng làm quyền truy cập. `data` vẫn có cấu trúc riêng theo từng tool.
+- Operate only on permitted data; never bypass entitlements.
+- Keep tokens/passwords out of source, argv, logs and packages.
+- Directory-descriptor anchoring and no-follow on POSIX; Windows is not supported yet and has no equivalent protection.
+- MD5 is for provider compatibility, not authenticity or collision resistance.
+  For trustworthy verification, compare an independently obtained SHA-256 with
+  `gft verify FILE --sha256 HASH`. SHA-256 also backs local integrity.
+- Advisory locks do not stop a same-privilege process from misbehaving. On POSIX, runtime locks live in `{tempdir}/gft-locks-{uid}` (`0700`), so destination directories hold no `.gft-lock-*` files; `gft clean-locks [DIRECTORY]` removes only unheld locks and reports the still-busy count.
+- Chromium sandbox stays enabled by default; `--browser-no-sandbox` is a
+  dangerous opt-in for isolated containers only.
+- Docker's default seccomp may block the required browser user namespaces; see
+  `docker/README.md` for a reviewed opt-in profile and its security trade-offs.
 
-Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có gạch nối), không có lệnh `gft mcp`.
+Read [SECURITY.md](SECURITY.md) before unattended runs.
 
-## 18. Bảo mật và dữ liệu nhạy cảm
+## 19. Project layout
 
-- Chỉ thao tác trên dữ liệu được phép; không bypass entitlement/password/private.
-- Giữ token/password ngoài source, argv dễ lộ, log, issue, gói publish.
-- Link, filename, remote ID, journal cũng có thể nhạy cảm.
-- Descriptor anchoring/no-follow trên POSIX; Windows chưa được hỗ trợ nên không có bảo vệ tương đương.
-- MD5 chỉ là kiểm tra tương thích provider, không chứng minh tính xác thực hay
-  chống collision chủ động. Để kiểm tra nội dung đáng tin cậy, đối chiếu SHA-256
-  từ nguồn độc lập bằng `gft verify FILE --sha256 HASH`. SHA-256 cũng được dùng
-  cho local hash/roundtrip.
-- Advisory lock không ngăn process cùng quyền cố tình phá. Trên POSIX, khóa
-  runtime nằm trong `{tempdir}/gft-locks-{uid}` (`0700`) nên thư mục đích không
-  còn file `.gft-lock-*`; `gft clean-locks [DIRECTORY]` chỉ xóa khóa không còn
-  tiến trình nào giữ và báo số khóa còn bận trong `busy`.
-- Chromium sandbox giữ mặc định; `--browser-no-sandbox` là opt-in nguy hiểm,
-  chỉ dùng trong container cách ly đã đánh giá.
-- Không gắn `ok=true` cho mutation chỉ vì đã gửi request xong mất kết nối.
+`src/gofile_tool/`, `244` runtime modules in `43` packages: `api/`, `authentication/`,
+`filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
+`sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
+`integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
+`observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
+`tests/`, `323` modules: unit (`260`), contract (`29`), security (`21`), integration (`13`),
+plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
+provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
+`docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.
 
-Đọc [SECURITY.md](SECURITY.md) trước khi chạy unattended với dữ liệu quan trọng.
+## 20. Testing
 
-## 19. Cấu trúc dự án
-
-```text
-gofile-tool/
-├── README.md · README.en.md     # tài liệu chính (VI mặc định, EN song song)
-├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
-├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
-├── src/gofile_tool/             # 244 module runtime, 43 package
-│   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
-│   ├── authentication/          # QuickJS (~80 ms script eval), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
-│   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
-│   ├── filesystem/              # path policy, guarded source/store, zero-litter {tempdir}/gft-locks-{uid}
-│   ├── jobs/                    # journal/ (JSON + SQLite WAL), reconcile, download_queue/, temp_downloads/, backup_spec/, scheduler, watcher, lifecycle, webhooks
-│   ├── gateways/ · storage/     # gft serve (HTTP 206 / WebDAV / S3) · backend lưu trữ cho backup job
-│   ├── cli/                     # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles, skill_cli
-│   ├── skill/                   # bản đóng gói Agent Skill trong wheel/sdist cho `gft skill`
-│   ├── integrations/            # git_lfs.py · mcp/ (launcher, policy, scopes, server/ — 10 công cụ + resource)
-│   ├── client/ · core.py        # public SDK v3 facade · compatibility exports
-│   ├── i18n/                    # catalog thông báo VI/EN
-│   ├── controlplane/ · plugins/ · observability/ · webui/
-│   ├── async_client.py          # AsyncGofile HTTP/2
-│   ├── errors.py                # structured errors + exit codes
-│   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 323 module: unit (260) · contract (29) · security (21) · integration (13) + fixtures/support
-├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
-├── typings/                     # stubs cho requests-toolbelt
-├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
-└── examples/                    # cli_download.py · python_client.py · sdk_v2_workflows.py
-```
-
-Quy ước: `snake_case` (module/function), `PascalCase` (class), tên theo trách
-nhiệm; script: `run_` (orchestration), `validate_` (smoke), `check_` (guard).
-Comment giải thích contract/invariant thay vì mô tả dòng code.
-
-## 20. Test và kiểm chứng
-
-Contributor có thể chạy toàn bộ quality gate bằng `python tools/dev.py check`;
-xem [developer workflow](docs/development/workflow.md) để setup và chạy từng tác vụ.
+Run `python tools/dev.py check` for the full contributor quality gate. See the
+[developer workflow](docs/development/workflow.md) for setup and individual tasks.
 
 ```bash
 python -m pip install -e '.[dev,all]'
-python -m pytest -q                                          # suite offline
+python -m pytest -q                     # offline suite
 python -m pytest --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term-missing
 python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
-python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test nền `0.2.4` (`3.095` test trong `318` module test ở lượt xác minh Python 3.13/Linux, checkout `9971cb6` ngày 2026-12-19; `3.093` đạt, `2` bỏ qua vì thiếu `git-lfs`) không cần token/mạng. (Tag `v0.2.4` (`8cfc719`, 2026-12-14) nhỏ hơn: `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, đừng trộn.) Quality gate yêu cầu coverage 100% statement + branch cho runtime code (`fail_under=100`); số đo phụ thuộc checkout, môi trường và lệnh chạy. Nhánh nâng cấp riêng, chưa phát hành, đã chạy xanh với coverage statement/branch 100% trên Python 3.13; số test tăng theo từng commit — kiểm tra lại bằng `pytest --collect-only` trong checkout của bạn. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14; đây là kết quả cục bộ phụ thuộc checkout, không phải tuyên bố về một bản phát hành đã công bố.
-- Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
-  throttling, refresh identity, i18n, error mapping, đều có regression test.
-- Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
-- Matrix CI: Ubuntu/macOS × Python 3.11–3.14, push repo và chạy CI để kiểm chứng
-  nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ: mã nguồn dùng
-  descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được
-  trên Windows. Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
+The `0.2.4` baseline suite collected `3,095` tests in `318` test modules at checkout `9971cb6` (2026-12-19) in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` was unavailable) and requires no token or network; the `v0.2.4` tag itself (`8cfc719`, 2026-12-14) collected `2,612` tests in `292` modules — the two counts come from different checkouts and must not be mixed. The quality gate requires 100% statement and branch coverage of runtime code (`fail_under=100`); measured coverage and test count depend on the checkout and environment. The separate, not-yet-published upgrade working tree ran with 100% statement/branch coverage on Python 3.13; test counts grow per commit, so re-measure with `pytest --collect-only`. Full test runs were also recorded on Python 3.11, 3.12, 3.13, and 3.14. These are checkout-specific local results, not a published-release claim.
+Local HTTP fixtures cover crashes, malformed responses, source replacement,
+locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
+are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×
+Python 3.11–3.14. Windows is not in the matrix and is not supported yet: the runtime
+relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
+not run there. Docker runtime and long endurance runs require separate validation.
 
-```bash
-python tools/quality/run_python_matrix.py
-```
-
-## 21. Build và phát hành PyPI
+## 21. Building and PyPI releases
 
 ```bash
 python -m pip install build twine
-python -m build
-python -m twine check --strict dist/*
+python -m build && python -m twine check --strict dist/*
 python tools/quality/check_release_artifacts.py --artifacts dist
 ```
 
-`python -m build` là build thông thường; sdist do setuptools tạo có thể khác
-hash giữa hai lần. Workflow release build từ hai source archive độc lập với cùng toolchain và
-`SOURCE_DATE_EPOCH`, chuẩn hoá gzip/tar bằng
-`tools/quality/reproducible_sdist.py`, rồi so sánh hai bộ artifact. Đây không
-chứng minh reproducible giữa các toolchain/máy khác nhau. Công cụ chuẩn hoá chỉ
-nhận artifact build local tin cậy và không ghi đè output đã tồn tại.
+Ordinary `python -m build` sdists may differ between builds. The release workflow
+builds from two independent source archives with the same toolchain and `SOURCE_DATE_EPOCH`, canonicalizes the
+sdist with `tools/quality/reproducible_sdist.py`, and compares both artifact sets.
+This does not prove reproducibility across different environments or toolchains.
+The canonicalizer accepts trusted local build artifacts and never overwrites output.
 
-Long description PyPI được **biên soạn riêng trong docs/PYPI_OVERVIEW.md** (`tools/quality/build_pypi_description.py`,
-CI check tính đồng bộ). Quy trình phát hành (tóm tắt):
+The release workflow also creates a CycloneDX SBOM for one isolated default
+runtime resolution from the wheel. It excludes uninstalled extras/dev packages,
+does not replace signed provenance, and the directly pinned SBOM tool version
+does not imply hash-pinned transitive tool dependencies.
 
-1. Version chưa từng upload (PEP 440); CHANGELOG cập nhật đầy đủ.
-2. `pytest` + coverage 100% + ruff + `twine check` + clean-install wheel trong venv mới.
-3. Artefact không chứa token/journal/cache dữ liệu thử.
-4. Tạo GitHub Release cho tag `vX.Y.Z`: workflow `Release` (`.github/workflows/release.yml`)
-   chạy lại toàn bộ kiểm tra, build, đính kèm wheel/sdist/SBOM/`PROVENANCE.json`/`SHA256SUMS`
-   vào Release và upload lên PyPI bằng **Trusted Publishing** (OIDC, không lưu token) kèm
-   attestation provenance; **không thể upload đè version đã tồn tại**, bản fix là version mới
-   (ví dụ `0.2.0` → `0.2.1`), yanked chứ không xóa bản cũ.
+The standalone PyPI long description is generated from `docs/PYPI_OVERVIEW.md`
+(`tools/quality/build_pypi_description.py`, CI-checked). Releases: pick an
+unused PEP 440 version, keep tests at 100%, verify clean installs, then publish
+a GitHub Release for the `vX.Y.Z` tag. The `Release` workflow
+(`.github/workflows/release.yml`) reruns every check, builds, attaches the
+wheel, sdist, SBOM, `PROVENANCE.json` and `SHA256SUMS` to the release, and
+uploads to PyPI through **Trusted Publishing** (OIDC, no stored token) with
+attestation provenance. Trusted Publishing needs a one-time publisher on PyPI
+(Manage → Publishing → GitHub: owner `ifprogod`, repository `gofile-tool`,
+workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** , 
+fixes ship as a new version (e.g. `0.2.0` → `0.2.1`), old releases are yanked,
+never reused.
 
-Trusted Publishing cần khai báo một lần trên PyPI (Manage → Publishing → GitHub: owner
-`ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`).
+## 22. Troubleshooting
 
-Trước khi upload: chạy đủ 5 kiểm tra ở mục 20 và các lệnh trên; sau khi đăng,
-chạy smoke `gft --version` từ bản cài mới; chỉ yank release cũ khi có lý do
-và quyền phê duyệt riêng.
-
-Workflow release cũng tạo CycloneDX SBOM cho một lần resolve **default runtime**
-trong venv riêng từ wheel; SBOM không bao gồm các extra/dev chưa cài và không
-thay cho provenance hay chữ ký. Tool SBOM pin version trực tiếp, không đồng nghĩa
-toàn bộ dependency của tool đã được pin bằng hash.
-
-Tham khảo [quy trình phát hành](docs/development/releasing.md) để đóng gói và upload.
-
-## 22. Xử lý lỗi thường gặp
-
-| Hiện tượng | Cách xử lý |
+| Symptom | Fix |
 |---|---|
-| `gft` không có trong PATH | Kiểm tra environment đã kích hoạt; thử `python -m gofile_tool --help` |
-| `COLLISION` với `--export-token` | File token đã tồn tại: giữ bản cũ an toàn, dùng đường dẫn mới; chỉ `--force` khi cố ý thay thế |
-| `File or directory not found` | Sai đường dẫn file/thư mục — thông báo nêu rõ đích bị thiếu |
-| `Cannot safely open upload source` / `Source symlinks are not allowed` trên macOS | `/tmp`, `/var`, `/etc` là symlink hệ thống; nguồn nằm trực tiếp trong thư mục symlink bị từ chối — dùng đường dẫn thật (`/private/tmp/...`) |
-| `WEBSITE_TOKEN_UNAVAILABLE` | Cài `gofile-tool[browser]` + `python -m playwright install chromium`; `gft doctor` báo trạng thái chi tiết |
-| `ACCESS_DENIED` | Kiểm tra token, quyền và mã nội dung; HTTP 401/403 không chứng minh content ID tồn tại hay Premium là nguyên nhân |
-| `PREMIUM_REQUIRED` | Dịch vụ báo rõ thao tác cần cấp tài khoản khác; không thử vượt hạn chế |
-| `AUTH_REQUIRED` khi upload thư mục | Cần owner token + `--folder-id` + `--job-dir` |
-| `AUTH_REQUIRED` với `gft repo snapshots`/`check` | Kho mã hoá cần `--key-env` cho mọi hành động (metadata snapshot cũng được mã hoá) |
-| `PASSWORD_REQUIRED` | Đặt password vào biến môi trường, truyền tên biến qua `--password-env` |
-| `COLLISION` khi tải | File đích khác nội dung — đổi thư mục output hoặc tự đối soát |
-| `BUSY` | Process khác đang giữ lock destination |
-| Source changed / plan mismatch | Dừng ghi source, lập plan mới; không ép bỏ kiểm tra toàn vẹn |
-| Job có `inflight` | Đối soát remote trước; không xóa journal để replay mù |
-| `DEADLINE` | Kiểm tra journal/trạng thái remote trước khi tăng `--deadline` |
-| Muốn thông báo tiếng Việt | Thêm `--lang vi` hoặc đặt `GFT_LANG=vi` |
-| Không có `gft mcp` | Dùng `gft-mcp` (Python ≥ 3.11 + extra `[mcp]`) |
+| `gft` not found | Activate the right environment; try `python -m gofile_tool --help` |
+| `COLLISION` with `--export-token` | Preserve the existing token; choose a new path, or use --force only for a deliberate replacement |
+| `Cannot safely open upload source` / `Source symlinks are not allowed` on macOS | `/tmp`, `/var`, `/etc` are system symlinks; a source directly inside a symlinked directory is refused — pass the real path (`/private/tmp/...`) |
+| `WEBSITE_TOKEN_UNAVAILABLE` | Install `gofile-tool[browser]` + `playwright install chromium`; `gft doctor` explains |
+| `ACCESS_DENIED` | Check token, permissions and content ID; HTTP 401/403 does not prove the ID exists or Premium is the cause |
+| `PREMIUM_REQUIRED` | The service clearly reports a tier gate for that operation; do not try to bypass it |
+| `AUTH_REQUIRED` | Directory uploads need an owner token, `--folder-id`, `--job-dir` |
+| `AUTH_REQUIRED` from `gft repo snapshots`/`check` | Encrypted repositories need `--key-env` for every action (snapshot metadata is encrypted too) |
+| `BUSY` | Another process holds the destination lock |
+| Job with `inflight` | Reconcile remotely first; never delete the journal to force a replay |
+| Vietnamese messages | `--lang vi` or `GFT_LANG=vi` |
+| No `gft mcp` | Use `gft-mcp` (Python ≥ 3.11 + `[mcp]`) |
 
-Khi báo lỗi: version, OS/Python, lệnh đã redact, `error.code`, input tối thiểu.
-Không gửi token, password, URL riêng tư hay journal chưa xem xét.
+## 23. Documentation and license
 
-## 23. Tài liệu và giấy phép
+Full documentation set (guides, contracts, release notes) lives in `docs/` , 
+see the [documentation index](docs/README.md); this English README is the default
+document, with the [Vietnamese README](README.vi.md) alongside. The [runtime limits reference](docs/reference/limits.md)
+lists every numeric cap and range bound with the module that defines it.
 
-- [English README](README.en.md) · [Chỉ mục tài liệu](docs/README.md)
-- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation_contract.md) · [Giới hạn runtime](docs/reference/limits.md)
-- [Migration](docs/guides/migration.md) · [MCP guide](docs/guides/mcp.vi.md)
-- [Architecture](docs/development/architecture.md) · [Testing](docs/development/testing.md)
-- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Blog: automating Gofile uploads without losing data](docs/blog/automating-gofile-uploads.en.md) · [Tutorial: CI/CD pipelines and agent uploads with `gft`](docs/tutorials/cicd-and-agent-automation.en.md)
 
-Giấy phép [Apache License 2.0](LICENSE). Thông báo MIT của phần code gốc được giữ
-tại [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt); xem [NOTICE](NOTICE).
+Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are
+preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
+[NOTICE](NOTICE). This project is not an official Gofile client. Participation
+is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); security reports go
+through the private channel described in [SECURITY.md](SECURITY.md).
 
-Dự án không tự nhận là client chính thức của Gofile và không cam kết vượt giới hạn
-của dịch vụ.
+## 24. Terminal presentation and performance
 
-## 24. Giao diện terminal và hiệu năng
+A real screen recording of `gft 0.2.4` is at the [top of this README](docs/assets/quickstart.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
 
-Bản ghi màn hình thật của `gft 0.2.4` nằm ở [đầu README](docs/assets/quickstart.gif). Ảnh minh họa lệnh `gft commands` (dữ liệu giả lập, dựng bằng Rich) xem trong [CLI reference](docs/reference/cli.md).
+Auto output uses Rich on a terminal and JSON for redirected stdout. --format plain gives
+simple text; --format rich selects styled tables; --json takes precedence for automation.
+NO_COLOR and --no-color disable colors. Filenames remain literal text, not Rich markup.
 
-### Chế độ hiển thị
+Rich file tables display at most 50 rows by default (`--rows 1..100000`, `--width 40..1000`) and explicitly report omitted rows. This bounds
+presentation work, not the transfer selection or JSON result. Use `--json` for the complete
+result. The activity spinner does not invent percentage, ETA or throughput.
 
-- **Auto:** terminal dùng Rich; khi pipe/redirect thì dùng một JSON document, không ANSI.
-- **Rich:** bảng kết quả, trạng thái rõ chữ, size theo đơn vị nhị phân và màu có chừng mực.
-- **Plain:** text đơn giản cho terminal hạn chế; không cần hiểu màu để phân biệt lỗi/thành công.
-- **JSON:** giữ nguyên schema và mọi file result; dùng cho automation và lưu kết quả đầy đủ.
+`--workers 1..1024` parallelizes files, **`--segments 1..128`** parallelizes HTTP `Range` segments of large files (`>=1 MiB`, `os.pwrite`), and **`--upload-workers 1..256`** parallelizes recursive uploads. Streaming uses `1 MiB` buffers.
 
-```bash
-gft doctor --local --format rich
-gft info CONTENT_ID --format plain
-gft download CONTENT_ID -o ./downloads --format rich --no-color
-gft download CONTENT_ID -o ./downloads --json > result.json
-gft help download
-```
-
-Bảng Rich mặc định giới hạn 50 hàng (tùy chỉnh `--rows 1..100000`, `--width 40..1000`) để terminal không bị ngập khi tải/list nhiều file;
-footer báo số hàng đang hiển thị. Đây chỉ là giới hạn trình bày, không bỏ kết quả khỏi
-JSON hoặc bỏ file khỏi tác vụ. Tên file hiển thị như text, không thực thi Rich markup.
-`--no-color` và NO_COLOR tắt màu; JSON không có spinner hoặc banner chen vào.
-
-### Hiểu đúng tiến độ và tốc độ
-
-Spinner chỉ cho biết command còn hoạt động, không phải phần trăm tải. Công cụ không
-bịa ETA hay throughput chưa đo. `--workers 1..1024` điều khiển số file song song, trong khi **`--segments 1..128`** chia mảnh HTTP `Range` song song trên từng file lớn (`>= 1 MiB`/mảnh, ghi qua `os.pwrite`) và **`--upload-workers 1..256`** tăng tốc upload đệ quy.
-
-Streaming không nạp toàn bộ payload vào RAM (`1 MiB` read buffer). Help/version không cần import Requests,
-Playwright, QuickJS hay MCP.
-
-## 25. Hàng đợi download: ví dụ đầy đủ
-
-Từ `0.2.3`, hàng đợi tải xuống là lệnh hạng nhất **`gft queue`** (`gft q`) đồng thời giữ tương thích `python -m gofile_tool.jobs.download_queue`:
+## 25. Persistent queue and further guides
 
 ```bash
 gft queue add CONTENT_ID --queue-dir ./jobs-download --out ./downloads --workers 16
 gft queue list --queue-dir ./jobs-download
-gft queue status JOB_ID --queue-dir ./jobs-download
 gft queue run JOB_ID --queue-dir ./jobs-download --token-file ./owner.token --auth-mode quickjs
 gft queue drain --queue-dir ./jobs-download --jobs 8 --token-file ./owner.token --auth-mode quickjs
-gft queue cancel JOB_ID --queue-dir ./jobs-download
-gft queue run JOB_ID --queue-dir ./jobs-download --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-Thay `JOB_ID` bằng ID trả từ `add`/`list`. Giới hạn **`1.000.000` job/queue**, **`512 MiB`/journal**, **`1..1024` file workers**, và **`1..128` jobs song song** với `gft queue drain --jobs`. Job bind fingerprint tài khoản, không lưu token/password/direct links. Hướng dẫn chi tiết: [queue operations](docs/guides/operations-and-queue.en.md).
+Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs per queue, `1..1024` workers per job, and `1..128` parallel jobs via `gft queue drain --jobs`. Jobs bind to an account fingerprint; no token, password or direct URL is persisted.
 
-## 26. Bản đồ tài liệu và quy trình nâng cấp
+- [Queue operations and recovery](docs/guides/operations-and-queue.en.md).
+- [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
+- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md).
+- [Download guide](docs/guides/downloads.en.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.en.md).
+- [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
 
-- Mới bắt đầu: [cài đặt/nâng cấp/gỡ bỏ](docs/guides/installation.vi.md).
-- Cần mọi flag/default: [catalog parser](docs/reference/cli-options.md).
-- Tích hợp Python: [SDK lifecycle và exception](docs/guides/python-sdk.vi.md).
-- Chẩn đoán/recovery: [troubleshooting](docs/guides/troubleshooting.vi.md).
-- Tải xuống chi tiết (segments, cache, region-probe): [downloads](docs/guides/downloads.vi.md).
-- Chính sách bảo vệ `gft.policy.toml`: [policy & guardrails](docs/guides/policy-and-guardrails.vi.md).
-- Chuyển từ 0.2.1: [migration](docs/guides/migration.md); MCP dependency đổi SDK 1.30 → 2.3.
-- Phát hành: [release procedure](docs/development/releasing.md), build từ commit sạch,
-  kiểm artifact và cài wheel trong môi trường riêng trước khi publish.
+There is no configured public repository/docs host yet. Source-relative documentation links
+are intended for checkout/sdist readers; the PyPI description is standalone. Preserve
+ownership tokens and journals during upgrades and inspect uncertain mutations before retrying.
 
-Không có repository hoặc website docs công khai được cấu hình hiện tại. Các link tài liệu
-ở đây dùng trong source checkout/sdist; mô tả PyPI là bản độc lập, chỉ dùng URL công khai thật.
-Kiểm tra schema/exit code, không parse bảng terminal hoặc câu lỗi được dịch. Trước nâng cấp,
-back up private token/journal; không replay mutation chưa rõ kết quả để “thử phiên bản mới”.
+## 26. Presentation and command discovery
 
-## 27. Giao diện và khám phá lệnh
-
-[Workflow CLI đầy đủ](docs/guides/cli-workflows.vi.md) ·
-[Catalog option sinh từ parser](docs/reference/cli-options.md) ·
-[English workflows](docs/guides/cli-workflows.en.md).
+[Full workflows](docs/guides/cli-workflows.en.md) ·
+[Generated parser reference](docs/reference/cli-options.md).
 
 ```bash
 gft commands --group transfer
 gft examples dl
 gft commands --format rich --theme violet --width 100 --rows 12 --compact
-gft ck -p weekly --format rich --theme ocean
-```
-
-`commands` liệt kê lệnh, nhóm, alias và ví dụ; `examples COMMAND` lọc theo lệnh/alias.
-Thêm `--group` hoặc `--search` để tìm nhanh. Tất cả là offline, không thực thi ví dụ,
-không tạo account/client/token. Remote examples vẫn cần quyền khi operator chạy thật.
-
-| Tùy chọn | Phạm vi và tác dụng |
-|---|---|
-| `--theme cyan/violet/ocean/mono` | Accent Rich cố định; mono không màu |
-| `--width 40..1000` | Độ rộng kết quả Rich; mặc định tự nhận terminal |
-| `--rows 1..100000` | Giới hạn dòng bảng Rich, mặc định 50; không cắt JSON/plain |
-| `--compact` | Header một dòng thay vì panel, không che lỗi/cảnh báo |
-| `--json` | Dữ liệu đầy đủ, ưu tiên hơn format; không ANSI/spinner |
-| `--no-color` / `NO_COLOR` | Vô hiệu màu độc lập với theme |
-
-Các bảng files, check jobs, targets preview, profile names và command catalog có
-renderer riêng. Các cấu trúc khác vẫn hiển thị JSON. Tên file/target là literal Text,
-không thực thi markup. Theme/rows/width không đổi bộ lọc file, worker, rate hoặc dữ liệu.
-Check vẫn mặc định JSON; profile/catalog mặc định auto (Rich ở terminal, JSON khi pipe).
-Presentation không đổi layout help. Spinner hiện có chỉ ở supervisor; không tạo progress
-phần trăm/ETA giả cho check/local commands. Preview check được gắn nhãn PREVIEW.
-
-Thêm lệnh profile:
-
-```bash
 gft profile path
 gft pf resolve weekly
-gft config list --format rich --theme violet
 ```
 
-`profile`, `pf`, `config`, `profiles` cùng một nhóm lệnh. `path` chỉ xem đường dẫn và
-trạng thái tồn tại, không tạo/read config. `resolve` xem command, target và argv từ
-options **đang lưu**, không gọi mạng/nạp token, không phải trace của một invocation
-khác hoặc toàn bộ SDK defaults. Configured paths/metadata có thể nhạy cảm: bảo vệ log.
-Các profile vẫn không lưu execute/yes/force consent; tải thật cần `-x` từ lời gọi hiện tại.
+Discovery lists groups, commands, aliases and examples without creating clients,
+credentials or executing examples. Filter with `--group`, `--search`, or a command.
+`profile`/`pf`/`config`/`profiles` share actions; path reports location/existence without
+reading config, resolve exposes saved command/target/option argv without network or
+token resolution. It is not a trace of another invocation's overrides or all SDK defaults.
+Protect logs containing configured paths or metadata.
 
-## 28. Profile và cấu hình CLI
+Rich controls: **`--theme cyan|violet|ocean|mono`**, **`--width 40..1000`**,
+**`--rows 1..100000`** (default 50), **`--compact`**. Themes are fixed accents;
+mono/NO_COLOR/--no-color disable color. Tables cover files, check jobs, preview targets,
+profile names and command catalogs; arbitrary data retains JSON presentation.
+Names are literal text, never style markup. Rows bound screen work, never selection
+or full JSON/plain. Compact replaces the panel, not warnings/errors. `--json` always
+wins over format. Check defaults to JSON; profile/catalog auto selects Rich on terminal,
+JSON when piped. Styles do not customize help. No fake percentage/ETA is introduced;
+local commands and cooperative checks do not use the supervisor spinner.
 
-Không cần lặp một chuỗi cờ dài cho mỗi lần chạy. Lệnh chính thống là **`gft`**;
-`gf` cũng dùng được. Tên cũ `gft-check-downloads` vẫn tương thích nhưng không còn
-là cú pháp khuyến nghị. Các lệnh/cờ cũ vẫn hoạt động.
+## 27. Profiles and CLI configuration
 
-| Công việc | Cú pháp ngắn |
-|---|---|
-| Tải file/folder để giữ lại | `gft dl CODE -o downloads` (`d` cũng là download) |
-| Upload | `gft up FILE` (`u` cũng là upload) |
-| Kiểm chứng tải rồi xóa | `gft ck links.txt` (`check` là tên đầy đủ) |
-| Tạo cấu hình mẫu | `gft profile init` |
-| Liệt kê / xem / kiểm tra cấu hình | `gft profile list`, `gft profile show weekly`, `gft profile validate` |
-| Dùng cấu hình cho bất kỳ lệnh | `gft dl CODE -p fast` |
-| Tải tạm bằng cấu hình, cho phép thực thi rõ ràng | `gft ck -p weekly -x` |
-| Help tập trung | `gft help ck`, `gft help dl`, `gft profile --help` |
+Use `gft check` / **`gft ck`**, not the long standalone executable. The legacy
+`gft-check-downloads` remains supported, as do previous commands and flags.
+`d`/`dl` mean download, `u`/`up` mean upload; `gf` is an executable alias.
 
-### Profile: thiết lập một lần, lần sau gõ ngắn
+- `gft profile init`: create-only editable JSON, POSIX 0600, at
+  `~/.config/gofile-tool/profiles.json` (or
+  `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable holds an
+  absolute path); no overwrite.
+- `gft profile list`, `gft profile show weekly`, `gft profile validate`.
+- `gft ck -p weekly`: offline check preview; **`gft ck -p weekly -x`** executes.
+- `gft dl CODE -p fast`: shared profiles also work with other CLI commands.
+- `gft -p weekly`: infer command and target from a profile.
+- `gft help ck` / `gft help dl`: focused help. Completion covers new vocabulary.
 
-`gft profile init` tạo file JSON **create-only**, không ghi đè file có sẵn, quyền
-0600 trên POSIX: `~/.config/gofile-tool/profiles.json` (hoặc
-`$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn
-tuyệt đối). Chỉnh bằng trình soạn thảo;
-không chạy Python/shell trong file này. `--config FILE` chọn file khác cho lệnh
-profile hoặc cho một lời gọi `-p NAME`. Không có `-p` thì không tự đọc cấu hình,
-không thay đổi hành vi lệnh cũ. Profile dùng được cho toàn bộ nhóm lệnh CLI.
+Example profile file (edit paths for your account; never put a token in JSON):
 
 ```json
 {
@@ -1061,8 +635,7 @@ không thay đổi hành vi lệnh cũ. Profile dùng được cho toàn bộ nh
         "max-bytes": "10GiB",
         "jobs": 2,
         "workers": 4,
-        "deadline": "2h",
-        "min-free-bytes": "1GiB"
+        "deadline": "2h"
       }
     },
     "fast": {
@@ -1073,237 +646,182 @@ không thay đổi hành vi lệnh cũ. Profile dùng được cho toàn bộ nh
 }
 ```
 
-Tên profile: chữ/số/`_`/`-`, tối đa 64 ký tự. `options` dùng tên cờ dài **không có
-`--`**. Cờ có giá trị nhận string/number; cờ bật/tắt nhận boolean (true = thêm cờ,
-false = bỏ cờ). Không tự nội suy biến môi trường, `~`, include file hay câu lệnh;
-đường dẫn tương đối tính theo **working directory lúc chạy**, không theo file JSON.
-Dùng đường dẫn tuyệt đối cho scheduler. Config tối đa **16 MiB**, phải là file thường,
-không symlink; lỗi cấu hình không in lại giá trị bí mật.
+Use `--config FILE` with `-p NAME` or profile management to select another file.
+Without `-p`, no config is loaded. Precedence: **explicit CLI > profile > defaults**.
+Explicit targets replace profile targets; explicit commands must match the profile
+command/alias. A CLI `--unlimited` replaces a profile byte budget and vice versa.
+Long option names omit `--` in JSON. Values are strings/numbers; boolean true includes
+a switch, false omits it. Names allow 1–64 ASCII letters/digits/underscore/hyphen.
+Configs are bounded to **16 MiB**, regular non-symlink files, not executable code.
+No variable, tilde, include or shell expansion. Relative paths use the invocation's
+working directory; use absolute paths with schedulers.
 
-**Ưu tiên:** cờ hiện tại > options trong profile > mặc định CLI. Target hiện tại
-thay target profile. Có thể chỉ gõ `gft -p weekly` để lấy command từ profile.
-Nếu ghi command rõ ràng, command/alias phải khớp profile để tránh chạy nhầm tác vụ.
-`--unlimited` ghi đè ngân sách trong profile và ngược lại. `--verify` ghi đè
-`no-verify`; `--continue-on-error` ghi đè `fail-fast`; `--forward` ghi đè `reverse`.
-Cờ ngắn có giá trị có thể viết `-j4`, `-w8`, `-pweekly`.
+Profiles cannot save execution/deletion/overwrite consent (`execute`, `yes`, `force`),
+raw tokens/passwords, `token-stdin`, `export-token`, raw management `value`, sandbox
+disabling or credential-bearing proxies. Store token-file references or password
+environment variable names instead. Execution still needs `-x` explicitly.
+Validation checks schema, flags/types and check preflight, not network permissions
+or remote command success. No scheduler, daemon or account is created.
 
-Không cho lưu `execute`, `yes`, `force`, token/password thô, `token-stdin`,
-`export-token`, raw `value`, tắt sandbox hay proxy kèm user/password trong profile.
-Chỉ lưu **đường dẫn** `token-file` hoặc **tên biến** `password-env`; bí mật ở ngoài
-config. Consent tải thật vẫn cần `-x` mỗi lần; thao tác cần `--yes` vẫn phải truyền
-trực tiếp. Profile không tạo daemon, lịch chạy hay tài khoản. `profile validate`
-kiểm tra cấu trúc/tên cờ/kiểu và preflight cấu hình check, không kiểm chứng mạng,
-quyền sở hữu hay bảo đảm mọi lệnh remote sẽ thành công.
+Common additions: `-t` timeout, `-r` retries, `-n` transfer dry-run, `--rate` alias
+for `--limit-rate`, `--verify` to override profile hash disabling. Sizes accept
+`1MB` (decimal), `1MiB` (binary), and raw whole byte counts. Rates accept `5MiB/s`
+and fractional bytes/sec; durations accept `30s`, `5m`, `2h`, `1d`, or raw seconds.
 
-### Cờ bổ sung và đơn vị
+Check-specific controls:
+- `-x` execute, `-n`/`--dry-run` offline preview, `-b`/`--budget` byte budget, `-U` unlimited, `-j` links, `-w` files.
+  Attached short values such as `-j4`, `-w8`, `-pweekly` also work.
+- `--offset N`, `--take N`: slice deduplicated targets; `--reverse` reverses that
+  selection, `--forward` restores input order / overrides a reverse profile.
+- `--fail-fast`: cooperatively cancel after a target fails; in-flight parallel work
+  can finish. Default continues; `--continue-on-error` overrides fail-fast profiles.
+- `--report FILE`: create-only private JSON report, also keeps stdout output;
+  existing paths/symlinks are rejected before downloading. Use a fresh report name;
+  report creation errors can change the exit code to 6.
 
-- Chung: `-w` workers, `-t` timeout, `-r` retries, `--rate` alias `--limit-rate`;
-  `-n` alias `--dry-run` cho transfer hiện có; `--verify` bật lại hash khi profile tắt.
-- Byte: `--min-size 1MiB`, `--max-size 2GiB`, `--rate 5MiB/s`. `KB/MB/GB/TB`
-  là thập phân; `KiB/MiB/GiB/TiB` là nhị phân. Byte size phải ra số byte nguyên;
-  số byte thuần vẫn được hỗ trợ. Rate có thể là số lẻ; `0` không giới hạn rate.
-- Thời gian: `--timeout 30s`, `--deadline 2h`; chấp nhận `s/m/h/d` hoặc giây thuần.
-- Riêng check: `-x` execute, `-n`/`--dry-run` preview offline, `-b`/`--budget` alias `--max-bytes`, `-U` unlimited,
-  `-j` jobs, `--offset N` bỏ N link đã loại trùng, `--take N` lấy tối đa N link,
-  `--reverse` đảo phần đã chọn, `--forward` dùng thứ tự gốc.
-- `--fail-fast` hủy hợp tác sau link lỗi đầu tiên; mặc định tiếp tục các link khác.
-  Chế độ song song có thể có link đang chạy; không hứa dừng tức thì hay rollback.
-- `--report FILE` tạo JSON report riêng tư, **không ghi đè**, kể cả symlink;
-  stdout vẫn có kết quả. Hãy chọn tên report mới cho mỗi lượt. Trùng report đã có
-  bị từ chối trước khi tải. Report ghi lỗi có thể làm exit code thành 6.
+Example: `gft ck -p weekly -x -j4 --take 20 --budget 2GiB`.
+`--json` forces JSON over other formats; check also accepts `--format auto`.
+Check help groups execution/budget, selection, storage, network and reports.
 
-Ví dụ ngắn: `gft ck -p weekly -x -j4 --take 20 --budget 2GiB`.
-`--json` ép JSON kể cả khi profile chọn format khác; check cũng nhận `--format auto`.
-Help check chia nhóm execution/budget, selection, storage, network, report.
-Completion bash/zsh/fish cũng có check/profile, cờ ngắn và cờ mới.
+## 28. Disposable batch download checks
 
-## 29. Tải tạm hàng loạt và tự dọn
+`gft check`, also available as `python -m gofile_tool.jobs.temp_downloads`,
+is a one-shot, scheduler-compatible download/verify/cleanup job. It does not create
+accounts, change expiry, run a daemon, or guarantee retention renewal.
+The [official FAQ](https://gofile.io/faq) describes free storage as 10 days of inactivity
+and says downloads can keep content longer; qualifying byte thresholds and exact reset
+timing are not published. A page visit, metadata check or partial download proves no
+retention extension. Cold storage, passwords, Premium/API access, custom expiry and
+provider traffic policies still apply. Use authorized content only.
 
-Lệnh bổ sung **`gft check`** (hoặc `python -m gofile_tool.jobs.temp_downloads`)
-chạy một lượt rồi thoát, phù hợp dùng tay hoặc cron.
-Đây là **kiểm chứng download**, không phải API gia hạn và không bảo đảm reset retention.
-Theo [FAQ Gofile](https://gofile.io/faq), nội dung miễn phí có thời gian không hoạt động
-10 ngày và các lượt tải có thể giúp giữ nội dung lâu hơn; nhà cung cấp không công bố
-ngưỡng byte/lượt tải đủ điều kiện hay thời điểm reset chính xác. Mở trang, kiểm tra
-metadata hoặc chỉ tải một phần không phải bằng chứng gia hạn. Custom expiry riêng
-vẫn có hiệu lực. Link lạnh, quyền Premium/API, mật khẩu và giới hạn tài khoản/IP
-vẫn do Gofile quyết định; công cụ không vượt qua các điều kiện này.
-
-Tạo `links.txt`: một code hoặc URL `https://gofile.io/d/...` mỗi dòng; bỏ qua dòng
-trống và dòng bắt đầu bằng `#`, loại trùng, tối đa `1.000.000` dòng đầu vào. Chỉ sử dụng
-nội dung bạn được phép tải. Không cần và không tự tạo tài khoản mới.
+Input: UTF-8 text, one code or Gofile sharing URL per line; blank/comment lines are
+ignored, duplicates removed, at most `1,000,000` entries. No credentials are needed for
+**offline preview**; preview does not inspect metadata or establish link liveness.
 
 ```bash
-# Offline preview: không đọc metadata, không xác định alive/dead, không tải
 gft ck links.txt
 
-# Tuần tự: tải các file của link -> xóa payload link đó -> xử lý link tiếp
-# Dùng token-file riêng tư có sẵn, không ghi token vào argv/chat/log
+# Sequential links: download -> remove this link's payload -> next link
 gft ck links.txt --execute \
-  --token-file /private/owner.token --max-bytes 10737418240 \
-  --jobs 1 --workers 4
+  --token-file /private/owner.token --max-bytes 10737418240 --jobs 1 --workers 4
 
-# Không giới hạn tổng byte (phải chủ động chọn), 4 link cùng lúc
+# Explicit unlimited payload budget, bounded parallel links, aggregate rate
 gft ck links.txt --execute \
   --token-file /private/owner.token --unlimited --jobs 4 --workers 4 \
   --limit-rate 5242880 --deadline 21600 --min-free-bytes 1073741824
 ```
 
-Token cũng có thể lấy từ `GOFILE_TOKEN`; token-file phải là file thường riêng tư,
-không symlink (`chmod 600` trên POSIX). Không có token thì execute bị từ chối,
-không ngầm tạo guest. `--password-env TEN_BIEN` đọc mật khẩu chung từ biến môi
-trường, không nhận mật khẩu trực tiếp trên dòng lệnh.
+Execution requires an existing private `--token-file` (regular non-symlink, POSIX
+mode 600) or `GOFILE_TOKEN`, plus either `--max-bytes N` or explicit `--unlimited`.
+No implicit guest account creation. `--password-env NAME` reads a shared content
+password from the environment. Never paste credentials into chat or command arguments.
 
-| Tùy chọn | Ý nghĩa |
-|---|---|
-| `--execute` | Cho phép mạng/tải thật; thiếu tùy chọn này luôn preview offline |
-| `--max-bytes N` / `--unlimited` | Chọn một khi execute; không áp quota nhỏ cố định |
-| `--jobs N` | Số link đồng thời, `1..256`, mặc định 1 |
-| `--workers N` | Số file đồng thời mỗi link, `1..1024`, mặc định 4; tích `jobs×workers <= 4096` |
-| `--temp-root PATH` | Parent thư mục tạm đã tồn tại, không symlink; mặc định temp của OS |
-| `--min-free-bytes N` | Biên dung lượng trống, mặc định 64 MiB; không phải quota đĩa cứng |
-| `--limit-rate N` | Rate payload chung, byte/giây; 0 = không giới hạn |
-| `--deadline N`, `--timeout N`, `--retries N` | Deadline toàn lượt (mặc định 7200 giây), timeout request (30), retry (2, tối đa 100) |
-| `--include`, `--exclude`, `--min-size`, `--max-size`, `--max-files` | Bộ lọc selection SDK; max-files mặc định `10.000.000` mỗi link |
-| `--no-verify` | Bỏ kiểm tra hash, vẫn kiểm tra kích thước; mặc định kiểm chứng bật |
-| `--refresh-links`, `--auth-mode browser/quickjs/auto/api`, `--proxy` | Dùng cơ chế SDK hiện có; khuyến nghị `quickjs` hoặc `auto` |
-| `--lock-dir PATH` | Thư mục khóa riêng tư dùng chung cho các lượt; chống chạy chồng |
-| `--format json/plain/rich`, `--no-color` | JSON mặc định phù hợp scheduler |
+- `--jobs`: simultaneous targets, `1..256`, default 1. `--workers`: files per target,
+  `1..1024`, default 4; product must be at most `4096`. Unlimited never means unbounded threads.
+- `--temp-root`: existing, non-symlink temporary parent; default OS temporary location.
+  Each run and each target gets its own private temporary directory. All files for a
+  target are removed when that target completes or fails, before the next sequential
+  target. Files within a target remain until that target finishes; `--workers 1` does
+  not delete each file immediately. Parallel targets retain only their active payloads.
+- `--min-free-bytes`: best-effort free-space margin (default 64 MiB), not a hard disk
+  quota. Keep sufficient space for active targets and other processes.
+- `--limit-rate`: shared payload bytes/second, 0 unlimited. `--deadline`: cooperative
+  whole-run deadline, default 7200 seconds. `--timeout`: request timeout, default 30;
+  `--retries`: default 2, maximum 100. Pending requests may wait until timeout.
+- Existing selection filters: `--include`, `--exclude`, `--min-size`, `--max-size`,
+  `--max-files` (default `10,000,000` per target). `--no-verify` disables hashes, not size checks.
+  `--refresh-links`, `--auth-mode browser/api`, `--proxy` reuse SDK behavior.
+- `--lock-dir`: private persistent lock directory, default
+  `~/.cache/gofile-tool/download-checks`. Use the same directory across scheduled
+  invocations to reject overlapping runs. Tiny lock sidecars persist, payloads do not.
+- `--format json/plain/rich`, `--no-color`: JSON is the default for automation.
 
-**Ngân sách không phải tổng byte trên đường truyền.** Bộ đếm `observed_payload_bytes`
-nhìn thấy chunk sau khi HTTP đã nhận; `admitted_payload_bytes` chỉ nhận chunk nếu
-còn ngân sách. Byte nhận có thể vượt giới hạn do chunk đang bay (tới 1 MiB mỗi
-worker mỗi lần đọc); retry có thể tính lại byte. Header, metadata, browser traffic
-không nằm trong bộ đếm. Rate limiter cũng chạy sau khi nhận chunk. Đạt giới hạn
-sẽ dừng khởi động link mới; link còn lại được ghi `not_started`, không giả thành
-thành công. Chọn unlimited vẫn chịu deadline, dung lượng đĩa và quy định Gofile.
+**Not an exact on-wire cap:** chunks are counted after HTTP receives them.
+`admitted_payload_bytes` is budget-limited; `observed_payload_bytes` can exceed it
+by in-flight chunks (up to 1 MiB per worker per read). Retries can count bytes again;
+headers, metadata and browser traffic are not counted. The shared rate limiter also
+runs after chunk reception. Once the run limit is reached, remaining targets become
+`not_started`, not successful. Unlimited still respects deadline, disk and provider rules.
 
-Mỗi link có thư mục con riêng tư mới, xóa sau khi link kết thúc hoặc thất bại.
-Chế độ song song giữ payload của các link đang chạy cho đến khi từng link kết thúc;
-không lưu toàn bộ batch. Trong một link, các file hoàn thành vẫn giữ đến hết link.
-`--workers 1` tuần tự file nhưng không xóa từng file giữa link. Kiểm tra dung lượng
-chỉ là biên an toàn best-effort; hãy dành đủ chỗ cho các link đang chạy.
-Không xóa file ngoài các thư mục do lượt hiện tại tạo. Ctrl+C yêu cầu hủy hợp tác
-và đợi worker trước khi dọn; request đang block có thể chờ timeout. SIGKILL,
-SIGTERM hoặc mất điện có thể để lại thư mục
-`gft-download-check-*`; chỉ kiểm tra/xóa thủ công thư mục của chính mình sau khi
-chắc chắn không còn tiến trình dùng nó. Không có quét/xóa stale directory tự động.
+JSON preserves input order and reports `downloaded`, `failed`, `no_files`, or
+`not_started`, file counts and error codes, never direct download URLs, credentials,
+or raw exceptions. A success needs at least one selected file and no failed files.
+`retention_reset: null` intentionally makes no renewal claim. Exit codes: 0 success,
+2 invalid input, 3 missing auth, 4 lock busy, 5 partial failure, 6 filesystem error,
+130 interruption. Payloads are not backups: they are deliberately removed.
+Ctrl+C cooperatively cancels and joins workers before cleanup. SIGKILL, SIGTERM,
+power loss or a forced scheduler stop can leave `gft-download-check-*` directories;
+inspect and manually remove only your own inactive directories. No automatic stale
+folder deletion or unrelated file cleanup occurs.
 
-JSON giữ thứ tự đầu vào, trạng thái `downloaded`, `failed`, `no_files`, `not_started`,
-số file lỗi và error code; không xuất direct URL, token, mật khẩu hay raw exception.
-`retention_reset: null` cố ý không khẳng định gia hạn. Chỉ link có ít nhất một file
-và tất cả file đã chọn tải thành công mới được tính thành công; lỗi một phần trả
-exit code 5; input lỗi 2, thiếu auth 3, lock busy 4, filesystem 6, Ctrl+C 130.
-Không có byte cuối cùng trên đĩa được giữ như một bản backup: đây là lượt tải rồi xóa.
+### Scheduling
 
-### Lên lịch bên ngoài, không daemon
-
-Cron mẫu (đổi thành đường dẫn tuyệt đối của bạn, chỉ dùng lịch phù hợp chính sách
-Gofile; bảo vệ token và log bằng quyền riêng tư):
+Use absolute paths and private credentials/logs, and respect provider policies:
 
 ```cron
-0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/download-checks.jsonl 2>> /private/download-checks.stderr
+0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/checks.jsonl 2>> /private/checks.stderr
 ```
 
-Giữ cùng `--lock-dir` cho mọi lượt để khóa ứng dụng chặn hai lượt chạy chồng nhau
-(không đổi lock-dir để né lượt đang chạy). Tự quản lý rotation/log và thử một lượt
-nhỏ trước. Không coi lịch tải là dịch vụ lưu trữ vĩnh viễn.
+Use the same application lock directory (`--lock-dir`) for every run so overlapping
+runs are blocked. Manage log rotation externally and test a small authorized run
+first. This does not turn temporary free storage into guaranteed permanent storage.
 
-## 30. Streaming, Archive mã hóa, Sync, Dedup, Clone và Agent Skill
-
-Các phiên bản `0.2.3` và các bản `0.2.3 beta thử nghiệm 1`–`5` bổ sung hệ sinh thái truyền tải không đĩa tạm, đóng gói an toàn, đồng bộ thông minh và kỹ năng AI Agent tích hợp trực tiếp trong dự án:
-
-### 30.1. UNIX Pipe Streaming (`stream-upload` / `stream-download`)
+## 29. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
 
 ```bash
+# Zero-disk UNIX pipe streaming with SHA-256 + MD5 verification:
 tar -czf - ./logs | gft stream-upload --name logs.tar.gz --folder-id FOLDER_ID --upload-region fastest --token-file ./account.token --auth-mode quickjs --json
 gft stream-download CONTENT_ID --token-file ./account.token --auth-mode quickjs > ./restored_logs.tar.gz
-```
 
-Không tạo file tạm trên đĩa, tính đồng thời SHA-256 + MD5 trên luồng và đối chiếu với MD5 phía máy chủ Gofile trước khi xác nhận thành công.
-
-### 30.2. Đóng gói thư mục & Mã hóa `GFTENC01` (`archive-upload` / `archive-download` / `encrypt` / `decrypt`)
-
-```bash
+# Deterministic directory archiving + GFTENC01 AES-256-GCM + SafeTarExtractor:
 GFT_KEY='strong-secret' gft archive-upload ./project --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./account.token --auth-mode quickjs --json
 GFT_KEY='strong-secret' gft archive-download CONTENT_ID -o ./extracted --key-env GFT_KEY --token-file ./account.token --auth-mode quickjs --json
-GFT_KEY='strong-secret' gft encrypt ./backup.sql -o ./backup.sql.gftenc --key-env GFT_KEY --json
-GFT_KEY='strong-secret' gft decrypt ./backup.sql.gftenc -o ./backup.sql --key-env GFT_KEY --json
-```
 
-`SafeTarExtractor` chặn tuyệt đối path traversal (`..`), đường dẫn tuyệt đối, symlink, hardlink, FIFO/device node và xóa bit `setuid`/`setgid`.
-
-### 30.3. Chia mảnh Zero-Disk (`pack-upload` / `pack-download`), Đồng bộ 4 chế độ (`sync`), Chống trùng (`dedup`) & Cloud Clone (`clone`)
-
-```bash
-# Cắt file lớn bằng _SliceStream (0 byte đĩa tạm) và ghép lại kèm kiểm tra SHA-256 toàn file:
+# Zero-disk _SliceStream chunking, 4-mode sync, remote deduplication & server-side clone:
 gft pack-upload ./dataset.bin --chunk-size 64MiB -w 16 --folder-id FOLDER_ID --token-file ./account.token --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored -w 16 --segments 8 --token-file ./account.token --auth-mode quickjs --json
-
-# Đồng bộ gia tăng theo (size, md5): push, --pull, --mirror --yes, hoặc --bidirectional:
-gft sync ./dataset --folder-id FOLDER_ID -w 16 --auth-mode quickjs --token-file ./account.token --json
-gft sync ./dataset --folder-id FOLDER_ID -w 16 --mirror --yes --auth-mode quickjs --token-file ./account.token --json
 gft sync ./dataset --folder-id FOLDER_ID -w 16 --bidirectional --auth-mode quickjs --token-file ./account.token --json
-
-# Kiểm toán / dọn file trùng phía xa và sao chép đám mây phía máy chủ:
-gft dedup FOLDER_ID --recursive --auth-mode quickjs --token-file ./account.token --json
 gft dedup FOLDER_ID --recursive --apply --yes --auth-mode quickjs --token-file ./account.token --json
 gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./account.token --json
-```
 
-### 30.4. Official Bundled Agent Skill (`gft skill` & `skills/gofile-tool/`)
-
-Kỹ năng AI Agent chính thức được đóng gói sẵn trong kho mã (`skills/gofile-tool/SKILL.md`) và trong wheel Python (`gofile_tool.skill`), đi kèm 3 script hỗ trợ đa nền tảng (`preflight_check.py`, `reconcile_inflight.py`, `cleanup_locks.py`):
-
-```bash
+# Official bundled Agent Skill inspection, validation & installation:
 gft skill check --json
-gft skill path --json
-gft skill show --json
 gft skill install -o ~/.claude/skills --json
 ```
 
-## 31. Lịch sử phát triển `0.2.3`–`0.2.4`
+## 30. Development history `0.2.3`–`0.2.4`
 
-> **Ghi chú kiểm toán thời gian:** các mục bên dưới ghi ngày từ `2026-12-07` đến `2026-12-15`, sau mốc audit cố định `2026-12-04`. Trong audit này chúng được xem là metadata/changelog chưa xác minh, không phải bằng chứng rằng các bản phát hành hoặc kiểm thử đã xảy ra. Hãy xác nhận ngày và artifact trước khi công bố.
+Version `0.2.3 beta thử nghiệm 1` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
 
-Phiên bản `0.2.3 beta thử nghiệm 1` mở rộng hệ sinh thái truyền tải và tích hợp với **5 core dependencies**; bản vá tăng cường bổ sung `defusedxml` để phân tích WebDAV XML an toàn, chống XXE/DTD:
+Version `0.2.3 beta thử nghiệm 2` (2026-12-07) is the post-audit hardening release: it resolves 38 audit findings (35 code fixes, 1 documentation fix, 2 probe false positives locked down by regression tests) and 10 follow-up defect groups; snapshot metadata of encrypted repositories is now encrypted, so `snapshots`/`check` need `--key-env`; and `gft git-lfs` is covered by integration tests against the real `git lfs` binary. See the [CHANGELOG](CHANGELOG.md).
 
-Phiên bản `0.2.3 beta thử nghiệm 2` (2026-12-07) là bản vá sau kiểm toán: xử lý 38 vấn đề (35 sửa bằng mã, 1 bằng tài liệu, 2 dương tính giả của probe được khoá bằng test hồi quy) và 10 nhóm lỗi phát hiện khi chạy lại; metadata snapshot của repo mã hoá nay được mã hoá nên `snapshots`/`check` cần `--key-env`; và `gft git-lfs` có kiểm thử tích hợp với `git lfs` thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
+Version `0.2.3 beta thử nghiệm 3` (2026-12-07) is the follow-up hardening release: it resolves the fail-safe items left by the second review round (hash cache, `BandwidthLimiter`, MCP client lifecycle, control plane, `jobs/journal/`, `jobs/watcher.py`), adds the `key_env` argument to the `gofile_repo_snapshots` MCP tool, makes `gft-mcp --transport streamable-http` bind an explicit policy (`--host`/`--port`/`--path`, default `127.0.0.1:8000/mcp`), installs `git-lfs` in the CI workflow, and syncs `skills/gofile-tool/` with the bundled skill. See the [CHANGELOG](CHANGELOG.md).
+Version `0.2.3 beta thử nghiệm 4` (2026-12-07) is the cross-process hardening release: the control plane rolls a principal back when its audit record cannot be written, `append` terminates a record that lost its newline, and readers ignore a fragment that is still being written; `gft-mcp --transport streamable-http` validates `--host` and the port before starting and enables DNS-rebinding protection for every loopback bind; real multi-process tests cover both. See the [CHANGELOG](CHANGELOG.md).
+Version `0.2.3 beta thử nghiệm 5` (2026-12-07) is the repository restructure: no CLI, SDK, or MCP behaviour changes; `164` test modules at that time are grouped by package (`tests/unit/<package>/`), repository contracts (`tests/contract/`), and cross-package regressions (`tests/regression/`, removed in `0.2.3`); `42` files were renamed after their module; `tests/contract/layout/` locks the layout as a test. See the [CHANGELOG](CHANGELOG.md).
 
-Phiên bản `0.2.3 beta thử nghiệm 3` (2026-12-07) là bản vá tiếp theo sau kiểm toán: xử lý các mục fail-safe còn lại sau vòng rà soát thứ hai (hash cache, `BandwidthLimiter`, vòng đời client MCP, control plane, `jobs/journal/`, `jobs/watcher.py`), thêm tham số `key_env` cho công cụ MCP `gofile_repo_snapshots`, ấn định chính sách bind tường minh cho `gft-mcp --transport streamable-http` (`--host`/`--port`/`--path`, mặc định `127.0.0.1:8000/mcp`), cài `git-lfs` trong workflow CI, và đồng bộ `skills/gofile-tool/` với skill đóng gói. Chi tiết trong [CHANGELOG](CHANGELOG.md).
-Phiên bản `0.2.3 beta thử nghiệm 4` (2026-12-07) là bản vá tăng cường cho chạy nhiều tiến trình: control plane hoàn tác principal khi không ghi được bản ghi kiểm toán, `append` kết thúc bản ghi bị mất newline và đầu đọc bỏ qua mảnh đang được ghi; `gft-mcp --transport streamable-http` kiểm tra `--host`/cổng trước khi khởi động và bật chống DNS rebinding cho mọi bind loopback; kèm kiểm thử đa tiến trình thật. Chi tiết trong [CHANGELOG](CHANGELOG.md).
-Phiên bản `0.2.3 beta thử nghiệm 5` (2026-12-07) là bản tái cấu trúc kho mã: không đổi hành vi CLI, SDK hay MCP; `164` module kiểm thử khi đó được phân loại theo gói (`tests/unit/<package>/`), hợp đồng kho mã (`tests/contract/`) và hồi quy liên gói (`tests/regression/`, đã bỏ ở `0.2.3`); `42` file đổi tên theo mô-đun; bố cục được khoá bằng `tests/contract/layout/`. Chi tiết trong [CHANGELOG](CHANGELOG.md).
+Version `0.2.3` (2026-12-13): every runtime module of `400` lines or more is now a package, no test module is `400` lines or longer (`291` modules in `32` groups), large uploads hash on two threads and are not re-hashed after the transfer, the recursive-upload journal checkpoints at most every `0.2 s`, FastCDC chunking is about `1.7x` faster, every public definition of the internal modules has a docstring, and `docs/reference/limits.md` lists every runtime limit; this release adds `gft job-status --summary` and the performance, journal, reliability, and documentation fixes. See the top section of the [CHANGELOG](CHANGELOG.md).
 
-Phiên bản `0.2.3` (2026-12-13): mọi module runtime từ `400` dòng trở lên đã thành package, không module kiểm thử nào còn từ `400` dòng (`291` module trong `32` nhóm), upload lớn băm song song hai luồng và không băm lại sau khi tải lên, journal của upload đệ quy ghi checkpoint tối đa mỗi `0.2 s`, FastCDC cắt khối nhanh hơn khoảng `1.7x`, mọi định nghĩa công khai trong module nội bộ có docstring và có trang tham chiếu `docs/reference/limits.md`; bản phát hành này có thêm `gft job-status --summary` và các sửa lỗi hiệu năng, journal, độ tin cậy và tài liệu. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
-
-Phiên bản `0.2.4` (2026-12-14): bản vá cho Python build không có hard link (Termux trên Android), `gofile_tool` không còn đọc `os.link` lúc import nên `gft tui` và mọi lệnh khác khởi động được; mọi chỗ công bố file (download `commit()`, giải nén tar, mã hoá envelope, file khoá, storage) đi qua `link_noreplace`, vẫn không bao giờ ghi đè đích đã tồn tại. Không đổi cờ, mặc định, mã thoát, định dạng file hay đường dẫn import. Chi tiết ở mục đầu tiên của [CHANGELOG](CHANGELOG.md).
+Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Termux on Android), `gofile_tool` no longer reads `os.link` at import, so `gft tui` and every other command start; every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key files, storage) goes through `link_noreplace` and still never replaces an existing destination. No flag, default, exit code, file format, or public import path changed. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
-# 1. Kho sao lưu chống trùng mức khối FastCDC (Gear rolling hash):
+# FastCDC content-defined deduplicated snapshots:
 gft repo --repo-action init --folder-id FOLDER_ID --token-file ./account.token --json
 GFT_KEY='secret' gft repo ./workspace --repo-action backup --folder-id FOLDER_ID --tag v1 --key-env GFT_KEY --token-file ./account.token --json
 GFT_KEY='secret' gft repo --repo-action restore --folder-id FOLDER_ID --snapshot-id latest -o ./restored --key-env GFT_KEY --token-file ./account.token --json
-gft repo --repo-action check --folder-id FOLDER_ID --prune --yes --token-file ./account.token --json
-# Kho mã hoá: snapshots/check cũng cần --key-env; metadata snapshot được mã hoá GFTENC cùng các khối
+# Encrypted repositories: snapshots/check need --key-env too; snapshot metadata is GFTENC-encrypted with the chunks
 GFT_KEY='secret' gft repo --repo-action snapshots --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./account.token --json
 
-# 2. Mã sửa lỗi Reed-Solomon GF(2^8), kiểm tra manifest & ghép trực tiếp 0-Byte Staging:
+# GF(2^8) Reed-Solomon parity + 0-byte staging direct unpack:
 gft pack-upload ./huge.iso --chunk-size 64MiB --parity-shards 2 -w 16 --folder-id FOLDER_ID --token-file ./account.token --auth-mode quickjs --json
 gft pack-inspect CONTENT_ID --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored --direct-unpack -w 16 --token-file ./account.token --auth-mode quickjs --json
 
-# 3. Mã hóa công khai X25519 / Argon2id (GFTENC02), ký số Ed25519 & trích xuất file lẻ .gftidx:
-gft keygen --key-type x25519 -o ./recipient.key.json --json
-gft keygen --key-type ed25519 -o ./signer.key.json --json
-gft archive-upload ./project --folder-id FOLDER_ID --archive-compression none --token-file ./account.token --auth-mode quickjs --json
-gft archive-extract CONTENT_ID --member src/main.py -o ./single --auth-mode quickjs --json
-
-# 4. Cổng giao thức cục bộ (HTTP 206 Range / WebDAV / S3), Git LFS, Watch, Lifecycle & TUI:
-gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --auth-mode quickjs
+# Local HTTP 206 Range / WebDAV / S3 gateways, Git LFS, watch, lifecycle & Rich TUI:
+gft serve CONTENT_ID --protocol http --port 8080 --auth-mode quickjs
 gft serve FOLDER_ID --protocol webdav --port 8081 --token-file ./account.token
 gft serve FOLDER_ID --protocol s3 --bucket artifacts --port 9000 --token-file ./account.token
 gft git-lfs FOLDER_ID --lfs-mode config --json
 gft watch ./dataset --folder-id FOLDER_ID --hash-cache ./.gft-hashes.sqlite --max-cycles 1 --token-file ./account.token --json
-gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 7 --token-file ./account.token --json
+gft lifecycle FOLDER_ID --lifecycle-action audit --token-file ./account.token --json
 gft tui --once --token-file ./account.token
 ```

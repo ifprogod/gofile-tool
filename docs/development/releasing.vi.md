@@ -8,7 +8,7 @@ Làm theo checklist này để xác minh, build, chuẩn hóa và xuất bản m
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
    - heading đầu `CHANGELOG.md` (`## 0.2.5 — …`)
-   - `README.md` và `README.en.md`
+   - `README.md` và `README.vi.md`
    - `docs/PYPI_OVERVIEW.md` (nguồn của `docs/PYPI_DESCRIPTION.md` sinh tự động)
    - `skills/gofile-tool/SKILL.md` và `src/gofile_tool/skill/SKILL.md` (`package_version`)
 

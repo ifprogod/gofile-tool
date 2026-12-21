@@ -8,7 +8,7 @@ Follow this checklist to verify, build, canonicalize, and publish a `gofile-tool
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
    - the first `CHANGELOG.md` heading (`## 0.2.5 — …`)
-   - `README.md` and `README.en.md`
+   - `README.md` and `README.vi.md`
    - `docs/PYPI_OVERVIEW.md` (source of the generated `docs/PYPI_DESCRIPTION.md`)
    - `skills/gofile-tool/SKILL.md` and `src/gofile_tool/skill/SKILL.md` (`package_version`)
 

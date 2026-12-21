@@ -7,8 +7,8 @@ export const GET: APIRoute = async () => {
   const entries = await getCollection('docs');
   const urls = entries
     .map((e) => {
-      // `index` and `en/index` are directory roots: `.../en/index/` 404s while
-      // Starlight serves the English landing at `.../en/`.
+      // `index` and `vi/index` are directory roots: `.../vi/index/` 404s while
+      // Starlight serves the Vietnamese landing at `.../vi/`.
       const id = e.id === 'index' ? '' : e.id.replace(/\/index$/, '');
       return id === '' ? SITE : SITE + id.replace(/\/?$/, '/') + '';
     })

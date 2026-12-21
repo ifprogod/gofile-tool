@@ -43,50 +43,58 @@ head.push({
 
 export default defineConfig({
   // `~/…` resolves to src/ so landing MDX imports survive the sync step that
-  // copies src/landing/index.*.mdx into src/content/docs/{,en/}index.mdx.
+  // copies src/landing/index.*.mdx into src/content/docs/{,vi/}index.mdx.
   vite: {
     resolve: {
       alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) },
     },
   },
-  // Preserve the legacy MkDocs paths. With trailingSlash='always', one slash-terminated
+  // Preserve legacy URLs. With trailingSlash='always', one slash-terminated
   // redirect key handles both URL forms without duplicate Astro routes.
+  // English is the root locale: old /en/... URLs redirect to the root, the
+  // Vietnamese tree lives at /vi/..., and the uppercase MkDocs-era names
+  // redirect to their lowercase equivalents.
   redirects: {
     '/ROADMAP/': '/gofile-tool/roadmap/',
     '/PYPI_DESCRIPTION/': '/gofile-tool/pypi_description/',
     '/PYPI_OVERVIEW/': '/gofile-tool/pypi_overview/',
-    // Old Vietnamese-tree URLs for the uppercase MkDocs pages.
-    '/vi/ROADMAP/': '/gofile-tool/roadmap/',
-    '/vi/PYPI_DESCRIPTION/': '/gofile-tool/pypi_description/',
-    '/vi/PYPI_OVERVIEW/': '/gofile-tool/pypi_overview/',
-    // Vietnamese is now the root locale: every old /vi/ URL jumps to the
-    // same path at the root (the /vi prefix is gone).
-    '/vi/': '/gofile-tool/',
-    '/vi/development/architecture/': '/gofile-tool/development/architecture/',
-    '/vi/development/layout-map/': '/gofile-tool/development/layout-map/',
-    '/vi/development/releasing/': '/gofile-tool/development/releasing/',
-    '/vi/development/testing/': '/gofile-tool/development/testing/',
-    '/vi/development/verification/': '/gofile-tool/development/verification/',
-    '/vi/development/workflow/': '/gofile-tool/development/workflow/',
-    '/vi/development/workspace/': '/gofile-tool/development/workspace/',
-    '/vi/ecosystem/gofile-projects/': '/gofile-tool/ecosystem/gofile-projects/',
-    '/vi/guides/cli-upload/': '/gofile-tool/guides/cli-upload/',
-    '/vi/guides/cli-workflows/': '/gofile-tool/guides/cli-workflows/',
-    '/vi/guides/faq/': '/gofile-tool/guides/faq/',
-    '/vi/guides/gofile-api-compatibility/': '/gofile-tool/guides/gofile-api-compatibility/',
-    '/vi/guides/gofile-token-rotation/': '/gofile-tool/guides/gofile-token-rotation/',
-    '/vi/guides/installation/': '/gofile-tool/guides/installation/',
-    '/vi/guides/mcp/': '/gofile-tool/guides/mcp/',
-    '/vi/guides/migration/': '/gofile-tool/guides/migration/',
-    '/vi/guides/operations-and-queue/': '/gofile-tool/guides/operations-and-queue/',
-    '/vi/guides/python-sdk/': '/gofile-tool/guides/python-sdk/',
-    '/vi/guides/troubleshooting/': '/gofile-tool/guides/troubleshooting/',
-    '/vi/reference/automation_contract/': '/gofile-tool/reference/automation_contract/',
-    '/vi/reference/cli/': '/gofile-tool/reference/cli/',
-    '/vi/reference/cli-options/': '/gofile-tool/reference/cli-options/',
-    '/vi/reference/gofile_api_audit/': '/gofile-tool/reference/gofile_api_audit/',
-    '/vi/reference/gofile_api_inventory/': '/gofile-tool/reference/gofile_api_inventory/',
-    '/vi/reference/limits/': '/gofile-tool/reference/limits/',
+    // Old Vietnamese-tree URLs for the uppercase MkDocs pages -> /vi/ tree.
+    '/vi/ROADMAP/': '/gofile-tool/vi/roadmap/',
+    '/vi/PYPI_DESCRIPTION/': '/gofile-tool/vi/pypi_description/',
+    '/vi/PYPI_OVERVIEW/': '/gofile-tool/vi/pypi_overview/',
+    // Old English URLs from the previous /en/ prefix layout -> root.
+    '/en/': '/gofile-tool/',
+    '/en/readme/': '/gofile-tool/readme/',
+    '/en/roadmap/': '/gofile-tool/roadmap/',
+    '/en/pypi_description/': '/gofile-tool/pypi_description/',
+    '/en/pypi_overview/': '/gofile-tool/pypi_overview/',
+    '/en/development/architecture/': '/gofile-tool/development/architecture/',
+    '/en/development/layout-map/': '/gofile-tool/development/layout-map/',
+    '/en/development/releasing/': '/gofile-tool/development/releasing/',
+    '/en/development/testing/': '/gofile-tool/development/testing/',
+    '/en/development/verification/': '/gofile-tool/development/verification/',
+    '/en/development/workflow/': '/gofile-tool/development/workflow/',
+    '/en/development/workspace/': '/gofile-tool/development/workspace/',
+    '/en/ecosystem/gofile-projects/': '/gofile-tool/ecosystem/gofile-projects/',
+    '/en/guides/cli-upload/': '/gofile-tool/guides/cli-upload/',
+    '/en/guides/cli-workflows/': '/gofile-tool/guides/cli-workflows/',
+    '/en/guides/downloads/': '/gofile-tool/guides/downloads/',
+    '/en/guides/faq/': '/gofile-tool/guides/faq/',
+    '/en/guides/gofile-api-compatibility/': '/gofile-tool/guides/gofile-api-compatibility/',
+    '/en/guides/gofile-token-rotation/': '/gofile-tool/guides/gofile-token-rotation/',
+    '/en/guides/installation/': '/gofile-tool/guides/installation/',
+    '/en/guides/mcp/': '/gofile-tool/guides/mcp/',
+    '/en/guides/migration/': '/gofile-tool/guides/migration/',
+    '/en/guides/operations-and-queue/': '/gofile-tool/guides/operations-and-queue/',
+    '/en/guides/policy-and-guardrails/': '/gofile-tool/guides/policy-and-guardrails/',
+    '/en/guides/python-sdk/': '/gofile-tool/guides/python-sdk/',
+    '/en/guides/troubleshooting/': '/gofile-tool/guides/troubleshooting/',
+    '/en/reference/automation_contract/': '/gofile-tool/reference/automation_contract/',
+    '/en/reference/cli/': '/gofile-tool/reference/cli/',
+    '/en/reference/cli-options/': '/gofile-tool/reference/cli-options/',
+    '/en/reference/gofile_api_audit/': '/gofile-tool/reference/gofile_api_audit/',
+    '/en/reference/gofile_api_inventory/': '/gofile-tool/reference/gofile_api_inventory/',
+    '/en/reference/limits/': '/gofile-tool/reference/limits/',
   },
   site: 'https://ifprogod.github.io',
   base: '/gofile-tool',
@@ -98,8 +106,8 @@ export default defineConfig({
         'Verified file-transfer CLI, Python SDK and MCP server for Gofile.io — built for AI agents first, operators second.',
       defaultLocale: 'root',
       locales: {
-        root: { label: 'Tiếng Việt', lang: 'vi' },
-        en: { label: 'English', lang: 'en' },
+        root: { label: 'English', lang: 'en' },
+        vi: { label: 'Tiếng Việt', lang: 'vi' },
       },
       logo: { src: './src/assets/logo.svg', alt: 'gofile-tool' },
       favicon: '/favicon.svg',
@@ -109,7 +117,7 @@ export default defineConfig({
         Head: './src/overrides/Head.astro',
       },
       sidebar: [
-        { label: 'Home', link: '/', translations: { vi: 'Trang chủ' } },
+        { label: 'Home', slug: 'index', translations: { vi: 'Trang chủ' } },
         {
           label: 'Guides',
           translations: { vi: 'Hướng dẫn' },
@@ -140,16 +148,17 @@ export default defineConfig({
             { slug: 'reference/cli-options', translations: { vi: 'Danh mục tùy chọn CLI' } },
             { slug: 'reference/automation_contract', translations: { vi: 'Hợp đồng tự động hóa' } },
             { slug: 'reference/limits', translations: { vi: 'Giới hạn runtime' } },
-            // Vietnamese-only audit pages: plain links (they do not exist in
-            // the English tree, so a `slug` entry would fail the build).
+            // Both language trees ship these pages (the .en twins exist in
+            // docs/reference/), so a locale-aware `slug` entry works for the
+            // root locale and /vi/ alike.
             {
               label: 'Gofile API audit',
-              link: '/reference/gofile_api_audit/',
+              slug: 'reference/gofile_api_audit',
               translations: { vi: 'Kiểm toán API Gofile' },
             },
             {
               label: 'Gofile API inventory',
-              link: '/reference/gofile_api_inventory/',
+              slug: 'reference/gofile_api_inventory',
               translations: { vi: 'Danh mục API Gofile' },
             },
           ],
