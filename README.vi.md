@@ -17,7 +17,7 @@
 
 **Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md) · [Thảo luận](https://github.com/ifprogod/gofile-tool/discussions)
 
-![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
+![Phiên terminal chạy gft lập kế hoạch upload offline, kiểm tra SHA-256 và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
 
 *Bản ghi màn hình thật của `gft 0.2.4` ở chế độ `--dry-run`, không có byte nào được gửi lên mạng.*
 
@@ -282,7 +282,7 @@ Sau khi di chuyển checkout, cài lại editable package (`.pth`/shebang có th
 
 ## 8. Làm quen nhanh
 
-![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](docs/assets/quickstart.gif)
+![Phiên terminal chạy gft lập kế hoạch upload offline, kiểm tra SHA-256 và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
 
 ```bash
 # Metadata nội dung được phép truy cập
