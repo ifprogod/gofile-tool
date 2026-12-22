@@ -11,17 +11,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.6 — Unreleased
 
-### Fixed
-
-- **Progress-bar review hardening (PR #95 follow-up):** the side-channel tail only consumes
-  complete lines (a half-written event is never dropped), filenames are Rich-markup-escaped so
-  names like `[final].pdf` cannot break the bar, `--no-color`/`NO_COLOR` now apply to the bar's
-  console, `finish()` always tears the bar down (even when the worker dies before the envelope),
-  an unwritable temp dir can no longer fail unrelated rich commands, and the `/go/<channel>/`
-  tracking redirects wait for deferred analytics before navigating away.
-
 ### Added
 
+- **`pack-upload` reports wire-compression savings (PR #97, issue #85):** the JSON result now
+  carries a `compression` block — `{enabled, parts_compressed, parts_total, wire_bytes,
+  plain_bytes}` — computed alongside the per-part records, without touching the pack manifest
+  schema or the plaintext-based progress callbacks. `--compression off` and incompressible
+  `auto` runs report `parts_compressed: 0` with real totals so scripts can branch safely.
 - **Live upload progress bar in rich mode:** interactive upload runs render a transient
   `rich` progress bar (file count, current file, planned bytes) when stdout is a TTY and
   neither `--stream-json` nor `--json` is active. Progress reaches the terminal over a
@@ -67,6 +63,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   transport now regenerates the token for the previous and the next window (QuickJS `Date.now`
   shim; Chromium init script) and resends before failing, covering client/server clock skew at a
   window boundary instead of reporting a spurious access denial.
+- **Progress-bar review hardening (PR #95 follow-up):** the side-channel tail only consumes
+  complete lines (a half-written event is never dropped), filenames are Rich-markup-escaped so
+  names like `[final].pdf` cannot break the bar, `--no-color`/`NO_COLOR` now apply to the bar's
+  console, `finish()` always tears the bar down (even when the worker dies before the envelope),
+  an unwritable temp dir can no longer fail unrelated rich commands, and the `/go/<channel>/`
+  tracking redirects wait for deferred analytics before navigating away.
 
 ## 0.2.5 — 2026-12-21
 

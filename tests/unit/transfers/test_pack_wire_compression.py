@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -664,7 +665,7 @@ def test_pack_upload_reports_compression_savings(tmp_path: Path) -> None:
     }
 
     incompressible = tmp_path / "random.bin"
-    incompressible.write_bytes(__import__("os").urandom(2 << 20))
+    incompressible.write_bytes(os.urandom(2 << 20))
     up_rand = pack.pack_upload(
         client,
         incompressible,
