@@ -102,6 +102,7 @@ DOCS = (
     "docs/assets/javascripts/extra.js",
     "docs/assets/logo.svg",
     "docs/assets/og.png",
+    "docs/assets/progress-bar.gif",
     "docs/assets/quickstart.gif",
     "docs/assets/stylesheets/extra.css",
     "docs/development/architecture.md",

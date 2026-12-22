@@ -17,9 +17,9 @@
 
 **English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/ifprogod/gofile-tool/discussions)
 
-![Terminal session running gft offline upload planning, SHA-256 verification, and structured JSON output](docs/assets/quickstart.gif)
+![Terminal session running gft 0.2.5: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
 
-*A real screen recording of `gft 0.2.4` in `--dry-run` mode, no bytes were sent over the network.*
+*A real screen recording of `gft 0.2.5`: a live upload to gofile.io and a verified download back, captured in a single terminal session.*
 
 ## Start in 5 minutes
 
@@ -237,7 +237,7 @@ brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Li
 
 ## 8. Quick start
 
-![Terminal session running gft offline upload planning, SHA-256 verification, and structured JSON output](docs/assets/quickstart.gif)
+![Terminal session running gft 0.2.5: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
 
 ```bash
 gft info CONTENT_ID --json
@@ -552,7 +552,11 @@ through the private channel described in [SECURITY.md](SECURITY.md).
 
 ## 24. Terminal presentation and performance
 
-A real screen recording of `gft 0.2.4` is at the [top of this README](docs/assets/quickstart.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
+A real screen recording of `gft 0.2.5` is at the [top of this README](docs/assets/quickstart.gif), and the live upload bar is [right below](docs/assets/progress-bar.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
+
+![Terminal session showing the live upload bar advancing file by file during a real recursive upload](docs/assets/progress-bar.gif)
+
+*The rich upload bar in a real transfer: the Status spinner covers planning, then the bar owns one stable terminal line while eight files upload.*
 
 Auto output uses Rich on a terminal and JSON for redirected stdout. --format plain gives
 simple text; --format rich selects styled tables; --json takes precedence for automation.
