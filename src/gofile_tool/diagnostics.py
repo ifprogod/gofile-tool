@@ -13,6 +13,18 @@ from gofile_tool import __version__
 from gofile_tool.filesystem.store import ANCHORED, SafeStore
 
 
+def _quickjs_selftest() -> bool:
+    """Report whether the embedded QuickJS engine imports and evaluates (offline)."""
+    try:
+        if importlib.util.find_spec("quickjs") is None:
+            return False
+        engine: Any = importlib.import_module("quickjs")
+        result: Any = engine.Context().eval("1 + 1")
+        return bool(result == 2)
+    except Exception:  # noqa: BLE001  # a broken engine must degrade to a warning, not crash
+        return False
+
+
 def local_report(
     output: str = ".", *, proxy: Optional[str] = None, sandbox: bool = True
 ) -> dict[str, Any]:
@@ -52,6 +64,16 @@ def local_report(
             "code": "BROWSER_SANDBOX",
             "status": "ok" if sandbox else "warning",
             "remediation": "Keep the browser sandbox enabled; local checks do not launch Chromium.",
+        }
+    )
+    checks.append(
+        {
+            "code": "TOKEN_PROVIDER",
+            "status": "ok" if _quickjs_selftest() else "warning",
+            "remediation": (
+                "Install the embedded engine with pip install 'gofile-tool[quickjs]' "
+                "(or pass --auth-mode browser) before the first transfer needs a website token."
+            ),
         }
     )
     return {

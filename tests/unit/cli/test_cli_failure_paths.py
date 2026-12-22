@@ -357,3 +357,19 @@ def test_website_script_baseline_is_best_effort(monkeypatch, tmp_path):
     monkeypatch.setattr(Path, "write_text", Mock(side_effect=OSError("denied")))
     _record_website_script_sha("newsha2", warnings)
     assert warnings == []
+
+
+def test_worker_result_forwards_provider_notices(capsys):
+    """gft-notice lines reach the user's stderr; other worker stderr stays hidden."""
+    from gofile_tool.cli.supervisor.worker import _process_worker_result
+
+    stdout = json.dumps({"schema_version": "1", "ok": True, "data": {}}) + "\n"
+    stderr = (
+        "gft-notice: quickjs token provider unavailable — used the browser provider\n"
+        "internal noise that must not leak\n"
+    )
+    envelope, code = _process_worker_result(stdout, stderr, 0, engine.empty_envelope())
+    assert code == 0 and envelope["ok"] is True
+    err = capsys.readouterr().err
+    assert "gft-notice:" in err
+    assert "internal noise" not in err

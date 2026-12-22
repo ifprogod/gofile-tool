@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **The `auto` token fallback is loud and preflightable (PR #101):** `--auth-mode auto` still
+  falls back from QuickJS to the browser as documented, but now prints one `gft-notice:` line
+  on stderr the first time it does (the supervisor forwards it after the spinner stops, so
+  stdout contracts and the rich spinner stay untouched), and `gft doctor --local` gains a
+  `TOKEN_PROVIDER` check that imports QuickJS and evaluates a test expression — a missing or
+  broken engine is caught before the first transfer instead of after it.
+
 - **`pack-upload` reports wire-compression savings (PR #97, issue #85):** the JSON result now
   carries a `compression` block — `{enabled, parts_compressed, parts_total, wire_bytes,
   plain_bytes}` — computed alongside the per-part records, without touching the pack manifest

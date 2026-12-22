@@ -36,7 +36,12 @@ def test_safe_allowlist(tmp_path, proxy):
 )
 def test_bad_proxy_never_echoed(tmp_path, proxy):
     report = local_report(str(tmp_path / "missing"), proxy=proxy, sandbox=False)
-    assert all(c["status"] == "warning" for c in report["checks"])
+    assert all(
+        c["status"] == "warning"
+        for c in report["checks"]
+        # Engine health is independent of the proxy under test (PR #101).
+        if c["code"] != "TOKEN_PROVIDER"
+    )
     assert "SECRET" not in json.dumps(report)
 
 
