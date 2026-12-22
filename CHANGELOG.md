@@ -69,6 +69,11 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   console, `finish()` always tears the bar down (even when the worker dies before the envelope),
   an unwritable temp dir can no longer fail unrelated rich commands, and the `/go/<channel>/`
   tracking redirects wait for deferred analytics before navigating away.
+- **The rich spinner and the upload progress bar no longer fight over one terminal line
+  (PR #98):** interactive transfers showed the supervisor's `Status` spinner and the side-channel
+  bar alternating on the same row (two refresh loops, one line). The spinner now stops the moment
+  the bar renders its first frame — eventless commands keep the spinner for their whole run — so a
+  live transfer shows one stable line from start to finish.
 
 ## 0.2.5 — 2026-12-21
 

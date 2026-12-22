@@ -75,6 +75,7 @@ def _supervise_worker(
     worker_argv, worker_token = _build_worker_request(args, argv, worker_env)
     mode = output_mode(args)
     context: AbstractContextManager[object] = nullcontext()
+    stop_status: Any = None
     if (
         mode == "rich"
         and sys.stderr.isatty()
@@ -83,9 +84,14 @@ def _supervise_worker(
     ):
         from rich.console import Console
 
-        context = Console(stderr=True, no_color=False).status(
+        status = Console(stderr=True, no_color=False).status(
             "GFT · " + envelope["command"], spinner="dots"
         )
+        context = status
+        # Handed to the progress bar: it stops this spinner the moment it
+        # renders, so the spinner and the bar never fight over one line
+        # (rich's Live.stop is idempotent, so a double stop is safe).
+        stop_status = status.stop
     worker_request: object = worker_argv
     if worker_token is not None:
         worker_request = {"argv": worker_argv, "token": worker_token}
@@ -93,7 +99,7 @@ def _supervise_worker(
         # Rich TTY runs get a live progress bar fed by a side-channel file the
         # worker writes while stdout stays reserved for the event/envelope
         # contract (presentation only; no-op for plain/JSON/streamed runs).
-        worker_env.update(transfer_progress.begin(args))
+        worker_env.update(transfer_progress.begin(args, on_start=stop_status))
         with context:
             stdout, stderr, code = watch(
                 [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],

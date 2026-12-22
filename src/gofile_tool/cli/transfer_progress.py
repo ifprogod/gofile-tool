@@ -22,6 +22,7 @@ import tempfile
 import threading
 from argparse import Namespace
 from collections.abc import Mapping
+from contextlib import suppress
 from typing import Any
 
 EVENTS_ENV = "GFT_EVENTS_FILE"
@@ -35,6 +36,7 @@ _files_task: Any = None
 _events_path: str | None = None
 _stop: threading.Event | None = None
 _thread: threading.Thread | None = None
+_on_start: Any = None
 
 
 def configure(args: Namespace | None = None, *, console: Any = None) -> bool:
@@ -113,7 +115,7 @@ def _advance_locked(event: Mapping[str, Any]) -> None:
 
 
 def _progress_locked() -> Any:
-    global _progress
+    global _progress, _on_start
     if _progress is None:
         from rich.console import Console
         from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn
@@ -126,6 +128,14 @@ def _progress_locked() -> Any:
             console=_console if _console is not None else Console(no_color=_no_color),
             transient=True,
         )
+        # The supervisor's Status spinner shares this terminal line: hand it a
+        # stop hook so it stands down before the bar's first frame (otherwise
+        # the two refresh loops alternate and the line flickers).
+        hook, _on_start = _on_start, None
+        if hook is not None:
+            # Presentation only: a failing stop hook must never fail the transfer.
+            with suppress(Exception):
+                hook()
         _progress.start()
     return _progress
 
@@ -144,12 +154,23 @@ def stop() -> None:
         _stop_progress_locked()
 
 
-def begin(args: Namespace | None = None, *, console: Any = None) -> dict[str, str]:
-    """Enable the bar and start the worker side channel (parent process)."""
-    global _events_path, _stop, _thread
+def begin(
+    args: Namespace | None = None,
+    *,
+    console: Any = None,
+    on_start: Any = None,
+) -> dict[str, str]:
+    """Enable the bar and start the worker side channel (parent process).
+
+    ``on_start`` (if given) runs once, right before the bar's first frame —
+    the supervisor uses it to stop its Status spinner so the two never render
+    on the same line concurrently.
+    """
+    global _events_path, _stop, _thread, _on_start
     finish()
     if not configure(args, console=console):
         return {}
+    _on_start = on_start
     try:
         descriptor, path = tempfile.mkstemp(prefix="gft-events-", suffix=".jsonl")
         os.close(descriptor)
@@ -171,12 +192,13 @@ def begin(args: Namespace | None = None, *, console: Any = None) -> dict[str, st
 
 def finish() -> None:
     """Drain the side channel and always tear the bar down (idempotent)."""
-    global _events_path, _stop, _thread
+    global _events_path, _stop, _thread, _on_start
     with _lock:
         thread, stop_event, path = _thread, _stop, _events_path
         _thread = None
         _stop = None
         _events_path = None
+        _on_start = None
     if stop_event is not None:
         stop_event.set()
     if thread is not None and thread.ident is not None:

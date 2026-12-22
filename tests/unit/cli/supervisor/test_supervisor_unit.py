@@ -123,6 +123,54 @@ def test_supervisor_success(monkeypatch, capsys):
     assert e.value.code == 0 and json.loads(capsys.readouterr().out) == envelope
 
 
+def test_supervisor_hands_status_stop_hook_to_progress_bar(monkeypatch):
+    """Rich runs must pass the Status spinner's stop() to the progress bar so
+    the two never render on the same terminal line (PR #98)."""
+    from gofile_tool.cli import transfer_progress
+
+    monkeypatch.setattr(sys, "argv", ["gft", "i", "abc"])
+    envelope = {
+        "schema_version": "1",
+        "ok": True,
+        "command": "info",
+        "data": {},
+        "error": None,
+        "warnings": [],
+    }
+    monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: (json.dumps(envelope), "", 0))
+
+    class _Tty:
+        def isatty(self) -> bool:
+            return True
+
+        def write(self, text: str) -> int:
+            return len(text)
+
+        def flush(self) -> None:
+            return None
+
+    # output_mode() is rich only on a TTY stdout; the spinner needs a TTY stderr.
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    monkeypatch.setattr(sys, "stderr", _Tty())
+
+    captured: dict = {}
+    real_begin = transfer_progress.begin
+
+    def spy_begin(args=None, *, console=None, on_start=None):
+        captured["on_start"] = on_start
+        return real_begin(args, console=console, on_start=on_start)
+
+    monkeypatch.setattr(transfer_progress, "begin", spy_begin)
+    with pytest.raises(SystemExit) as exit_info:
+        supervisor.entrypoint()
+    assert exit_info.value.code == 0
+    hook = captured.get("on_start")
+    assert callable(hook)
+    hook()
+    hook()  # rich's Live.stop is idempotent: a double stop must be safe
+    transfer_progress.finish()
+
+
 def test_supervisor_malformed_worker(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["gft", "doctor", "--json"])
     monkeypatch.setattr(supervisor.entry, "watch", lambda *a, **kw: ("not json", "", 0))
