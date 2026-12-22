@@ -84,7 +84,9 @@ class _DirectClient:
         self.deadline = 30.0
         self.retries = retries
         self.posts = 0
-        self.limiter = SimpleNamespace(consume=lambda *a, **k: None)
+        self.limiter = SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        )
         self.paused: list[tuple[int, Any]] = []
         self._script = script if script is not None else [_ok_body()]
         if pause:

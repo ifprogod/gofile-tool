@@ -69,6 +69,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   console, `finish()` always tears the bar down (even when the worker dies before the envelope),
   an unwritable temp dir can no longer fail unrelated rich commands, and the `/go/<channel>/`
   tracking redirects wait for deferred analytics before navigating away.
+- **`--limit-rate` reads one pacing slot at a time and retried bytes stop double-counting
+  (PR #100):** while a bandwidth ceiling is active every consume-adjacent stream reads 64 KiB
+  per pacing slot instead of 1 MiB, so the wire sees small evenly spaced bursts rather than a
+  full megabyte per slot; whole-file downloads tag streamed bytes per destination and roll
+  them back when a restart-from-zero truncates the partial, so logical progress can no longer
+  overshoot the file size while retries re-download the same range.
 - **The rich spinner and the upload progress bar no longer fight over one terminal line
   (PR #98):** interactive transfers showed the supervisor's `Status` spinner and the side-channel
   bar alternating on the same row (two refresh loops, one line). The spinner now stops the moment

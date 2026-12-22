@@ -254,7 +254,7 @@ def _stream_to_sink(
     """Relay the response body into `sink`, enforcing size, rate, and digest updates."""
     written = 0
     try:
-        for chunk in r.iter_content(1 << 20):
+        for chunk in r.iter_content(client.limiter.read_size()):
             client.remaining(end)
             if chunk:
                 written += len(chunk)

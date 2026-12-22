@@ -19,7 +19,7 @@ def _read_remote_bytes(client: Any, item: dict[str, Any], end: float) -> bytes:
         ) as r:
             if r.status_code != 200:
                 raise GofileError("NETWORK_ERROR", f"Repo object HTTP {r.status_code}")
-            for chunk in r.iter_content(1 << 20):
+            for chunk in r.iter_content(client.limiter.read_size()):
                 client.remaining(end)
                 if chunk:
                     client.limiter.consume(len(chunk), end, getattr(client, "cancel_event", None))

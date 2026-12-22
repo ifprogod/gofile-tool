@@ -56,7 +56,9 @@ def _client(get_fn: Any, controller: Optional[AIMDController] = None) -> Any:
         retries=0,
         deadline=30.0,
         cancel_event=None,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         remaining=lambda end: 30.0,
         pause=lambda *a, **k: None,
         session=_Sess,

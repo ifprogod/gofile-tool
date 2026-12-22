@@ -66,7 +66,9 @@ def test_stream_upload_without_a_download_link(
         upload_region="fastest",
         _resolved_upload_url="https://upload-eu-par.gofile.io/uploadfile",
         cancel_event=None,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         remaining=lambda end: 30.0,
         set_public=lambda *a, **k: None,
         session=SuNoLinkSess2,

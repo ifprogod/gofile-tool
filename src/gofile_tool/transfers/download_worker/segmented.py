@@ -147,7 +147,7 @@ def _transfer_segmented(
                             retry_after = r.headers.get("Retry-After")
                             if allow_200_fallback and r.status_code == 200:
                                 pos = 0
-                                for chunk in r.iter_content(1 << 20):
+                                for chunk in r.iter_content(self.limiter.read_size()):
                                     self.remaining(hard_end)
                                     if chunk:
                                         if pos + len(chunk) > size:
@@ -188,7 +188,7 @@ def _transfer_segmented(
                                 raise GofileError("INTEGRITY_ERROR", "Segment range mismatch")
                             written = 0
                             seg_sha = hashlib.sha256()
-                            for chunk in r.iter_content(1 << 20):
+                            for chunk in r.iter_content(self.limiter.read_size()):
                                 self.remaining(hard_end)
                                 if chunk:
                                     if written + len(chunk) > expected_len:

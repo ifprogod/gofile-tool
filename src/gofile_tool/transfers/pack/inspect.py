@@ -32,7 +32,7 @@ def _fetch_remote_bytes(client: Any, file_meta: Mapping[str, Any], end: float) -
                 state.retry_after = r.headers.get("Retry-After")
                 if r.status_code != 200:
                     raise transient_status_error(r.status_code, "Remote fetch")
-                for chunk in r.iter_content(1 << 20):
+                for chunk in r.iter_content(client.limiter.read_size()):
                     client.remaining(end)
                     if chunk:
                         client.limiter.consume(

@@ -44,3 +44,12 @@ def test_limiter_counts_bytes_only_after_the_pacing_wait_completes() -> None:
     )
     limiter_zero.consume(10, 0)
     assert unlimited == [(10, 10)] and limiter_zero.transferred_bytes == 10
+
+
+def test_read_size_shrinks_only_under_a_ceiling() -> None:
+    """Unpaced streams keep 1 MiB reads; paced streams read one slot at a time."""
+    assert BandwidthLimiter(0).read_size() == 1 << 20
+    assert BandwidthLimiter(0).read_size(default=4096) == 4096
+    assert BandwidthLimiter(1_000_000).read_size() == 64 << 10
+    # The paced granularity is fixed: one small read per pacing slot.
+    assert BandwidthLimiter(1_000_000).read_size(default=4096) == 64 << 10
