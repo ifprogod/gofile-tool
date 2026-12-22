@@ -26,5 +26,6 @@ from .limiter import _RunSignal as _RunSignal
 from .parser import _parser as _parser
 from .runner import _download_target as _download_target
 from .runner import _execute as _execute
+from .runner import _sweep_stale_temp_dirs as _sweep_stale_temp_dirs
 from .runner import _validate as _validate
 from .runner import main as main
