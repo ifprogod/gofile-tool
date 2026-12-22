@@ -6,6 +6,7 @@ import io
 import json
 import os
 import sys
+import threading
 import time
 from argparse import Namespace
 from pathlib import Path
@@ -21,10 +22,16 @@ def _args(*, format: str = "rich", stream_json: bool = False) -> Namespace:
 
 
 class _Tty:
-    """stdout stand-in that claims to be a terminal."""
+    """stdout stand-in that claims to be a terminal and accepts writes."""
 
     def isatty(self) -> bool:
         return True
+
+    def write(self, text: str) -> int:
+        return len(text)
+
+    def flush(self) -> None:
+        return None
 
 
 @pytest.fixture(autouse=True)
@@ -33,6 +40,7 @@ def _clean_state():
     transfer_progress.finish()
     transfer_progress.stop()
     transfer_progress.configure(None)
+    transfer_progress._console = None  # injected consoles must not leak across tests
     os.environ.pop(transfer_progress.EVENTS_ENV, None)
 
 
@@ -207,11 +215,83 @@ def test_tail_feeds_events_before_and_after_finish(monkeypatch, tmp_path: Path):
         handle.write("not-json\n")  # malformed lines are skipped
         handle.write('["not", "an", "object"]\n')  # non-dict JSON is skipped
         handle.write("\n")  # blank lines are skipped
+    with open(channel, "ab") as handle:
+        handle.write(b"\xff\n")  # invalid UTF-8 lines are skipped
     transfer_progress.finish()
     assert seen == [
         {"event": "file_done", "file": "early"},
         {"event": "file_done", "file": "late"},
     ]
+
+
+def test_drain_keeps_partial_line_until_newline(tmp_path: Path, monkeypatch):
+    """A half-written event must never be consumed and dropped (PR #95 review)."""
+    channel = tmp_path / "events.jsonl"
+    channel.write_bytes(b'{"event": "file_done", "file": "x"}')  # no newline yet
+    seen: list[dict] = []
+    monkeypatch.setattr(transfer_progress, "note_event", seen.append)
+    position = transfer_progress._drain(str(channel), 0)
+    assert position == 0
+    assert seen == []
+    with open(channel, "ab") as handle:
+        handle.write(b"\n")  # worker finishes the line
+    position = transfer_progress._drain(str(channel), position)
+    assert position == channel.stat().st_size
+    assert seen == [{"event": "file_done", "file": "x"}]
+    assert transfer_progress._drain(str(channel), position) == position
+
+
+def test_finish_always_stops_the_bar(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    transfer_progress.configure(_args(), console=_console())
+    transfer_progress.note_event({"event": "upload_start", "total_files": 1})
+    assert transfer_progress._progress is not None
+    transfer_progress.finish()  # no channel, but the bar must still go away
+    assert transfer_progress._progress is None
+
+
+def test_finish_tolerates_unstarted_thread():
+    # Simulate begin() failing between storing state and thread.start().
+    transfer_progress._thread = threading.Thread(target=lambda: None)
+    transfer_progress.finish()  # must not raise RuntimeError
+
+
+def test_file_done_escapes_rich_markup_in_filename(monkeypatch):
+    from rich.markup import escape
+
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    transfer_progress.configure(_args(), console=_console())
+    transfer_progress.note_event({"event": "file_done", "file": "/tmp/[final] report.pdf"})
+    task = transfer_progress._progress.tasks[0]
+    assert task.description == escape("[final] report.pdf")
+    assert task.completed == 1
+
+
+@pytest.mark.parametrize(
+    ("no_color", "env_no_color", "expected"),
+    [(True, False, True), (False, True, True), (False, False, False)],
+)
+def test_progress_console_honors_no_color(monkeypatch, no_color, env_no_color, expected):
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    if env_no_color:
+        monkeypatch.setenv("NO_COLOR", "1")
+    else:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+    args = Namespace(json=False, stream_json=False, format="rich", no_color=no_color)
+    transfer_progress.configure(args)  # no injected console → default Console
+    transfer_progress.note_event({"event": "upload_start", "total_files": 1})
+    assert transfer_progress._progress.console.no_color is expected
+    transfer_progress.stop()
+
+
+def test_begin_survives_unwritable_tempdir(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", _Tty())
+
+    def boom(**_kwargs):
+        raise OSError("tmpdir not writable")
+
+    monkeypatch.setattr(transfer_progress.tempfile, "mkstemp", boom)
+    assert transfer_progress.begin(_args()) == {}  # command must not fail
 
 
 # --- emit_event routing ----------------------------------------------------

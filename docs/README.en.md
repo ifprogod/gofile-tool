@@ -17,6 +17,7 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 ## All guides
 
 - [Five-minute quickstart: upload and download your first file](guides/quickstart.en.md)
+- [One-page cheat sheet: the 10 commands you use every day](guides/cheatsheet.en.md)
 - [Installation, extras, upgrading and uninstalling](guides/installation.en.md)
 - [Upload files from the command line](guides/cli-upload.en.md)
 - [Downloads from the command line](guides/downloads.en.md)
@@ -39,9 +40,7 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 - [CLI Options Catalog: generated from the full runtime parsers (`0.2.5`)](reference/cli-options.md).
 - [Automation Contract: JSON Schema v1, exit codes, EN/VI i18n and SDK errors](reference/automation_contract.md).
 - [Runtime limits: every numeric ceiling, flag scope and buffer size (`0.2.5`)](reference/limits.md).
-- [Gofile API cross-check and dependency compatibility](guides/gofile-api-compatibility.en.md).
 - [Public Gofile endpoint inventory and client support level](reference/gofile_api_inventory.en.md).
-- [Migration & Compatibility to `0.2.5`](guides/migration.md).
 - [Docker, QuickJS/Chromium sandbox and container limits](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
 ## Development, testing and release

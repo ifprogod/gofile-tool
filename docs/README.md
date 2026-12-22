@@ -40,9 +40,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhấ
 - [CLI Options Catalog: sinh tự động từ toàn bộ runtime parsers (`0.2.5`)](reference/cli-options.md).
 - [Automation Contract: JSON Schema v1, exit codes, i18n EN/VI và SDK errors](reference/automation_contract.md).
 - [Giới hạn runtime: mọi trần số, phạm vi cờ và kích thước bộ đệm (`0.2.5`)](reference/limits.md).
-- [Đối chiếu Gofile API và tương thích dependency](guides/gofile-api-compatibility.vi.md).
 - [Danh mục endpoint công khai Gofile và mức hỗ trợ client](reference/gofile_api_inventory.vi.md).
-- [Migration & Compatibility đến `0.2.5`](guides/migration.md).
 - [Docker, QuickJS/Chromium sandbox và giới hạn container](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
 ## Phát triển, kiểm thử và phát hành

@@ -29,6 +29,7 @@ EVENTS_ENV = "GFT_EVENTS_FILE"
 _lock = threading.Lock()
 _enabled = False
 _console: Any = None
+_no_color = False
 _progress: Any = None
 _files_task: Any = None
 _events_path: str | None = None
@@ -38,13 +39,15 @@ _thread: threading.Thread | None = None
 
 def configure(args: Namespace | None = None, *, console: Any = None) -> bool:
     """Enable the bar for rich non-streamed TTY runs; disable it otherwise."""
-    global _enabled, _console
+    global _enabled, _console, _no_color
     # `output_mode` already maps --stream-json/--json to "json", so a rich
     # result here means an interactive rich run worth rendering.
     enabled = args is not None and _rich_mode(args) and _isatty()
     with _lock:
         if console is not None:
             _console = console
+        # Match the final envelope: --no-color / NO_COLOR apply to the bar too.
+        _no_color = bool(getattr(args, "no_color", False)) or bool(os.environ.get("NO_COLOR"))
         if not enabled:
             _stop_progress_locked()
         _enabled = enabled
@@ -102,7 +105,11 @@ def _advance_locked(event: Mapping[str, Any]) -> None:
     progress.advance(_files_task, 1)
     name = event.get("file")
     if isinstance(name, str) and name:
-        progress.update(_files_task, description=os.path.basename(name)[:48])
+        from rich.markup import escape
+
+        # Filenames are user data: escape Rich markup so `[draft].pdf` cannot
+        # break (or be altered by) the TextColumn renderer.
+        progress.update(_files_task, description=escape(os.path.basename(name)[:48]))
 
 
 def _progress_locked() -> Any:
@@ -116,7 +123,7 @@ def _progress_locked() -> Any:
             BarColumn(),
             TaskProgressColumn(),
             TextColumn("{task.fields[detail]}"),
-            console=_console if _console is not None else Console(),
+            console=_console if _console is not None else Console(no_color=_no_color),
             transient=True,
         )
         _progress.start()
@@ -143,8 +150,13 @@ def begin(args: Namespace | None = None, *, console: Any = None) -> dict[str, st
     finish()
     if not configure(args, console=console):
         return {}
-    descriptor, path = tempfile.mkstemp(prefix="gft-events-", suffix=".jsonl")
-    os.close(descriptor)
+    try:
+        descriptor, path = tempfile.mkstemp(prefix="gft-events-", suffix=".jsonl")
+        os.close(descriptor)
+    except OSError:
+        # Presentation only: an unwritable temp dir must never fail a command
+        # that does not need the bar (review finding on PR #95).
+        return {}
     stop_event = threading.Event()
     thread = threading.Thread(
         target=_tail, args=(path, stop_event), daemon=True, name="gft-progress"
@@ -158,7 +170,7 @@ def begin(args: Namespace | None = None, *, console: Any = None) -> dict[str, st
 
 
 def finish() -> None:
-    """Drain and remove the side channel after the worker exits (idempotent)."""
+    """Drain the side channel and always tear the bar down (idempotent)."""
     global _events_path, _stop, _thread
     with _lock:
         thread, stop_event, path = _thread, _stop, _events_path
@@ -167,13 +179,18 @@ def finish() -> None:
         _events_path = None
     if stop_event is not None:
         stop_event.set()
-    if thread is not None:
+    if thread is not None and thread.ident is not None:
+        # `ident is None` means thread.start() never ran (begin() failed
+        # between storing state and starting); joining it would raise.
         thread.join(timeout=5)
     if path is not None:
         try:
             os.unlink(path)
         except OSError:
             pass
+    # The worker may exit with an error before output.emit() renders the
+    # envelope; never leave a live bar behind (review finding on PR #95).
+    stop()
 
 
 def record_event(event: Mapping[str, Any]) -> None:
@@ -200,20 +217,24 @@ def _tail(path: str, stop_event: threading.Event) -> None:
 
 def _drain(path: str, position: int) -> int:
     try:
-        with open(path, encoding="utf-8") as handle:
+        with open(path, "rb") as handle:
             handle.seek(position)
             chunk = handle.read()
-            new_position = handle.tell()
     except OSError:
         return position
-    for line in chunk.splitlines():
-        line = line.strip()
-        if not line:
+    # Only consume complete lines: the worker may be mid-write, and advancing
+    # past a trailing partial line would drop that event forever (PR #95 review).
+    last_newline = chunk.rfind(b"\n")
+    if last_newline < 0:
+        return position
+    consumed = last_newline + 1
+    for raw in chunk[:consumed].split(b"\n"):
+        if not raw.strip():
             continue
         try:
-            event = json.loads(line)
-        except ValueError:
+            event = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
             continue
         if isinstance(event, dict):
             note_event(event)
-    return new_position
+    return position + consumed
