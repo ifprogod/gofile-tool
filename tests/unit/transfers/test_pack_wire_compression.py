@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -626,3 +627,56 @@ def test_staged_heal_reconstructs_raw_pack(tmp_path: Path) -> None:
     dl = pack.pack_download(client, code, out, workers=2, direct_unpack=False)
     assert dl["ok"] is True and dl["recovered_shards"] == 1
     assert (out / "raw.bin").read_bytes() == src.read_bytes()
+
+
+def test_pack_upload_reports_compression_savings(tmp_path: Path) -> None:
+    """`pack_upload` exposes per-run compression stats for auto, raw, and off."""
+    client = DirectUnpackClient()
+
+    compressible = tmp_path / "logs.txt"
+    compressible.write_bytes(_ZEROS_PART * 2)
+    up_auto = pack.pack_upload(
+        client,
+        compressible,
+        folder_id="root1",
+        chunk_size=1 << 20,
+        compression="auto",
+    )
+    comp = up_auto["compression"]
+    assert comp["enabled"] == "auto"
+    assert comp["parts_compressed"] > 0
+    assert comp["parts_total"] == up_auto["part_count"]
+    assert comp["plain_bytes"] == up_auto["total_size"]
+    assert comp["wire_bytes"] < comp["plain_bytes"]
+
+    up_off = pack.pack_upload(
+        client,
+        compressible,
+        folder_id="root1",
+        chunk_size=1 << 20,
+        compression="off",
+    )
+    assert up_off["compression"] == {
+        "enabled": "off",
+        "parts_compressed": 0,
+        "parts_total": up_off["part_count"],
+        "wire_bytes": up_off["total_size"],
+        "plain_bytes": up_off["total_size"],
+    }
+
+    incompressible = tmp_path / "random.bin"
+    incompressible.write_bytes(os.urandom(2 << 20))
+    up_rand = pack.pack_upload(
+        client,
+        incompressible,
+        folder_id="root1",
+        chunk_size=1 << 20,
+        compression="auto",
+    )
+    assert up_rand["compression"] == {
+        "enabled": "auto",
+        "parts_compressed": 0,
+        "parts_total": up_rand["part_count"],
+        "wire_bytes": up_rand["total_size"],
+        "plain_bytes": up_rand["total_size"],
+    }

@@ -195,7 +195,7 @@ except GofileError as error:
 | `stream_download()` | `ok`, `file`, `size`, `md5`, `sha256`, `verified`, `warnings` |
 | `dedup()` | `folder_id`, `recursive`, `same_name_only`, `keep`, `applied`, `scanned_files`, `duplicate_groups`, `duplicate_files`, `reclaimable_bytes`, `deleted_files`, `groups` |
 | `clone()` | `ok`, `source`, `resolved_id`, `source_type`, `source_name`, `destination_folder_id`, `response` |
-| `pack_upload()` | `ok`, `pack_version`, `pack_folder_id`, `chunk_size`, `part_count`, `parity_shards`, `signed`, `manifest_file_id`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `code`, `link`, `warnings` |
+| `pack_upload()` | `ok`, `pack_version`, `pack_folder_id`, `chunk_size`, `part_count`, `parity_shards`, `signed`, `manifest_file_id`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `code`, `link`, `warnings`, `compression` (`enabled`, `parts_compressed`, `parts_total`, `wire_bytes`, `plain_bytes`) |
 | `pack_inspect()` | `ok`, `pack_version`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `part_count`, `parity_shards`, `parity_present`, `intact_shards`, `missing_parts`, `missing_parity`, `healable`, `signed`, `signature_verified` |
 | `lifecycle_audit()` | `ok`, `folder_id`, `healthy`, `scanned_items`, `expiring_soon`, `frozen_files`, `missing_from_remote` |
 | `lifecycle_keepalive()` | `ok`, `folder_id`, `new_expiry`, `updated_count`, `updated_ids` |
