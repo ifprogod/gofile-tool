@@ -29,6 +29,7 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 - [Troubleshooting, diagnostics and recovery](guides/troubleshooting.en.md)
 - [rclone integration: official backend and `gft serve` endpoint](guides/rclone.en.md)
 - [Frequently asked questions](guides/faq.en.md)
+- Shell recipes in [`examples/`](https://github.com/ifprogod/gofile-tool/tree/main/examples): [429 token-pool rotation](https://github.com/ifprogod/gofile-tool/blob/main/examples/rotate-tokens.sh) · [folder upload](https://github.com/ifprogod/gofile-tool/blob/main/examples/upload-folder.sh) · [download a link list](https://github.com/ifprogod/gofile-tool/blob/main/examples/download-links.sh)
 - [Gofile API cross-reference and compatibility](guides/gofile-api-compatibility.en.md)
 - [Migration between versions](guides/migration.md)
 
