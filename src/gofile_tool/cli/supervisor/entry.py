@@ -10,6 +10,7 @@ from contextlib import AbstractContextManager, nullcontext
 from typing import Any, NoReturn, Optional, cast
 
 from gofile_tool import i18n
+from gofile_tool.cli import transfer_progress
 from gofile_tool.cli.output import emit, empty_envelope, output_mode, write_help
 from gofile_tool.cli.parser import ALIASES, build_parser, configure_deadline, help_text_for_argv
 from gofile_tool.errors import GofileError
@@ -89,6 +90,10 @@ def _supervise_worker(
     if worker_token is not None:
         worker_request = {"argv": worker_argv, "token": worker_token}
     try:
+        # Rich TTY runs get a live progress bar fed by a side-channel file the
+        # worker writes while stdout stays reserved for the event/envelope
+        # contract (presentation only; no-op for plain/JSON/streamed runs).
+        worker_env.update(transfer_progress.begin(args))
         with context:
             stdout, stderr, code = watch(
                 [sys.executable, "-m", "gofile_tool.cli.subprocess_worker"],
@@ -98,6 +103,8 @@ def _supervise_worker(
             )
     except OSError:
         raise GofileError("WORKER_ERROR", "Unable to start command worker") from None
+    finally:
+        transfer_progress.finish()
     return _process_worker_result(stdout, stderr, code, envelope)
 
 

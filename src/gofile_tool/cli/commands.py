@@ -244,11 +244,11 @@ def _emit_replay_events(args: Namespace, result: dict[str, Any]) -> None:
     """Re-emit completion progress for a replayed idempotency result.
 
     A replay returns the stored outcome without re-sending anything, so without
-    this the ``--stream-json`` consumer sees ``upload_start`` but never the
-    matching per-file completion events a fresh run would have produced.
+    this the consumer sees ``upload_start`` but never the matching per-file
+    completion events a fresh run would have produced. Whether they reach
+    stdout stays with ``emit_event`` (``--stream-json``); other presentation
+    modes record nothing and keep envelopes byte-identical.
     """
-    if not getattr(args, "stream_json", False):
-        return
     files = result.get("files")
     if isinstance(files, list):
         skipped = 0
@@ -457,14 +457,13 @@ def _execute_upload(
             "INVALID_INPUT",
             "Guest upload requires --export-token FILE to preserve management credentials",
         )
-    if getattr(args, "stream_json", False):
-        total_bytes: Optional[int] = None
-        try:
-            if Path(args.target).is_file():
-                total_bytes = Path(args.target).stat().st_size
-        except OSError:
-            total_bytes = None
-        emit_event(args, {"event": "upload_start", "total_files": 1, "total_bytes": total_bytes})
+    total_bytes: Optional[int] = None
+    try:
+        if Path(args.target).is_file():
+            total_bytes = Path(args.target).stat().st_size
+    except OSError:
+        total_bytes = None
+    emit_event(args, {"event": "upload_start", "total_files": 1, "total_bytes": total_bytes})
     single_key: Optional[str] = None
     if idem_key_arg is not None:
         single_plan_hash = compute_plan_hash(
@@ -514,19 +513,18 @@ def _execute_upload(
         expected=upload_expected,
         replace=bool(getattr(args, "replace", False)),
     )
-    if getattr(args, "stream_json", False):
-        emit_event(
-            args,
-            {
-                "event": "file_done",
-                "file": str(args.target),
-                "ok": bool(data.get("ok", True)),
-                "skipped": False,
-                "file_id": data.get("file_id"),
-                "size": data.get("size"),
-                "sha256": data.get("sha256"),
-            },
-        )
+    emit_event(
+        args,
+        {
+            "event": "file_done",
+            "file": str(args.target),
+            "ok": bool(data.get("ok", True)),
+            "skipped": False,
+            "file_id": data.get("file_id"),
+            "size": data.get("size"),
+            "sha256": data.get("sha256"),
+        },
+    )
     if not data.get("ok", True):
         envelope["data"] = data
         raise GofileError("PARTIAL_FAILURE", "Upload completed, but publishing failed")

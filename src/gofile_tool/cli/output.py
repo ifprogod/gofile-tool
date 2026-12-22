@@ -108,8 +108,10 @@ def emit(
     compact: bool = False,
 ) -> None:
     """Render one envelope as JSON, plain text, or Rich output, translating warnings."""
+    from gofile_tool.cli.transfer_progress import stop
     from gofile_tool.i18n import translate
 
+    stop()  # clear the live progress bar before the final envelope renders
     if envelope.get("warnings"):
         envelope = dict(envelope, warnings=[translate(w) for w in envelope["warnings"]])
     if mode == "json":

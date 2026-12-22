@@ -222,7 +222,7 @@ nhỏ, không có giấy phép hoặc đã ngừng cập nhật, vì đã cho t�
 
 ## 6. Yêu cầu môi trường
 
-- Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ: mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
+- Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94) — rất hoan nghênh PR và người thử): mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
 - Python **3.11 trở lên** (mức tối thiểu mới cho toàn dự án, gồm `[mcp]`).
 - Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
@@ -831,7 +831,7 @@ python tools/dev.py check                                    # toàn bộ qualit
   throttling, refresh identity, i18n, error mapping, đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
 - Matrix CI: Ubuntu/macOS × Python 3.11–3.14, push repo và chạy CI để kiểm chứng
-  nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ: mã nguồn dùng
+  nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94)): mã nguồn dùng
   descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được
   trên Windows. Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
 
@@ -1318,3 +1318,7 @@ gft watch ./dataset --folder-id FOLDER_ID --hash-cache ./.gft-hashes.sqlite --ma
 gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 7 --token-file ./account.token --json
 gft tui --once --token-file ./account.token
 ```
+
+---
+
+**Nếu tool tiết kiệm thời gian cho bạn, một ★ star trên GitHub là cách ủng hộ đơn giản nhất** — chỉ 1 click, giúp project dễ tìm thấy hơn: **[⭐ Star on GitHub](https://github.com/ifprogod/gofile-tool)**
