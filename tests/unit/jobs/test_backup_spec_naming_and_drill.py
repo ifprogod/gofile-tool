@@ -89,7 +89,11 @@ def test_classify_backup_name_recognises_legacy_and_timestamped_names() -> None:
     )
 
 
-def test_next_archive_name_is_unique_per_second() -> None:
+def test_next_archive_name_is_unique_per_second(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Freeze the wall clock: a real second boundary between the two calls would
+    # legitimately mint a fresh (non-colliding) name and break the suffix check.
+    # This flaked once in CI (ubuntu-3.11) exactly that way.
+    monkeypatch.setattr("time.strftime", lambda fmt, *args, **kwargs: "20260101T000000Z")
     job = BackupJob("nightly", Path("."), "f")
     client = FolderClient([])
     first = _next_archive_name(client, job)

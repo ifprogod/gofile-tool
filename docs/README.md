@@ -30,6 +30,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhấ
 - [Xử lý sự cố, chẩn đoán và phục hồi](guides/troubleshooting.vi.md)
 - [Tích hợp rclone: backend chính thức và endpoint `gft serve`](guides/rclone.vi.md) · [English rclone guide](guides/rclone.en.md)
 - [Câu hỏi thường gặp](guides/faq.vi.md)
+- Công thức shell trong [`examples/`](https://github.com/ifprogod/gofile-tool/tree/main/examples): [xoay token pool khi 429](https://github.com/ifprogod/gofile-tool/blob/main/examples/rotate-tokens.sh) · [upload thư mục](https://github.com/ifprogod/gofile-tool/blob/main/examples/upload-folder.sh) · [tải theo danh sách link](https://github.com/ifprogod/gofile-tool/blob/main/examples/download-links.sh)
 - [Đối chiếu Gofile API và tương thích](guides/gofile-api-compatibility.vi.md)
 - [Di chuyển giữa các phiên bản](guides/migration.vi.md)
 
