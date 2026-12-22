@@ -132,6 +132,53 @@ def test_sequential_download_cleanup_and_no_secrets(invocation, capsys, monkeypa
     assert not Path(seen[1][1]).exists()
 
 
+def _age(path: Path, hours: float) -> None:
+    stamp = time.time() - hours * 3600
+    os.utime(path, (stamp, stamp))
+
+
+def test_execute_sweeps_stale_temp_dirs_and_warns(invocation, capsys, monkeypatch):
+    parent = Path(invocation[2])
+    stale = parent / "gft-download-check-killed"
+    stale.mkdir()
+    _age(stale, 48)
+    fresh = parent / "gft-download-check-fresh"
+    fresh.mkdir()
+    monkeypatch.setenv("GOFILE_TOKEN", "SYNTHETIC_SECRET")
+    fake_client(monkeypatch)
+    assert td.main(invocation + ["--execute", "--unlimited"]) == 0
+    result = output(capsys)
+    assert result["warnings"] == [
+        "Removed 1 stale gft-download-check-* temp directory older than 24 h "
+        "(left behind by a terminated run)"
+    ]
+    assert not stale.exists()
+    assert fresh.exists()
+    assert (parent / "keep.txt").read_text() == "unrelated user data"
+
+
+def test_sweep_failure_is_swallowed_and_never_fails_the_command(tmp_path, monkeypatch) -> None:
+    from gofile_tool.jobs.temp_downloads import cleanup as cleanup_module
+
+    def explode(**kwargs):
+        raise GofileError("INVALID_INPUT", "sweep boom")
+
+    monkeypatch.setattr(cleanup_module, "cleanup_temp_dirs", explode)
+    args = SimpleNamespace(temp_root=str(tmp_path))
+    warnings: list[str] = []
+    td._sweep_stale_temp_dirs(args, warnings)
+    assert warnings == []
+
+
+def test_sweep_without_matches_adds_no_warning(tmp_path) -> None:
+    (tmp_path / "keep.txt").write_text("data")
+    args = SimpleNamespace(temp_root=str(tmp_path))
+    warnings: list[str] = []
+    td._sweep_stale_temp_dirs(args, warnings)
+    assert warnings == []
+    assert (tmp_path / "keep.txt").exists()
+
+
 def test_payload_budget_stops_new_targets_and_counts_overshoot(invocation, capsys, monkeypatch):
     monkeypatch.setenv("GOFILE_TOKEN", "SYNTHETIC_SECRET")
     fake_client(monkeypatch)

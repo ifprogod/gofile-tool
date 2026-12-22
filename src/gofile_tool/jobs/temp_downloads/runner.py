@@ -191,6 +191,23 @@ def _execute(args: argparse.Namespace, targets: list[str]) -> dict[str, Any]:
     return result
 
 
+def _sweep_stale_temp_dirs(args: argparse.Namespace, warnings: list[str]) -> None:
+    """Remove age-gated leftovers of killed runs; a sweep failure never fails the command."""
+    try:
+        from gofile_tool.jobs.temp_downloads.cleanup import cleanup_temp_dirs
+
+        result = cleanup_temp_dirs(target=args.temp_root, apply=True)
+        removed = int(result["removed"])
+    except (GofileError, OSError):
+        return
+    if removed:
+        noun = "directory" if removed == 1 else "directories"
+        warnings.append(
+            f"Removed {removed} stale gft-download-check-* temp {noun} older than 24 h "
+            "(left behind by a terminated run)"
+        )
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the disposable download check, print its envelope, and return the exit code."""
     envelope: dict[str, Any] = {
@@ -227,6 +244,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "retention_reset": None,
             }
         else:
+            _sweep_stale_temp_dirs(args, envelope["warnings"])
             envelope["data"] = _execute(args, targets)
             if envelope["data"]["failed"]:
                 raise GofileError(

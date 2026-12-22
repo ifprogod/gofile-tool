@@ -13,6 +13,11 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Automatic sweep of stale download-check temp directories (PR #103):** before an `--execute`
+  run creates its temporary directory, leftover `gft-download-check-*` directories older than
+  24 h (orphans of killed or timed-out runs) are removed age-gated and without following
+  symlinks, and the envelope reports the count as a warning; a sweep failure never fails the
+  command. This closes limitation #4 of the 2026-12-20 analysis.
 - **Experimental labels and the operational-limits table in the CLI reference (PR #102):**
   `gft help restore` / `gft help empty-recycle` and the reference's manage row now state that
   the upstream recycle/restore endpoints are experimental (the runtime warning already existed),
