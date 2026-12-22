@@ -274,6 +274,7 @@ def pack_upload(
     shard_targets = _prepare_shard_targets(client, shard_clients, base_name, pack_folder_id)
     end = time.monotonic() + float(getattr(client, "deadline", 3600))
     parts_meta: dict[int, dict[str, Any]] = {}
+    wire_sizes: dict[int, int] = {}
     errors: list[BaseException] = []
     lock = threading.Lock()
     done_bytes = 0
@@ -338,6 +339,7 @@ def pack_upload(
                                 "sha256": plain_sha_hex,
                             }
                         res["codec"] = codec
+                        res["wire_size"] = wire_len
             if res is None:
                 if direct:
                     res = gated(
@@ -395,6 +397,7 @@ def pack_upload(
                 entry["shard_code"] = s_code
             with lock:
                 parts_meta[idx] = entry
+                wire_sizes[idx] = int(res.get("wire_size", length))
                 done_bytes += length
                 current_done = done_bytes
             if progress_callback is not None:
@@ -463,4 +466,11 @@ def pack_upload(
         "parity_shards": parity_shards,
         "signed": SIGNATURE_FIELD in manifest,
         "manifest_file_id": mres["file_id"],
+        "compression": {
+            "enabled": compression,
+            "parts_compressed": sum(1 for p in ordered_parts if p.get("codec")),
+            "parts_total": len(ordered_parts),
+            "wire_bytes": sum(wire_sizes[i] for i in range(len(ordered_parts))),
+            "plain_bytes": sum(p["size"] for p in ordered_parts),
+        },
     }
