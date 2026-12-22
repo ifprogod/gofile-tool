@@ -209,7 +209,7 @@ unlicensed or unmaintained ones, for showing me how many ways there are to solve
 
 ## 6. Requirements
 
-- Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet: the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
+- Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94) — PRs and testers welcome): the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
 - Python **3.11+** (the new minimum for the full project, including `[mcp]`).
 - Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
@@ -482,7 +482,7 @@ The `0.2.4` baseline suite collected `3,095` tests in `318` test modules at chec
 Local HTTP fixtures cover crashes, malformed responses, source replacement,
 locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
 are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×
-Python 3.11–3.14. Windows is not in the matrix and is not supported yet: the runtime
+Python 3.11–3.14. Windows is not in the matrix and is not supported yet ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94)): the runtime
 relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
 not run there. Docker runtime and long endurance runs require separate validation.
 
@@ -835,3 +835,7 @@ gft watch ./dataset --folder-id FOLDER_ID --hash-cache ./.gft-hashes.sqlite --ma
 gft lifecycle FOLDER_ID --lifecycle-action audit --token-file ./account.token --json
 gft tui --once --token-file ./account.token
 ```
+
+---
+
+**If this tool saves you time, a GitHub star is the simplest way to help it grow** — one click makes the project much easier to find: **[⭐ Star on GitHub](https://github.com/ifprogod/gofile-tool)**

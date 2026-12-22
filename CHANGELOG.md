@@ -13,6 +13,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Live upload progress bar in rich mode:** interactive upload runs render a transient
+  `rich` progress bar (file count, current file, planned bytes) when stdout is a TTY and
+  neither `--stream-json` nor `--json` is active. Progress reaches the terminal over a
+  private side channel (the supervised worker writes it; the parent tails it), so the
+  JSON/plain envelopes and the `--stream-json` JSON Lines contract stay byte-identical;
+  the bar is cleared before the final panel renders.
 - **Adaptive wire compression for `pack-upload`:** each part samples its first MiB and, when a
   codec promises a clear win, ships compressed (`deflate` from the stdlib, or `zstd` when the
   `gofile-tool[zstd]` extra is installed) while the manifest records the per-part codec; downloads

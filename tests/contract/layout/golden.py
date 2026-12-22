@@ -150,6 +150,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_tui_panes.py",
         "test_tui_snapshot.py",
         "test_tui_snapshot_loop.py",
+        "test_transfer_progress.py",
     ),
     "unit/cli/engine": (
         "test_auth_workflows.py",
