@@ -109,9 +109,17 @@ def _write_chunks(
     range_end: int,
     end: float,
 ) -> None:
+    # Logical progress is tagged per destination so a restart-from-zero can
+    # discard exactly this file's earlier attempt bytes (PR #100).
+    segment = ("whole", str(store.path))
     with store.open(".part", "ab" if offset else "wb") as fh:
+        if not offset:
+            # Truncating the partial discards bytes a previous attempt already
+            # counted; without this rollback logical progress overshoots the
+            # file size while retries re-download the same range.
+            telemetry.rollback_segment(segment)
         done = offset
-        for chunk in r.iter_content(1 << 20):
+        for chunk in r.iter_content(self.limiter.read_size()):
             self.remaining(end)
             if chunk:
                 done += len(chunk)
@@ -120,7 +128,7 @@ def _write_chunks(
                 if done > range_end:
                     raise GofileError("INTEGRITY_ERROR", "Response exceeds advertised range")
                 self.limiter.consume(len(chunk), end, self.cancel_event)
-                telemetry.note_chunk(len(chunk))
+                telemetry.note_chunk(len(chunk), segment=segment)
                 fh.write(chunk)
         fh.flush()
         os.fsync(fh.fileno())

@@ -50,7 +50,9 @@ def test_segmented_transfer_single_segment_and_full_body_fallback(
             token="tok",
             retries=retries,
             cancel_event=None,
-            limiter=SimpleNamespace(consume=lambda *a, **k: None),
+            limiter=SimpleNamespace(
+                consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+            ),
             remaining=lambda end: 30.0,
             pause=lambda *a, **k: None,
             session=Sess,
@@ -128,7 +130,9 @@ def test_segmented_transfer_retry_and_worker_error_branches(
             token="tok",
             retries=retries,
             cancel_event=None,
-            limiter=SimpleNamespace(consume=lambda *a, **k: None),
+            limiter=SimpleNamespace(
+                consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+            ),
             remaining=lambda end: 30.0,
             pause=lambda *a, **k: None,
             session=Sess,
@@ -297,7 +301,9 @@ def test_segmented_adaptive_starts_the_deadline_after_both_gates(
         token="tok",
         retries=0,
         cancel_event=None,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         remaining=lambda end: 30.0,
         pause=lambda *a, **k: None,
         session=Sess,

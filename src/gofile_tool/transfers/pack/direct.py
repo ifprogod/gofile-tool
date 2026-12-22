@@ -215,7 +215,7 @@ def _direct_pwrite_unpack(
                                 state.retry_after = r.headers.get("Retry-After")
                                 if r.status_code != 200:
                                     raise transient_status_error(r.status_code, "Pack part fetch")
-                                for chunk in r.iter_content(1 << 20):
+                                for chunk in r.iter_content(client.limiter.read_size()):
                                     client.remaining(end)
                                     if chunk:
                                         # The limiter paces real wire bytes; the

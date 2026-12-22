@@ -39,6 +39,16 @@ class BandwidthLimiter:
         self.lock = threading.Lock()
         self.next_slot = 0.0
 
+    def read_size(self, default: int = 1 << 20) -> int:
+        """Return the stream read granularity for the current ceiling.
+
+        Without a rate ceiling the default (1 MiB) keeps syscall overhead low.
+        With a ceiling, every pacing slot carries one small read instead, so the
+        wire sees evenly spaced bursts no larger than the slot rather than a
+        full megabyte per slot.
+        """
+        return (64 << 10) if self.rate else default
+
     def consume(self, amount: int, end: float, cancel: Optional[_CancelSignal] = None) -> None:
         """Pace `amount` bytes within the deadline, then count and report them."""
         if amount <= 0:

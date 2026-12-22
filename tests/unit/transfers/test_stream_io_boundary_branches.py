@@ -27,7 +27,9 @@ def test_stream_io_boundary_branches(
 ) -> None:
     dummy_client = SimpleNamespace(
         remaining=lambda end: 30.0,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         cancel_event=None,
         upload_region="fastest",
     )
@@ -93,7 +95,9 @@ def test_stream_io_boundary_branches(
             deadline=30.0,
             upload_region=region,
             cancel_event=None,
-            limiter=SimpleNamespace(consume=lambda *a, **k: None),
+            limiter=SimpleNamespace(
+                consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+            ),
             remaining=lambda end: 30.0,
             new_account=lambda end=None: setattr(su_holder["c"], "token", "minted"),
             set_public=lambda *a, **k: None,
@@ -132,7 +136,9 @@ def test_stream_io_boundary_branches(
             token=None,
             deadline=30.0,
             cancel_event=None,
-            limiter=SimpleNamespace(consume=lambda *a, **k: None),
+            limiter=SimpleNamespace(
+                consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+            ),
             remaining=lambda end: 30.0,
             walk=lambda code, password=None, _end=None: list(files),
             session=_SdSess,

@@ -36,7 +36,9 @@ def test_pack_upload_url_and_stream_gating(
     f_slice.write_bytes(b"abcdef")
     dummy_client = SimpleNamespace(
         remaining=lambda end: 30.0,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         cancel_event=None,
         upload_region="fastest",
     )
@@ -65,7 +67,9 @@ def test_pack_slice_stream_and_zero_disk_upload_errors(
     f_slice.write_bytes(b"abcdef")
     dummy_client = SimpleNamespace(
         remaining=lambda end: 30.0,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         cancel_event=None,
         upload_region="fastest",
     )
@@ -117,7 +121,9 @@ def test_pack_slice_stream_and_zero_disk_upload_errors(
             token="tok",
             upload_region="auto",
             remaining=lambda end: 30.0,
-            limiter=SimpleNamespace(consume=lambda *a, **k: None),
+            limiter=SimpleNamespace(
+                consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+            ),
             cancel_event=None,
             session=lambda m=m: ErrSess(m),
         )
@@ -140,7 +146,9 @@ def test_pack_upload_validation_and_chunk_failures(
     f_slice.write_bytes(b"abcdef")
     dummy_client = SimpleNamespace(
         remaining=lambda end: 30.0,
-        limiter=SimpleNamespace(consume=lambda *a, **k: None),
+        limiter=SimpleNamespace(
+            consume=lambda *a, **k: None, read_size=lambda default=1 << 20: default
+        ),
         cancel_event=None,
         upload_region="fastest",
     )

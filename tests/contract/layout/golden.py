@@ -374,6 +374,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_download_worker_fallback_branches.py",
         "test_segmented_download_worker_branches.py",
         "test_segmented_range_download.py",
+        "test_write_chunks_progress.py",
     ),
     "unit/transfers/pack": ("test_pack_raw_upload.py",),
     "unit/transfers/upload": (

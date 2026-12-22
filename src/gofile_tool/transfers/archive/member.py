@@ -220,7 +220,9 @@ def _stream_member_to_store(
                                     raise transient_status_error(
                                         r.status_code, "Archive member range fetch"
                                     )
-                                framed = _iter_exact_frames(r.iter_content(1 << 20), frame_sizes)
+                                framed = _iter_exact_frames(
+                                    r.iter_content(client.limiter.read_size()), frame_sizes
+                                )
                                 for meta, frame in zip(frame_entries, framed):
                                     client.remaining(end)
                                     client.limiter.consume(
@@ -287,7 +289,7 @@ def _stream_member_to_store(
                                     raise transient_status_error(
                                         r.status_code, "Archive member range fetch"
                                     )
-                                for chunk in r.iter_content(1 << 20):
+                                for chunk in r.iter_content(client.limiter.read_size()):
                                     client.remaining(end)
                                     if chunk:
                                         client.limiter.consume(
