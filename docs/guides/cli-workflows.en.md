@@ -14,7 +14,7 @@ gft help stream-upload
 gft help skill
 ```
 
-Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `64` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
+Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `65` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
 
 | Group | Commands in `0.2.5` |
 |---|---|

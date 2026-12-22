@@ -15,7 +15,7 @@ gft help archive-upload
 gft help skill
 ```
 
-`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `64` lệnh trong danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
+`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `65` lệnh trong danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
 
 | Nhóm | Các lệnh trong `0.2.5` |
 |---|---|

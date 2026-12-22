@@ -12,6 +12,8 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Installation and extras](https://ifprogod.github.io/gofile-tool/guides/installation/)
 - [Upload files from the command line](https://ifprogod.github.io/gofile-tool/guides/cli-upload/)
 - [Downloads from the command line](https://ifprogod.github.io/gofile-tool/guides/downloads/)
+- [CLI workflows: sync, streaming, encrypted archives, backup](https://ifprogod.github.io/gofile-tool/guides/cli-workflows/)
+- [Offline operations, SQLite journals and the download queue](https://ifprogod.github.io/gofile-tool/guides/operations-and-queue/)
 - [Policy & guardrails (`gft.policy.toml`)](https://ifprogod.github.io/gofile-tool/guides/policy-and-guardrails/)
 - [FAQ](https://ifprogod.github.io/gofile-tool/guides/faq/)
 - [MCP server for Claude / Cursor: GofileToolMCPResultV1 output schema and advisory tool annotations](https://ifprogod.github.io/gofile-tool/guides/mcp/)
@@ -19,9 +21,13 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Gofile website token rotation (why downloaders break)](https://ifprogod.github.io/gofile-tool/guides/gofile-token-rotation/)
 - [Troubleshooting and error codes](https://ifprogod.github.io/gofile-tool/guides/troubleshooting/)
 - [rclone integration: official backend and gft serve endpoint](https://ifprogod.github.io/gofile-tool/guides/rclone/)
+- [Gofile API cross-reference and compatibility](https://ifprogod.github.io/gofile-tool/guides/gofile-api-compatibility/)
+- [Migration between versions](https://ifprogod.github.io/gofile-tool/guides/migration/)
 - [CLI reference](https://ifprogod.github.io/gofile-tool/reference/cli/)
 - [Automation contract (JSON envelope, exit codes)](https://ifprogod.github.io/gofile-tool/reference/automation_contract/)
 - [Runtime limits](https://ifprogod.github.io/gofile-tool/reference/limits/)
+- [Gofile API audit](https://ifprogod.github.io/gofile-tool/reference/gofile_api_audit/)
+- [Public Gofile endpoint inventory](https://ifprogod.github.io/gofile-tool/reference/gofile_api_inventory/)
 - Vietnamese translations: https://ifprogod.github.io/gofile-tool/vi/
 
 ## Machine-readable

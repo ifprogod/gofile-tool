@@ -11,6 +11,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.6 — Unreleased
 
+### Fixed
+
+- **Progress-bar review hardening (PR #95 follow-up):** the side-channel tail only consumes
+  complete lines (a half-written event is never dropped), filenames are Rich-markup-escaped so
+  names like `[final].pdf` cannot break the bar, `--no-color`/`NO_COLOR` now apply to the bar's
+  console, `finish()` always tears the bar down (even when the worker dies before the envelope),
+  an unwritable temp dir can no longer fail unrelated rich commands, and the `/go/<channel>/`
+  tracking redirects wait for deferred analytics before navigating away.
+
 ### Added
 
 - **Live upload progress bar in rich mode:** interactive upload runs render a transient
