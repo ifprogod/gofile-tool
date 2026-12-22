@@ -200,6 +200,34 @@ def test_begin_disabled_returns_empty(monkeypatch):
     transfer_progress.finish()
 
 
+def test_on_start_hook_runs_once_before_first_frame(monkeypatch):
+    """The supervisor's Status-stop hook fires exactly once, when the bar
+    first renders (PR #98: spinner and bar must not share the line)."""
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    calls: list[int] = []
+    transfer_progress.begin(_args(), console=_console(), on_start=lambda: calls.append(1))
+    transfer_progress.note_event({"event": "upload_start", "total_files": 2, "total_bytes": 100})
+    transfer_progress.note_event({"event": "file_done", "file": "a.bin"})
+    transfer_progress.finish()
+    assert calls == [1]
+
+
+def test_on_start_absent_is_safe(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    transfer_progress.begin(_args(), console=_console())
+    transfer_progress.note_event({"event": "upload_start", "total_files": 1, "total_bytes": 1})
+    transfer_progress.finish()  # must not raise without a hook
+
+
+def test_begin_disabled_never_keeps_on_start(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", _Tty())
+    calls: list[int] = []
+    assert transfer_progress.begin(_args(format="json"), on_start=lambda: calls.append(1)) == {}
+    assert transfer_progress._on_start is None
+    transfer_progress.note_event({"event": "upload_start", "total_files": 1, "total_bytes": 1})
+    assert calls == []
+
+
 def test_tail_feeds_events_before_and_after_finish(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(sys, "stdout", _Tty())
     seen: list[str] = []
