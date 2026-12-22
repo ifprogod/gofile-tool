@@ -545,6 +545,35 @@ def _execute_upload(
     return data
 
 
+def _record_website_script_sha(sha: Optional[str], warnings: list[str]) -> None:
+    """Warn once when Gofile's website script changed since the last doctor run.
+
+    The baseline lives under `$XDG_STATE_HOME/gofile-tool`; a failed read or
+    write is best-effort and never fails the doctor report itself.
+    """
+    if not sha:
+        return
+    from gofile_tool.telemetry import state_dir
+
+    path = state_dir() / "website-script.sha256"
+    try:
+        previous = path.read_text(encoding="utf-8").strip() if path.is_file() else None
+    except OSError:
+        previous = None
+    if previous and previous != sha:
+        warnings.append(
+            "Gofile's website script changed since the last doctor run "
+            f"({previous[:12]} -> {sha[:12]}); website tokens may fail until gofile-tool "
+            "adapts. Update the tool and re-run `gft doctor`; see the troubleshooting "
+            "guide for the recovery playbook."
+        )
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(sha + "\n", encoding="utf-8")
+    except OSError:
+        pass  # best-effort state; a failed write must not fail doctor
+
+
 def _execute_doctor(client: _DispatchClient, args: Namespace, envelope: dict[str, Any]) -> object:
     data: dict[str, Any]
     data = {
@@ -586,7 +615,9 @@ def _execute_doctor(client: _DispatchClient, args: Namespace, envelope: dict[str
                 data["website_token_error"] = error.as_dict()
             else:
                 data["website_token_provider"] = PROVIDER_READY
-                data["website_script_sha256"] = getattr(client.provider, "script_sha256", None)
+                script_sha = getattr(client.provider, "script_sha256", None)
+                data["website_script_sha256"] = script_sha
+                _record_website_script_sha(script_sha, envelope.setdefault("warnings", []))
     return data
 
 

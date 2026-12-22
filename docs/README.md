@@ -28,6 +28,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhấ
 - [Python SDK v3 (`Gofile`, `AsyncGofile`)](guides/python-sdk.vi.md)
 - [Xoay website token — vì sao tool tải vỡ](guides/gofile-token-rotation.vi.md)
 - [Xử lý sự cố, chẩn đoán và phục hồi](guides/troubleshooting.vi.md)
+- [Tích hợp rclone: backend chính thức và endpoint `gft serve`](guides/rclone.vi.md) · [English rclone guide](guides/rclone.en.md)
 - [Câu hỏi thường gặp](guides/faq.vi.md)
 - [Đối chiếu Gofile API và tương thích](guides/gofile-api-compatibility.vi.md)
 - [Di chuyển giữa các phiên bản](guides/migration.vi.md)

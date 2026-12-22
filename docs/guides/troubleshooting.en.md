@@ -99,12 +99,17 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 
 # Clear idle lock files no process holds:
 gft clean-locks ./downloads --json
+
+# Sweep gft-download-check-* temp dirs a SIGKILL/power loss left behind:
+gft cleanup --json                 # preview only (default)
+gft cleanup --apply --json         # delete directories idle for over 24h
 ```
 
 - `--resume` is rejected with `INVALID_INPUT` when the source, content, account or destination changed since job creation; with `PARTIAL_FAILURE` when unreconciled `inflight` records remain; with `COLLISION` when the job exists and `--resume` was not passed.
 - `job-reconcile` classifies each record: `confirmed_done`, `absent_reset_pending`, `confirmed_folder`, `absent_folder`. Multiple matching results are `PARTIAL_FAILURE` (“Ambiguous remote state”), never auto-pick one.
 - **Never** hand-delete `state.part.json` / `state.sqlite3` to force a fresh upload, that duplicates every file already pushed to the destination. If duplicates already exist on Gofile, inspect with `gft dedup FOLDER_ID --recursive --json` then clean with `gft dedup FOLDER_ID --recursive --apply --yes --json`.
 - Leftover `.enqueue-<id>` directories after an incident are safely skipped; a complete-but-corrupt job directory reports a clear error instead of vanishing.
+- `gft cleanup` sweeps `gft-download-check-*` directories left by a SIGKILL or power loss: preview by default, remove only what has been idle longer than `--older-than` (default `24h`), and never follow symlinks.
 
 ## 7. Decode failures (`INTEGRITY_ERROR`), archive extraction (`INVALID_INPUT`, `LIMIT_EXCEEDED`) and `COLLISION`
 
@@ -121,7 +126,25 @@ gft clean-locks ./downloads --json
 - Tool results contain only `code` and a fixed remediation message; `BUSY` means `--max-concurrent` is reached; `RESULT_TOO_LARGE` means the JSON exceeded `--max-result-bytes`. See the [MCP guide](mcp.md).
 - To verify the bundled Agent Skill package, run `gft skill check --json`; after upgrading, run `gft skill install -o ~/.claude/skills --force --json`.
 
-## 9. Things not to do
+## 9. When Gofile changes its API (website script and token breakage)
+
+Gofile is an unofficial API: the website script (`wt.obf.js`), its salt and the token window change without notice. The tool fetches the script at runtime and `gft doctor` fingerprints it, so a change is visible before it turns into mysterious failures:
+
+```bash
+# Fingerprint the website script; doctor compares it with the previous run:
+gft doctor --json
+# -> "website_script_sha256": "…"
+# When the script changed, doctor warns once with both hashes (old -> new).
+```
+
+Recovery playbook:
+
+1. Upgrade gofile-tool and re-run `gft doctor`; the change warning disappears once the new script is handled.
+2. If tokens then fail with `AUTH_REQUIRED` / `ACCESS_DENIED`, switch `--auth-mode` (section 3): `quickjs` is the fastest to fix, `browser` needs Playwright, `api` skips website tokens entirely (account permissions still apply).
+3. Website tokens rotate on a 4-hour bucket — read [website token rotation](gofile-token-rotation.md) before assuming the tool broke.
+4. If it still fails, open an issue with the `gft doctor --json` output (script SHA and provider state only — never your token).
+
+## 10. Things not to do
 
 - Never pass tokens, passwords or private keys via `argv`, shell history variables, or URLs.
 - Do not use `--retry-guest` unless you accept creating additional guest accounts.

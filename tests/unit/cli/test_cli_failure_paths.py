@@ -318,3 +318,42 @@ def test_worker_result_tolerates_blanks_garbage_and_non_object_json(capsys):
         if line.strip().startswith("{")
     ]
     assert [ev.get("event") for ev in events] == ["upload_start"]
+
+
+def test_website_script_baseline_warns_on_change(monkeypatch, tmp_path):
+    from gofile_tool.cli.commands import _record_website_script_sha
+
+    monkeypatch.setattr("gofile_tool.telemetry.state_dir", lambda: tmp_path / "state")
+    warnings = []
+    _record_website_script_sha("aaa111", warnings)  # first run: silent baseline
+    _record_website_script_sha("aaa111", warnings)  # unchanged: silent
+    assert warnings == []
+    _record_website_script_sha("bbb222", warnings)  # changed: warns with both shas
+    assert len(warnings) == 1
+    assert "aaa111" in warnings[0] and "bbb222" in warnings[0]
+    baseline = tmp_path / "state" / "website-script.sha256"
+    assert baseline.read_text().strip() == "bbb222"
+
+
+def test_website_script_baseline_is_best_effort(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    from gofile_tool.cli.commands import _record_website_script_sha
+
+    monkeypatch.setattr("gofile_tool.telemetry.state_dir", lambda: tmp_path / "state")
+    warnings = []
+    _record_website_script_sha(None, warnings)  # no sha: nothing recorded
+    assert warnings == [] and not (tmp_path / "state").exists()
+
+    # an unreadable baseline behaves like a first run
+    baseline = tmp_path / "state" / "website-script.sha256"
+    baseline.parent.mkdir(parents=True)
+    baseline.write_text("old\n")
+    monkeypatch.setattr(Path, "read_text", Mock(side_effect=OSError("denied")))
+    _record_website_script_sha("newsha", warnings)
+    assert warnings == []
+
+    # an unwritable state file never fails the report
+    monkeypatch.setattr(Path, "write_text", Mock(side_effect=OSError("denied")))
+    _record_website_script_sha("newsha2", warnings)
+    assert warnings == []

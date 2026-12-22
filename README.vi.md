@@ -974,7 +974,7 @@ Thay `JOB_ID` bằng ID trả từ `add`/`list`. Giới hạn **`1.000.000` job/
 - Mới bắt đầu: [cài đặt/nâng cấp/gỡ bỏ](docs/guides/installation.vi.md).
 - Cần mọi flag/default: [catalog parser](docs/reference/cli-options.md).
 - Tích hợp Python: [SDK lifecycle và exception](docs/guides/python-sdk.vi.md).
-- Chẩn đoán/recovery: [troubleshooting](docs/guides/troubleshooting.vi.md).
+- Chẩn đoán/recovery: [troubleshooting](docs/guides/troubleshooting.vi.md), [tích hợp rclone](docs/guides/rclone.vi.md).
 - Tải xuống chi tiết (segments, cache, region-probe): [downloads](docs/guides/downloads.vi.md).
 - Chính sách bảo vệ `gft.policy.toml`: [policy & guardrails](docs/guides/policy-and-guardrails.vi.md).
 - Chuyển từ 0.2.1: [migration](docs/guides/migration.md); MCP dependency đổi SDK 1.30 → 2.3.

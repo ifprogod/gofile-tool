@@ -31,6 +31,26 @@ def test_clean_locks_dispatch_defaults_to_preview(
     assert calls == [(target, False), (target, True)]
 
 
+def test_cleanup_dispatch_defaults_to_preview(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from gofile_tool.cli.expansion_handlers import dispatch_local
+
+    calls: list[tuple[object, bool, float]] = []
+
+    def cleanup(target: object, *, apply: bool, older_than: float) -> dict[str, Any]:
+        calls.append((target, apply, older_than))
+        return {"applied": apply, "older_than": older_than}
+
+    monkeypatch.setattr("gofile_tool.jobs.temp_downloads.cleanup.cleanup_temp_dirs", cleanup)
+    target = str(tmp_path)
+    preview = Namespace(cmd="cleanup", target=target, older_than=3600)
+    assert dispatch_local(preview) == {"applied": False, "older_than": 3600.0}
+    applied = Namespace(cmd="cleanup", target=target, apply=True)
+    assert dispatch_local(applied) == {"applied": True, "older_than": 86400.0}
+    assert calls == [(target, False, 3600.0), (target, True, 86400.0)]
+
+
 def test_extended_dispatch_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls: dict[str, Any] = {}
 

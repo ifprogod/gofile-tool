@@ -22,6 +22,18 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   connect timeouts on pack part/buffer POSTs back off with `Retry-After` and replay within the
   configured attempts, matching the regular upload path instead of failing the whole pack on the
   first transient rejection.
+- **`gft cleanup` removes crash-left temp directories:** previews orphaned
+  `gft-download-check-*` directories (SIGKILL/power-loss leftovers), deletes only what has been
+  idle longer than `--older-than` (default `24h`) with `--apply`, and never follows symlinks.
+- **`gft doctor` warns when Gofile's website script changes:** the script SHA-256 from the last
+  run is kept under `$XDG_STATE_HOME/gofile-tool`; a changed hash produces one warning with both
+  hashes (old → new) before token failures start.
+- **rclone integration guide** (`docs/guides/rclone.{en,vi}.md`): the official rclone `gofile`
+  backend fed by an exported gft account token, and `gft serve` WebDAV/S3 endpoints for syncing
+  Gofile with other rclone services.
+- **Troubleshooting playbook for API changes** (`docs/guides/troubleshooting`): a new section 9
+  walks through detecting and recovering from website-script/token changes; section 6 now covers
+  `gft cleanup`.
 
 ### Changed
 

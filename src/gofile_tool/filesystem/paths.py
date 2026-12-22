@@ -32,7 +32,7 @@ def normalize_code(value: object) -> str:
             raise GofileError("INVALID_INPUT", "Expected an HTTPS gofile.io/d/<code> URL")
         match = re.fullmatch(r"/d/([A-Za-z0-9-]+)/?", u.path)
         if not match:
-            raise GofileError("INVALID_INPUT", "Invalid Gofile URL path")
+            raise GofileError("INVALID_INPUT", "Invalid Gofile URL path; expected /d/<code>")
         value = match[1]
     if not re.fullmatch(r"[A-Za-z0-9-]{1,128}", value):
         raise GofileError("INVALID_INPUT", "Invalid content code")

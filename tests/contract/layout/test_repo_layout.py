@@ -148,6 +148,8 @@ DOCS = (
     "docs/guides/python-sdk.vi.md",
     "docs/guides/quickstart.en.md",
     "docs/guides/quickstart.vi.md",
+    "docs/guides/rclone.en.md",
+    "docs/guides/rclone.vi.md",
     "docs/guides/troubleshooting.en.md",
     "docs/guides/troubleshooting.vi.md",
     "docs/index.en.md",
