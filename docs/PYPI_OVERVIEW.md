@@ -12,7 +12,7 @@
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-![Bản ghi thật của gft 0.2.4: lập kế hoạch upload offline, kiểm chứng SHA-256 và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
+![Bản ghi thật của gft 0.2.5: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
 
 **Phiên bản tài liệu: `0.2.5` · Beta · Python ≥3.11 · Apache-2.0**
 

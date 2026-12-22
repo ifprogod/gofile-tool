@@ -17,9 +17,9 @@
 
 **Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md) · [Thảo luận](https://github.com/ifprogod/gofile-tool/discussions)
 
-![Phiên terminal chạy gft lập kế hoạch upload offline, kiểm tra SHA-256 và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
+![Phiên terminal chạy gft 0.2.5: upload thật lên gofile.io, tải về có kiểm chứng và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
 
-*Bản ghi màn hình thật của `gft 0.2.4` ở chế độ `--dry-run`, không có byte nào được gửi lên mạng.*
+*Bản ghi màn hình thật của `gft 0.2.5`: upload thật lên gofile.io và tải về có kiểm chứng, thu trong một phiên terminal.*
 
 ## Bắt đầu trong 5 phút
 
@@ -282,7 +282,7 @@ Sau khi di chuyển checkout, cài lại editable package (`.pth`/shebang có th
 
 ## 8. Làm quen nhanh
 
-![Phiên terminal chạy gft lập kế hoạch upload offline, kiểm tra SHA-256 và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
+![Phiên terminal chạy gft 0.2.5: upload thật lên gofile.io, tải về có kiểm chứng và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
 
 ```bash
 # Metadata nội dung được phép truy cập
@@ -923,7 +923,11 @@ của dịch vụ.
 
 ## 24. Giao diện terminal và hiệu năng
 
-Bản ghi màn hình thật của `gft 0.2.4` nằm ở [đầu README](docs/assets/quickstart.gif). Ảnh minh họa lệnh `gft commands` (dữ liệu giả lập, dựng bằng Rich) xem trong [CLI reference](docs/reference/cli.md).
+Bản ghi màn hình thật của `gft 0.2.5` nằm ở [đầu README](docs/assets/quickstart.gif), thanh tiến trình upload trực tiếp nằm [ngay dưới](docs/assets/progress-bar.gif). Ảnh minh họa lệnh `gft commands` (dữ liệu giả lập, dựng bằng Rich) xem trong [CLI reference](docs/reference/cli.md).
+
+![Phiên terminal với thanh tiến trình upload tăng theo từng file trong một upload thật](docs/assets/progress-bar.gif)
+
+*Thanh upload Rich trong bản ghi thật: spinner Status phủ giai đoạn lập kế hoạch, rồi thanh giữ một dòng terminal ổn định trong khi tám file được upload.*
 
 ### Chế độ hiển thị
 
