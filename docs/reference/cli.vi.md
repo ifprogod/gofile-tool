@@ -13,7 +13,7 @@
 | `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `pack-heal`, `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
 | `account` | `guest`, `login`, `register`, `account`, `servers` |
-| `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
+| `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
 | `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
@@ -170,6 +170,8 @@ gft webui --once --json
 - `--deadline N`: budget cứng của supervisor chuỗi tiến trình (`7200s` cho lệnh truyền tải; `300s` trường hợp khác). Khi hết deadline, supervisor cố terminate chuỗi tiến trình worker; kiểm trạng thái từ xa trước khi chạy lại mutation.
 - `--retries N` (`-r`): `0..100` (mặc định `2`), áp cho GET tất định và upload bị từ chối HTTP `429`/`5xx` hoặc chưa từng gửi, với backoff/jitter lũy thừa và xử lý `Retry-After`; upload không rõ kết quả và các mutation nội dung khác không bị replay, và tạo tài khoản khách chỉ replay với `--retry-guest`.
 - Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.5`.
+
+- **Giới hạn vận hành (caps cứng):** `--workers` 1..1024 (mặc định `4`) và `--upload-workers` 1..256 (mặc định `1`); `--download-workers` 1..1024 cùng `--download-segments` 1..128; job bền vững và planning quét tối đa `10.000.000` file mỗi job/link (`--max-files` mặc định `10_000_000`, độ sâu `1024`); MCP `--max-plan-files` 1..10.000.000 (mặc định `1000`) và tối đa 10 tool mỗi phiên. Khi bật `--limit-rate`, stream đọc 64 KiB mỗi slot định độ để burst bị giới hạn theo một slot.
 
 ## 9. Biến môi trường & đầu vào bí mật
 

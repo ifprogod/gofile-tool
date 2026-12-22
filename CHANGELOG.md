@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Experimental labels and the operational-limits table in the CLI reference (PR #102):**
+  `gft help restore` / `gft help empty-recycle` and the reference's manage row now state that
+  the upstream recycle/restore endpoints are experimental (the runtime warning already existed),
+  and section 8 lists the hard caps — worker and segment bounds, the 10,000,000-file job/link
+  scan limit, MCP plan/tool bounds, and the 64 KiB pacing-slot read granularity under
+  `--limit-rate`.
+
 - **The `auto` token fallback is loud and preflightable (PR #101):** `--auth-mode auto` still
   falls back from QuickJS to the browser as documented, but now prints one `gft-notice:` line
   on stderr the first time it does (the supervisor forwards it after the spinner stops, so
