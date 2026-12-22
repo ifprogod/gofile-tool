@@ -135,6 +135,11 @@ def _process_worker_result(
         code = 6
     else:
         envelope = parsed
+    # Surface fixed provider notices (e.g. the auto→browser token fallback) on the
+    # user's stderr; this runs after the rich spinner stopped, so no line fights.
+    for line in stderr.splitlines():
+        if line.startswith("gft-notice:"):
+            print(line, file=sys.stderr, flush=True)
     tail = stderr_tail(stderr)
     if tail and code:
         envelope.setdefault("warnings", []).append(

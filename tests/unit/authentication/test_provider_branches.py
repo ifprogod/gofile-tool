@@ -18,7 +18,9 @@ from gofile_tool.authentication.quickjs_provider import QuickJSTokenProvider
 from gofile_tool.authentication.token_pool import read_token_pool_file
 
 
-def test_provider_auto_fallback_and_quickjs_builder(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_provider_auto_fallback_and_quickjs_builder(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     qjs = build_token_provider("quickjs")
     assert isinstance(qjs, QuickJSTokenProvider)
 
@@ -37,6 +39,11 @@ def test_provider_auto_fallback_and_quickjs_builder(monkeypatch: pytest.MonkeyPa
     assert auto.get("tok123") == "browser-wt"
     assert auto.backend == "browser"
     assert auto.script_sha256 == "a" * 64
+    # The fallback must announce itself once on stderr (PR #101), then stay quiet.
+    first = capsys.readouterr().err
+    assert "gft-notice:" in first and "gofile-tool[quickjs]" in first
+    assert auto.get("tok456") == "browser-wt"
+    assert "gft-notice:" not in capsys.readouterr().err
     auto.invalidate()
 
 

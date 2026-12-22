@@ -139,6 +139,7 @@ class AutoTokenProvider:
         self.browser = BrowserTokenProvider(proxy=proxy, sandbox=sandbox, proxy_prefix=proxy_prefix)
         self.script_sha256: Optional[str] = None
         self.backend: Optional[str] = None
+        self._fallback_notified = False
 
     def get(self, token: str, timeout: float = 45, window_offset: int = 0) -> str:
         """Return a website token from QuickJS, falling back to the browser provider."""
@@ -155,6 +156,16 @@ class AutoTokenProvider:
             wt = self.browser.get(token, timeout=timeout, window_offset=window_offset)
             self.script_sha256 = self.browser.script_sha256
             self.backend = "browser"
+            if not self._fallback_notified:
+                # The fallback stays available (documented `auto` behavior) but must not be
+                # silent: a browser run costs hundreds of MB and seconds of startup.
+                self._fallback_notified = True
+                print(
+                    "gft-notice: quickjs token provider unavailable — used the browser provider; "
+                    "install 'gofile-tool[quickjs]' for ~80 ms tokens or pass --auth-mode quickjs",
+                    file=sys.stderr,
+                    flush=True,
+                )
             return wt
 
     def invalidate(self) -> None:
