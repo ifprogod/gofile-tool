@@ -122,6 +122,7 @@ Các lệnh này được parser CLI thực thi nhưng không được `gft comm
 | `backup-run` | `bj` | Chạy một job backup khai báo trên thư mục sở hữu | `JOB_SPEC` (`.json`, hoặc `.toml` trên Python 3.11+ / với `tomli`) |
 | `backup-drill` | `bd` | Khôi phục backup mới nhất vào thư mục cách ly và so từng file bằng SHA-256 | `JOB_SPEC`, `-o/--out WORK_DIRECTORY` (bắt buộc) |
 | `schedule` | `sch` | Chạy job backup theo interval, một lần hoặc số vòng có chặn | `JOB_SPEC` có `schedule`, `--once`, `--max-cycles N` (`0` liên tục), `--watch-interval` giây poll |
+| `schedule-recipe` | — | Sinh unit systemd/launchd/Windows đã kiểm chứng cho lệnh lặp (`doctor`, `queue-drain`, `sync-mirror`); không giữ state | `RECIPE`, `--platform`, `--every DURATION`, `--at HH:MM`, `--unit-name`, `--folder-id` + `--local-dir` (sync-mirror) |
 | `plugin-list` | — | Liệt kê plugin lưu trữ và version plugin API semver (offline) | `--json` |
 | `controlplane-user-add` | — | Tạo principal RBAC và in token dùng một lần của nó | `SUBJECT`, `--role viewer\|operator\|admin`, `--audit-log FILE` (mặc định `.gft-controlplane-audit.jsonl`) |
 | `audit-verify` | — | Xác minh chuỗi hash của tệp nhật ký JSONL control-plane (trả `INTEGRITY_ERROR` nếu chuỗi bị đứt) | `AUDIT_JSONL` |

@@ -285,6 +285,18 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
             apply=bool(getattr(args, "apply", False)),
             older_than=float(getattr(args, "older_than", 86400)),
         )
+    if args.cmd == "schedule-recipe":
+        from gofile_tool.cli.schedule_recipes import render_recipe
+
+        return render_recipe(
+            args.target,
+            platform=args.platform,
+            every=args.every,
+            at=args.at,
+            unit_name=args.unit_name,
+            folder_id=args.folder_id,
+            local_dir=args.local_dir,
+        )
     if args.cmd == "plugin-list":
         return run_plugin_list_command(args)
     if args.cmd == "controlplane-user-add":

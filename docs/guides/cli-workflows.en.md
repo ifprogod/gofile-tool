@@ -199,6 +199,24 @@ gft webui --once --json
 - `backup-drill` restores the latest backup into an isolated directory and compares every file by SHA-256 without touching the source. `schedule` runs on the spec's interval: `--once` for a single run, `--max-cycles N` to bound the cycles (`0` = continuous).
 - `controlplane-user-add` prints a one-time token and stores only its SHA-256 digest; `audit-verify` returns `INTEGRITY_ERROR` on a broken hash chain. `webui` binds loopback only unless `--allow-remote` is combined with a strong `GFT_WEB_TOKEN`; wildcard binds are always refused.
 
+### Recurring commands without a job spec (`gft schedule-recipe`)
+
+```bash
+# Daily health check at 03:00 as a user systemd timer (service + timer pair printed as JSON):
+gft schedule-recipe doctor --json | jq -r '.data.units[] | "\(.filename)\n\(.content)"'
+
+# Queue drain every 10 minutes as a launchd agent:
+gft schedule-recipe queue-drain --platform launchd --every 10m --json
+
+# Mirror sync every 15 minutes as a Windows scheduled task:
+gft schedule-recipe sync-mirror --platform windows --every 15m \
+  --folder-id FOLDER_ID --local-dir /srv/mirror --json
+```
+
+- `schedule-recipe` renders the unit files plus the exact install steps and keeps no state — your service manager owns the schedule afterwards. Every recipe embeds a real `gft` command line, so a broken command line can never be scheduled.
+- Recipes: `doctor` (daily `03:00` by default), `queue-drain` (every `5m`), `sync-mirror` (every `15m`; requires `--folder-id` and `--local-dir`). Override with `--every DURATION` or `--at HH:MM` (mutually exclusive); `--unit-name` renames the generated unit.
+- Platforms: `systemd` (default; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist into `~/Library/LaunchAgents/`), `windows` (`schtasks /create` in a `.cmd`).
+
 ## 9. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)
 
 ```bash
