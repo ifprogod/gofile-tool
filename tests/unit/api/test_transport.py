@@ -186,3 +186,24 @@ def test_guest_account_creation_is_never_automatically_replayed(monkeypatch, g, 
     assert error.value.retryable is False
     assert "may have been created" in str(error.value)
     assert g.token is None
+
+
+def test_error_limits_hint_names_quota_and_points_at_gft_quota(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=403, payload={"status": "error-limits"})])
+    with pytest.raises(GofileError, match="quota exceeded") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "ACCESS_DENIED"
+    assert e.value.api_status == "error-limits"
+    assert "gft quota" in str(e.value)
+    assert s.request.call_count == 1
+
+
+def test_notpremium_hint_names_premium_only_operations(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=401, payload={"status": "error-notPremium"})])
+    with pytest.raises(GofileError, match="Premium-only") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "ACCESS_DENIED"
+    assert "does not confirm" in str(e.value)
+    assert s.request.call_count == 1

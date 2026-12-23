@@ -94,3 +94,87 @@ def test_verify_rejects_explicitly_empty_sha256(tmp_path):
     envelope, code, _ = cli_run(["verify", str(target), "--sha256", "", "--json"])
     assert code == 2
     assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+def test_quota_premium_reports_credit_and_omits_free_reference() -> None:
+    """Premium pay-as-you-go: credit balance/rates replace the free-tier reference."""
+    with Gofile(token="premium-tok", auth_mode="api") as client:
+        client.manage = MagicMock(  # type: ignore[method-assign]
+            return_value={
+                "status": "ok",
+                "data": {
+                    "id": "prem1",
+                    "tier": "premium",
+                    "premiumType": "credit",
+                    "rootFolder": "rootp",
+                    "credit": 1.94,
+                    "currency": "USD",
+                    "creditMinMonthlyPrice": 10,
+                    "creditStorageRate": 3,
+                    "creditTrafficRate": 2,
+                    "statsCurrent": {"storage": 43_181_797, "fileCount": 3, "folderCount": 8},
+                    "ipTraffic": {"2026": {"12": {"23": 1_000}}},
+                },
+            }
+        )
+        q = compute_quota(client, today=date(2026, 12, 23))
+    assert q["tier"] == "premium"
+    assert q["credit"] == 1.94
+    assert q["credit_currency"] == "USD"
+    assert q["premium_type"] == "credit"
+    assert q["credit_min_monthly_price"] == 10
+    assert q["credit_storage_rate_per_tb_month"] == 3
+    assert q["credit_traffic_rate_per_tb"] == 2
+    assert q["free_tier_reference_cap_bytes"] is None
+    assert q["free_tier_reference_used_pct"] is None
+
+
+def test_account_emits_free_tier_warning_and_stays_quiet_for_premium(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    token_file = tmp_path / "account.token"
+    token_file.write_text("tok-value\n", encoding="utf-8")
+    token_file.chmod(0o600)
+    state = {
+        "payload": {
+            "status": "ok",
+            "data": {"id": "g1", "tier": "guest", "rootFolder": "r1"},
+        }
+    }
+
+    def fake_manage(self: object, action: str, *args: object, **kwargs: object) -> dict:
+        assert action == "account"
+        return dict(state["payload"])
+
+    monkeypatch.setattr(Gofile, "manage", fake_manage)
+
+    envelope, code, _ = cli_run(["account", "--token-file", str(token_file), "--json"])
+    assert code == 0
+    assert any("guest tier" in w for w in envelope["warnings"])
+    assert any("free-tier limits" in w for w in envelope["warnings"])
+
+    state["payload"] = {
+        "status": "ok",
+        "data": {"id": "p1", "tier": "premium", "rootFolder": "r2"},
+    }
+    envelope2, code2, _ = cli_run(["account", "--token-file", str(token_file), "--json"])
+    assert code2 == 0
+    assert not any("free-tier limits" in w for w in envelope2["warnings"])
+
+
+def test_record_tier_warnings_handles_edge_shapes() -> None:
+    """Every branch of the account tier warning helper: non-dict, missing tier, tiers."""
+    from gofile_tool.cli.commands import _record_tier_warnings
+
+    env: dict = {}
+    _record_tier_warnings(None, env)  # non-dict result
+    _record_tier_warnings({"status": "ok", "data": None}, env)  # no account payload
+    _record_tier_warnings({"status": "ok", "data": {"rootFolder": "r"}}, env)  # tier missing
+    assert env.get("warnings") is None or env == {}
+
+    _record_tier_warnings({"status": "ok", "data": {"tier": "standard"}}, env)
+    assert any(w.startswith("standard tier: ") for w in env["warnings"])
+
+    env2: dict = {}
+    _record_tier_warnings({"status": "ok", "data": {"tier": "premium"}}, env2)
+    assert env2 == {}

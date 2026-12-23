@@ -619,6 +619,23 @@ def _execute_doctor(client: _DispatchClient, args: Namespace, envelope: dict[str
     return data
 
 
+def _record_tier_warnings(result: Any, envelope: dict[str, Any]) -> None:
+    """Surface free-tier limits after `gft account` so surprises show up up front."""
+    if not isinstance(result, dict):
+        return
+    account = result.get("data")
+    tier = account.get("tier") if isinstance(account, dict) else None
+    if not isinstance(tier, str) or tier == "premium":
+        return
+    limits = (
+        "free-tier limits apply: ephemeral storage (about 10 days without downloads), "
+        "100 GB / 30 days traffic counted per IP address, 10,000 contents; "
+        "API listings, search, copy, move, import, and direct links require Premium"
+    )
+    prefix = "guest tier: " if tier == "guest" else f"{tier} tier: "
+    envelope.setdefault("warnings", []).append(prefix + limits)
+
+
 def execute(
     client: _DispatchClient,
     args: Namespace,
@@ -649,6 +666,8 @@ def execute(
         return job_status(args.job_dir, summary=bool(getattr(args, "summary", False)))
     if command in COMMANDS:
         data = execute_extended(client, args, password)
+        if command == "account":
+            _record_tier_warnings(data, envelope)
         if command == "batch" and data["failed"]:
             envelope["data"] = data
             raise GofileError("PARTIAL_FAILURE", "Some batch jobs failed")

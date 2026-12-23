@@ -40,6 +40,10 @@ def compute_quota(client: Any, *, today: Optional[date] = None) -> dict[str, Any
             daily.append({"date": day.isoformat(), "bytes": b})
 
     pct = round((rolling_30d / FREE_TRAFFIC_REFERENCE_BYTES) * 100.0, 2)
+    # Free accounts are measured against the observed ~100 GB / 30-day IP cap;
+    # premium pay-as-you-go accounts are billed instead of capped, so the free-tier
+    # reference does not apply and the credit balance/rates are reported instead.
+    is_premium = data.get("tier") == "premium"
     return {
         "account_id": data.get("id"),
         "tier": data.get("tier"),
@@ -49,8 +53,14 @@ def compute_quota(client: Any, *, today: Optional[date] = None) -> dict[str, Any
         "folder_count": _count(stats.get("folderCount")),
         "ip_traffic_today_bytes": today_bytes,
         "ip_traffic_30d_bytes": rolling_30d,
-        "free_tier_reference_cap_bytes": FREE_TRAFFIC_REFERENCE_BYTES,
-        "free_tier_reference_used_pct": pct,
+        "free_tier_reference_cap_bytes": None if is_premium else FREE_TRAFFIC_REFERENCE_BYTES,
+        "free_tier_reference_used_pct": None if is_premium else pct,
+        "credit": data.get("credit"),
+        "credit_currency": data.get("currency"),
+        "premium_type": data.get("premiumType"),
+        "credit_min_monthly_price": data.get("creditMinMonthlyPrice"),
+        "credit_storage_rate_per_tb_month": data.get("creditStorageRate"),
+        "credit_traffic_rate_per_tb": data.get("creditTrafficRate"),
         "active_days": daily,
     }
 
