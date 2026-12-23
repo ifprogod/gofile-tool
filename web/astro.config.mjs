@@ -140,6 +140,10 @@ export default defineConfig({
               slug: 'guides/gofile-api-compatibility',
               translations: { vi: 'Tương thích API Gofile' },
             },
+            {
+              slug: 'guides/free-vs-premium',
+              translations: { vi: 'Miễn phí & Premium' },
+            },
             { slug: 'guides/migration', translations: { vi: 'Di chuyển & tương thích' } },
           ],
         },
