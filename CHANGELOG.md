@@ -23,6 +23,7 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   the same bind policy, preflight, DNS-rebinding protection, and `--http-token-file` bearer
   guard as `streamable-http`; `--path` defaults to `/sse` on that transport.
 
+- **`tools.quality.bench_rate` (PR #109):** publishable `--limit-rate` conformance measurement (analysis item 4.4) — a loopback download under a low ceiling asserts that no full one-second window carries more than `rate × 1.2` bytes and exits non-zero on a violation. Sample run on this workspace: peak window exactly `1.00×` the `512 KiB/s` ceiling, averages ≈98.3% of the ceiling, `violations: []`; documented with the local-observation disclaimer in the testing guide.
 - **`gft schedule-recipe` (PR #108):** the stage-1 schedule recipes from the upgrade analysis — render verified **systemd** (`.service` + `.timer`), **launchd** (`plist`), and **Windows** (`schtasks` `.cmd`) units for three recurring commands: `doctor` (daily `03:00`), `queue-drain` (every `5m`), and `sync-mirror` (every `15m`; requires `--folder-id` + `--local-dir`). Every recipe embeds a real `gft` command line; the envelope carries the exact install steps and keeps **no state**. Override with `--every` / `--at` (mutually exclusive), rename with `--unit-name`; documented with tested examples in the CLI reference and the workflows guide.
 - **MCP progress notifications for the transfer tools (PR #105, closes #87):** a new
   `--progress` flag (off by default) makes `gofile_download` and `gofile_upload` emit
