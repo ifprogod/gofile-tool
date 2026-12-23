@@ -95,3 +95,40 @@ def test_launcher_http_policy_is_explicit(
         launcher._is_loopback(host)
         for host in ("localhost", "LOCALHOST", "127.0.0.1", "::1", "0.0.0.0", "example.com")
     ] == [True, True, True, True, False, False]
+
+
+def test_sse_transport_uses_the_http_policy_with_legacy_defaults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Legacy `sse` shares the bind policy; `--path` defaults to `/sse` there."""
+    captured: dict[str, Any] = {}
+
+    class Fake:
+        def run(self, *, transport: str, **kwargs: Any) -> None:
+            captured.update(transport=transport, **kwargs)
+
+    monkeypatch.setattr(server, "create_server", lambda *a, **kw: Fake())
+    monkeypatch.setattr(launcher, "_preflight_bind", lambda host, port: None)
+    monkeypatch.delenv("GFT_MCP_HTTP_TOKEN", raising=False)
+    root = tmp_path / "read"
+    root.mkdir()
+    base = ["--read-root", str(root), "--transport", "sse"]
+
+    assert launcher.main(base) == 0
+    assert {k: v for k, v in captured.items() if k != "transport_security"} == {
+        "transport": "sse",
+        "host": "127.0.0.1",
+        "port": 8000,
+        "sse_path": "/sse",
+    }
+    assert captured["transport_security"] is not None
+    assert capsys.readouterr().err == ""
+
+    # An explicit path wins, and the HTTP-only flag set behaves as on streamable-http.
+    assert launcher.main([*base, "--path", "/legacy", "--port", "9002"]) == 0
+    assert captured["sse_path"] == "/legacy" and captured["port"] == 9002
+    assert launcher.main(["--read-root", str(root), "--path", "/x"]) == 2
+    assert "require --transport streamable-http" in capsys.readouterr().err
+    for flag in ("--port=0", "--path=mcp"):
+        assert launcher.main([*base, flag]) == 2
+        assert "Invalid MCP policy" in capsys.readouterr().err

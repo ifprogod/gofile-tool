@@ -64,19 +64,19 @@ async def _send_unauthorized(send: Send) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
-def install_bearer_guard(server: Any, token: str) -> None:
-    """Wrap the SDK app factory so every streamable-http app carries the guard.
+def install_bearer_guard(server: Any, token: str, *, factory: str = "streamable_http_app") -> None:
+    """Wrap an SDK app factory (``streamable_http_app`` or ``sse_app``) with the guard.
 
     ``MCPServer.run`` builds the Starlette app internally, so the launcher wraps the public
-    ``streamable_http_app`` factory on the instance before delegating to ``run`` unchanged.
+    factory on the instance before delegating to ``run`` unchanged.
     """
-    factory = getattr(server, "streamable_http_app", None)
-    if not callable(factory):  # pragma: no cover - defensive: MCPServer always has the factory
-        raise RuntimeError("streamable-http app factory is unavailable")
+    app_factory = getattr(server, factory, None)
+    if not callable(app_factory):  # pragma: no cover - defensive: MCPServer always has it
+        raise RuntimeError(f"{factory} is unavailable")
 
     def guarded(**kwargs: Any) -> Any:
-        app = factory(**kwargs)
+        app = app_factory(**kwargs)
         app.add_middleware(BearerAuthMiddleware, token=token)
         return app
 
-    server.streamable_http_app = guarded
+    setattr(server, factory, guarded)

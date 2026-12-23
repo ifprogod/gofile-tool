@@ -32,8 +32,9 @@ def _serve_http(
     server: _Server,
     http_policy: tuple[str, int, str],
     http_bearer: Optional[str],
+    transport: str,
 ) -> int:
-    """Bind-check, guard, and serve the streamable-http transport; return the exit code."""
+    """Bind-check, guard, and serve an HTTP transport (`streamable-http` or `sse`); exit code."""
     host, port, path = http_policy
     bind_error = _preflight_bind(host, port)
     if bind_error:
@@ -53,14 +54,24 @@ def _serve_http(
     if http_bearer is not None:
         from gofile_tool.integrations.mcp.auth import install_bearer_guard
 
-        install_bearer_guard(server, http_bearer)
-    server.run(
-        transport="streamable-http",
-        host=host,
-        port=port,
-        streamable_http_path=path,
-        transport_security=_transport_security(host),
-    )
+        factory = "sse_app" if transport == "sse" else "streamable_http_app"
+        install_bearer_guard(server, http_bearer, factory=factory)
+    if transport == "sse":
+        server.run(
+            transport="sse",
+            host=host,
+            port=port,
+            sse_path=path,
+            transport_security=_transport_security(host),
+        )
+    else:
+        server.run(
+            transport="streamable-http",
+            host=host,
+            port=port,
+            streamable_http_path=path,
+            transport_security=_transport_security(host),
+        )
     return 0
 
 
@@ -122,9 +133,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument(
         "--transport",
-        choices=("stdio", "streamable-http"),
+        choices=("stdio", "streamable-http", "sse"),
         default="stdio",
-        help="MCP transport mode: stdio (default) or streamable-http",
+        help="MCP transport mode: stdio (default), streamable-http, or sse (legacy clients)",
     )
     parser.add_argument(
         "--progress",
@@ -155,7 +166,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument(
         "--path",
-        help=f"streamable-http endpoint path (default {DEFAULT_HTTP_PATH})",
+        help=(
+            f"HTTP endpoint path (default {DEFAULT_HTTP_PATH} for streamable-http, /sse for sse)"
+        ),
     )
     parser.add_argument(
         "--auth-mode",
@@ -280,4 +293,4 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if http_policy is None:
         server.run(transport=args.transport)
         return 0
-    return _serve_http(server, http_policy, http_bearer)
+    return _serve_http(server, http_policy, http_bearer, args.transport)

@@ -194,5 +194,19 @@ def test_non_loopback_warning_points_at_the_token_flag(
 
 
 def test_install_bearer_guard_requires_the_sdk_factory() -> None:
-    with pytest.raises(RuntimeError, match="app factory"):
+    with pytest.raises(RuntimeError, match="unavailable"):
         install_bearer_guard(object(), "token")
+
+
+def test_bearer_guard_wraps_the_sse_app_factory() -> None:
+    from starlette.applications import Starlette
+
+    class SseFake:
+        def sse_app(self, **kwargs: Any) -> Any:
+            return Starlette()
+
+    fake = SseFake()
+    install_bearer_guard(fake, "legacy-token", factory="sse_app")
+    app = fake.sse_app(sse_path="/sse")
+    assert app.user_middleware[0].cls is BearerAuthMiddleware
+    assert app.user_middleware[0].kwargs == {"token": "legacy-token"}
