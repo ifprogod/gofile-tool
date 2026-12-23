@@ -97,6 +97,29 @@ def format_size(value: object) -> str:
     return f"{tenths // 10}.{tenths % 10} PiB"
 
 
+def compression_mention(data: object) -> Optional[str]:
+    """One-line terminal mention of a pack-inspect compression summary, if present."""
+    if not isinstance(data, dict) or not isinstance(data.get("compression"), dict):
+        return None
+    summary = data["compression"]
+    parts = data.get("parts")
+    total = len(parts) if isinstance(parts, list) else 0
+    counts = summary.get("codec_counts")
+    codec_text = ""
+    if isinstance(counts, dict) and counts:
+        codec_text = " (" + ", ".join(f"{k}: {v}" for k, v in counts.items()) + ")"
+    compressed = summary.get("parts_compressed", 0)
+    line = f"compression: {compressed}/{total} parts{codec_text}"
+    if isinstance(summary.get("wire_bytes"), int):
+        line += (
+            f" · wire {format_size(summary['wire_bytes'])}"
+            f" of {format_size(summary.get('total_size'))}"
+        )
+    else:
+        line += " · wire size not recorded"
+    return line
+
+
 def emit(
     envelope: dict[str, Any],
     mode: str = "json",
@@ -161,6 +184,9 @@ def emit(
 def _emit_plain(envelope: dict[str, Any]) -> None:
     """Render one envelope as plain text."""
     print(("OK" if envelope["ok"] else "ERROR") + " · " + str(envelope["command"] or "gft"))
+    mention = compression_mention(envelope["data"])
+    if mention:
+        print(mention)
     if envelope["error"]:
         print(envelope["error"]["code"] + ": " + envelope["error"]["message"])
         if envelope["error"].get("suggestion"):
@@ -179,6 +205,9 @@ def _rich_data_panel(console: Any, data: Any, accent: str, rows: int) -> None:
 
     from gofile_tool.cli.presentation import render_records
 
+    mention = compression_mention(data)
+    if mention:
+        console.print(Text(mention, style="dim"))
     if isinstance(data, dict) and "files" in data:
         files = data["files"]
         table = Table(

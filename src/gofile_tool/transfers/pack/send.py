@@ -393,6 +393,9 @@ def pack_upload(
             }
             if res.get("codec"):
                 entry["codec"] = res["codec"]
+            if res.get("wire_size") is not None:
+                # Persisted so `pack-inspect` can report real wire savings later.
+                entry["wire_size"] = res["wire_size"]
             if s_code is not None:
                 entry["shard_code"] = s_code
             with lock:

@@ -128,6 +128,49 @@ def _shard_presence(
     return present, missing_parts, missing_parity
 
 
+def _compression_summary(
+    manifest: Mapping[str, Any], parts: list[Mapping[str, Any]]
+) -> Optional[dict[str, Any]]:
+    """Summarize per-part codecs and wire sizes; `None` when the manifest records neither.
+
+    `wire_bytes` stays absent until every compressed part records its wire size
+    (plain parts contribute their size, which is their wire size by definition),
+    so older manifests never gain a zero-filled or estimated field.
+    """
+    if not any(part.get("codec") or part.get("wire_size") is not None for part in parts):
+        return None
+    codec_counts: dict[str, int] = {}
+    compressed = 0
+    wire_bytes = 0
+    wire_complete = True
+    entries: list[dict[str, Any]] = []
+    for part in parts:
+        codec = part.get("codec")
+        size = int(part["size"])
+        entry: dict[str, Any] = {"name": part["name"], "size": size}
+        if codec is not None:
+            compressed += 1
+            codec_counts[str(codec)] = codec_counts.get(str(codec), 0) + 1
+            entry["codec"] = codec
+            wire_size = part.get("wire_size")
+            if wire_size is None:
+                wire_complete = False
+            else:
+                wire_bytes += int(wire_size)
+                entry["wire_size"] = int(wire_size)
+        else:
+            wire_bytes += size
+        entries.append(entry)
+    summary: dict[str, Any] = {
+        "parts_compressed": compressed,
+        "codec_counts": codec_counts,
+    }
+    if wire_complete:
+        summary["wire_bytes"] = wire_bytes
+    summary["total_size"] = manifest["total_size"]
+    return {"summary": summary, "parts": entries}
+
+
 def pack_inspect(
     client: Any,
     code: str,
@@ -150,7 +193,7 @@ def pack_inspect(
     # can still heal as much as lost data parts do.
     intact_shards = (part_count - len(missing_parts)) + (len(parity_list) - len(missing_parity))
     healable = intact_shards >= part_count
-    return {
+    result: dict[str, Any] = {
         "ok": True,
         "pack_version": manifest["pack_version"],
         "original_name": manifest["original_name"],
@@ -167,3 +210,8 @@ def pack_inspect(
         "signed": SIGNATURE_FIELD in manifest,
         "signature_verified": sig_verified,
     }
+    compression = _compression_summary(manifest, manifest["parts"])
+    if compression is not None:
+        result["compression"] = compression["summary"]
+        result["parts"] = compression["parts"]
+    return result

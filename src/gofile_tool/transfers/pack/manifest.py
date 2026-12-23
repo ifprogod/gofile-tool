@@ -56,6 +56,7 @@ def _validate_parts(manifest: dict[str, Any], parts: list[Any]) -> tuple[set[str
             or not part["sha256"]
             or not _optional_str(part.get("shard_code"))
             or (codec is not None and codec not in ("deflate", "zstd"))
+            or (part.get("wire_size") is not None and not _is_count(part.get("wire_size")))
             or name in names
         ):
             raise _manifest_error(f"part #{position} has missing, malformed or duplicate fields")
