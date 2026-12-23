@@ -202,6 +202,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `--max-result-bytes` | `128KiB` | `>= 1024` | Trần JSON kết quả; vượt trần trả `RESULT_TOO_LARGE` |
 | `--transport` | `stdio` | `stdio`, `streamable-http` | Transport MCP |
 | `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | xem mục 8 | Chính sách bind của `streamable-http` |
+| `--http-token-file` | — | file riêng `0600` | Token Bearer mà mọi client `streamable-http` phải gửi (thay thế bằng env: `GFT_MCP_HTTP_TOKEN`) |
 
 Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …` ra `stderr` và thoát với mã `2` **trước khi** server khởi động. Các lỗi cấu hình khác cũng dùng cùng định dạng: thiếu `GOFILE_TOKEN` khi bật công cụ mạng (`AUTH_REQUIRED`), `--download-root` khi chưa có `--allow-network`, công cụ mở rộng khi chưa có `--allow-network`, và `--allow-upload` khi thiếu `--upload-folder-id`.
 
@@ -210,13 +211,14 @@ Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …`
 - `--host`, `--port`, `--path` chỉ có ý nghĩa với `streamable-http`; truyền chúng cùng `stdio` sẽ bị từ chối thay vì bị bỏ qua.
 - `--host` phải là địa chỉ IP hoặc hostname thuần (dạng `host:port`, đường dẫn, hoặc tên sai cú pháp bị từ chối); `--port` trong `1..65535`; `--path` phải bắt đầu bằng `/`, dài tối đa `256` ký tự, không chứa khoảng trắng, `?` hay `#`.
 - **Preflight bind**: launcher thử phân giải và bind thật trước khi khởi động; tên không phân giải được hoặc cổng đang bị chiếm được báo `Invalid MCP policy` (mã `2`).
-- Bind ngoài loopback sẽ in cảnh báo: mọi client chạm tới endpoint đều gọi được các công cụ đã cấp.
+- Bind ngoài loopback sẽ in cảnh báo: mọi client chạm tới endpoint đều gọi được các công cụ đã cấp; cảnh báo gợi ý `--http-token-file` khi chưa cấu hình token Bearer.
 - **Chống DNS rebinding** được bật cho **mọi** bind loopback (kể cả các địa chỉ khác trong `127.0.0.0/8` mà SDK không tự bảo vệ): `Host` lạ trả `421`, `Origin` lạ trả `403`. Danh sách cho phép là `127.0.0.1:*`, `localhost:*`, `[::1]:*` cùng `http://127.0.0.1:*`, `http://localhost:*`, `http://[::1]:*`, cộng thêm chính `--host` khi nó là loopback khác. Bind không phải loopback để nguyên mặc định của SDK (không allowlist) vì reverse proxy hoặc tunnel hợp lệ sẽ ghi lại `Host`.
-- Endpoint HTTP **không có xác thực riêng**: chỉ dùng sau reverse proxy có TLS và kiểm soát truy cập, hoặc trên loopback.
+- **Xác thực Bearer (tuỳ chọn):** đặt `--http-token-file` (file riêng `0600`, đọc theo cùng quy tắc file token tài khoản) hoặc biến môi trường `GFT_MCP_HTTP_TOKEN` để mọi request HTTP đều phải mang `Authorization: Bearer <token>`; thiếu hoặc sai credential nhận `401` kèm thách thức `WWW-Authenticate: Bearer` trước khi chạy MCP application. Truyền cả hai nguồn bị từ chối vì mơ hồ, và cờ bị từ chối trên `stdio` như các cờ HTTP-only khác. Không có token thì endpoint không có xác thực riêng: chỉ dùng sau reverse proxy có TLS và kiểm soát truy cập, hoặc trên loopback.
 
 ## 9. Bí mật và bảo mật
 
 - `GOFILE_TOKEN` cấp cho mọi công cụ từ xa; `GOFILE_PASSWORD` là mật khẩu thư mục dùng chung cho `info`, `walk`, `download`, `pack_inspect` và resource preview. Cả hai chỉ đọc từ môi trường của tiến trình server.
+- `GFT_MCP_HTTP_TOKEN` / `--http-token-file` chỉ giữ token Bearer cho client HTTP; token được so sánh hằng số thời gian, không bao giờ xuất hiện trong kết quả tool, và file tuân theo đúng quy tắc `0600` như file token tài khoản.
 - Passphrase kho mã hoá chỉ đi qua **tên biến môi trường** (`key_env`), không bao giờ đi qua giao thức.
 - Kết quả `gofile_info` chỉ giữ `id`, `type`, `name`, `size`, `md5`; `gofile_tree` chỉ giữ `id`, `path`, `size`, `md5`. Link tải, token, mật khẩu và trường `auth` không bao giờ xuất hiện trong kết quả MCP.
 - Root của operator phải là thư mục riêng, ổn định; các kiểm tra symlink là phòng thủ nhiều lớp, không phải sandbox chống lại tiến trình cục bộ độc hại.

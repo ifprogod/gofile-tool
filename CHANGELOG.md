@@ -13,6 +13,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Bearer authentication for the MCP `streamable-http` transport (PR #104):** a new
+  `--http-token-file` flag (private `0600` file, same rules as account token files) or the
+  `GFT_MCP_HTTP_TOKEN` environment variable makes every HTTP request present
+  `Authorization: Bearer <token>`; missing or wrong credentials receive `401` with a
+  `WWW-Authenticate` challenge before the MCP application runs. The guard is a pure-ASGI
+  middleware (streaming-safe), the non-loopback bind warning now points at the flag, and both
+  sources together or the flag on `stdio` are rejected as policy errors. Closes analysis
+  limitation #1 (safe remote onboarding).
 - **Automatic sweep of stale download-check temp directories (PR #103):** before an `--execute`
   run creates its temporary directory, leftover `gft-download-check-*` directories older than
   24 h (orphans of killed or timed-out runs) are removed age-gated and without following

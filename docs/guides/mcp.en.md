@@ -202,6 +202,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `--max-result-bytes` | `128KiB` | `>= 1024` | Result JSON ceiling; exceeding returns `RESULT_TOO_LARGE` |
 | `--transport` | `stdio` | `stdio`, `streamable-http` | MCP transport |
 | `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | see section 8 | Bind policy for `streamable-http` |
+| `--http-token-file` | — | private `0600` file | Bearer token every `streamable-http` client must send (env alternative: `GFT_MCP_HTTP_TOKEN`) |
 
 Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and exits with code `2` **before** the server starts. Other configuration errors share the format: missing `GOFILE_TOKEN` with network tools enabled (`AUTH_REQUIRED`), `--download-root` without `--allow-network`, extended tools without `--allow-network`, and `--allow-upload` without `--upload-folder-id`.
 
@@ -210,13 +211,14 @@ Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and
 - `--host`, `--port`, `--path` only apply to `streamable-http`; passing them with `stdio` is rejected rather than ignored.
 - `--host` must be a plain IP or hostname (forms with `host:port`, paths, or syntactic errors are rejected); `--port` is in `1..65535`; `--path` must start with `/`, be at most `256` characters, and contain no whitespace, `?` or `#`.
 - **Preflight bind**: the launcher resolves and binds for real before starting; unresolvable names or occupied ports surface as `Invalid MCP policy` (code `2`).
-- Binding outside loopback prints a warning: every client that can reach the endpoint can call the granted tools.
+- Binding outside loopback prints a warning: every client that can reach the endpoint can call the granted tools; the warning suggests `--http-token-file` when no bearer token is configured.
 - **DNS-rebinding protection** is enabled for **every** loopback bind (including other `127.0.0.0/8` addresses the SDK does not protect itself): unknown `Host` returns `421`, unknown `Origin` returns `403`. The allowlist is `127.0.0.1:*`, `localhost:*`, `[::1]:*` plus `http://127.0.0.1:*`, `http://localhost:*`, `http://[::1]:*`, together with `--host` itself when it is another loopback address. Non-loopback binds keep the SDK default (no allowlist) because a legitimate reverse proxy or tunnel will rewrite `Host`.
-- The HTTP endpoint has **no authentication of its own**: use it only behind a TLS reverse proxy with access control, or on loopback.
+- **Bearer authentication (optional):** set `--http-token-file` (a private `0600` file, read with the same rules as account token files) or the `GFT_MCP_HTTP_TOKEN` environment variable to require `Authorization: Bearer <token>` on **every** HTTP request; a missing or wrong credential receives `401` with a `WWW-Authenticate: Bearer` challenge before the MCP application runs. Passing both sources is rejected as ambiguous, and the flag is rejected on `stdio` like the other HTTP-only flags. Without a token the endpoint has no authentication of its own: use it only behind a TLS reverse proxy with access control, or on loopback.
 
 ## 9. Secrets and security
 
 - `GOFILE_TOKEN` is granted to every remote tool; `GOFILE_PASSWORD` is the shared folder password used by `info`, `walk`, `download`, `pack_inspect` and the resource preview. Both are read only from the server process environment.
+- `GFT_MCP_HTTP_TOKEN` / `--http-token-file` hold the HTTP client bearer token only; it is compared in constant time, never appears in tool results, and the file follows the same `0600` rules as account token files.
 - Repository passphrases travel only as an **environment variable name** (`key_env`), never across the protocol.
 - `gofile_info` results keep only `id`, `type`, `name`, `size`, `md5`; `gofile_tree` keeps only `id`, `path`, `size`, `md5`. Download links, tokens, passwords and the `auth` field never appear in MCP results.
 - Operator roots must be private, stable directories; the symlink checks are defence in depth, not a sandbox against a malicious local process.
