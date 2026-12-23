@@ -26,6 +26,9 @@ DEFAULT_HTTP_PORT = 8000
 DEFAULT_HTTP_PATH = "/mcp"
 
 
+DEFAULT_SSE_PATH = "/sse"
+
+
 _SDK_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
@@ -141,8 +144,9 @@ def _http_policy(
 ) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
     """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
 
-    `--host`, `--port`, `--path`, and `--http-token-file` apply only to `streamable-http`, so
-    passing them with `stdio` is rejected instead of silently ignored.
+    `--host`, `--port`, `--path`, and `--http-token-file` apply only to the HTTP transports
+    (`streamable-http`, legacy `sse`), so passing them with `stdio` is rejected instead of
+    silently ignored. `--path` defaults to `/mcp` on `streamable-http` and `/sse` on `sse`.
     """
     given = [
         flag
@@ -154,7 +158,7 @@ def _http_policy(
         )
         if value is not None
     ]
-    if args.transport != "streamable-http":
+    if args.transport not in ("streamable-http", "sse"):
         if given:
             return f"{', '.join(given)} require --transport streamable-http", None
         return None, None
@@ -164,7 +168,8 @@ def _http_policy(
     port = args.port if args.port is not None else DEFAULT_HTTP_PORT
     if not 1 <= port <= 65535:
         return "--port must be between 1 and 65535", None
-    path = args.path if args.path is not None else DEFAULT_HTTP_PATH
+    default_path = DEFAULT_HTTP_PATH if args.transport == "streamable-http" else DEFAULT_SSE_PATH
+    path = args.path if args.path is not None else default_path
     if (
         not path.startswith("/")
         or len(path) > 256
@@ -180,7 +185,7 @@ def _http_bearer(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]
     The stdio rejection of `--http-token-file` happens in `_http_policy` first; here only the
     `streamable-http` secret is resolved. Returns `(error, token)`.
     """
-    if args.transport != "streamable-http":
+    if args.transport not in ("streamable-http", "sse"):
         return None, None
     token, error = _bearer_secret(args)
     return error, token

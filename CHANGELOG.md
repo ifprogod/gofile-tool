@@ -13,6 +13,10 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Legacy `sse` transport for `gft-mcp` (PR #106):** `--transport sse` serves the
+  Server-Sent Events transport (`GET /sse`, `POST /messages/`) for older MCP clients with
+  the same bind policy, preflight, DNS-rebinding protection, and `--http-token-file` bearer
+  guard as `streamable-http`; `--path` defaults to `/sse` on that transport.
 - **MCP progress notifications for the transfer tools (PR #105, closes #87):** a new
   `--progress` flag (off by default) makes `gofile_download` and `gofile_upload` emit
   `notifications/progress` — start, every 10% of real bytes, and completion — when the

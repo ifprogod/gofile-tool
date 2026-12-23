@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái và kiến trúc
 
-`gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), yêu cầu **Python 3.11+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ hai transport: `stdio` (mặc định) và `streamable-http`.
+`gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), yêu cầu **Python 3.11+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ ba transport: `stdio` (mặc định), `streamable-http`, và transport kế thừa `sse` cho các client MCP cũ.
 
 Tối đa **10 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
 
@@ -91,6 +91,12 @@ Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager củ
 
 ```bash
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp
+```
+
+Client cũ chỉ biết SSE kết nối tới `GET /sse` (tin nhắn gửi tới `POST /messages/`) bằng `--transport sse` — cùng chính sách bind, preflight, chống rebinding và bearer guard `--http-token-file` đều áp dụng; `--path` mặc định là `/sse` trên transport này:
+
+```bash
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
 ## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.5`)
@@ -201,16 +207,17 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `--retries` | `0` | `0..100` | Số lần thử lại HTTP |
 | `--max-concurrent` | `1` | `>= 1` | Số cuộc gọi đồng thời trước khi trả `BUSY` |
 | `--max-result-bytes` | `128KiB` | `>= 1024` | Trần JSON kết quả; vượt trần trả `RESULT_TOO_LARGE` |
-| `--transport` | `stdio` | `stdio`, `streamable-http` | Transport MCP |
-| `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | xem mục 8 | Chính sách bind của `streamable-http` |
+| `--transport` | `stdio` | `stdio`, `streamable-http`, `sse` | Transport MCP (`sse` = client cũ) |
+| `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` (`/sse` trên `sse`) | xem mục 8 | Chính sách bind của các transport HTTP |
 | `--http-token-file` | — | file riêng `0600` | Token Bearer mà mọi client `streamable-http` phải gửi (thay thế bằng env: `GFT_MCP_HTTP_TOKEN`) |
 | `--progress` | tắt | cờ | Phát thông báo tiến trình cho công cụ truyền khi client gửi `progressToken` |
 
 Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …` ra `stderr` và thoát với mã `2` **trước khi** server khởi động. Các lỗi cấu hình khác cũng dùng cùng định dạng: thiếu `GOFILE_TOKEN` khi bật công cụ mạng (`AUTH_REQUIRED`), `--download-root` khi chưa có `--allow-network`, công cụ mở rộng khi chưa có `--allow-network`, và `--allow-upload` khi thiếu `--upload-folder-id`.
 
-## 8. Transport `streamable-http`
+## 8. Transport HTTP: `streamable-http` và `sse` kế thừa
 
-- `--host`, `--port`, `--path` chỉ có ý nghĩa với `streamable-http`; truyền chúng cùng `stdio` sẽ bị từ chối thay vì bị bỏ qua.
+- `--host`, `--port`, `--path` chỉ có ý nghĩa với các transport HTTP (`streamable-http`, `sse`); truyền chúng cùng `stdio` sẽ bị từ chối thay vì bị bỏ qua.
+- `--transport sse` phục vụ transport Server-Sent Events kế thừa (`GET /sse`, tin nhắn gửi `POST /messages/`) cho client MCP cũ; `--path` mặc định là `/sse` trên đó, và mọi quy tắc trong mục này — chính sách bind, preflight, chống DNS rebinding, bearer guard — áp dụng không đổi. Client mới nên ưu tiên `streamable-http`.
 - `--host` phải là địa chỉ IP hoặc hostname thuần (dạng `host:port`, đường dẫn, hoặc tên sai cú pháp bị từ chối); `--port` trong `1..65535`; `--path` phải bắt đầu bằng `/`, dài tối đa `256` ký tự, không chứa khoảng trắng, `?` hay `#`.
 - **Preflight bind**: launcher thử phân giải và bind thật trước khi khởi động; tên không phân giải được hoặc cổng đang bị chiếm được báo `Invalid MCP policy` (mã `2`).
 - Bind ngoài loopback sẽ in cảnh báo: mọi client chạm tới endpoint đều gọi được các công cụ đã cấp; cảnh báo gợi ý `--http-token-file` khi chưa cấu hình token Bearer.

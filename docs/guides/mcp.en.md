@@ -2,7 +2,7 @@
 
 ## 1. Status and architecture
 
-`gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), requiring **Python 3.11+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports two transports: `stdio` (default) and `streamable-http`.
+`gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), requiring **Python 3.11+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports three transports: `stdio` (default), `streamable-http`, and the legacy `sse` transport for older MCP clients.
 
 Up to **10 tools**, **4 resources**, and **3 prompts** are registered, determined entirely by the operator's startup policy:
 
@@ -91,6 +91,12 @@ Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host envir
 
 ```bash
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp
+```
+
+Legacy clients that only speak SSE connect to `GET /sse` (messages go to `POST /messages/`) with `--transport sse` — the same bind policy, preflight, rebinding protection, and `--http-token-file` bearer guard apply; `--path` defaults to `/sse` on that transport:
+
+```bash
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
 ## 4. The 10 MCP tools and their registration conditions (`0.2.5`)
@@ -201,16 +207,17 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `--retries` | `0` | `0..100` | HTTP retry count |
 | `--max-concurrent` | `1` | `>= 1` | In-flight calls before `BUSY` |
 | `--max-result-bytes` | `128KiB` | `>= 1024` | Result JSON ceiling; exceeding returns `RESULT_TOO_LARGE` |
-| `--transport` | `stdio` | `stdio`, `streamable-http` | MCP transport |
-| `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | see section 8 | Bind policy for `streamable-http` |
+| `--transport` | `stdio` | `stdio`, `streamable-http`, `sse` | MCP transport (`sse` = legacy clients) |
+| `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` (`/sse` on `sse`) | see section 8 | Bind policy for the HTTP transports |
 | `--http-token-file` | — | private `0600` file | Bearer token every `streamable-http` client must send (env alternative: `GFT_MCP_HTTP_TOKEN`) |
 | `--progress` | off | flag | Emit progress notifications for the transfer tools when the client sends a `progressToken` |
 
 Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and exits with code `2` **before** the server starts. Other configuration errors share the format: missing `GOFILE_TOKEN` with network tools enabled (`AUTH_REQUIRED`), `--download-root` without `--allow-network`, extended tools without `--allow-network`, and `--allow-upload` without `--upload-folder-id`.
 
-## 8. Transport `streamable-http`
+## 8. HTTP transports: `streamable-http` and legacy `sse`
 
-- `--host`, `--port`, `--path` only apply to `streamable-http`; passing them with `stdio` is rejected rather than ignored.
+- `--host`, `--port`, `--path` only apply to the HTTP transports (`streamable-http`, `sse`); passing them with `stdio` is rejected rather than ignored.
+- `--transport sse` serves the legacy Server-Sent Events transport (`GET /sse` stream, `POST /messages/`) for older MCP clients; `--path` defaults to `/sse` there, and every rule in this section — bind policy, preflight, DNS-rebinding protection, bearer guard — applies unchanged. New clients should prefer `streamable-http`.
 - `--host` must be a plain IP or hostname (forms with `host:port`, paths, or syntactic errors are rejected); `--port` is in `1..65535`; `--path` must start with `/`, be at most `256` characters, and contain no whitespace, `?` or `#`.
 - **Preflight bind**: the launcher resolves and binds for real before starting; unresolvable names or occupied ports surface as `Invalid MCP policy` (code `2`).
 - Binding outside loopback prints a warning: every client that can reach the endpoint can call the granted tools; the warning suggests `--http-token-file` when no bearer token is configured.
