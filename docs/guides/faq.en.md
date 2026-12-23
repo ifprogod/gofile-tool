@@ -60,7 +60,7 @@ No need: MD5 runs locally and costs far less than talking to the network — it 
 
 ## Is there an MCP server for Claude / Cursor?
 
-Yes: `gft-mcp` with up to 10 scoped tools plus one resource, `stdio` or `streamable-http`, read-root sandboxed, no delete tool by default. Setup for Claude Code, Cursor, and other MCP hosts: [MCP guide](mcp.md).
+Yes: `gft-mcp` with up to 10 scoped tools plus one resource, `stdio`, `streamable-http`, or legacy `sse`, read-root sandboxed, no delete tool by default. Setup for Claude Code, Cursor, and other MCP hosts: [MCP guide](mcp.md).
 
 ## Windows supported?
 
