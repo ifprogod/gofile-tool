@@ -13,6 +13,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Free vs Premium account guide (PR #115):** a new tested guide (`docs/guides/free-vs-premium.{en,vi}`)
+  records the official tier limits (ephemeral ~10-day storage,100 GB /30-day per-IP traffic,
+ 10,000-content cap, subscription vs pay-as-you-go pricing), which `gft` commands work on which
+  tier (including the Premium-only endpoints: listings, search, copy, move, import, direct links),
+  the observed429 behaviour at `--segments ≥ 32`, and a same-host guest-vs-premium performance
+  table from the2026-12-23 live session; registered in the site sidebar (EN+VI).
 - **Tier-aware diagnostics for free vs Premium accounts (PR #114):** `gft account` now
   appends a warning on guest/standard tiers (ephemeral ~10-day storage,100 GB /30-day
   per-IP traffic,10,000-content cap, and the Premium-only API operations), `gft quota`

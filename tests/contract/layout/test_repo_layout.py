@@ -130,6 +130,8 @@ DOCS = (
     "docs/guides/downloads.vi.md",
     "docs/guides/faq.en.md",
     "docs/guides/faq.vi.md",
+    "docs/guides/free-vs-premium.en.md",
+    "docs/guides/free-vs-premium.vi.md",
     "docs/guides/gofile-api-compatibility.en.md",
     "docs/guides/gofile-api-compatibility.vi.md",
     "docs/guides/gofile-token-rotation.en.md",
