@@ -25,6 +25,20 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 - CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
 - Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
+### Shipped on main after `0.2.5` (unreleased)
+
+The upgrade analysis waves are merged on `main` and await the next release cut:
+
+- **#97–#99:** pack-upload wire compression metrics, rich progress spinner, live progress telemetry.
+- **Wave A (#100–#103):** experimental-endpoint labels and cap tables, rate-limiter pacing fix with
+  retry double-count guard, token preflight with token notes, automatic age-gated temp-dir sweep.
+- **Wave B (#104–#107):** opt-in bearer auth for MCP HTTP transports, opt-in transfer progress
+  notifications in MCP tools, legacy `sse` transport behind the shared HTTP policy, response-shape
+  contract tests for `restore`/`empty-recycle` (closes #87).
+- **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (systemd/launchd/Windows units for
+  `doctor`, `queue-drain`, `sync-mirror`), `tools.quality.bench_rate` (publishable `--limit-rate`
+  conformance measurements), `gft daemon` (config-driven command loop with a JSONL journal).
+
 ## Priority 1, Releases and reliability
 
 | Item | Status | Notes |
@@ -60,7 +74,9 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 - **Going beyond Gofile's limits.** No bypass mode, no password spraying, no exploit work, no unpublished endpoints.
   The tool only does what your account is allowed to do.
-- **Background daemons.** `sync`, `queue drain` and `check` run explicitly by command or by the system scheduler.
+- **Auto-started or service-managed daemons.** `gft daemon run` executes an operator-supplied
+  schedule loop (JSONL journal, clean SIGTERM stop) but never installs a unit, auto-starts, or manages
+  processes; `sync`, `queue drain` and `check` also run explicitly by command or by the system scheduler.
 - **Content deletion or publication tools over MCP.** MCP only offers read tools, bounded downloads and uploads into
   operator-specified folders.
 
