@@ -258,6 +258,11 @@ def run(
             envelope["warnings"].append(
                 "Upstream Gofile recycle/restore endpoint is experimental and may be unavailable"
             )
+        if args.cmd == "reset-token":
+            envelope["warnings"].append(
+                "Account token invalidated immediately; the old token cannot be reused "
+                "(guest accounts are unrecoverable — run `gft guest` for a new account)"
+            )
         if args.cmd == "login":
             # Never save a rejected account token as a successful login.
             if not client.token or not client.token_callback:

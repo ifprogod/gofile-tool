@@ -64,7 +64,7 @@ def build_parser() -> Parser:
             "              archive-download (ad) · archive-extract (ae) · stream-upload (su)\n"
             "              stream-download (sd) · git-lfs · batch · queue (q) · check (ck)\n"
             "  Inspect     info (i, ls) · tree · links · pack-inspect (pi) · verify · quota · tui\n"
-            "  Account     guest · login · register · account · servers\n"
+            "  Account     guest · login · register · account · servers · reset-token\n"
             "  Manage      mkdir · rename · set · copy · clone (cl) · move · import · search\n"
             "              dedup (dd) · lifecycle (lc) · public · delete (rm) · restore · empty-recycle\n"
             "  Links       direct-link · update-link · delete-link · serve (sv)\n"

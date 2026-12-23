@@ -12,6 +12,7 @@ from gofile_tool.filesystem.paths import component, normalize_code
 
 OPERATIONS = {
     "account": ("GET", "/accounts/getid", ()),
+    "reset-token": ("POST", "/accounts/{accountId}/resettoken", ()),
     "servers": ("GET", "/servers", ()),
     "register": ("POST", "/accounts", ("value",)),
     "mkdir": ("POST", "/contents/createFolder", ("target", "value")),
@@ -61,6 +62,17 @@ def redact(value: Any) -> Any:
     if isinstance(value, list):
         return [redact(v) for v in value]
     return value
+
+
+def _account_uuid(identity: Any) -> str:
+    """Return the account UUID from a `/accounts/getid` payload or raise `SCHEMA_ERROR`."""
+    account_id = identity.get("id") if isinstance(identity, dict) else None
+    if not isinstance(account_id, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+        account_id,
+    ):
+        raise GofileError("SCHEMA_ERROR", "Account identity response has no valid UUID")
+    return account_id
 
 
 def validate_search_bounds(
@@ -241,14 +253,17 @@ class ManagementMixin:
             self.require_owner()
         if action == "account":
             identity = self.request("GET", path, auth=True).get("data")
-            account_id = identity.get("id") if isinstance(identity, dict) else None
-            if not isinstance(account_id, str) or not re.fullmatch(
-                r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
-                account_id,
-            ):
-                raise GofileError("SCHEMA_ERROR", "Account identity response has no valid UUID")
-            details = self.request("GET", "/accounts/" + account_id, auth=True)
+            details = self.request("GET", "/accounts/" + _account_uuid(identity), auth=True)
             return cast(dict[str, Any], redact(details))
+        if action == "reset-token":
+            # `POST /accounts/{accountId}/resettoken` invalidates the current token
+            # immediately and returns no replacement; resolve the account id first.
+            identity = self.request("GET", "/accounts/getid", auth=True).get("data")
+            account_id = _account_uuid(identity)
+            result = self.request(
+                "POST", "/accounts/" + account_id + "/resettoken", auth=True, json={}
+            )
+            return cast(dict[str, Any], redact(result))
         for field in ("target", "destination", "link_id"):
             if arguments[field] is not None:
                 arguments[field] = normalize_code(arguments[field])

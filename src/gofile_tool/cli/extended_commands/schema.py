@@ -65,6 +65,7 @@ NO_TARGET = {
     "account",
     "servers",
     "register",
+    "reset-token",
     "empty-recycle",
     "quota",
     "job-reconcile",

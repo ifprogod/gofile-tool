@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **`gft reset-token` (PR #116):** the last undocumented account endpoint is now live —
+  `POST /accounts/{accountId}/resettoken` revokes the current owner token immediately
+  (two-step: resolve the account id, then POST; the response issues no replacement, so a
+  guest account becomes unrecoverable while registered accounts must sign in again).
+  Exposed as `gft reset-token --yes` (destructive-confirmation gate + success warning),
+  `Gofile.reset_token()` and `AsyncGofile.reset_token()`; loopback wire tests pin the
+  route, empty body, bearer auth and token redaction. MCP/web deliberately unchanged.
 - **Free vs Premium account guide (PR #115):** a new tested guide (`docs/guides/free-vs-premium.{en,vi}`)
   records the official tier limits (ephemeral ~10-day storage,100 GB /30-day per-IP traffic,
  10,000-content cap, subscription vs pay-as-you-go pricing), which `gft` commands work on which

@@ -154,7 +154,7 @@ def _configure_management_help(
         allowed.add("password_env")
     if canonical in {"set", "rename"}:
         allowed.add("recursive")
-    if canonical in {"delete-link", "empty-recycle", "set"}:
+    if canonical in {"delete-link", "empty-recycle", "set", "reset-token"}:
         allowed.add("yes")
     target_name = None
     if "target" in required:
@@ -170,7 +170,7 @@ def _configure_management_help(
         usage_args.append("--link-id LINK_ID")
     if "query" in required:
         usage_args.append("--query TEXT")
-    if canonical in {"delete-link", "empty-recycle"}:
+    if canonical in {"delete-link", "empty-recycle", "reset-token"}:
         usage_args.append("--yes")
     elif canonical != "set":
         # `set --attribute expiry` is destructive and keeps --yes.

@@ -54,3 +54,30 @@ def test_account_detail_error_is_not_hidden(monkeypatch):
     with pytest.raises(GofileError) as exc:
         client.manage("account")
     assert exc.value.code == "ACCESS_DENIED"
+
+
+def test_reset_token_posts_the_revocation_and_redacts(monkeypatch):
+    client = Gofile(token="synthetic-owner")
+    request = Mock(
+        side_effect=[
+            {"status": "ok", "data": {"id": ACCOUNT}},
+            {"status": "ok", "data": {"token": "old-secret"}},
+        ]
+    )
+    monkeypatch.setattr(client, "request", request)
+    result = client.reset_token()
+    assert request.call_args_list == [
+        call("GET", "/accounts/getid", auth=True),
+        call("POST", f"/accounts/{ACCOUNT}/resettoken", auth=True, json={}),
+    ]
+    assert "old-secret" not in json.dumps(result)
+
+
+def test_reset_token_rejects_bad_identity_without_followup(monkeypatch):
+    client = Gofile(token="synthetic-owner")
+    request = Mock(return_value={"status": "ok", "data": {"id": "abc"}})
+    monkeypatch.setattr(client, "request", request)
+    with pytest.raises(GofileError) as exc:
+        client.reset_token()
+    assert exc.value.code == "SCHEMA_ERROR"
+    assert request.call_count == 1

@@ -179,6 +179,17 @@ class AsyncGofile:
         details = await self.request("GET", "/accounts/" + account_id)
         return cast(dict[str, Any], redact(details))
 
+    async def reset_token(self) -> dict[str, Any]:
+        """Invalidate the current owner token immediately; no replacement is issued."""
+        self._sync.require_owner()
+        identity = await self.request("GET", "/accounts/getid")
+        identity_data = identity.get("data")
+        account_id = identity_data.get("id") if isinstance(identity_data, dict) else None
+        if not isinstance(account_id, str) or not _ACCOUNT_ID_PATTERN.fullmatch(account_id):
+            raise GofileError("SCHEMA_ERROR", "Account identity response has no valid UUID")
+        result = await self.request("POST", "/accounts/" + account_id + "/resettoken", json_body={})
+        return cast(dict[str, Any], redact(result))
+
     async def create_account(self, email: str) -> dict[str, Any]:
         """Request a passwordless sign-in link for a standard account."""
         address = validate_registration_email(email)

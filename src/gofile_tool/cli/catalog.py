@@ -31,7 +31,7 @@ GROUPS = {
         "check",
     ),
     "inspect": ("info", "tree", "links", "pack-inspect", "verify", "quota", "tui"),
-    "account": ("guest", "login", "register", "account", "servers"),
+    "account": ("guest", "login", "register", "account", "servers", "reset-token"),
     "manage": (
         "mkdir",
         "rename",
