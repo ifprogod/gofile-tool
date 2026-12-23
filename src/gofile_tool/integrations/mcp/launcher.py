@@ -16,6 +16,7 @@ from .launcher_policy import (
     DEFAULT_HTTP_PORT,
     MIN_RESULT_BYTES,
     _bounds_error,
+    _http_bearer,
     _http_policy,
     _is_loopback,
     _preflight_bind,
@@ -25,6 +26,42 @@ from .launcher_policy import (
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
     pass
+
+
+def _serve_http(
+    server: _Server,
+    http_policy: tuple[str, int, str],
+    http_bearer: Optional[str],
+) -> int:
+    """Bind-check, guard, and serve the streamable-http transport; return the exit code."""
+    host, port, path = http_policy
+    bind_error = _preflight_bind(host, port)
+    if bind_error:
+        print(f"Invalid MCP policy: {bind_error}", file=sys.stderr)
+        return 2
+    if not _is_loopback(host):
+        hint = (
+            ""
+            if http_bearer
+            else "; pass --http-token-file to require a bearer token from every client"
+        )
+        print(
+            f"warning: MCP HTTP transport is bound to {host}; every client that can reach it "
+            f"can call the granted tools{hint}",
+            file=sys.stderr,
+        )
+    if http_bearer is not None:
+        from gofile_tool.integrations.mcp.auth import install_bearer_guard
+
+        install_bearer_guard(server, http_bearer)
+    server.run(
+        transport="streamable-http",
+        host=host,
+        port=port,
+        streamable_http_path=path,
+        transport_security=_transport_security(host),
+    )
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -88,6 +125,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         choices=("stdio", "streamable-http"),
         default="stdio",
         help="MCP transport mode: stdio (default) or streamable-http",
+    )
+    parser.add_argument(
+        "--http-token-file",
+        help=(
+            "private 0600 file holding the bearer token every streamable-http client must send "
+            "as Authorization: Bearer (env alternative: GFT_MCP_HTTP_TOKEN)"
+        ),
     )
     parser.add_argument(
         "--host",
@@ -177,6 +221,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if http_error:
         print(f"Invalid MCP policy: {http_error}", file=sys.stderr)
         return 2
+    bearer_error, http_bearer = _http_bearer(args)
+    if bearer_error:
+        print(f"Invalid MCP policy: {bearer_error}", file=sys.stderr)
+        return 2
     try:
         from gofile_tool.integrations.mcp.server import create_server
     except ImportError:
@@ -223,22 +271,4 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if http_policy is None:
         server.run(transport=args.transport)
         return 0
-    host, port, path = http_policy
-    bind_error = _preflight_bind(host, port)
-    if bind_error:
-        print(f"Invalid MCP policy: {bind_error}", file=sys.stderr)
-        return 2
-    if not _is_loopback(host):
-        print(
-            f"warning: MCP HTTP transport is bound to {host}; every client that can reach it "
-            "can call the granted tools",
-            file=sys.stderr,
-        )
-    server.run(
-        transport=args.transport,
-        host=host,
-        port=port,
-        streamable_http_path=path,
-        transport_security=_transport_security(host),
-    )
-    return 0
+    return _serve_http(server, http_policy, http_bearer)

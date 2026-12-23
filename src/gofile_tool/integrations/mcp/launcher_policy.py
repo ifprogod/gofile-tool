@@ -2,9 +2,13 @@
 
 import argparse
 import ipaddress
+import os
 import re
 import socket
 from typing import TYPE_CHECKING, Any, Optional, Protocol
+
+from gofile_tool.authentication.token_file import read_token_file
+from gofile_tool.errors import GofileError
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
     from mcp.server.transport_security import TransportSecuritySettings
@@ -137,12 +141,17 @@ def _http_policy(
 ) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
     """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
 
-    `--host`, `--port`, and `--path` apply only to `streamable-http`, so passing them with `stdio`
-    is rejected instead of silently ignored.
+    `--host`, `--port`, `--path`, and `--http-token-file` apply only to `streamable-http`, so
+    passing them with `stdio` is rejected instead of silently ignored.
     """
     given = [
         flag
-        for flag, value in (("--host", args.host), ("--port", args.port), ("--path", args.path))
+        for flag, value in (
+            ("--host", args.host),
+            ("--port", args.port),
+            ("--path", args.path),
+            ("--http-token-file", args.http_token_file),
+        )
         if value is not None
     ]
     if args.transport != "streamable-http":
@@ -163,6 +172,35 @@ def _http_policy(
     ):
         return "--path must start with '/' and contain no query, fragment, or whitespace", None
     return None, (host, port, path)
+
+
+def _http_bearer(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]]:
+    """Resolve the streamable-http bearer token from the flag or `GFT_MCP_HTTP_TOKEN`.
+
+    The stdio rejection of `--http-token-file` happens in `_http_policy` first; here only the
+    `streamable-http` secret is resolved. Returns `(error, token)`.
+    """
+    if args.transport != "streamable-http":
+        return None, None
+    token, error = _bearer_secret(args)
+    return error, token
+
+
+def _bearer_secret(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]]:
+    """Return `(token, error)` from `--http-token-file` or `GFT_MCP_HTTP_TOKEN`."""
+    env = os.environ.get("GFT_MCP_HTTP_TOKEN")
+    if args.http_token_file is not None:
+        if env:
+            return None, "pass either --http-token-file or GFT_MCP_HTTP_TOKEN, not both"
+        try:
+            return read_token_file(args.http_token_file), None
+        except (GofileError, OSError) as exc:
+            return None, f"--http-token-file: {exc}"
+    if env is None:
+        return None, None
+    if not env or len(env) > 8192 or any(ord(ch) < 33 or ord(ch) > 126 for ch in env):
+        return None, "GFT_MCP_HTTP_TOKEN must be 1..8192 printable ASCII characters"
+    return env, None
 
 
 def _bounds_error(args: argparse.Namespace) -> Optional[str]:

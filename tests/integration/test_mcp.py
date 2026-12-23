@@ -358,3 +358,107 @@ def test_actual_streamable_http_endpoint(tmp_path):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=10)
+
+
+def test_streamable_http_bearer_auth(tmp_path):
+    """With a token configured, every HTTP request must present the bearer secret."""
+    import socket
+    import stat
+    import subprocess
+    import time
+    import urllib.error
+    import urllib.request
+
+    token_file = tmp_path / "http.token"
+    token_file.write_text("integration-bearer\n", encoding="ascii")
+    token_file.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "from gofile_tool.integrations.mcp.launcher import main; raise SystemExit(main())",
+            "--read-root",
+            str(tmp_path),
+            "--transport",
+            "streamable-http",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--path",
+            "/gft",
+            "--http-token-file",
+            str(token_file),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "GOFILE_TOKEN": "must-not-leak"},
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                    break
+            except OSError:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise AssertionError(f"server did not start: {process.stderr.read()}") from None
+                time.sleep(0.1)
+
+        body = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "gft-test", "version": "0"},
+                },
+            }
+        ).encode()
+
+        def post(**headers):
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{port}/gft",
+                data=body,
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream",
+                    **headers,
+                },
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    return response.status, response.read().decode(), dict(response.headers)
+            except urllib.error.HTTPError as error:
+                return error.code, error.read().decode(), dict(error.headers)
+
+        # Missing, wrong, and non-bearer credentials are refused before the MCP application.
+        status, text, headers = post()
+        assert status == 401
+        assert "unauthorized" in text
+        challenge = next(
+            (value for key, value in headers.items() if key.lower() == "www-authenticate"), None
+        )
+        assert challenge == 'Bearer realm="gft-mcp"'
+        assert "must-not-leak" not in text
+        assert post(Authorization="Bearer wrong-token")[0] == 401
+        assert post(Authorization="Basic integration-bearer")[0] == 401
+
+        # The configured token completes the initialize handshake.
+        status, text, _ = post(Authorization="Bearer integration-bearer")
+        assert status == 200 and "gofile-tool" in text
+        assert "must-not-leak" not in text
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
