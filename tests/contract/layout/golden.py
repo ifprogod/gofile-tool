@@ -50,6 +50,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
     ),
     "integration": (
         "test_broken_pipe.py",
+        "test_experimental_endpoints_contract.py",
         "test_http.py",
         "test_live_smoke_contract.py",
         "test_local_benchmark.py",

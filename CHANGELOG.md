@@ -13,6 +13,11 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Response-shape contract for the experimental recycle/restore endpoints (PR #107):**
+  nine pinned fixtures assert how upstream-shaped responses (`error-notFound`, rate limits,
+  5xx, unrecognized statuses, success envelopes) map to the stable `GofileError` codes the
+  CLI publishes, and that server-controlled text never leaks into a message — the response
+  half of analysis item 3, complementing the request fixtures in `test_management_wire.py`.
 - **Legacy `sse` transport for `gft-mcp` (PR #106):** `--transport sse` serves the
   Server-Sent Events transport (`GET /sse`, `POST /messages/`) for older MCP clients with
   the same bind policy, preflight, DNS-rebinding protection, and `--http-token-file` bearer
