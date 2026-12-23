@@ -91,6 +91,11 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         help="pack-upload: wire compression for parts (auto: deflate/zstd when beneficial, off: raw)",
     )
     transfer.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="pack-upload: ignore the local resume journal and re-upload every part",
+    )
+    transfer.add_argument(
         "--name",
         help="stream-upload / archive-upload: remote filename override",
     )

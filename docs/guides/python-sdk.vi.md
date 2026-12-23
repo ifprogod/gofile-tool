@@ -126,7 +126,7 @@ except GofileError as error:
 | `archive_upload(source_dir, *, folder_id=None, archive_name=None, passphrase=None, chunk_size=None, workers=4, public=False, compression="gz", with_index=False, kdf="pbkdf2", recipient_pubkey=None, **selection)` | Đóng gói thư mục thành `.tar.gz` / `.tar.zst` / `.tar.xz` / `.tar` rồi upload; `compression` nhận `gz`, `zst`, `xz`, `none` (bí danh `gzip`, `zstd`). `with_index=True` chỉ hợp lệ với `compression="none"` hoặc `"zst"` và không kết hợp mã hóa hay `chunk_size` (ngược lại raise `INVALID_INPUT`). |
 | `archive_download(code, outdir=".", *, passphrase=None, private_key=None, password=None, workers=4, segments=1, overwrite=False)` | Tải archive và giải nén an toàn qua `SafeTarExtractor`. |
 | `archive_extract_member(code, member, outdir=".", *, password=None)` | Trích xuất đúng một file từ archive `.tar.zst` seekable + `.gftidx` qua HTTP `Range`. |
-| `pack_upload(source_path, *, folder_id=None, chunk_size=67108864, workers=4, public=False, parity_shards=0, sign_private_key=None)` | Cắt file lớn bằng `_SliceStream` (0 byte đĩa tạm), tùy chọn parity Reed-Solomon và ký số manifest. |
+| `pack_upload(source_path, *, folder_id=None, chunk_size=67108864, workers=4, public=False, parity_shards=0, sign_private_key=None, resume=True)` | Cắt file lớn bằng `_SliceStream` (0 byte đĩa tạm), tùy chọn parity Reed-Solomon và ký số manifest; `resume=True` kiểm chứng lại các mảnh đã ghi nhật ký từ lần chạy trước và chỉ tải những mảnh đã thay đổi (`resume=False` ép tải lại toàn bộ từ đầu). |
 | `pack_download(code, outdir=".", *, workers=4, segments=1, password=None, direct_unpack=False, verify_pubkey=None)` | Tải và ghép lại thư mục `.gftpack` với kiểm tra Merkle/SHA-256; `direct_unpack` ghi song song thẳng vào file đích. |
 
 ### 4.4. Đồng bộ, watch và lifecycle
@@ -195,7 +195,7 @@ except GofileError as error:
 | `stream_download()` | `ok`, `file`, `size`, `md5`, `sha256`, `verified`, `warnings` |
 | `dedup()` | `folder_id`, `recursive`, `same_name_only`, `keep`, `applied`, `scanned_files`, `duplicate_groups`, `duplicate_files`, `reclaimable_bytes`, `deleted_files`, `groups` |
 | `clone()` | `ok`, `source`, `resolved_id`, `source_type`, `source_name`, `destination_folder_id`, `response` |
-| `pack_upload()` | `ok`, `pack_version`, `pack_folder_id`, `chunk_size`, `part_count`, `parity_shards`, `signed`, `manifest_file_id`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `code`, `link`, `warnings`, `compression` (`enabled`, `parts_compressed`, `parts_total`, `wire_bytes`, `plain_bytes`) |
+| `pack_upload()` | `ok`, `pack_version`, `pack_folder_id`, `chunk_size`, `part_count`, `parity_shards`, `resumed_parts`, `signed`, `manifest_file_id`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `code`, `link`, `warnings`, `compression` (`enabled`, `parts_compressed`, `parts_total`, `wire_bytes`, `plain_bytes`) |
 | `pack_inspect()` | `ok`, `pack_version`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `part_count`, `parity_shards`, `parity_present`, `intact_shards`, `missing_parts`, `missing_parity`, `healable`, `signed`, `signature_verified`; plus `compression` and `parts` when the manifest records per-part codecs |
 | `lifecycle_audit()` | `ok`, `folder_id`, `healthy`, `scanned_items`, `expiring_soon`, `frozen_files`, `missing_from_remote` |
 | `lifecycle_keepalive()` | `ok`, `folder_id`, `new_expiry`, `updated_count`, `updated_ids` |

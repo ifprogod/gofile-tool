@@ -257,6 +257,12 @@ Choices: `auto`, `off`.
 
 Default: `'auto'`.
 
+#### `--no-resume`
+
+pack-upload: bỏ qua nhật ký tiếp tục cục bộ và tải lại toàn bộ các mảnh
+
+Default: `False`.
+
 #### `--name`
 
 stream-upload / archive-upload: ghi đè tên file từ xa

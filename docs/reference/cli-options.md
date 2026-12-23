@@ -257,6 +257,12 @@ Choices: `auto`, `off`.
 
 Default: `'auto'`.
 
+#### `--no-resume`
+
+pack-upload: ignore the local resume journal and re-upload every part
+
+Default: `False`.
+
 #### `--name`
 
 stream-upload / archive-upload: remote filename override

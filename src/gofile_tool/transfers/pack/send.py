@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import tempfile
 import threading
 import time
@@ -14,6 +15,7 @@ from typing import Any, Callable, Optional, Union
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, normalize_code
 from gofile_tool.filesystem.source import open_source
+from gofile_tool.telemetry import state_dir
 from gofile_tool.transfers.aimd import gated, transfer_window
 from gofile_tool.transfers.erasure import MAX_DATA_SHARDS, MAX_PARITY_SHARDS, rs_encode
 from gofile_tool.transfers.signing import SIGNATURE_FIELD, sign_manifest
@@ -29,6 +31,200 @@ from .transport import (
     _upload_slice_zero_disk,
     _upload_spool_zero_disk,
 )
+
+RESUME_JOURNAL_PREFIX = "gft.pack-resume."
+_RESUME_LOCK = threading.Lock()
+_RESUME_MAX_BYTES = 1024 * 1024
+_RESUME_KEEP_LINES = 2048
+# Mirrors `normalize_code`: journal identifiers must already be content-code shaped
+# (no paths, spaces, or punctuation) before any reuse logic touches them.
+_ID_PATTERN = re.compile(r"[A-Za-z0-9-]{1,128}")
+
+
+def _resume_journal_path(source_sha256: str) -> Path:
+    """Return the resume-journal path keyed by the full source digest."""
+    return state_dir() / f"{RESUME_JOURNAL_PREFIX}{source_sha256}.jsonl"
+
+
+def _journal_append_part(source_sha256: str, chunk_size: int, record: dict[str, Any]) -> None:
+    """Append one completed part to its resume journal; I/O is best-effort by design.
+
+    The journal is local-only and append-only (created once, entries never
+    updated in place), so a crash mid-write cannot invalidate earlier entries.
+    """
+    line = json.dumps(
+        {
+            "ts": round(time.time(), 3),
+            "source_sha256": source_sha256,
+            "chunk_size": chunk_size,
+            **record,
+        },
+        separators=(",", ":"),
+    )
+    try:
+        path = _resume_journal_path(source_sha256)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _RESUME_LOCK:
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+            if path.stat().st_size > _RESUME_MAX_BYTES:
+                lines = path.read_text(encoding="utf-8").splitlines()[-_RESUME_KEEP_LINES:]
+                path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError:
+        # A full or read-only state directory must not fail the upload itself.
+        return
+
+
+def _journal_entry_valid(entry: dict[str, Any], source_sha256: str, chunk_size: int) -> bool:
+    """Shape check for one journal line (digest and chunk matching happen in the loader).
+
+    Malformed lines and non-identifier strings are rejected: a journal entry can
+    only ever narrow what gets re-uploaded, never widen trust.
+    """
+    if entry.get("source_sha256") != source_sha256:
+        return False
+    if entry.get("chunk_size") != chunk_size:
+        return False
+    for key in ("name", "sha256", "file_id", "pack_folder_id"):
+        if not isinstance(entry.get(key), str):
+            return False
+    if not _ID_PATTERN.fullmatch(entry["file_id"]):
+        return False
+    if not _ID_PATTERN.fullmatch(entry["pack_folder_id"]):
+        return False
+    index = entry.get("index")
+    remote_size = entry.get("remote_size")
+    if type(index) is not int or type(remote_size) is not int:
+        return False
+    return index >= 0 and remote_size >= 0
+
+
+def _read_journal_entries(path: Path) -> list[dict[str, Any]]:
+    """Parse a journal file, skipping malformed lines (a torn write is normal)."""
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    entries: list[dict[str, Any]] = []
+    for line in raw.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+    return entries
+
+
+def _load_resume_candidates(source_sha256: str, chunk_size: int) -> dict[int, dict[str, Any]]:
+    """Return well-formed journal entries for this source+chunk, latest entry per part index."""
+    try:
+        entries = _read_journal_entries(_resume_journal_path(source_sha256))
+    except OSError:  # an unavailable state dir simply means "no journal"
+        return {}
+    candidates: dict[int, dict[str, Any]] = {}
+    for entry in entries:
+        if _journal_entry_valid(entry, source_sha256, chunk_size):
+            candidates[entry["index"]] = entry
+    return candidates
+
+
+def _resume_folder(candidates: dict[int, dict[str, Any]]) -> str:
+    """Pick the pack folder holding the majority of journal candidates (non-empty input)."""
+    counts: dict[str, int] = {}
+    for entry in candidates.values():
+        folder = entry["pack_folder_id"]  # validated by the loader
+        counts[folder] = counts.get(folder, 0) + 1
+    return max(counts.items(), key=lambda item: item[1])[0]
+
+
+def _prepare_resume(
+    client: Any, source_sha256: str, chunk_size: int
+) -> tuple[dict[int, dict[str, Any]], Optional[str]]:
+    """Load journal candidates and pick a live pack folder to reuse (or drop them all)."""
+    if not client.token:
+        client.new_account()
+    candidates = _load_resume_candidates(source_sha256, chunk_size)
+    if not candidates:
+        return {}, None
+    reuse_folder = _resume_folder(candidates)
+    if not _folder_alive(client, reuse_folder):
+        return {}, None
+    return candidates, reuse_folder
+
+
+def _folder_alive(client: Any, folder_id: str) -> bool:
+    """Report whether the journaled pack folder still exists and is a folder."""
+    try:
+        data = client.info(folder_id).get("data")
+    except GofileError:
+        return False
+    return isinstance(data, dict) and data.get("type") == "folder"
+
+
+def _remote_part_alive(client: Any, candidate: dict[str, Any]) -> bool:
+    """True when the journaled remote part still exists with the expected shape."""
+    try:
+        data = client.info(candidate["file_id"]).get("data")
+    except GofileError:
+        return False
+    return bool(
+        isinstance(data, dict)
+        and data.get("type") == "file"
+        and data.get("name") == candidate["name"]
+        and data.get("size") == candidate["remote_size"]
+    )
+
+
+def _rebuilt_part(candidate: dict[str, Any], offset: int, length: int) -> dict[str, Any]:
+    """Manifest entry for a verified (reused) part, carrying optional codec fields."""
+    entry: dict[str, Any] = {
+        "index": candidate["index"],
+        "name": candidate["name"],
+        "offset": offset,
+        "size": length,
+        "sha256": candidate["sha256"],
+        "md5": candidate.get("md5"),
+        "file_id": candidate["file_id"],
+    }
+    codec = candidate.get("codec")
+    if codec in ("deflate", "zstd"):
+        entry["codec"] = codec
+    wire_size = candidate.get("wire_size")
+    if isinstance(wire_size, int) and not isinstance(wire_size, bool) and wire_size >= 0:
+        entry["wire_size"] = wire_size
+    shard_code = candidate.get("shard_code")
+    if isinstance(shard_code, str) and shard_code:
+        entry["shard_code"] = shard_code
+    return entry
+
+
+def _verify_resume_candidate(
+    client: Any, candidate: dict[str, Any], src: Path, offset: int, length: int
+) -> Optional[dict[str, Any]]:
+    """Re-check a journal entry against the local source and the remote file; `None` = distrust.
+
+    Trust needs both digests: the recorded plaintext SHA-256 must match the
+    freshly computed part digest (a changed source invalidates the journal) and
+    `info` must still show the same file name and wire size (existence + size).
+    """
+    if int(candidate.get("size", -1)) != length:
+        return None
+    hasher = hashlib.sha256()
+    with open_source(src) as fh:
+        fh.seek(offset)
+        remaining = length
+        while remaining > 0:
+            chunk = fh.read(min(1 << 20, remaining))
+            if not chunk:
+                return None
+            hasher.update(chunk)
+            remaining -= len(chunk)
+    if hasher.hexdigest() != candidate["sha256"]:
+        return None
+    if not _remote_part_alive(client, candidate):
+        return None
+    return _rebuilt_part(candidate, offset, length)
 
 
 def _prepare_shard_targets(
@@ -96,11 +292,22 @@ def _validate_pack_upload(
     return src
 
 
-def _ensure_pack_parent(client: Any, folder_id: Optional[str], base_name: str) -> tuple[str, str]:
-    """Resolve the parent folder (account root when needed) and create the pack folder."""
+def _ensure_pack_parent(
+    client: Any,
+    folder_id: Optional[str],
+    base_name: str,
+    reuse_folder_id: Optional[str] = None,
+) -> tuple[str, str]:
+    """Resolve the parent folder (account root when needed) and create the pack folder.
+
+    `reuse_folder_id` skips creation and returns the existing pack folder a
+    resume journal points at, so re-uploaded parts and the manifest stay together.
+    """
     if not client.token:
         client.new_account()
     parent_folder = normalize_code(folder_id) if folder_id else None
+    if reuse_folder_id is not None:
+        return parent_folder or "", normalize_code(reuse_folder_id)
     if not parent_folder:
         acc = client.manage("account")
         parent_folder = normalize_code(acc["data"]["rootFolder"])
@@ -224,6 +431,19 @@ def _pack_manifest(
     return manifest
 
 
+def _drop_previous_manifest(client: Any, pack_folder_id: str, end: float) -> None:
+    """Best-effort removal of a reused folder's previous manifest files."""
+    try:
+        for item in client.walk(pack_folder_id, _end=end):
+            if str(item.get("name") or "").endswith(MANIFEST_SUFFIX):
+                try:
+                    client.delete(item["id"])
+                except GofileError:
+                    pass
+    except GofileError:
+        pass
+
+
 def _upload_pack_manifest(
     client: Any, manifest: dict[str, Any], base_name: str, pack_folder_id: str, end: float
 ) -> dict[str, Any]:
@@ -254,6 +474,7 @@ def pack_upload(
     sign_private_key: Optional[str] = None,
     shard_clients: Optional[Sequence[Any]] = None,
     compression: str = "auto",
+    resume: bool = True,
     progress_callback: Optional[Callable[[int, Optional[int]], None]] = None,
 ) -> dict[str, Any]:
     """Split `source_path` into verified parts (+ optional RS parity & signature) and upload."""
@@ -262,13 +483,22 @@ def pack_upload(
     src = _validate_pack_upload(chunk_size, workers, parity_shards, source_path)
     base_name = component(src.name)
 
-    parent_folder, pack_folder_id = _ensure_pack_parent(client, folder_id, base_name)
-
     with open_source(src) as stat_fh:
         total_size = os.fstat(stat_fh.fileno()).st_size
 
     part_specs, chunk_size, full_sha256, warnings = _plan_pack_parts(
         src, total_size, chunk_size, parity_shards, single_pass
+    )
+
+    # Resume: only keyed packs (full digest) can resume; candidates are re-checked
+    # per part inside the workers, so a stale journal only costs one digest pass.
+    candidates: dict[int, dict[str, Any]] = {}
+    reuse_folder: Optional[str] = None
+    if resume and full_sha256 is not None:
+        candidates, reuse_folder = _prepare_resume(client, full_sha256, chunk_size)
+
+    parent_folder, pack_folder_id = _ensure_pack_parent(
+        client, folder_id, base_name, reuse_folder_id=reuse_folder
     )
 
     shard_targets = _prepare_shard_targets(client, shard_clients, base_name, pack_folder_id)
@@ -278,16 +508,36 @@ def pack_upload(
     errors: list[BaseException] = []
     lock = threading.Lock()
     done_bytes = 0
+    resumed_count = 0
 
     def upload_part(spec: tuple[int, int, int]) -> None:
         """Upload one pack part to its shard target and record its digest."""
-        nonlocal done_bytes
+        nonlocal done_bytes, resumed_count
         if errors:
             return
         idx, offset, length = spec
         part_name = f"{base_name}.part.{idx:06d}"
         s_client, s_folder, s_code = shard_targets[idx % len(shard_targets)]
         direct = _can_stream_directly(s_client)
+        candidate = candidates.get(idx)
+        if candidate is not None:
+            reused = _verify_resume_candidate(client, candidate, src, offset, length)
+            if reused is not None:
+                with lock:
+                    parts_meta[idx] = reused
+                    wire_sizes[idx] = int(reused.get("wire_size", length))
+                    done_bytes += length
+                    resumed_count += 1
+                    current_done = done_bytes
+                if progress_callback is not None:
+                    progress_callback(current_done, total_size)
+                return
+            # The journaled remote part is stale or gone: drop it best-effort so
+            # the re-upload below does not leave a same-name duplicate behind.
+            try:
+                client.delete(candidate["file_id"])
+            except GofileError:
+                pass
         try:
             # Adaptive wire compression: the bounded sample picks a codec, the
             # full spool re-checks the ratio, and incompressible parts stay raw.
@@ -403,6 +653,11 @@ def pack_upload(
                 wire_sizes[idx] = int(res.get("wire_size", length))
                 done_bytes += length
                 current_done = done_bytes
+            if full_sha256 is not None:
+                record = dict(entry)
+                record["pack_folder_id"] = pack_folder_id
+                record["remote_size"] = int(res.get("wire_size", length))
+                _journal_append_part(full_sha256, chunk_size, record)
             if progress_callback is not None:
                 progress_callback(current_done, total_size)
         except BaseException as exc:
@@ -441,6 +696,11 @@ def pack_upload(
     if sign_private_key:
         manifest = sign_manifest(manifest, sign_private_key)
 
+    if reuse_folder is not None:
+        # A reused folder already holds this pack's previous manifest: drop it
+        # (best-effort) so the new manifest does not create a same-name duplicate.
+        _drop_previous_manifest(client, pack_folder_id, end)
+
     mres = _upload_pack_manifest(client, manifest, base_name, pack_folder_id, end)
 
     share_link: Optional[str] = mres.get("link") or mres.get("page")
@@ -467,6 +727,7 @@ def pack_upload(
         "merkle_sha256": merkle_hex,
         "part_count": len(ordered_parts),
         "parity_shards": parity_shards,
+        "resumed_parts": resumed_count,
         "signed": SIGNATURE_FIELD in manifest,
         "manifest_file_id": mres["file_id"],
         "compression": {
