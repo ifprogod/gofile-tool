@@ -217,6 +217,30 @@ gft schedule-recipe sync-mirror --platform windows --every 15m \
 - Recipes: `doctor` (daily `03:00` by default), `queue-drain` (every `5m`), `sync-mirror` (every `15m`; requires `--folder-id` and `--local-dir`). Override with `--every DURATION` or `--at HH:MM` (mutually exclusive); `--unit-name` renames the generated unit.
 - Platforms: `systemd` (default; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist into `~/Library/LaunchAgents/`), `windows` (`schtasks /create` in a `.cmd`).
 
+### One process, many schedules (`gft daemon`)
+
+Save this as `daemon.json` — every job is an exact command line plus an interval:
+
+```json
+{
+  "version": 1,
+  "jobs": [
+    {"name": "mirror", "command": ["gft", "sync", "--mirror", "--folder-id", "FID", "/srv/mirror"], "interval": "15m", "timeout": "30m"},
+    {"name": "drain",  "command": ["gft", "queue", "drain"], "interval": "5m"},
+    {"name": "check",  "command": ["gft", "doctor", "--local"], "interval": "1d"}
+  ]
+}
+```
+
+```bash
+gft daemon run --config-file ./daemon.json --json     # SIGTERM stops cleanly after the current pass
+gft daemon status --json                              # totals plus runs/failures/last entry per job
+```
+
+- `gft daemon` reuses the declarative scheduler: one loop, each due job runs as a subprocess with its optional `timeout`, and every run appends a line to `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl` (override the root with `XDG_STATE_HOME`). `gft ...` commands resolve through the running interpreter, so the daemon needs no `PATH` entry for `gft`.
+- The daemon logs to stderr/journald and journals results — it never manages processes, writes no service files, and `status` is a pure journal read. Pair it with `schedule-recipe` when you prefer one systemd timer per command instead.
+- Config is `.json` or `.toml` (`version: 1`, non-empty `jobs`, unique `name`, non-empty `command` argv, `interval` like `30s`/`5m`/`2h`/`1d`, optional `timeout`); unknown fields fail with `SCHEMA_ERROR`.
+
 ## 9. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)
 
 ```bash

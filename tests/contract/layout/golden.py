@@ -268,6 +268,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_backup_spec_naming_and_drill.py",
         "test_backup_spec_storage.py",
         "test_cleanup.py",
+        "test_daemon.py",
         "test_download_queue_bounds.py",
         "test_download_queue_drain_failures.py",
         "test_download_queue_drain_success.py",

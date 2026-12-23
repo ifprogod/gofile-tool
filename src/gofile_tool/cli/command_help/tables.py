@@ -38,6 +38,7 @@ _HELP_DESCRIPTIONS = {
     "quota": "Inspect storage usage and sliding 30-day ipTraffic usage.",
     "job-reconcile": "Reconcile uncertain inflight upload records against remote metadata.",
     "clean-locks": "Preview idle GFT lockfiles; remove them only when --apply is specified.",
+    "daemon": "Run a long-lived loop of scheduled commands from a config file with a JSONL journal; stops cleanly on SIGTERM.",
     "cleanup": (
         "Preview or remove orphaned gft-download-check-* temporary directories left by a "
         "killed process; deletion requires --apply."

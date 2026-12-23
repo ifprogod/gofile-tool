@@ -72,7 +72,7 @@ def build_parser() -> Parser:
             "              envelope-encrypt (encm) · envelope-decrypt (decm)\n"
             "  Backup      backup-run (bj) · backup-drill (bd) · schedule (sch) · schedule-recipe\n"
             "  Platform    plugin-list · controlplane-user-add · audit-verify · webui (ui)\n"
-            "  Local       doctor · job-status · job-reconcile (reconcile) · clean-locks\n"
+            "  Local       daemon (run|status) · doctor · job-status · job-reconcile (reconcile) · clean-locks\n"
             "              · cleanup · skill (sk) · schema · completion · profile · commands · examples\n"
             "  Legacy      stop-tor (removed; reports an error)\n\n"
         ),
