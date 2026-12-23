@@ -101,6 +101,10 @@ Khi bật parity Reed-Solomon (`--parity-shards`), `src/gofile_tool/transfers/er
 - Parity cộng thêm `4 × 800 MiB` = **3,200 MiB** (**3.125 GiB**, `3,355,443,200` byte) theo `pack_extra_bytes`.
 - `gft.policy.toml` tính tổng ngân sách là **103.125 GiB** (`110,729,625,600` byte).
 
+## `pack-upload` có tiếp tục sau khi bị gián đoạn không?
+
+Có. Mỗi phần đã hoàn tất được ghi vào nhật ký theo từng nguồn trong thư mục trạng thái, và lần chạy sau của cùng file sẽ kiểm chứng lại từng phần đã ghi (size theo spec, SHA-256 mới của dải nguồn, kiểm tra trực tiếp ở phía máy chủ) rồi mới bỏ qua — gói bị gián đoạn chỉ tốn phần thiếu. Thư mục pack ghi trong nhật ký được tái sử dụng để phần tải lại và manifest mới cùng chỗ. Dùng `--no-resume` để bỏ qua nhật ký và tải lại toàn bộ; các gói single-pass (không có digest đầy đủ) không bao giờ ghi nhật ký.
+
 ## Có daemon chạy ngầm không?
 
 `gft daemon run --config-file FILE` chạy một vòng các lệnh do operator cung cấp (`.json`/`.toml`: `name`, `command` (argv đầy đủ), `interval`, `timeout` tùy chọn) và ghi journal mỗi lượt vào `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl`; `gft daemon status` tóm tắt journal. Tiến trình dừng êm khi nhận SIGTERM, không tự khởi động, không viết service file và không quản lý process — dùng cùng cron/systemd hoặc `gft schedule-recipe` khi để hệ điều hành giữ lịch.

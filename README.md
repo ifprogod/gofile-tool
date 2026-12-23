@@ -323,7 +323,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 12. Journal, resume, dedup
 
-`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3`, atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**.
+`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3`, atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**. Pack uploads keep their own per-source resume journal: re-running the same `pack-upload` re-verifies every recorded part and uploads only what is missing or changed; `--no-resume` forces a fresh full upload.
 
 ## 13. Bandwidth, retries, timeouts, cancellation
 
@@ -353,6 +353,7 @@ Owner scope required (except `servers`); Premium/feature gates are server-author
 | `import` / `search` | `gft search FOLDER_ID --query photo --json` |
 | `public` / `delete` (`rm`) | `gft delete FILE_ID --yes --json` |
 | `direct-link` / `update-link` / `delete-link` | `--value '{}'`, `--link-id`; destructive needs `--yes` |
+| `reset-token` | `gft reset-token --token-file ./account.token --yes` (revokes the current token immediately; no replacement is issued) |
 | `clean-locks` | `gft clean-locks ./downloads --json` |
 | `restore` / `empty-recycle` | Experimental endpoints (carry compatibility warnings) |
 

@@ -41,7 +41,7 @@ Các thay đổi trên được kiểm bằng test offline/loopback; chúng khô
 | `GET /servers` | Không xuất hiện trong API reference snapshot đã lấy | `servers` gọi `GET /servers` không owner token | Giữ là endpoint code có nhưng không được reference snapshot liệt kê; chưa xác minh live. |
 | `DELETE /contents` | Ví dụ thành công trả `{ "status": "ok", "data": {} }`; xóa có thể vào recycle bin nếu account bật tính năng | Client chấp nhận `{}` hoặc kết quả đầy đủ từng ID; không thể suy ra permanently deleted từ success response | Không mô tả `delete` là xóa vĩnh viễn; khả năng khôi phục do cấu hình dịch vụ quyết định. |
 | `POST /contents/copy`, `PUT /contents/move`, `POST /contents/import`, `GET /contents/search`, direct links | Snapshot gắn Premium cho các endpoint này | Code có wrapper/CLI; mật khẩu folder được hash trước khi gửi; `auth` trong direct-link payload là dữ liệu nhạy cảm | Bề mặt code có sẵn; entitlement thực tế và các payload phụ thuộc upstream chưa được kiểm live. |
-| Account reset / recycle | Snapshot có reset-token endpoint; ghi rõ guest reset có thể làm mất quyền truy cập; recycle endpoints bị bỏ khỏi reference trong lúc beta | Reset-token không triển khai; restore/recycle là route legacy trong code | Không tự thêm reset-token hoặc khẳng định route recycle tồn tại. |
+| Account reset / recycle | Snapshot có reset-token endpoint; ghi rõ guest reset có thể làm mất quyền truy cập; recycle endpoints bị bỏ khỏi reference trong lúc beta | Reset-token đã triển khai, phạm vi owner (thu hồi thuần túy, không token thay thế; PR #116); restore/recycle vẫn là route legacy trong code | Guest reset mất quyền vĩnh viễn theo thiết kế; không khẳng định route recycle tồn tại trong API công khai. |
 
 ### Thay thế object và cửa sổ lỗi
 
