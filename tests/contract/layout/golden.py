@@ -251,6 +251,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_mcp_launcher_preflight.py",
         "test_mcp_policy_and_server_branches.py",
         "test_mcp_policy_boundaries.py",
+        "test_mcp_progress.py",
         "test_mcp_prompts_resources.py",
         "test_mcp_resource_access.py",
         "test_mcp_scope_approval.py",

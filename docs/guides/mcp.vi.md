@@ -152,6 +152,7 @@ Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON
 - **`BUSY`**: khi đã có `--max-concurrent` thao tác đang chạy, cuộc gọi mới nhận `BUSY` ngay (semaphore không chặn). Với resource, lỗi là `BUSY: another operation is already running`.
 - **`RESULT_TOO_LARGE`**: nếu JSON kết quả vượt `--max-result-bytes`, server trả phong bì lỗi `RESULT_TOO_LARGE` (và `is_error=true`) thay vì cắt dữ liệu.
 - **Hủy**: `asyncio.CancelledError` đặt `cancel_event` cho worker đang chạy; worker giữ slot tới khi thoát, nên không có thao tác mồ côi.
+- **Thông báo tiến trình (tuỳ chọn, issue #87)**: `--progress` khiến các công cụ truyền (`gofile_download`, `gofile_upload`) phát `notifications/progress` — start, mỗi 10% byte thật, và hoàn tất — khi client gửi `progressToken` trong `_meta` của request. Bộ phát đọc đúng telemetry truyền mà bảng TUI đang dùng, không mang credential hay đường dẫn tuyệt đối nào vượt quá kết quả cuối, và giữ nguyên mọi input schema cùng envelope `GofileToolMCPResultV1` từng byte; không có token thì thông báo là no-op theo giao thức.
 - **Lỗi ở tầng resource** được trả về dưới dạng `ResourceError` có dạng `CODE: message`.
 
 ## 6. Phạm vi (scopes) và phê duyệt
@@ -203,6 +204,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `--transport` | `stdio` | `stdio`, `streamable-http` | Transport MCP |
 | `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | xem mục 8 | Chính sách bind của `streamable-http` |
 | `--http-token-file` | — | file riêng `0600` | Token Bearer mà mọi client `streamable-http` phải gửi (thay thế bằng env: `GFT_MCP_HTTP_TOKEN`) |
+| `--progress` | tắt | cờ | Phát thông báo tiến trình cho công cụ truyền khi client gửi `progressToken` |
 
 Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …` ra `stderr` và thoát với mã `2` **trước khi** server khởi động. Các lỗi cấu hình khác cũng dùng cùng định dạng: thiếu `GOFILE_TOKEN` khi bật công cụ mạng (`AUTH_REQUIRED`), `--download-root` khi chưa có `--allow-network`, công cụ mở rộng khi chưa có `--allow-network`, và `--allow-upload` khi thiếu `--upload-folder-id`.
 

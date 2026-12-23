@@ -9,7 +9,8 @@ replayed automatically.
 import os
 import secrets
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional, Protocol, Union, cast
 
@@ -210,6 +211,19 @@ def _apply_public_and_link(
         result["link"] = "https://gofile.io/d/" + code
 
 
+@contextmanager
+def _upload_session(path: Union[str, os.PathLike[str]]) -> Iterator[None]:
+    """Track live upload bytes in telemetry for the TUI panel and MCP progress readers.
+
+    Every exit path ends the session so a failed upload never leaves a stale marker.
+    """
+    telemetry.begin_session("upload", Path(path).stat().st_size)
+    try:
+        yield
+    finally:
+        telemetry.end_session()
+
+
 class UploadMixin:
     """Upload one file with hashing, verification, and region selection."""
 
@@ -255,7 +269,7 @@ class UploadMixin:
         fields: dict[str, Any] = {}
         if folder_id:
             fields["folderId"] = normalize_code(folder_id)
-        with open_source(path) as fh, self.session() as s:
+        with _upload_session(path), open_source(path) as fh, self.session() as s:
             snapshot = identity(fh)
             if expected is not None and snapshot != expected:
                 raise GofileError("INTEGRITY_ERROR", "Source no longer matches upload plan")

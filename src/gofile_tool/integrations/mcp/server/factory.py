@@ -222,6 +222,7 @@ def create_server(
     max_result_bytes: Optional[int] = None,
     client_factory: Optional[Callable[..., Any]] = None,
     scope_policy: Optional[Any] = None,
+    progress: bool = False,
 ) -> MCPServer[Any]:
     """Network, upload, resource, and filesystem grants are startup policy, never tool arguments."""
     root = configured_root(read_root)
@@ -342,6 +343,7 @@ def create_server(
         remote=remote,
         run_tool=run_tool,
         client=client,
+        progress_enabled=progress,
     )
     _register_enabled_tools(
         ctx,

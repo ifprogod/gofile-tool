@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **MCP progress notifications for the transfer tools (PR #105, closes #87):** a new
+  `--progress` flag (off by default) makes `gofile_download` and `gofile_upload` emit
+  `notifications/progress` — start, every 10% of real bytes, and completion — when the
+  client supplies a `progressToken`. The emitter reads the shared transfer telemetry (the
+  same journal as the TUI throughput panel; uploads now record live bytes through
+  `GuardedEncoder`), carries no credentials or paths, and leaves every input schema and the
+  `GofileToolMCPResultV1` envelope byte-identical.
 - **Bearer authentication for the MCP `streamable-http` transport (PR #104):** a new
   `--http-token-file` flag (private `0600` file, same rules as account token files) or the
   `GFT_MCP_HTTP_TOKEN` environment variable makes every HTTP request present

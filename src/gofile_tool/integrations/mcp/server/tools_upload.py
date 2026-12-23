@@ -2,8 +2,9 @@
 
 import threading
 from pathlib import Path
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, Optional, cast
 
+from mcp.server.mcpserver import Context
 from mcp.types import CallToolResult, ToolAnnotations
 from pydantic import Field
 
@@ -13,6 +14,7 @@ from gofile_tool.integrations.mcp.policy import allowed_path
 
 from .context import _ServerContext
 from .models import CodeInput, PathInput
+from .progress import run_with_transfer_progress
 
 
 def register_output_tools(ctx: _ServerContext) -> None:
@@ -30,6 +32,7 @@ def register_output_tools(ctx: _ServerContext) -> None:
         content: CodeInput,
         directory: PathInput = ".",
         max_files: FileLimit = default_max_files,
+        context: Optional[Context] = None,
     ) -> CallToolResult:
         """Download authorized content under the granted output root; never overwrite collisions."""
 
@@ -76,7 +79,12 @@ def register_output_tools(ctx: _ServerContext) -> None:
                 "notice": "Files larger than the per-file limit are excluded, not downloaded.",
             }
 
-        return await ctx.run_tool("gofile_download", operation)
+        return await run_with_transfer_progress(
+            context,
+            ctx.progress_enabled,
+            "download",
+            lambda: ctx.run_tool("gofile_download", operation),
+        )
 
 
 def register_upload_tools(ctx: _ServerContext) -> None:
@@ -88,7 +96,7 @@ def register_upload_tools(ctx: _ServerContext) -> None:
             read_only_hint=False, destructive_hint=False, open_world_hint=True
         )
     )
-    async def gofile_upload(source: PathInput) -> CallToolResult:
+    async def gofile_upload(source: PathInput, context: Optional[Context] = None) -> CallToolResult:
         """Upload one regular file inside `read_root` into the operator's scoped `upload_folder_id`."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
@@ -110,4 +118,9 @@ def register_upload_tools(ctx: _ServerContext) -> None:
                 "verified_remote": res.get("verified_remote"),
             }
 
-        return await ctx.run_tool("gofile_upload", operation)
+        return await run_with_transfer_progress(
+            context,
+            ctx.progress_enabled,
+            "upload",
+            lambda: ctx.run_tool("gofile_upload", operation),
+        )

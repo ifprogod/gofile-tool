@@ -127,6 +127,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="MCP transport mode: stdio (default) or streamable-http",
     )
     parser.add_argument(
+        "--progress",
+        action="store_true",
+        help=(
+            "emit MCP progress notifications (start, 10%% milestones, completion) for the "
+            "transfer tools when the client supplies a progressToken"
+        ),
+    )
+    parser.add_argument(
         "--http-token-file",
         help=(
             "private 0600 file holding the bearer token every streamable-http client must send "
@@ -262,6 +270,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_concurrent=args.max_concurrent,
             max_result_bytes=args.max_result_bytes,
             scope_policy=scope_policy,
+            progress=args.progress,
         )
     except (GofileError, OSError) as exc:
         # Startup failures are operator configuration, never remote content: report the reason so

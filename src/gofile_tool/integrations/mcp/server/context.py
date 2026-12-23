@@ -36,3 +36,4 @@ class _ServerContext:
     remote: ToolAnnotations
     run_tool: Callable[[str, Callable[[threading.Event], object]], Awaitable[CallToolResult]]
     client: Callable[[threading.Event], AbstractContextManager[Any]]
+    progress_enabled: bool = False
