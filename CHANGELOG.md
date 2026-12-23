@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Vietnamese CLI reference audit (PR #119, issue #86):** the seven option help
+  lines in `docs/reference/cli-options.vi.md` that still fell back to English
+  (`-v/-V/--version`, `--max-rps`, `--replace`, `--repo-action`,
+  `--lifecycle-action`, and the two skill-section options) are now translated in
+  matching phrasing; new `tools/quality/scan_vi_cli_reference.py` flags any
+  English-looking help line (whole file or first parser section) so the
+  reference keeps reading as one language.
 - **`pack-upload` resume journal (PR #118, issue #81):** every completed part is recorded in
   an append-only per-source journal under `state_dir()`, and re-running the same file
   re-verifies each recorded part (spec size, fresh source SHA-256, live remote check) and

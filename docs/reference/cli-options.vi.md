@@ -33,7 +33,7 @@ in thông báo help này rồi thoát
 
 #### `-v / -V / --version`
 
-show program's version number and exit
+hiện số phiên bản của chương trình rồi thoát
 
 ### truyền tải
 
@@ -81,7 +81,7 @@ Default: `False`.
 
 #### `--max-rps`
 
-cooperative ceiling: never exceed N API requests/sec (0 = unlimited)
+trần hợp tác: không bao giờ vượt N yêu cầu API mỗi giây (0 = không giới hạn)
 
 Default: `0`.
 
@@ -173,7 +173,7 @@ Default: `False`.
 
 #### `--replace`
 
-single file: swap an existing same-name file in --folder-id (upload under a temp name, verify, delete the old records, rename) — never deletes before the new bytes verify
+file đơn: hoán đổi file trùng tên trong --folder-id (tải lên bằng tên tạm, kiểm chứng, xóa bản cũ, đổi tên) — không bao giờ xóa trước khi byte mới được kiểm chứng
 
 Default: `False`.
 
@@ -417,7 +417,7 @@ Default: `[]`.
 
 #### `--repo-action`
 
-repo: sub-action kho backup FastCDC
+repo: hành động phụ của kho lưu trữ backup FastCDC
 
 Choices: `init`, `backup`, `snapshots`, `restore`, `check`.
 
@@ -501,7 +501,7 @@ Default: `0`.
 
 #### `--lifecycle-action`
 
-lifecycle: sub-action watchdog expiry & mirror
+vòng đời: hành động phụ watchdog cho expiry & mirror
 
 Choices: `audit`, `keepalive`, `heal`.
 
@@ -1245,13 +1245,13 @@ in thông báo help này rồi thoát
 
 #### `-o / --out`
 
-parent skills directory for `install` (default: ./.agents/skills)
+thư mục cha của skills cho `install` (mặc định: ./.agents/skills)
 
 Default: `'./.agents/skills'`.
 
 #### `--force`
 
-overwrite an existing gofile-tool skill directory
+ghi đè thư mục kỹ năng gofile-tool đã có sẵn
 
 Default: `False`.
 
