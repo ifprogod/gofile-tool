@@ -569,7 +569,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID \
 
 `job-status` trả về toàn bộ snapshot đã giải mã; `--summary` chỉ trả số thư mục, số file, số file theo trạng thái và `inflight`, nên journal SQLite hàng triệu file vẫn xem được mà không đọc dòng file nào.
 
-Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu token/password). Khi tiến trình chết giữa cửa sổ POST (`inflight`), `gft job-reconcile --apply` (hoặc `--resume --reconcile`) quét tới `1.000.000` trang metadata từ xa để đối soát chính xác `(name, size, md5)` trước khi tiếp tục mà không gửi lặp file. Ngoài ra, lệnh **`gft dedup FOLDER_ID --recursive [--apply --yes]`** cho phép kiểm toán và xóa file trùng lặp toàn cục trong thư mục sở hữu.
+Journal: `JOB_DIR/state.part.json` hoặc `JOB_DIR/state.sqlite3` (không lưu token/password). Khi tiến trình chết giữa cửa sổ POST (`inflight`), `gft job-reconcile --apply` (hoặc `--resume --reconcile`) quét tới `1.000.000` trang metadata từ xa để đối soát chính xác `(name, size, md5)` trước khi tiếp tục mà không gửi lặp file. Ngoài ra, lệnh **`gft dedup FOLDER_ID --recursive [--apply --yes]`** cho phép kiểm toán và xóa file trùng lặp toàn cục trong thư mục sở hữu. Upload gói có nhật ký tiếp tục theo từng nguồn riêng: chạy lại cùng lệnh `pack-upload` sẽ kiểm chứng lại từng phần đã ghi và chỉ tải phần thiếu hoặc đã thay đổi; `--no-resume` ép tải lại toàn bộ từ đầu.
 
 ## 13. Băng thông, retry, timeout và hủy
 
@@ -599,6 +599,7 @@ Tài liệu API công khai của Gofile đánh dấu `copy`, `move`, `import` v�
 | `import` / `search` | `gft search FOLDER_ID --query photo --json` |
 | `public` / `delete` (`rm`) | `gft delete FILE_ID --yes --json` |
 | `direct-link` / `update-link` / `delete-link` | `gft direct-link CONTENT_ID --value '{}' --json` |
+| `reset-token` | `gft reset-token --token-file ./account.token --yes` (thu hồi token hiện tại ngay lập tức; không cấp token thay thế) |
 | `clean-locks` | `gft clean-locks ./downloads --json` |
 | `restore` / `empty-recycle` | Endpoint thực nghiệm (có cảnh báo compatibility) |
 

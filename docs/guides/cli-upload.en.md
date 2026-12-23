@@ -114,6 +114,8 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 | Keep a local folder continuously in sync | `gft sync SOURCE --folder-id FOLDER_ID` |
 | Git LFS object transfer | `gft git-lfs` (custom transfer agent) |
 
+`pack-upload` keeps a per-source resume journal under the state directory: an interrupted run is re-verified on the next run and only missing or changed parts are uploaded again (`--no-resume` forces a fresh full upload). Parts are wire-compressed automatically (`--compression auto`: deflate/zstd when beneficial, `off` sends raw bytes), and `gft pack-inspect --json` reports the real per-part codec and wire size so the savings are visible.
+
 ## 9. Related reading
 
 - [Python SDK: `upload()` and friends](python-sdk.md)
