@@ -86,6 +86,14 @@ done
 
 `benchmark_streaming --segments` accepts `1..128` and exercises real HTTP `Range` requests against a threaded, synthetic loopback fixture; it verifies provider MD5 and an independent SHA-256. Choose a `--work-root` on a filesystem with sufficient free space (`>= 3 GiB` for the `2 GiB + 1` test, `>= 4.25 GiB` for the maximum 4 GiB test; avoid small RAM-backed `/tmp` tmpfs mounts). These are **local harness measurements, not Gofile service or Internet benchmarks**; disk/cache, CPU, TLS, CDN region, ISP, and Premium tier differ. `tools/quality/profile_local_download.py`, `streaming_fixture.py`, and `environment_evidence.py` support the same measurements.
 
+`bench_rate` pins the `--limit-rate` promise (analysis item 4.4): a loopback download runs under a low ceiling and the harness asserts that **no full one-second wall-clock window carries more than `rate × 1.2` bytes** — the overshoot guard. It exits non-zero on a violation, so it doubles as a regression check:
+
+```bash
+python -m tools.quality.bench_rate --rate 524288 --repetitions 3
+```
+
+Sample run (2026-12-23, this workspace; `--rate 512 KiB/s`, 2,228,224-byte payload): every repetition peaked at exactly `524,288 bytes` per window (**1.00× the ceiling**) with averages `514,831–516,429 B/s` (about 98.3% of the ceiling) over `4.32 s` each; report `ok: true`, `violations: []`. Like every harness here, these are **local observations, not a Gofile or Internet benchmark**.
+
 ## 4. Optional real `git lfs` integration
 
 `tests/unit/integrations/test_git_lfs_real_agent.py` drives the `gft git-lfs` custom transfer agent with the real `git lfs` binary (no network, no Gofile account: a file-backed service double stands in for the API). It covers `git lfs push` (objects sharded under `<folder>/<oid[:2]>/<oid>` with exact bytes), `git lfs pull` in a fresh clone (byte-identical restore), and the failure path (a missing object makes `git lfs pull` exit non-zero with the agent's error while other objects still restore). The tests skip unless `git-lfs` is on `PATH`; point `GFT_TEST_GIT_LFS` at an executable to run them when it is not:
