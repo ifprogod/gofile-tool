@@ -204,6 +204,24 @@ gft webui --once --json
 - `backup-drill` khôi phục bản sao mới nhất vào thư mục cô lập và so sánh từng file bằng SHA-256; nó không bao giờ ghi đè thư mục nguồn. `schedule` chạy theo `schedule` của spec: `--once` chạy đúng một lần, `--max-cycles N` giới hạn số chu kỳ (`0` = liên tục).
 - `controlplane-user-add` in token một lần và chỉ lưu digest SHA-256; `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash đứt. `webui` chỉ bind loopback trừ khi có `--allow-remote` cùng `GFT_WEB_TOKEN` mạnh; wildcard luôn bị từ chối.
 
+### Lệnh lặp lại không cần job spec (`gft schedule-recipe`)
+
+```bash
+# Kiểm tra sức khỏe hằng ngày lúc 03:00 bằng systemd timer cho user (in service + timer dạng JSON):
+gft schedule-recipe doctor --json | jq -r '.data.units[] | "\(.filename)\n\(.content)"'
+
+# Xả hàng đợi mỗi 10 phút bằng launchd agent:
+gft schedule-recipe queue-drain --platform launchd --every 10m --json
+
+# Đồng bộ mirror mỗi 15 phút bằng Windows scheduled task:
+gft schedule-recipe sync-mirror --platform windows --every 15m \
+  --folder-id FOLDER_ID --local-dir /srv/mirror --json
+```
+
+- `schedule-recipe` sinh file unit kèm đúng các bước cài và không giữ state — service manager của bạn giữ lịch sau đó. Mỗi recipe nhúng một dòng lệnh `gft` có thật, nên không thể xếp lịch một lệnh hỏng.
+- Recipes: `doctor` (mặc định `03:00` hằng ngày), `queue-drain` (mỗi `5m`), `sync-mirror` (mỗi `15m`; cần `--folder-id` và `--local-dir`). Đổi bằng `--every DURATION` hoặc `--at HH:MM` (loại trừ nhau); `--unit-name` đổi tên unit.
+- Nền tảng: `systemd` (mặc định; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist vào `~/Library/LaunchAgents/`), `windows` (`schtasks /create` trong một file `.cmd`).
+
 ## 9. Giao diện terminal, Profiles (`16 MiB`) và Agent Skill (`gft skill`)
 
 ```bash

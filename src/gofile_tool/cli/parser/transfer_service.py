@@ -1,5 +1,7 @@
 """Argument definitions for control plane, repository, gateway, and automation commands."""
 
+from gofile_tool.cli.units import duration
+
 from .spec import Parser
 
 
@@ -110,6 +112,29 @@ def _add_service_options(parser: Parser) -> None:
         choices=("config", "transfer"),
         default="config",
         help="git-lfs: print git config snippet or run JSONL custom transfer agent",
+    )
+    automation.add_argument(
+        "--platform",
+        choices=("systemd", "launchd", "windows"),
+        default="systemd",
+        help="schedule-recipe: unit format to render (default systemd)",
+    )
+    automation.add_argument(
+        "--every",
+        type=duration,
+        help="schedule-recipe: run every DURATION (e.g. 15m, 2h); overrides the recipe default",
+    )
+    automation.add_argument(
+        "--at",
+        help="schedule-recipe: run daily at 24h HH:MM (mutually exclusive with --every)",
+    )
+    automation.add_argument(
+        "--unit-name",
+        help="schedule-recipe: generated unit/task name (default gft-RECIPE)",
+    )
+    automation.add_argument(
+        "--local-dir",
+        help="schedule-recipe sync-mirror: local directory the scheduled sync watches",
     )
     automation.add_argument(
         "--once",

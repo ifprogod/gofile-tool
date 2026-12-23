@@ -39,11 +39,11 @@ def on_bytes(chunk_bytes: int, cumulative_bytes: int) -> None:
 try:
     with Gofile(
         token_pool=pool,
-        auth_mode="auto",          # ưu tiên QuickJS (thực thi script ~80 ms) -> Browser
-        upload_region="fastest",   # tự chọn máy chủ upload độ trễ thấp nhất
+        auth_mode="auto",  # ưu tiên QuickJS (thực thi script ~80 ms) -> Browser
+        upload_region="fastest",  # tự chọn máy chủ upload độ trễ thấp nhất
         timeout=30,
         deadline=600,
-        retries=3,                 # 0..100
+        retries=3,  # 0..100
         limit_rate=50 * 1024 * 1024,
         progress_callback=on_bytes,
     ) as client:
