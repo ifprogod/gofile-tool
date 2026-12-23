@@ -13,6 +13,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **`pack-inspect` compression summary (PR #117, issue #84):** when the manifest records
+  per-part codecs, `--json` gains `compression` (`parts_compressed`, `codec_counts`,
+  `total_size`, and `wire_bytes` only once every compressed part records its wire size —
+  never estimated or zero-filled) plus a `parts` list whose entries carry `codec` and
+  `wire_size` when present; `pack-upload` now persists `wire_size` per compressed part so
+  real wire savings become visible. Plain and Rich renderings print a single
+  `compression: N/M parts (…) · wire X of Y` mention; manifests without codecs keep their
+  exact previous output.
 - **`gft reset-token` (PR #116):** the last undocumented account endpoint is now live —
   `POST /accounts/{accountId}/resettoken` revokes the current owner token immediately
   (two-step: resolve the account id, then POST; the response issues no replacement, so a

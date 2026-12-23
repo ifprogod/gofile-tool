@@ -128,3 +128,51 @@ def test_help_tty_styling_and_no_color_paths(monkeypatch):
     destination = io.StringIO()
     parser.print_help(destination)
     assert destination.getvalue() == parser.format_help()
+
+
+def test_pack_inspection_compression_is_one_line_in_plain_and_rich(capsys):
+    from gofile_tool.cli.output import compression_mention
+
+    data = {
+        "schema_version": "1",
+        "ok": True,
+        "command": "pack-inspect",
+        "error": None,
+        "warnings": [],
+        "data": {
+            "ok": True,
+            "compression": {
+                "parts_compressed": 2,
+                "codec_counts": {"deflate": 2},
+                "wire_bytes": 1_048_576,
+                "total_size": 2_097_152,
+            },
+            "parts": [
+                {"name": "a.part", "size": 1_048_576, "codec": "deflate", "wire_size": 524_288},
+                {"name": "b.part", "size": 1_048_576, "codec": "deflate", "wire_size": 524_288},
+            ],
+        },
+    }
+    emit(data, "plain")
+    plain = capsys.readouterr().out
+    assert "compression: 2/2 parts (deflate: 2)" in plain
+    assert "1.0 MiB of 2.0 MiB" in plain
+
+    emit(data, "rich", no_color=True)
+    rich_text = capsys.readouterr().out
+    assert "compression: 2/2 parts (deflate: 2)" in rich_text
+
+    # Without recorded wire sizes the line says so instead of inventing numbers.
+    no_wire = {
+        "ok": True,
+        "compression": {"parts_compressed": 1, "codec_counts": {"zstd": 1}, "total_size": 10},
+        "parts": [{"name": "a.part", "size": 10, "codec": "zstd"}],
+    }
+    mention = compression_mention(no_wire)
+    assert mention is not None
+    assert "wire size not recorded" in mention
+    # Non-pack payloads and partial shapes stay silent or degrade safely.
+    assert compression_mention({"ok": True}) is None
+    assert compression_mention(None) is None
+    bare = compression_mention({"compression": {"parts_compressed": 0}})
+    assert bare is not None and bare.startswith("compression: 0/0 parts")

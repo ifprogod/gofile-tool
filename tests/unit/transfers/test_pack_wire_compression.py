@@ -32,7 +32,12 @@ from gofile_tool.transfers.pack.transport import (
     _upload_slice_zero_disk,
     _upload_spool_zero_disk,
 )
-from tests.support.pack_manifest import pack_manifest_url, read_manifest, write_manifest
+from tests.support.pack_manifest import (
+    pack_manifest_url,
+    read_manifest,
+    upload_pack,
+    write_manifest,
+)
 from tests.support.repo_client import DirectUnpackClient, FakeResp, InMemoryGofileRepoClient
 
 _ZEROS_PART = b"\x00" * (1 << 20)
@@ -682,3 +687,96 @@ def test_pack_upload_reports_compression_savings(tmp_path: Path) -> None:
         "wire_bytes": up_rand["total_size"],
         "plain_bytes": up_rand["total_size"],
     }
+
+
+def test_pack_inspect_surfaces_compression_summary(tmp_path: Path) -> None:
+    """Issue #84: inspect reports per-part codecs, wire sizes, and a one-line summary."""
+    from gofile_tool.cli.output import compression_mention
+
+    client = DirectUnpackClient()
+    src = tmp_path / "logs.txt"
+    src.write_bytes(_ZEROS_PART * 2)
+    up = pack.pack_upload(client, src, folder_id="root1", chunk_size=1 << 20, compression="auto")
+    code = str(up["pack_folder_id"])
+    insp = pack.pack_inspect(client, code)
+
+    summary = insp["compression"]
+    assert summary["parts_compressed"] > 0
+    assert set(summary["codec_counts"]) <= {"deflate", "zstd"}
+    assert sum(summary["codec_counts"].values()) == summary["parts_compressed"]
+    assert summary["total_size"] == up["total_size"]
+    # New manifests persist `wire_size`, so real savings are known.
+    assert summary["wire_bytes"] < summary["total_size"]
+
+    parts = insp["parts"]
+    assert len(parts) == up["part_count"]
+    assert sum(1 for p in parts if "codec" in p) == summary["parts_compressed"]
+    assert all("wire_size" in p for p in parts if "codec" in p)
+
+    mention = compression_mention(insp)
+    assert mention is not None
+    assert mention.startswith("compression: ")
+    assert "wire" in mention
+
+
+def test_pack_inspect_without_codecs_keeps_exact_output(tmp_path: Path) -> None:
+    """Manifests without codecs keep the exact pre-existing inspect output."""
+    client = DirectUnpackClient()
+    _src, code, _url = upload_pack(client, tmp_path)
+    insp = pack.pack_inspect(client, code)
+    assert "compression" not in insp
+    assert "parts" not in insp
+
+
+def test_pack_inspect_wire_bytes_stays_absent_for_legacy_manifests(tmp_path: Path) -> None:
+    """A compressed manifest without recorded wire sizes never gains an estimated wire_bytes."""
+    client = DirectUnpackClient()
+    src = tmp_path / "logs.txt"
+    src.write_bytes(_ZEROS_PART * 2)
+    up = pack.pack_upload(client, src, folder_id="root1", chunk_size=1 << 20, compression="auto")
+    code = str(up["pack_folder_id"])
+    url = pack_manifest_url(client, code)
+    doc = read_manifest(client, url)
+    for part in doc["parts"]:
+        part.pop("wire_size", None)
+    write_manifest(client, url, doc)
+
+    insp = pack.pack_inspect(client, code)
+    assert insp["compression"]["parts_compressed"] > 0
+    assert "wire_bytes" not in insp["compression"]
+    assert all("codec" in p for p in insp["parts"])
+    assert all("wire_size" not in p for p in insp["parts"])
+
+
+def test_pack_inspect_wire_bytes_counts_plain_parts(tmp_path: Path) -> None:
+    """wire_bytes = recorded wire sizes for compressed parts + sizes for plain parts."""
+    client = DirectUnpackClient()
+    src = tmp_path / "logs.txt"
+    src.write_bytes(_ZEROS_PART * 2)
+    up = pack.pack_upload(client, src, folder_id="root1", chunk_size=1 << 20, compression="auto")
+    code = str(up["pack_folder_id"])
+    url = pack_manifest_url(client, code)
+    doc = read_manifest(client, url)
+    idx = next(i for i, part in enumerate(doc["parts"]) if part.get("codec"))
+    expected = sum(
+        int(p["size"]) if i == idx else int(p.get("wire_size", p["size"]))
+        for i, p in enumerate(doc["parts"])
+    )
+    doc["parts"][idx].pop("codec", None)
+    doc["parts"][idx].pop("wire_size", None)
+    write_manifest(client, url, doc)
+
+    insp = pack.pack_inspect(client, code)
+    assert insp["compression"]["wire_bytes"] == expected
+    assert insp["compression"]["parts_compressed"] == len(doc["parts"]) - 1
+    assert "codec" not in insp["parts"][idx]
+
+
+def test_pack_inspect_rejects_malformed_wire_size(tmp_path: Path) -> None:
+    client = DirectUnpackClient()
+    _src, code, url = upload_pack(client, tmp_path)
+    doc = read_manifest(client, url)
+    doc["parts"][0]["wire_size"] = -1
+    write_manifest(client, url, doc)
+    with pytest.raises(GofileError, match="malformed"):
+        pack.pack_inspect(client, code)
