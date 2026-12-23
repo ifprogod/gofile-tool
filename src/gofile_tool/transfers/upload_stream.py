@@ -5,6 +5,7 @@ from typing import Any, BinaryIO, Optional, Protocol
 
 from requests_toolbelt.multipart.encoder import MultipartEncoder
 
+from gofile_tool import telemetry
 from gofile_tool.filesystem.source import unchanged
 from gofile_tool.transfers.limiter import BandwidthLimiter, _CancelSignal
 
@@ -40,4 +41,5 @@ class GuardedEncoder(MultipartEncoder):
         data = super().read(chunk_cap if size is None or size < 0 else min(size, chunk_cap))
         self.client.limiter.consume(len(data), self.end, self.client.cancel_event)
         unchanged(self.stream, self.snapshot)
+        telemetry.note_chunk(len(data))
         return data

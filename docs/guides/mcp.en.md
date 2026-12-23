@@ -152,6 +152,7 @@ Every tool result is a `CallToolResult` with one JSON `TextContent` (`ensure_asc
 - **`BUSY`**: once `--max-concurrent` operations are running, a new call gets `BUSY` immediately (the semaphore does not block). For the resource, the error is `BUSY: another operation is already running`.
 - **`RESULT_TOO_LARGE`**: if the result JSON exceeds `--max-result-bytes`, the server returns a `RESULT_TOO_LARGE` error envelope (and `is_error=true`) instead of truncating data.
 - **Cancellation**: `asyncio.CancelledError` sets `cancel_event` for the running worker; the worker keeps its slot until exit, so no orphan operations exist.
+- **Progress notifications (opt-in, issue #87)**: `--progress` makes the transfer tools (`gofile_download`, `gofile_upload`) emit `notifications/progress` — start, every 10% of real bytes, and completion — when the client supplies a `progressToken` in the request `_meta`. The emitter reads the same transfer telemetry the TUI throughput panel uses, carries no credentials or absolute paths beyond the final result, and leaves every input schema and the `GofileToolMCPResultV1` output envelope byte-identical; without a token the notifications are a protocol no-op.
 - **Resource-layer errors** come back as `ResourceError` shaped `CODE: message`.
 
 ## 6. Scopes and approval
@@ -203,6 +204,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `--transport` | `stdio` | `stdio`, `streamable-http` | MCP transport |
 | `--host` / `--port` / `--path` | `127.0.0.1` / `8000` / `/mcp` | see section 8 | Bind policy for `streamable-http` |
 | `--http-token-file` | — | private `0600` file | Bearer token every `streamable-http` client must send (env alternative: `GFT_MCP_HTTP_TOKEN`) |
+| `--progress` | off | flag | Emit progress notifications for the transfer tools when the client sends a `progressToken` |
 
 Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and exits with code `2` **before** the server starts. Other configuration errors share the format: missing `GOFILE_TOKEN` with network tools enabled (`AUTH_REQUIRED`), `--download-root` without `--allow-network`, extended tools without `--allow-network`, and `--allow-upload` without `--upload-folder-id`.
 

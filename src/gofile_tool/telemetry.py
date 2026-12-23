@@ -125,6 +125,20 @@ def end_session() -> None:
             pass
 
 
+def live_progress() -> dict[str, Any]:
+    """Return a snapshot of the active session for progress readers: `op`, `total`, `live`.
+
+    Best-effort like every telemetry entry point: readers must tolerate an idle
+    (`op: None`) snapshot and never treat it as an error.
+    """
+    with _lock:
+        return {
+            "op": _active["op"],
+            "total": int(_active["total"]),
+            "live": int(_active["live"]),
+        }
+
+
 def note_chunk(nbytes: int, segment: Any = None) -> None:
     """Record streamed bytes; throttled to one sample + marker write per second.
 
