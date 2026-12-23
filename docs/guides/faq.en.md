@@ -101,6 +101,10 @@ With Reed-Solomon parity (`--parity-shards`), `src/gofile_tool/transfers/erasure
 - Parity adds `4 × 800 MiB` = **3,200 MiB** (**3.125 GiB**, `3,355,443,200` bytes) via `pack_extra_bytes`.
 - `gft.policy.toml` budgets **103.125 GiB** (`110,729,625,600` bytes) total.
 
+## Is there a background daemon?
+
+`gft daemon run --config-file FILE` runs one loop of operator-supplied commands (`.json`/`.toml`: `name`, exact `command` argv, `interval`, optional `timeout`) and journals every run to `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl`; `gft daemon status` summarizes it. It stops cleanly on SIGTERM and never auto-starts, writes service files, or manages processes — pair it with cron/systemd or `gft schedule-recipe` when you want the OS to own the schedule.
+
 ## Where should I report bugs or ask questions?
 
 GitHub issues: https://github.com/ifprogod/gofile-tool/issues, include `gft --version`, `gft doctor --local --json`, and the failing `error.code`. Never paste tokens, passwords, or direct URLs.

@@ -101,6 +101,10 @@ Khi bật parity Reed-Solomon (`--parity-shards`), `src/gofile_tool/transfers/er
 - Parity cộng thêm `4 × 800 MiB` = **3,200 MiB** (**3.125 GiB**, `3,355,443,200` byte) theo `pack_extra_bytes`.
 - `gft.policy.toml` tính tổng ngân sách là **103.125 GiB** (`110,729,625,600` byte).
 
+## Có daemon chạy ngầm không?
+
+`gft daemon run --config-file FILE` chạy một vòng các lệnh do operator cung cấp (`.json`/`.toml`: `name`, `command` (argv đầy đủ), `interval`, `timeout` tùy chọn) và ghi journal mỗi lượt vào `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl`; `gft daemon status` tóm tắt journal. Tiến trình dừng êm khi nhận SIGTERM, không tự khởi động, không viết service file và không quản lý process — dùng cùng cron/systemd hoặc `gft schedule-recipe` khi để hệ điều hành giữ lịch.
+
 ## Báo lỗi hay đặt câu hỏi ở đâu?
 
 GitHub issues: https://github.com/ifprogod/gofile-tool/issues, kèm `gft --version`, `gft doctor --local --json` và `error.code` thất bại. Không dán token, mật khẩu hay URL trực tiếp.

@@ -25,6 +25,20 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 - CLI/MCP có fast path cho lệnh `--version`; số đo startup chỉ mang tính cục bộ, không phải cam kết benchmark.
 - Các thay đổi trong `0.2.5` không thuộc `0.2.4`; đối chiếu tag `v0.2.5` và artifact để xác nhận nội dung đã phát hành.
 
+### Đã gộp vào `main` sau `0.2.5` (chưa phát hành)
+
+Các đợt nâng cấp theo phân tích đã merge vào `main`, chờ lần cắt bản kế tiếp:
+
+- **#97–#99:** chỉ số nén wire cho pack-upload, spinner tiến trình cải thiện, telemetry tiến trình trực tiếp.
+- **Wave A (#100–#103):** nhãn thực nghiệm + bảng giới hạn cap, sửa nhịp limiter kèm chống đếm đôi retry,
+  preflight token kèm ghi chú, quét tự động thư mục tạm theo tuổi.
+- **Wave B (#104–#107):** bearer auth tùy chọn cho HTTP transport của MCP, thông báo tiến trình truyền file
+  tùy chọn trong MCP tool, transport kế thừa `sse` sau chung policy HTTP, contract test theo fixture shape
+  cho `restore`/`empty-recycle` (đóng #87).
+- **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (unit systemd/launchd/Windows cho `doctor`,
+  `queue-drain`, `sync-mirror`), `tools.quality.bench_rate` (số đo `--limit-rate` publish được),
+  `gft daemon` (vòng lệnh theo cấu hình kèm journal JSONL).
+
 ## Ưu tiên 1, Phát hành và độ tin cậy
 
 | Việc | Trạng thái | Ghi chú |
@@ -59,7 +73,9 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 - **Vượt giới hạn của Gofile.** Không có chế độ bypass, không dò mật khẩu, không khai thác lỗ hổng, không dùng
   endpoint chưa công bố. Công cụ chỉ làm những gì tài khoản của bạn được phép.
-- **Daemon chạy ngầm.** `sync`, `queue drain` và `check` chạy tường minh theo lệnh hoặc bộ lập lịch của hệ thống.
+- **Daemon tự khởi động hoặc do service quản lý.** `gft daemon run` chạy vòng lịch do operator cung cấp
+  (journal JSONL, dừng êm khi nhận SIGTERM) nhưng không cài unit, không tự khởi động và không quản lý
+  process; `sync`, `queue drain` và `check` vẫn chạy tường minh theo lệnh hoặc qua bộ lập lịch hệ thống.
 - **Công cụ xóa hoặc công khai nội dung qua MCP.** MCP chỉ cung cấp công cụ đọc, tải có giới hạn và upload vào thư mục
   do operator chỉ định.
 

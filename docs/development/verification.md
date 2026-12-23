@@ -1,4 +1,4 @@
-# Verification scope and evidence baseline (`0.2.4` baseline + historical audit worktree)
+# Verification scope and evidence baseline (current gate + historical records)
 
 This document defines what each quality gate in `gofile-tool` proves and how to reproduce it. Claims are split into offline evidence and observations that depend on the upstream service.
 
@@ -12,7 +12,7 @@ This document defines what each quality gate in `gofile-tool` proves and how to 
 
 **Current state (`2026-12-20`):** `tools/dev.py check` on Python 3.13 reports **`3319 passed, 5 skipped`** with statement/branch coverage **100.00%**; the hosted CI matrix (Linux + macOS × Python 3.11–3.14, quality, docker-offline, CodeQL, Socket Security) is green across the `0.2.5` release series and subsequent main-line PRs (#66–#110); the documentation site now defaults to English with the full Vietnamese tree under `/vi/`, and all `38` legacy redirects are verified by `check:routes` + `check:built-routes`.
 
-## 1. Executed evidence classes (baseline + audit worktree)
+## 1. Executed evidence classes (current and historical records)
 
 | Class | Scope and verification method |
 |---|---|

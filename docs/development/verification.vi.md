@@ -1,4 +1,4 @@
-# Phạm vi xác minh và lớp bằng chứng (`0.2.4` baseline + worktree audit lịch sử)
+# Phạm vi xác minh và lớp bằng chứng (gate hiện tại + hồ sơ lịch sử)
 
 Tài liệu này định nghĩa mỗi cổng kiểm chất lượng trong `gofile-tool` định chứng minh điều gì và cách tái lập. Các khẳng định được tách thành bằng chứng offline và quan sát phụ thuộc vào dịch vụ upstream.
 
@@ -12,7 +12,7 @@ Tài liệu này định nghĩa mỗi cổng kiểm chất lượng trong `gofil
 
 **Trạng thái hiện tại (`2026-12-20`):** `tools/dev.py check` trên Python 3.13 báo **`3319 passed, 5 skipped`** với coverage statement/branch **100,00%**; ma trận CI hosted (Linux + macOS × Python 3.11–3.14, quality, docker-offline, CodeQL, Socket Security) xanh xuyên suốt chuỗi phát hành `0.2.5` và các PR main kế tiếp (#66–#110); trang tài liệu giờ mặc định tiếng Anh với toàn bộ cây tiếng Việt dưới `/vi/`, và cả `38` redirect legacy được xác minh qua `check:routes` + `check:built-routes`.
 
-## 1. Lớp bằng chứng đã thực thi (baseline + worktree audit)
+## 1. Lớp bằng chứng đã thực thi (hồ sơ hiện tại và lịch sử)
 
 | Lớp | Phạm vi và phương pháp xác minh |
 |---|---|
