@@ -48,6 +48,7 @@ COMMANDS = [
     "backup-run",
     "backup-drill",
     "schedule",
+    "schedule-recipe",
     "plugin-list",
     "controlplane-user-add",
     "audit-verify",

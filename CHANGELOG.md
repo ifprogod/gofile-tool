@@ -22,6 +22,8 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   Server-Sent Events transport (`GET /sse`, `POST /messages/`) for older MCP clients with
   the same bind policy, preflight, DNS-rebinding protection, and `--http-token-file` bearer
   guard as `streamable-http`; `--path` defaults to `/sse` on that transport.
+
+- **`gft schedule-recipe` (PR #108):** the stage-1 schedule recipes from the upgrade analysis — render verified **systemd** (`.service` + `.timer`), **launchd** (`plist`), and **Windows** (`schtasks` `.cmd`) units for three recurring commands: `doctor` (daily `03:00`), `queue-drain` (every `5m`), and `sync-mirror` (every `15m`; requires `--folder-id` + `--local-dir`). Every recipe embeds a real `gft` command line; the envelope carries the exact install steps and keeps **no state**. Override with `--every` / `--at` (mutually exclusive), rename with `--unit-name`; documented with tested examples in the CLI reference and the workflows guide.
 - **MCP progress notifications for the transfer tools (PR #105, closes #87):** a new
   `--progress` flag (off by default) makes `gofile_download` and `gofile_upload` emit
   `notifications/progress` — start, every 10% of real bytes, and completion — when the

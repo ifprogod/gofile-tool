@@ -27,6 +27,17 @@ def _configure_advanced_help(
             _NETWORK_HELP_DESTS | {"once", "max_cycles", "watch_interval", "upload_region"}
         )
         return True, "JOB_SPEC"
+    elif canonical == "schedule-recipe":
+        usage_args.extend(
+            (
+                "RECIPE",
+                "[--platform systemd|launchd|windows]",
+                "[--every DURATION | --at HH:MM]",
+                "[--unit-name NAME]",
+            )
+        )
+        allowed.update({"platform", "every", "at", "unit_name", "local_dir", "folder_id"})
+        return True, "RECIPE"
     elif canonical == "plugin-list":
         return True, None
     elif canonical == "controlplane-user-add":

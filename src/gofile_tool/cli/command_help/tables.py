@@ -73,6 +73,7 @@ _HELP_DESCRIPTIONS = {
     "backup-run": "Run a declarative JSON/TOML backup job against an owned Gofile folder.",
     "backup-drill": "Restore the latest backup into an isolated directory and compare every file.",
     "schedule": "Run a declarative backup job on its interval, once or for bounded cycles.",
+    "schedule-recipe": "Render verified systemd, launchd, or Windows schedule units for a recurring gft command; no state kept.",
     "plugin-list": "List built-in storage plugins and the semver plugin API version.",
     "controlplane-user-add": "Create an RBAC principal and print its one-time token.",
     "audit-verify": "Verify the hash chain of a control-plane audit JSONL file.",
