@@ -27,6 +27,10 @@ def _configure_advanced_help(
             _NETWORK_HELP_DESTS | {"once", "max_cycles", "watch_interval", "upload_region"}
         )
         return True, "JOB_SPEC"
+    elif canonical == "daemon":
+        usage_args.extend(("run|status", "[--config-file FILE]", "[--once]"))
+        allowed.update({"config_file", "once"})
+        return True, "ACTION"
     elif canonical == "schedule-recipe":
         usage_args.extend(
             (

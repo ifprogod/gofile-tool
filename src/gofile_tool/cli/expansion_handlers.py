@@ -285,6 +285,10 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
             apply=bool(getattr(args, "apply", False)),
             older_than=float(getattr(args, "older_than", 86400)),
         )
+    if args.cmd == "daemon":
+        from gofile_tool.jobs.daemon import run_daemon_command
+
+        return run_daemon_command(args)
     if args.cmd == "schedule-recipe":
         from gofile_tool.cli.schedule_recipes import render_recipe
 

@@ -21,6 +21,7 @@ COMMANDS = [
     "job-reconcile",
     "clean-locks",
     "cleanup",
+    "daemon",
     "sync",
     "pack-upload",
     "pack-download",
