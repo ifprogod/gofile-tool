@@ -123,6 +123,7 @@ These commands are implemented by the CLI parser but are not listed by `gft comm
 | `backup-drill` | `bd` | Restore the latest backup into an isolated directory and compare every file by SHA-256 | `JOB_SPEC`, `-o/--out WORK_DIRECTORY` (required) |
 | `schedule` | `sch` | Run a backup job on its interval, once or for bounded cycles | `JOB_SPEC` with `schedule`, `--once`, `--max-cycles N` (`0` continuous), `--watch-interval` poll seconds |
 | `schedule-recipe` | — | Render verified systemd/launchd/Windows schedule units for a recurring command (`doctor`, `queue-drain`, `sync-mirror`); keeps no state | `RECIPE`, `--platform`, `--every DURATION`, `--at HH:MM`, `--unit-name`, `--folder-id` + `--local-dir` (sync-mirror) |
+| `daemon` | — | Long-lived loop over a `.json`/`.toml` job list: run due commands as subprocesses, journal every run to `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl`, stop cleanly on SIGTERM; no process management | `run\|status`, `--config-file FILE` (run), `--once` (single pass) |
 | `plugin-list` | — | List storage plugins and the semver plugin API version (offline) | `--json` |
 | `controlplane-user-add` | — | Create an RBAC principal and print its one-time token | `SUBJECT`, `--role viewer\|operator\|admin`, `--audit-log FILE` (default `.gft-controlplane-audit.jsonl`) |
 | `audit-verify` | — | Verify the hash chain of a control-plane audit JSONL file (fails with `INTEGRITY_ERROR` when broken) | `AUDIT_JSONL` |

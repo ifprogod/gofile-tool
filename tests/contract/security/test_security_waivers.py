@@ -51,6 +51,14 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
             "transfers/verify_sample.py",
             "return sorted(random.Random(seed).sample(range(count), chosen))  # nosec B311",
         ),
+        (
+            "jobs/daemon/runner.py",
+            "import subprocess  # nosec B404  # the daemon runs operator-configured child commands",
+        ),
+        (
+            "jobs/daemon/runner.py",
+            "exit_code = subprocess.run(  # nosec B603  # argv comes from the operator's own config file",
+        ),
     }
     actual = []
     for path in ROOT.rglob("*.py"):

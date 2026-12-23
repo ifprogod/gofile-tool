@@ -114,6 +114,11 @@ def _add_service_options(parser: Parser) -> None:
         help="git-lfs: print git config snippet or run JSONL custom transfer agent",
     )
     automation.add_argument(
+        "--config-file",
+        dest="config_file",
+        help="daemon run: path to the .json/.toml daemon configuration",
+    )
+    automation.add_argument(
         "--platform",
         choices=("systemd", "launchd", "windows"),
         default="systemd",

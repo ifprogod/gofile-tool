@@ -222,6 +222,30 @@ gft schedule-recipe sync-mirror --platform windows --every 15m \
 - Recipes: `doctor` (mặc định `03:00` hằng ngày), `queue-drain` (mỗi `5m`), `sync-mirror` (mỗi `15m`; cần `--folder-id` và `--local-dir`). Đổi bằng `--every DURATION` hoặc `--at HH:MM` (loại trừ nhau); `--unit-name` đổi tên unit.
 - Nền tảng: `systemd` (mặc định; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist vào `~/Library/LaunchAgents/`), `windows` (`schtasks /create` trong một file `.cmd`).
 
+### Một tiến trình, nhiều lịch (`gft daemon`)
+
+Lưu nội dung sau thành `daemon.json` — mỗi job là một dòng lệnh chính xác kèm interval:
+
+```json
+{
+  "version": 1,
+  "jobs": [
+    {"name": "mirror", "command": ["gft", "sync", "--mirror", "--folder-id", "FID", "/srv/mirror"], "interval": "15m", "timeout": "30m"},
+    {"name": "drain",  "command": ["gft", "queue", "drain"], "interval": "5m"},
+    {"name": "check",  "command": ["gft", "doctor", "--local"], "interval": "1d"}
+  ]
+}
+```
+
+```bash
+gft daemon run --config-file ./daemon.json --json     # SIGTERM dừng êm sau lượt hiện tại
+gft daemon status --json                              # tổng cộng + số lượt/lỗi/entry cuối mỗi job
+```
+
+- `gft daemon` dùng lại scheduler khai báo: một vòng lặp, mỗi job đến hạn chạy như subprocess với `timeout` tùy chọn, mỗi lượt ghi một dòng vào `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl` (đổi gốc bằng `XDG_STATE_HOME`). Lệnh `gft ...` được giải qua interpreter đang chạy nên daemon không cần `PATH` chứa `gft`.
+- Daemon ghi log ra stderr/journald và journal kết quả — không quản lý process, không viết service file, còn `status` chỉ đọc journal thuần. Dùng cùng `schedule-recipe` khi bạn thích mỗi lệnh một systemd timer riêng.
+- Config nhận `.json` hoặc `.toml` (`version: 1`, `jobs` khác rỗng, `name` trùng lặp bị từ chối, `command` là argv khác rỗng, `interval` dạng `30s`/`5m`/`2h`/`1d`, `timeout` tùy chọn); trường lạ lỗi `SCHEMA_ERROR`.
+
 ## 9. Giao diện terminal, Profiles (`16 MiB`) và Agent Skill (`gft skill`)
 
 ```bash
