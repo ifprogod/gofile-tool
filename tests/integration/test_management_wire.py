@@ -39,6 +39,12 @@ CASES = [
     ("delete-link", "DELETE", "/contents/source/directlinks/link", {}),
     ("empty-recycle", "DELETE", "/contents/recycle", {}),
     ("account", "GET", "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e", {}),
+    (
+        "reset-token",
+        "POST",
+        "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e/resettoken",
+        {},
+    ),
     ("servers", "GET", "/servers", {}),
 ]
 
@@ -94,7 +100,7 @@ def test_management_over_real_loopback_http(monkeypatch):
                 query="query",
             )
             assert "redact-me" not in json.dumps(response)
-            if action == "account":
+            if action in {"account", "reset-token"}:
                 assert observed[-2] == ("GET", "/accounts/getid", {}, "Bearer test-owner")
             assert observed[-1][:3] == (method, path, expected)
             assert observed[-1][3] == (

@@ -12,7 +12,7 @@
 |---|---|
 | `transfer` | `download` (`d`, `dl`), `upload` (`u`, `up`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `pack-heal`, `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
-| `account` | `guest`, `login`, `register`, `account`, `servers` |
+| `account` | `guest`, `login`, `register`, `account`, `servers`, `reset-token` (phá hủy) |
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |

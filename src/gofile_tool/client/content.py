@@ -17,6 +17,10 @@ class ContentOps:
         """Return account metadata for the configured owner token."""
         return self.manage("account")
 
+    def reset_token(self: _OpsClient) -> dict[str, Any]:
+        """Invalidate the current owner token immediately; no replacement is issued."""
+        return self.manage("reset-token")
+
     def create_account(self: _OpsClient, email: str) -> dict[str, Any]:
         """Request a passwordless sign-in link for a standard account via the public API."""
         return self.manage("register", value=email)

@@ -21,7 +21,7 @@ def test_management_request_contract(action, monkeypatch):
             "data": {"token": "secret", "items": [{"name": "file", "password": "secret"}]},
         }
     )
-    if action == "account":
+    if action in {"account", "reset-token"}:
         request.side_effect = [
             {"status": "ok", "data": {"id": "8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e"}},
             request.return_value,
@@ -48,6 +48,14 @@ def test_management_request_contract(action, monkeypatch):
     if action == "account":
         assert request.call_args_list[0].args == (method, path)
         assert request.call_args.args == ("GET", "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e")
+    elif action == "reset-token":
+        # Two-step flow: resolve the account id, then POST the real resettoken route.
+        assert request.call_args_list[0].args == ("GET", "/accounts/getid")
+        assert request.call_args.args == (
+            "POST",
+            "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e/resettoken",
+        )
+        assert request.call_args.kwargs["json"] == {}
     else:
         assert request.call_args.args == (method, path.format(target="source", link_id="link"))
     assert request.call_args.kwargs["auth"] == (action not in {"servers", "register"})
@@ -250,7 +258,7 @@ def test_batch_success(fake_service, tmp_path):
     assert run(["batch", str(f), "-o", str(tmp_path / "files"), "--auth-mode", "api"])[1] == 0
 
 
-@pytest.mark.parametrize("cmd", ["empty-recycle", "delete-link"])
+@pytest.mark.parametrize("cmd", ["empty-recycle", "delete-link", "reset-token"])
 def test_destructive_management_confirmation(cmd):
     args = [cmd] + (["abc", "--link-id", "link"] if cmd == "delete-link" else [])
     assert run(args)[1] == 2
@@ -266,6 +274,8 @@ def test_cli_management_and_value_file(monkeypatch, tmp_path):
     assert run(["mkdir", "parent", "--value", '"child"'])[1] == 0
     assert manage.call_args.kwargs["value"] == "child"
     assert run(["empty-recycle", "--yes"])[1] == 0
+    assert run(["reset-token", "--yes"])[1] == 0
+    assert manage.call_args.args[0] == "reset-token"
     assert run(["register", "--email", "new@example.com"])[1] == 0
     assert manage.call_args.args[0] == "register"
     assert manage.call_args.kwargs["value"] == "new@example.com"

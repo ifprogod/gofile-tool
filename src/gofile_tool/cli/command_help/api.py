@@ -140,6 +140,7 @@ def _help_example(command: str) -> str:
         "delete-link": "gft delete-link CONTENT_ID --link-id LINK_ID --yes",
         "restore": "gft restore CONTENT_ID",
         "empty-recycle": "gft empty-recycle --yes",
+        "reset-token": "gft reset-token --yes",
         "public": "gft public CONTENT_ID [--private]",
         "delete": "gft delete CONTENT_ID --yes",
         "job-status": "gft job-status --job-dir ./jobs",

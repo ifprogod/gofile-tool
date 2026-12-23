@@ -35,6 +35,7 @@ _HELP_DESCRIPTIONS = {
     "delete-link": "Delete an existing direct link; confirmation is required.",
     "restore": "Restore content from the recycle bin (experimental upstream endpoint; the call may be unavailable).",
     "empty-recycle": "Empty the recycle bin; destructive (experimental upstream endpoint; the call may be unavailable).",
+    "reset-token": "Invalidate the current account token immediately; destructive (the old token stops working at once and no replacement is issued).",
     "quota": "Inspect storage usage and sliding 30-day ipTraffic usage.",
     "job-reconcile": "Reconcile uncertain inflight upload records against remote metadata.",
     "clean-locks": "Preview idle GFT lockfiles; remove them only when --apply is specified.",

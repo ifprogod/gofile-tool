@@ -102,7 +102,7 @@ def _manage_content(
             recursive=False,
         )
     if not args.yes and (
-        args.cmd in ("empty-recycle", "delete-link")
+        args.cmd in ("empty-recycle", "delete-link", "reset-token")
         or (args.cmd == "set" and args.attribute == "expiry")
     ):
         raise GofileError("INVALID_INPUT", "Destructive management operation requires --yes")

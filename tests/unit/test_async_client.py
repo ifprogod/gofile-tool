@@ -135,6 +135,12 @@ def test_async_client_bridges_to_sync_transport(monkeypatch: pytest.MonkeyPatch)
             account = await client.account()
             assert account["data"]["tier"] == "premium"
             assert "token" not in account["data"]
+            reset = await client.reset_token()
+            assert "secret" not in json.dumps(reset)
+            assert client._httpx_client.calls[-1][0:2] == (
+                "POST",
+                "/accounts/8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e/resettoken",
+            )
             registration = await client.create_account("new@example.com")
             assert "token" not in registration["data"]
             assert client._httpx_client.calls[-1][0:2] == ("POST", "/accounts")
@@ -384,7 +390,10 @@ def test_async_account_rejects_invalid_identity_before_details(
         with pytest.raises(GofileError) as error:
             await client.account()
         assert error.value.code == "SCHEMA_ERROR"
-        assert calls == ["/accounts/getid"]
+        with pytest.raises(GofileError) as error:
+            await client.reset_token()
+        assert error.value.code == "SCHEMA_ERROR"
+        assert calls == ["/accounts/getid", "/accounts/getid"]
         await client.aclose()
 
     asyncio.run(scenario())
