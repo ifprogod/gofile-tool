@@ -132,6 +132,8 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
   `add`, `list`, `status` và `cancel`. Worker nhận tùy chọn thực thi trừ `--resume`. `run` chạy
   đúng một job nên `--jobs` phải giữ `1`; `drain --jobs` nhận `1..128`.
 
+Để xả hàng đợi theo lịch mà không dùng cron, khởi động vòng theo cấu hình: `gft daemon run --config-file daemon.json` với job dạng `{"name": "drain", "command": ["gft", "queue", "drain"], "interval": "5m"}`; mỗi lượt được ghi journal và `gft daemon status` báo cáo (xem mục daemon trong [CLI workflows](cli-workflows.vi.md#một-tiến-trình-nhiều-lịch-gft-daemon)).
+
 ### 3.2. Worker foreground
 
 ```bash

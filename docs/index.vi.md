@@ -13,7 +13,7 @@ hide:
 [![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-5b21b6)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
-[![Tests](https://img.shields.io/badge/tests-3249%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
+[![Tests](https://img.shields.io/badge/tests-3319%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
 </p>
 
 ---
@@ -103,7 +103,7 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
 - :material-frequently-asked-questions: **FAQ**
 
-  19 câu trả lời ngắn: token, mã lỗi, MCP, Windows, khôi phục.
+  20 câu trả lời ngắn: token, mã lỗi, MCP, daemon, Windows, khôi phục.
 
   [FAQ](guides/faq.md)
 
