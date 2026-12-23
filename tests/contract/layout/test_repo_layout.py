@@ -67,6 +67,7 @@ IGNORED_ROOT = {
 # Anchored tooling: the quality gate, docs gate, and smoke harnesses never move.
 QUALITY_TOOLS = (
     "audit_project_structure.py",
+    "bench_rate.py",
     "benchmark_local_download.py",
     "benchmark_mcp_local.py",
     "benchmark_streaming.py",
