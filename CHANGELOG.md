@@ -13,6 +13,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Tier-aware diagnostics for free vs Premium accounts (PR #114):** `gft account` now
+  appends a warning on guest/standard tiers (ephemeral ~10-day storage,100 GB /30-day
+  per-IP traffic,10,000-content cap, and the Premium-only API operations), `gft quota`
+  reports the pay-as-you-go credit balance and rates on premium accounts while clearing
+  the free-tier reference fields, and `error-notPremium` / `error-limits` messages now
+  name the likely cause (Premium-only operation, or quota exceeded — see `gft quota`).
 - **Response-shape contract for the experimental recycle/restore endpoints (PR #107):**
   nine pinned fixtures assert how upstream-shaped responses (`error-notFound`, rate limits,
   5xx, unrecognized statuses, success envelopes) map to the stable `GofileError` codes the

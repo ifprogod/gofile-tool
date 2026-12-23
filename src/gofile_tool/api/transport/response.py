@@ -125,14 +125,21 @@ def _map_error_code(r: Any, status: Optional[str], j: Any) -> tuple[str, bool]:
 
 
 def _error_hint(r: Any, status: Optional[str]) -> str:
-    """Return the non-sensitive hint suffix for premium-tier denials."""
+    """Return the non-sensitive hint suffix for tier and quota denials."""
     if status == "error-notPremium" and r.status_code in (401, 403):
         return (
             "; access was denied. Check the account token, permissions, and content ID. "
             "This response does not confirm whether the content ID exists or identify the exact cause"
+            ". API listings, search, copy, move, import, and direct links are Premium-only"
+            " — `gft account` shows the token's tier"
         )
     if status == "error-notPremium":
         return "; the service reports an account-tier restriction for this operation"
+    if status == "error-limits":
+        return (
+            "; account quota exceeded (storage or content count; free accounts cap at "
+            "10,000 stored contents) — see `gft quota`"
+        )
     return ""
 
 
