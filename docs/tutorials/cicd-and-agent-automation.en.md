@@ -114,7 +114,7 @@ jobs:
 ## Part 2 — AI-agent uploads with `gft-mcp`
 
 `gft-mcp` is a dedicated entrypoint (there is no `gft mcp` subcommand)
-speaking the standard MCP protocol over `stdio` or `streamable-http`. See the
+speaking the standard MCP protocol over `stdio`, `streamable-http`, or legacy `sse`. See the
 [MCP guide](../guides/mcp.en.md) for the full tool list.
 
 ### Step 1: install the MCP extra

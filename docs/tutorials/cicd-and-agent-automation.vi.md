@@ -114,7 +114,7 @@ jobs:
 ## Phần 2 — Upload cho AI agent với `gft-mcp`
 
 `gft-mcp` là entrypoint riêng (không có lệnh `gft mcp`), nói chuẩn MCP qua
-`stdio` hoặc `streamable-http`. Xem [hướng dẫn MCP](../guides/mcp.vi.md) để
+`stdio`, `streamable-http` hoặc `sse` legacy. Xem [hướng dẫn MCP](../guides/mcp.vi.md) để
 biết danh sách công cụ đầy đủ.
 
 ### Bước 1: cài extra MCP
