@@ -332,6 +332,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_pack_roundtrip.py",
         "test_pack_upload_and_inspect.py",
         "test_pack_upload_failure_branches.py",
+        "test_pack_upload_resume.py",
         "test_plan_token.py",
         "test_pool_window.py",
         "test_refresh_metadata_types.py",

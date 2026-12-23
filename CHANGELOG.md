@@ -13,6 +13,16 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **`pack-upload` resume journal (PR #118, issue #81):** every completed part is recorded in
+  an append-only per-source journal under `state_dir()`, and re-running the same file
+  re-verifies each recorded part (spec size, fresh source SHA-256, live remote check) and
+  skips the ones that still match instead of re-uploading them — an interrupted pack now
+  costs only the missing parts. The journaled pack folder is reused so re-uploaded parts and
+  the fresh manifest stay together (the previous manifest is dropped first, and a stale
+  remote copy is deleted best-effort before its re-upload). Journal writes are best-effort —
+  a full or unreadable state dir never fails an upload — malformed or foreign entries are
+  ignored, single-pass packs never journal, and the result gains `resumed_parts`.
+  `--no-resume` restores a fresh full upload.
 - **`pack-inspect` compression summary (PR #117, issue #84):** when the manifest records
   per-part codecs, `--json` gains `compression` (`parts_compressed`, `codec_counts`,
   `total_size`, and `wire_bytes` only once every compressed part records its wire size —

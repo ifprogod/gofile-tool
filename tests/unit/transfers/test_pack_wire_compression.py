@@ -648,6 +648,7 @@ def test_pack_upload_reports_compression_savings(tmp_path: Path) -> None:
         folder_id="root1",
         chunk_size=1 << 20,
         compression="auto",
+        resume=False,  # measure fresh wire bytes, not resumed parts
     )
     comp = up_auto["compression"]
     assert comp["enabled"] == "auto"
@@ -662,6 +663,7 @@ def test_pack_upload_reports_compression_savings(tmp_path: Path) -> None:
         folder_id="root1",
         chunk_size=1 << 20,
         compression="off",
+        resume=False,  # a resumed pack would report the previous run's codec
     )
     assert up_off["compression"] == {
         "enabled": "off",

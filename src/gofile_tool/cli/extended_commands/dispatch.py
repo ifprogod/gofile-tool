@@ -97,6 +97,7 @@ def _cmd_pack_upload(client: _ExtendedClient, args: Namespace) -> dict[str, Any]
         chunk_size=args.chunk_size,
         workers=min(args.workers, 256),
         public=args.public,
+        resume=not getattr(args, "no_resume", False),
         **pu_extra,
     )
 

@@ -31,6 +31,7 @@ class PackOps:
         public: bool = False,
         parity_shards: int = 0,
         sign_private_key: str | None = None,
+        resume: bool = True,
     ) -> dict[str, Any]:
         """Split a large file into verified chunks (+ optional RS parity) and upload."""
         return pack_upload(
@@ -42,6 +43,7 @@ class PackOps:
             public=public,
             parity_shards=parity_shards,
             sign_private_key=sign_private_key,
+            resume=resume,
         )
 
     def pack_download(
