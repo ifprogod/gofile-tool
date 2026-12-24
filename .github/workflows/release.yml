@@ -21,7 +21,7 @@ jobs:
       - run: python -m pip install --require-hashes -r constraints/quality-py313-linux.txt
       - run: python -m pip install --no-deps --no-build-isolation .
       - name: Verify installed SBOM generator identity
-        run: python -c "from importlib.metadata import version; assert 'cyclonedx-bom==8.0.1' == 'cyclonedx-bom==' + version('cyclonedx-bom')"
+        run: python -c "from importlib.metadata import version; assert 'cyclonedx-bom==9.0.2' == 'cyclonedx-bom==' + version('cyclonedx-bom')"
       - name: Install git-lfs so the real transfer-agent tests run instead of skipping
         shell: bash
         run: |

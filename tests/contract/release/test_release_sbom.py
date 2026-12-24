@@ -6,7 +6,17 @@ from pathlib import Path
 def test_release_workflow_builds_and_uploads_runtime_sbom():
     root = Path(__file__).resolve().parents[3]
     workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    assert "cyclonedx-bom==8.0.1" in workflow
+    # Track the version pinned in the release constraints so future bumps only
+    # need the workflow line and this test follows automatically.
+    pins = [
+        line.split("==", 1)[1]
+        for line in (root / "constraints/release-py313-linux.in")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.startswith("cyclonedx-bom==")
+    ]
+    assert pins, "cyclonedx-bom pin missing from constraints/release-py313-linux.in"
+    assert f"cyclonedx-bom=={pins[0]}" in workflow
     assert "python -m venv .cache/sbom-env" in workflow
     assert ".cache/sbom-env/bin/python -m pip install dist/*.whl" in workflow
     assert "cyclonedx-py environment .cache/sbom-env" in workflow
