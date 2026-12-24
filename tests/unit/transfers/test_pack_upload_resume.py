@@ -536,3 +536,36 @@ def test_sdk_pack_upload_forwards_resume(monkeypatch) -> None:
     assert captured["resume"] is False
     Gofile(token="synthetic-owner").pack_upload("x.bin")
     assert captured["resume"] is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_resume_journal_is_owner_only_and_tightened(tmp_path):
+    """#128: journal file0600, state dir0700; loose files fixed on next append."""
+    import stat
+
+    client = DirectUnpackClient()
+    src = _make_src(tmp_path)
+    _upload(client, src)
+
+    journal = send_mod._resume_journal_path(_digest(src))
+    assert journal.is_file()
+    assert stat.S_IMODE(journal.stat().st_mode) == 0o600
+    assert stat.S_IMODE(journal.parent.stat().st_mode) == 0o700
+
+    # A pre-existing looser file is normalized on the next append (best-effort).
+    os.chmod(journal, 0o644)
+    send_mod._journal_append_part(
+        _digest(src),
+        send_mod.DEFAULT_CHUNK_BYTES,
+        {
+            "source_name": "src",
+            "source_size": 0,
+            "part_index": 0,
+            "part_name": "x",
+            "part_size": 0,
+            "part_sha256": "0" * 64,
+            "remote_file_id": "file1",
+            "file_size": 0,
+        },
+    )
+    assert stat.S_IMODE(journal.stat().st_mode) == 0o600

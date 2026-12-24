@@ -120,6 +120,19 @@ def compression_mention(data: object) -> Optional[str]:
     return line
 
 
+def resumed_mention(data: object) -> Optional[str]:
+    """One-line terminal mention when a pack-upload skipped journaled parts."""
+    if not isinstance(data, dict):
+        return None
+    resumed = data.get("resumed_parts")
+    total = data.get("part_count")
+    if not isinstance(resumed, int) or isinstance(resumed, bool) or resumed <= 0:
+        return None
+    if not isinstance(total, int) or isinstance(total, bool):
+        return None
+    return f"resumed: {resumed}/{total} parts skipped"
+
+
 def emit(
     envelope: dict[str, Any],
     mode: str = "json",
@@ -187,6 +200,9 @@ def _emit_plain(envelope: dict[str, Any]) -> None:
     mention = compression_mention(envelope["data"])
     if mention:
         print(mention)
+    resume_line = resumed_mention(envelope["data"])
+    if resume_line:
+        print(resume_line)
     if envelope["error"]:
         print(envelope["error"]["code"] + ": " + envelope["error"]["message"])
         if envelope["error"].get("suggestion"):
@@ -208,6 +224,9 @@ def _rich_data_panel(console: Any, data: Any, accent: str, rows: int) -> None:
     mention = compression_mention(data)
     if mention:
         console.print(Text(mention, style="dim"))
+    resume_line = resumed_mention(data)
+    if resume_line:
+        console.print(Text(resume_line, style="dim"))
     if isinstance(data, dict) and "files" in data:
         files = data["files"]
         table = Table(

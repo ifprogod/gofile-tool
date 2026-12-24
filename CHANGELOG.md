@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Quality gates & resume polish (PR #137, issues #128, #130–#132):**
+  `tools/dev.py check` now runs the Vietnamese help-line scanner plus a new
+  EN/VI pair-parity scan (`tools/quality/scan_doc_pairs.py`, English-only PyPI
+  inputs allowlisted); plain and Rich `pack-upload` output gain a
+  `resumed: N/M parts skipped` line whenever the resume journal reused parts
+  (JSON output unchanged); pack resume journals are owner-only on POSIX
+  (`0600` file, `0700` state dir, re-tightened on every append, best-effort).
 - **Vietnamese CLI reference audit (PR #119, issue #86):** the seven option help
   lines in `docs/reference/cli-options.vi.md` that still fell back to English
   (`-v/-V/--version`, `--max-rps`, `--replace`, `--repo-action`,
