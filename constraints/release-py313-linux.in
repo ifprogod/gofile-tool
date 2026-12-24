@@ -8,4 +8,4 @@
 # Existing release-only tools, with the same quality resolution.
 -r quality-py313-linux.in
 twine==7.0.0
-cyclonedx-bom==8.0.1
+cyclonedx-bom==9.0.2
