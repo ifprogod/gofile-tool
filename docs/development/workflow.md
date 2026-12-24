@@ -42,7 +42,7 @@ python tools/dev.py check --dry-run
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | None |
 | `complexity` | `python tools/quality/complexity_gate.py` (cyclomatic-complexity ratchet vs recorded baseline) | None |
-| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | None |
+| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | None |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Coverage/pytest cache |
 | `test-fast` | `python -m pytest -q` | Pytest cache |
@@ -55,6 +55,7 @@ python tools/dev.py check --dry-run
 
 - `docs/PYPI_DESCRIPTION.md` and `docs/reference/cli-options.md` are generated; never hand-edit them. Edit `docs/PYPI_OVERVIEW.md` or the CLI parser/help tables, then run `python tools/dev.py docs-generate`.
 - `tools/quality/check_docs.py` verifies that local links exist and stay inside the repository, that Markdown fragments match headings, that `python`/`json` fences parse, that `bash`/`sh`/`shell` fences pass `bash -n`, and that every `gft …` line passes the CLI grammar.
+- `tools/quality/scan_vi_cli_reference.py` fails when an English-looking help line leaks into `docs/reference/cli-options.vi.md`, and `tools/quality/scan_doc_pairs.py` fails when a docs file loses its language twin (`.md`+`.vi.md`, or the root `.md`+`.en.md` convention; the English-only PyPI inputs are allowlisted), so both languages stay complete and paired.
 - Documentation contracts in `tests/contract/docs/` pin specific strings: every `_SAFE_API_STATUSES` value in `automation_contract.md`, forbidden stale phrases in `cli.md`, `mcp.md`, and `migration.md`, and the type-scope wording in `testing.md`.
 - The README table of contents must match the numbered `## N. ` headings in both READMEs.
 

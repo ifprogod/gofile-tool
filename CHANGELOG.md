@@ -13,6 +13,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Documentation sync (PR #138):** developer docs now list the complete
+  `tools/quality` inventory and both language scanners of the `docs` gate
+  (`scan_vi_cli_reference`, `scan_doc_pairs`); verification counts refreshed
+  (`273` runtime modules, `86` Markdown files); the pack-upload guides,
+  CLI reference and architecture map document the owner-only resume journal
+  (`0600` file / `0700` dir, POSIX best-effort) and the plain/Rich
+  `resumed: N/M parts skipped` output line.
 - **Quality gates & resume polish (PR #137, issues #128, #130–#132):**
   `tools/dev.py check` now runs the Vietnamese help-line scanner plus a new
   EN/VI pair-parity scan (`tools/quality/scan_doc_pairs.py`, English-only PyPI

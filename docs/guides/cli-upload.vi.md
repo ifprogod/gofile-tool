@@ -114,7 +114,7 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 | Giữ thư mục cục bộ luôn đồng bộ | `gft sync SOURCE --folder-id FOLDER_ID` |
 | Truyền object Git LFS | `gft git-lfs` (agent custom transfer) |
 
-`pack-upload` giữ một nhật ký tiếp tục theo từng nguồn trong thư mục trạng thái: lần chạy bị gián đoạn sẽ được kiểm chứng lại ở lần chạy sau và chỉ tải các phần thiếu hoặc đã thay đổi (`--no-resume` ép tải lại toàn bộ từ đầu). Các phần được nén trên đường truyền tự động (`--compression auto`: deflate/zstd khi có lợi, `off` gửi byte thô), và `gft pack-inspect --json` báo codec cùng wire size thật của từng phần để thấy rõ mức tiết kiệm.
+`pack-upload` giữ một nhật ký tiếp tục theo từng nguồn trong thư mục trạng thái: lần chạy bị gián đoạn sẽ được kiểm chứng lại ở lần chạy sau và chỉ tải các phần thiếu hoặc đã thay đổi (`--no-resume` ép tải lại toàn bộ từ đầu). Các phần được nén trên đường truyền tự động (`--compression auto`: deflate/zstd khi có lợi, `off` gửi byte thô), và `gft pack-inspect --json` báo codec cùng wire size thật của từng phần để thấy rõ mức tiết kiệm. Khi nhật ký bỏ qua các phần đã có, output plain và Rich in dòng `resumed: N/M parts skipped` (JSON báo `resumed_parts`), và trên POSIX nhật ký luôn chỉ thuộc chủ sở hữu: file `0600`, thư mục trạng thái `0700`, được siết lại sau mỗi lần ghi (best-effort).
 
 ## 9. Đọc tiếp
 
