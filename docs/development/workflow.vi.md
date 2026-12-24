@@ -42,7 +42,7 @@ python tools/dev.py check --dry-run
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | Không |
 | `complexity` | `python tools/quality/complexity_gate.py` (ratchet độ phức tạp vòng so với baseline đã ghi) | Không |
-| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | Không |
+| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | Không |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Cache coverage/pytest |
 | `test-fast` | `python -m pytest -q` | Pytest cache |
@@ -55,6 +55,7 @@ python tools/dev.py check --dry-run
 
 - `docs/PYPI_DESCRIPTION.md` và `docs/reference/cli-options.md` là file sinh tự động; không bao giờ sửa tay. Hãy sửa `docs/PYPI_OVERVIEW.md` hoặc bảng parser/help của CLI rồi chạy `python tools/dev.py docs-generate`.
 - `tools/quality/check_docs.py` xác minh liên kết nội bộ tồn tại và nằm trong kho, fragment Markdown khớp heading, fence `python`/`json` parse được, fence `bash`/`sh`/`shell` qua `bash -n`, và mọi dòng `gft …` qua ngữ pháp CLI.
+- `tools/quality/scan_vi_cli_reference.py` fail khi một dòng help tiếng Anh lọt vào `docs/reference/cli-options.vi.md`, và `tools/quality/scan_doc_pairs.py` fail khi một file docs mất đôi ngôn ngữ của nó (`.md`+`.vi.md`, hoặc quy ước gốc `.md`+`.en.md`; input PyPI chỉ-English được allowlist), để hai ngôn ngữ luôn đầy đủ và song song.
 - Các hợp đồng tài liệu trong `tests/contract/docs/` ghim chuỗi cụ thể: mọi giá trị `_SAFE_API_STATUSES` trong `automation_contract.md`, cụm từ lỗi thời bị cấm trong `cli.md`, `mcp.md` và `migration.md`, cùng cách diễn đạt phạm vi kiểu trong `testing.md`.
 - Mục lục README phải khớp các heading đánh số `## N. ` trong cả hai README.
 
