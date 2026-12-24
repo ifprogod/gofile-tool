@@ -30,6 +30,8 @@ TASKS: dict[str, tuple[tuple[str, ...], ...]] = {
     "docs": (
         ("tools/quality/build_pypi_description.py", "--check"),
         ("tools/quality/generate_cli_reference.py", "--check"),
+        ("tools/quality/scan_vi_cli_reference.py",),
+        ("tools/quality/scan_doc_pairs.py",),
         ("tools/quality/check_docs.py",),
         ("tools/quality/audit_project_structure.py",),
     ),

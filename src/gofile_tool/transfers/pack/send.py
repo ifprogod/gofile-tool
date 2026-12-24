@@ -63,13 +63,20 @@ def _journal_append_part(source_sha256: str, chunk_size: int, record: dict[str, 
     )
     try:
         path = _resume_journal_path(source_sha256)
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with _RESUME_LOCK:
-            with open(path, "a", encoding="utf-8") as fh:
+            # Owner-only state: the journal records file names, sizes and remote
+            # ids, so the directory stays0700 and the file0600 — created with
+            # those modes and re-tightened on every append (best-effort).
+            os.chmod(path.parent, 0o700)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            with os.fdopen(fd, "a", encoding="utf-8") as fh:
+                os.chmod(path, 0o600)
                 fh.write(line + "\n")
             if path.stat().st_size > _RESUME_MAX_BYTES:
                 lines = path.read_text(encoding="utf-8").splitlines()[-_RESUME_KEEP_LINES:]
                 path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                os.chmod(path, 0o600)
     except OSError:
         # A full or read-only state directory must not fail the upload itself.
         return

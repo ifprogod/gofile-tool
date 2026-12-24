@@ -176,3 +176,35 @@ def test_pack_inspection_compression_is_one_line_in_plain_and_rich(capsys):
     assert compression_mention(None) is None
     bare = compression_mention({"compression": {"parts_compressed": 0}})
     assert bare is not None and bare.startswith("compression: 0/0 parts")
+
+
+def test_pack_upload_resume_is_one_line_in_plain_and_rich(capsys):
+    """#132: plain and Rich pack-upload output mention skipped resume parts."""
+    from gofile_tool.cli.output import resumed_mention
+
+    envelope = {
+        "ok": True,
+        "command": "pack-upload",
+        "error": None,
+        "warnings": [],
+        "data": {
+            "ok": True,
+            "file_id": "file1",
+            "part_count": 60,
+            "resumed_parts": 42,
+            "compression": {"parts_compressed": 18, "total_size": 100, "wire_bytes": 100},
+        },
+    }
+    emit(envelope, "plain")
+    plain = capsys.readouterr().out
+    assert "resumed: 42/60 parts skipped" in plain
+
+    emit(envelope, "rich", no_color=True)
+    rich_text = capsys.readouterr().out
+    assert "resumed: 42/60 parts skipped" in rich_text
+
+    # Non-pack payloads, zero resumes and odd shapes stay silent or degrade.
+    assert resumed_mention({"resumed_parts": 0, "part_count": 60}) is None
+    assert resumed_mention({"resumed_parts": 3}) is None
+    assert resumed_mention(None) is None
+    assert resumed_mention({"resumed_parts": True, "part_count": 1}) is None

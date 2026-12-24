@@ -82,6 +82,7 @@ QUALITY_TOOLS = (
     "release_provenance.py",
     "reproducible_sdist.py",
     "run_python_matrix.py",
+    "scan_doc_pairs.py",
     "scan_vi_cli_reference.py",
     "streaming_fixture.py",
 )
