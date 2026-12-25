@@ -1,6 +1,7 @@
 """Message localization: English default, Vietnamese catalog, CLI wiring."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -139,7 +140,7 @@ def test_manual_fallback_hints_translate_to_vietnamese():
         decode_response(Response(status=404, payload={"status": "error-notFound"}))
     message = not_found.value.as_dict()["message"]
     assert "dịch vụ không có nội dung nào ở mã đó" in message
-    assert "https://gofile.io/d/CONTENT_ID" in message
+    assert re.search(r"https://gofile\.io/d/CONTENT_ID", message)
     assert "nothing at that ID" not in message
 
     with pytest.raises(GofileError) as rejected:
