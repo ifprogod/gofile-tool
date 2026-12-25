@@ -205,7 +205,7 @@ def run_webui_command(args: Namespace) -> dict[str, Any]:
     from gofile_tool.webui import WebUIServer, WebUIState
 
     token = os.environ.get("GFT_WEB_TOKEN") or None
-    state = WebUIState(Metrics(), token=token)
+    state = WebUIState(Metrics(), token=token, journal_root=getattr(args, "root", "."))
     server = WebUIServer(
         state,
         host=args.bind_host,

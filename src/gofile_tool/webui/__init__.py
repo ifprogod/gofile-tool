@@ -14,9 +14,10 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from gofile_tool.errors import GofileError
+from gofile_tool.jobs.history import journal_summary, lookup_uploads
 from gofile_tool.observability import Metrics, health_snapshot
 
 MIN_TOKEN_LENGTH = 32
@@ -47,12 +48,26 @@ _INDEX = """<!doctype html>
 <body><h1>gofile-tool local console</h1>
 <p>Read-only status. Mutations remain CLI/MCP operations with explicit approval.</p>
 <button id="refresh" type="button">Refresh health</button><pre id="out">loading…</pre>
+<h2>Job journals</h2>
+<p id="journals-summary">loading…</p>
+<table id="journals"><thead><tr><th>journal</th><th>backend</th><th>files</th>
+<th>states</th><th>modified</th></tr></thead><tbody></tbody></table>
+<h2>Upload history lookup</h2>
+<form id="lookup"><label>size <input id="size" inputmode="numeric" size="12"></label>
+<label>sha256 <input id="sha256" size="64"></label>
+<button type="submit">Look up</button></form>
+<p id="lookup-summary"></p>
+<table id="matches"><thead><tr><th>journal</th><th>path</th><th>state</th>
+<th>content id</th></tr></thead><tbody></tbody></table>
 <script src="static/app.js" defer></script></body></html>"""
 
 _APP_CSS = """body{font:16px system-ui;margin:2rem;max-width:60rem}
 code{background:#eee;padding:.2rem}
 button{padding:.5rem 1rem}
-pre{background:#111;color:#0f0;padding:1rem;overflow:auto}"""
+pre{background:#111;color:#0f0;padding:1rem;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #ccc;text-align:left;padding:.3rem .5rem;font-size:.9rem}
+label{margin-right:1rem}"""
 
 # The token travels in the URL fragment (never sent to the server, logs or
 # Referer) and is replayed only as a request header.
@@ -66,9 +81,84 @@ _APP_JS = """'use strict';
       .then(function (j) { out.textContent = JSON.stringify(j, null, 2); })
       .catch(function (e) { out.textContent = 'Request failed: ' + e.message; });
   }
+  function cell(row, text) {
+    var td = document.createElement('td');
+    td.textContent = text == null ? '' : String(text);
+    row.appendChild(td);
+  }
+  function fill(table, rows, render) {
+    var body = table.querySelector('tbody');
+    body.textContent = '';
+    rows.forEach(function (item) { render(body.insertRow(), item); });
+  }
+  function loadJournals() {
+    fetch('api/jobs', {headers: {'X-GFT-Token': token}})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var data = j.data || {};
+        var rows = data.journals || [];
+        document.getElementById('journals-summary').textContent = rows.length
+          ? rows.length + ' journal(s) under ' + data.root
+          : 'No job journal under ' + data.root;
+        fill(document.getElementById('journals'), rows, function (row, item) {
+          cell(row, item.journal); cell(row, item.backend); cell(row, item.file_count);
+          cell(row, Object.keys(item.states).map(function (k) {
+            return k + '=' + item.states[k]; }).join(' '));
+          cell(row, item.journal_mtime);
+        });
+      })
+      .catch(function (e) {
+        document.getElementById('journals-summary').textContent = 'Request failed: ' + e.message;
+      });
+  }
+  function loadHistory(event) {
+    if (event) { event.preventDefault(); }
+    var query = new URLSearchParams();
+    var size = document.getElementById('size').value.trim();
+    var sha = document.getElementById('sha256').value.trim();
+    if (size) { query.set('size', size); }
+    if (sha) { query.set('sha256', sha); }
+    fetch('api/history?' + query.toString(), {headers: {'X-GFT-Token': token}})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var data = j.data || {};
+        document.getElementById('lookup-summary').textContent = j.ok
+          ? (data.count || 0) + ' match(es) in ' + (data.journals_scanned || 0) + ' journal(s)'
+          : 'Query rejected: ' + ((j.error && j.error.message) || 'unknown error');
+        fill(document.getElementById('matches'), data.matches || [], function (row, item) {
+          cell(row, item.journal); cell(row, item.path); cell(row, item.state);
+          cell(row, item.file_id);
+        });
+      })
+      .catch(function (e) {
+        document.getElementById('lookup-summary').textContent = 'Request failed: ' + e.message;
+      });
+  }
   document.getElementById('refresh').addEventListener('click', load);
+  document.getElementById('lookup').addEventListener('submit', loadHistory);
   load();
+  loadJournals();
 })();"""
+
+
+def _history_query(params: dict[str, list[str]]) -> dict[str, Any]:
+    """Translate the lookup query string into `lookup_uploads` keyword arguments."""
+    kwargs: dict[str, Any] = {}
+    for name in ("size", "sha256", "md5"):
+        values = params.get(name)
+        if not values:
+            continue
+        raw = str(values[0]).strip()
+        if name == "size":
+            try:
+                kwargs["size"] = int(raw)
+            except ValueError:
+                raise GofileError("INVALID_INPUT", "size must be an integer") from None
+        elif raw:
+            kwargs[name] = raw
+    if not kwargs:
+        raise GofileError("INVALID_INPUT", "Pass size, sha256, or md5")
+    return kwargs
 
 
 def validate_token(token: object) -> str:
@@ -96,11 +186,14 @@ class WebUIState:
         *,
         token: str | None = None,
         extra: dict[str, Any] | None = None,
+        journal_root: str = ".",
     ) -> None:
         self.metrics = metrics
         self.token_explicit = token is not None
         self.token = validate_token(token) if token is not None else secrets.token_urlsafe(32)
         self.extra = extra or {}
+        # The dashboard only ever reads this tree; nothing here can write a journal.
+        self.journal_root = journal_root
         self.started_at = time.time()
 
 
@@ -200,7 +293,27 @@ class WebUIServer:
                     payload["uptime_seconds"] = time.time() - state.started_at
                     self._json(payload)
                     return
+                if path in ("/api/jobs", "/api/history"):
+                    if not self._authorized():
+                        self._json({"ok": False, "error": "AUTH_REQUIRED"}, 401)
+                        return
+                    self._read_only(path)
+                    return
                 self._json({"ok": False, "error": "NOT_FOUND"}, 404)
+
+            def _read_only(self, path: str) -> None:
+                """Answer one dashboard query from the journal tree, never mutating it."""
+                try:
+                    if path == "/api/jobs":
+                        self._json({"ok": True, "data": journal_summary(state.journal_root)})
+                        return
+                    query = _history_query(
+                        parse_qs(urlparse(self.path).query, keep_blank_values=True)
+                    )
+                    self._json({"ok": True, "data": lookup_uploads(state.journal_root, **query)})
+                except GofileError as error:
+                    payload = {"ok": False, "error": error.as_dict()}
+                    self._json(payload, 400)
 
         return Handler
 

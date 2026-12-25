@@ -244,3 +244,39 @@ def test_cli_history_end_to_end(tmp_path: Path) -> None:
     )
     assert target_code == 2
     assert target_envelope["error"]["code"] == "INVALID_INPUT"
+
+
+def test_journal_summary_counts_states_per_backend(tmp_path: Path) -> None:
+    _sqlite_journal(
+        tmp_path / "a",
+        [("a.bin", SHA_A, MD5_A, 1, "done", "1"), ("b.bin", SHA_A, MD5_A, 2, "pending", None)],
+    )
+    _json_journal(
+        tmp_path / "b",
+        {"c.bin": {"sha256": SHA_A, "md5": MD5_A, "size": 3, "state": "done", "id": "3"}},
+    )
+    data = history.journal_summary(tmp_path)
+    by_backend = {entry["backend"]: entry for entry in data["journals"]}
+    assert by_backend["sqlite"]["file_count"] == 2
+    assert by_backend["sqlite"]["states"] == {"done": 1, "pending": 1}
+    assert by_backend["json"]["file_count"] == 1
+    assert data["journals_skipped"] == []
+
+
+def test_journal_summary_reports_broken_and_foreign_journals(tmp_path: Path) -> None:
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "state.sqlite3").write_bytes(b"not a database")
+    _json_journal(tmp_path / "foreign", {"a.bin": "not-a-record"})  # type: ignore[dict-item]
+    _json_journal(tmp_path / "listy", [])  # type: ignore[dict-item]
+    (tmp_path / "listy" / "state.part.json").write_text(
+        json.dumps({"version": 1, "files": [], "directories": {}})
+    )
+    data = history.journal_summary(tmp_path)
+    assert data["journals"] == []
+    assert len(data["journals_skipped"]) == 3
+
+
+def test_journal_summary_validates_the_root(tmp_path: Path) -> None:
+    with pytest.raises(GofileError, match="--root"):
+        history.journal_summary(tmp_path / "missing")

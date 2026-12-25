@@ -208,6 +208,65 @@ def _json_matches(directory: Path, query: dict[str, Any], remaining: int) -> lis
     return matches
 
 
+def _summarize_sqlite(directory: Path) -> dict[str, Any]:
+    """Count one SQLite journal by state without loading a file row."""
+    connection = _connect_readonly(directory / SQLITE_JOURNAL)
+    try:
+        rows = connection.execute("SELECT state, COUNT(*) FROM files GROUP BY state").fetchall()
+    finally:
+        connection.close()
+    return {
+        "states": {str(row[0]): int(row[1]) for row in rows},
+        "file_count": sum(r[1] for r in rows),
+    }
+
+
+def _summarize_json(directory: Path) -> dict[str, Any]:
+    """Count one atomic JSON journal by state from its decoded snapshot."""
+    from gofile_tool.jobs.journal.json import _decode_journal
+
+    records = _decode_journal((directory / JSON_JOURNAL).read_bytes()).get("files")
+    if not isinstance(records, dict):
+        raise GofileError("INVALID_INPUT", "Job journal is corrupt")
+    states: dict[str, int] = {}
+    for record in records.values():
+        if not isinstance(record, dict):
+            raise GofileError("INVALID_INPUT", "Job journal is corrupt")
+        name = str(record.get("state"))
+        states[name] = states.get(name, 0) + 1
+    return {"states": states, "file_count": len(records)}
+
+
+def journal_summary(
+    root: str | os.PathLike[str] = ".", *, max_depth: int = _MAX_DEPTH
+) -> dict[str, Any]:
+    """Summarize every job journal below `root` by state, read-only, newest first.
+
+    This is the read side the local dashboard needs: counts per journal, no file rows, no
+    writer lock, and the same skip-not-fail rule as `lookup_uploads`.
+    """
+    base = _check_request(1, max_depth, root)
+    journals: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    for directory, backend, mtime in _journals(base, max_depth):
+        try:
+            counted = (
+                _summarize_sqlite(directory) if backend == "sqlite" else _summarize_json(directory)
+            )
+        except (sqlite3.Error, OSError, GofileError) as error:
+            skipped.append({"journal": _describe(directory, backend), "reason": str(error)})
+            continue
+        journals.append(
+            {
+                "journal": _describe(directory, backend),
+                "backend": backend,
+                "journal_mtime": _iso(mtime),
+                **counted,
+            }
+        )
+    return {"root": str(base), "journals": journals, "journals_skipped": skipped}
+
+
 def _describe(directory: Path, backend: str) -> str:
     return (directory / (SQLITE_JOURNAL if backend == "sqlite" else JSON_JOURNAL)).as_posix()
 

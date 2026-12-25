@@ -35,7 +35,7 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
     transfer.add_argument(
         "--root",
         default=".",
-        help="history: directory scanned for job journals (default the working directory)",
+        help=("history/webui: directory scanned for job journals (default the working directory)"),
     )
     transfer.add_argument("--size", type=int, help="history: exact file size in bytes")
     transfer.add_argument("--md5", help="history: MD5 digest to look up")

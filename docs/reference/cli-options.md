@@ -189,7 +189,7 @@ private upload job directory outside source
 
 #### `--root`
 
-history: directory scanned for job journals (default the working directory)
+history/webui: directory scanned for job journals (default the working directory)
 
 Default: `'.'`.
 

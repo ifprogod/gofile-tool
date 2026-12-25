@@ -131,7 +131,7 @@ These commands are implemented by the CLI parser but are not listed by `gft comm
 | `audit-verify` | — | Verify the hash chain of a control-plane audit JSONL file (fails with `INTEGRITY_ERROR` when broken) | `AUDIT_JSONL` |
 | `envelope-encrypt` | `encm` | Encrypt one file into a multi-recipient `GFTENC03` envelope | `INPUT_FILE`, `-o OUTPUT_FILE` (default `<input>.gftenc03`), `--key-env`, repeatable `--passphrase-env`, repeatable `--recipient HEX`, `--recipient-pubkey HEX`, `--kdf` |
 | `envelope-decrypt` | `decm` | Decrypt one `GFTENC03` envelope | `INPUT_FILE`, `-o OUTPUT_FILE` (default `<input>.plain`), `--key-env` or `--identity-key-env` |
-| `webui` | `ui` | Run the local read-only web console with a per-process access token | `--bind-host` (default `127.0.0.1`), `--port` (`0` ephemeral), `--once`, `--allow-remote` |
+| `webui` | `ui` | Run the local read-only web console with a per-process access token: `/` is a public shell, every `/api/*` response needs the token header, and `--root` selects the journal tree the dashboard reads | `--bind-host` (default `127.0.0.1`), `--port` (`0` ephemeral), `--root` (default `.`), `--once`, `--allow-remote` |
 
 ### 7.1. Backup Job Specification
 
