@@ -115,3 +115,20 @@ python tools/smoke/validate_live_upload_jobs.py --allow-remote-mutations
 ```
 
 Mỗi harness ghi báo cáo JSON vào đường dẫn `--output` (mặc định dưới `reports/`). Lượt live không bao giờ nằm trong `tools/dev.py check`.
+
+### 5.1 Bộ dò lệch upstream (`validate_live_cycle.py`, issue #134)
+
+`tools/smoke/validate_live_cycle.py` là bước kiểm tra upstream định kỳ: nó chạy vòng ngắn nhất đủ phát hiện route bị đổi hay field bị đổi tên — `account` → `upload` → `info` → `download` → `verify` (SHA-256 của byte tải về) → `quota` → `delete` — trên một fixture khách dùng một lần, chỉ chạm đúng file nó tạo. Năm lệnh gọi API mỗi lượt nằm ngoài vùng rate limit theo IP, và client vẫn backoff khi gặp `error-rateLimit` trước khi lượt chạy thất bại.
+
+```bash
+# Diễn tập trình tự mà không cần mạng (in kế hoạch rồi thoát):
+python tools/smoke/validate_live_cycle.py --plan
+
+# Vòng đầy đủ với token khách lấy từ biến môi trường:
+GOFILE_SMOKE_TOKEN=... python tools/smoke/validate_live_cycle.py --allow-remote-mutations
+
+# Cùng vòng đó nhưng tự tạo tài khoản khách dùng một lần thay vì dùng token đã lưu:
+python tools/smoke/validate_live_cycle.py --allow-remote-mutations --new-account
+```
+
+Báo cáo JSON ghi trạng thái và độ trễ từng bước, digest của upload/download/verify, và `website_script_sha256`, nên chỉ cần so hai lượt là biết bước nào lệch. `.github/workflows/smoke-live.yml` chạy đúng lệnh này bằng `workflow_dispatch` với secret `GOFILE_SMOKE_TOKEN` (không bao giờ chạy trên `push` hay `pull_request`), dừng ngay ở bước hỏng đầu tiên và đính kèm báo cáo làm artifact; có thể chạy không cần secret bằng cách bật `new_account`, hoặc chỉ kiểm tra endpoint account/quota bằng `skip_upload`.

@@ -1,0 +1,88 @@
+name: Opt-in live API smoke
+# Issue #134. CI carries no Gofile token by default, so an upstream route or field change
+# goes unnoticed until a user hits it. This workflow is the manual, secret-gated detector:
+# it runs the shortest full cycle (account -> upload -> info -> download -> verify -> quota
+# -> delete) against the real service with a guest-scoped token and publishes the JSON report.
+#
+# It is manual-only on purpose: `workflow_dispatch` cannot be reached from a pull request, the
+# token lives in the `GOFILE_SMOKE_TOKEN` secret, and nothing is echoed to the log. Providing
+# the token is optional — `new_account` mints a throwaway guest account instead, which still
+# proves the website-token path and the upload/download cycle work.
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: "Fixture size in bytes (1024-1048576)"
+        required: false
+        default: "262144"
+      new_account:
+        description: "Mint a throwaway guest account instead of using GOFILE_SMOKE_TOKEN"
+        type: boolean
+        default: false
+      skip_upload:
+        description: "Only probe the account and quota endpoints (no upload/delete)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: smoke-live
+  cancel-in-progress: false
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install '.[browser]'
+      - run: python -m playwright install --with-deps chromium
+      - name: Rehearse the sequence (no network)
+        run: python tools/smoke/validate_live_cycle.py --plan > live-cycle-plan.json
+      - name: Require a credential before touching the service
+        env:
+          TOKEN: ${{ secrets.GOFILE_SMOKE_TOKEN }}
+          NEW_ACCOUNT: ${{ inputs.new_account }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN}" ] && [ "${NEW_ACCOUNT}" != "true" ]; then
+            echo "::error::Add the guest-scoped GOFILE_SMOKE_TOKEN repository secret, or re-run with new_account=true."
+            exit 1
+          fi
+      - name: Account and quota probe only
+        if: inputs.skip_upload
+        env:
+          GOFILE_TOKEN: ${{ secrets.GOFILE_SMOKE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gft account --json > account.json
+          gft quota --json > quota.json
+      - name: Full live cycle
+        if: ${{ !inputs.skip_upload }}
+        env:
+          GOFILE_SMOKE_TOKEN: ${{ secrets.GOFILE_SMOKE_TOKEN }}
+          SIZE: ${{ inputs.size }}
+          NEW_ACCOUNT: ${{ inputs.new_account }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--allow-remote-mutations --size "${SIZE}" --output live-cycle.json)
+          if [ "${NEW_ACCOUNT}" = "true" ]; then args+=(--new-account); fi
+          python tools/smoke/validate_live_cycle.py "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: live-cycle-${{ github.run_id }}
+          path: |
+            live-cycle-plan.json
+            live-cycle.json
+            account.json
+            quota.json
+          if-no-files-found: warn
+# Compare `website_script_sha256` across artifacts to spot a changed website token script, and
+# `steps.*.error` to see which route moved. Five API calls per run keeps the per-IP rate limit
+# out of reach; the client still backs off on `error-rateLimit` before this workflow fails.
