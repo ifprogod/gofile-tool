@@ -85,6 +85,10 @@ gft doctor --network-only --network-strict --timeout 10 --json
 gft job-status --job-dir ./upload.job --json
 gft job-status --job-dir ./upload.job --summary --json   # counts only, no per-line decode
 
+# Find out which job already uploaded a file, and the remote id it got (read-only, no API call):
+gft history ./dataset/part-0001.parquet --root . --json
+gft history --root ./jobs --size 4718592 --sha256 HEX --limit 5 --json
+
 # Safely reconcile files stuck inflight after a network drop/crash:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
 

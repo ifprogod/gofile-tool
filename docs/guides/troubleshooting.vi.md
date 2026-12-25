@@ -85,6 +85,10 @@ gft doctor --network-only --network-strict --timeout 10 --json
 gft job-status --job-dir ./upload.job --json
 gft job-status --job-dir ./upload.job --summary --json   # chỉ đếm, không giải mã từng dòng file
 
+# Tìm job nào đã upload một file, và content id từ xa nó nhận (chỉ đọc, không gọi API):
+gft history ./dataset/part-0001.parquet --root . --json
+gft history --root ./jobs --size 4718592 --sha256 HEX --limit 5 --json
+
 # Đối soát an toàn các file đang ở trạng thái inflight sau khi mất mạng/crash:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
 
