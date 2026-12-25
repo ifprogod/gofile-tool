@@ -55,6 +55,7 @@ GROUPS = {
         "job-status",
         "job-reconcile",
         "clean-locks",
+        "history",
         "cleanup",
         "skill",
         "schema",

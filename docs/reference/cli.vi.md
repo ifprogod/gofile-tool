@@ -16,7 +16,7 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
 
 Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
@@ -99,6 +99,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `direct-link` / `update-link` / `delete-link` | Tạo/cập nhật/xóa link trực tiếp Premium (`delete-link` yêu cầu `--yes`; `auth` bị redact trong output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Mã hóa/giải mã streaming cục bộ `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Quét file khóa runtime/legacy nhàn rỗi |
+| `history` | Phép join chỉ-đọc trên mọi journal job dưới `--root`: job nào đã upload `(size, digest)` và content id từ xa của nó (`FILE` băm một file cục bộ; `--size`, `--sha256`, `--md5` tra trực tiếp; `--limit` giới hạn số kết quả) |
 | `repo` (`rp`) | Kho backup chống trùng theo nội dung FastCDC (`--repo-action init\|backup\|snapshots\|restore\|check` (mặc định `snapshots`), đích `FOLDER_ID` hoặc `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` tạo kho mã hóa khi có `--key-env`, và kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (không thì `AUTH_REQUIRED`) |
 | `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` từ xa và `--verify-pubkey` tùy chọn không tải phần |
 | `pack-heal` | Vá gói `.gftpack` từ xa bằng cách upload lại các mảnh có trong manifest nhưng thiếu trong thư mục: `--source local --source-file FILE` cắt lại từ bản gốc còn nguyên, `--source parity` tái dựng từ parity Reed-Solomon (`auto` ưu tiên file), `--dry-run` in kế hoạch, `--yes` là bắt buộc, và bước kiểm tra lại sau khi vá (`--no-verify` để bỏ qua) exit `5` nếu vẫn còn mảnh thiếu |

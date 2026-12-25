@@ -20,6 +20,7 @@ COMMANDS = [
     "quota",
     "job-reconcile",
     "clean-locks",
+    "history",
     "cleanup",
     "daemon",
     "sync",

@@ -73,7 +73,8 @@ def build_parser() -> Parser:
             "  Backup      backup-run (bj) · backup-drill (bd) · schedule (sch) · schedule-recipe\n"
             "  Platform    plugin-list · controlplane-user-add · audit-verify · webui (ui)\n"
             "  Local       daemon (run|status) · doctor · job-status · job-reconcile (reconcile) · clean-locks\n"
-            "              · cleanup · skill (sk) · schema · completion · profile · commands · examples\n"
+            "              · cleanup · history · skill (sk) · schema · completion · profile · commands\n"
+            "              · examples\n"
             "  Legacy      stop-tor (removed; reports an error)\n\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,

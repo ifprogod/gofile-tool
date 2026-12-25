@@ -59,6 +59,11 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
             "jobs/daemon/runner.py",
             "exit_code = subprocess.run(  # nosec B603  # argv comes from the operator's own config file",
         ),
+        (
+            "jobs/history.py",
+            'statement = f"SELECT {_COLUMNS} FROM files WHERE {predicate} ORDER BY path LIMIT ?"'
+            "  # nosec B608",
+        ),
     }
     actual = []
     for path in ROOT.rglob("*.py"):

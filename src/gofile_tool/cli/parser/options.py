@@ -54,7 +54,9 @@ def _add_management_arguments(parser: Parser) -> None:
         action="store_true",
         help="dedup: report which local PATHs match blobs previously downloaded into the cache",
     )
-    management.add_argument("--sha256", help="expected SHA-256 for verify")
+    management.add_argument(
+        "--sha256", help="verify: expected SHA-256; history: SHA-256 digest to look up"
+    )
     management.add_argument(
         "--strict",
         action="store_true",

@@ -33,6 +33,16 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
     )
     transfer.add_argument("--job-dir", help="private upload job directory outside source")
     transfer.add_argument(
+        "--root",
+        default=".",
+        help="history: directory scanned for job journals (default the working directory)",
+    )
+    transfer.add_argument("--size", type=int, help="history: exact file size in bytes")
+    transfer.add_argument("--md5", help="history: MD5 digest to look up")
+    transfer.add_argument(
+        "--limit", type=int, default=50, help="history: stop after this many matches (default 50)"
+    )
+    transfer.add_argument(
         "--resume", action="store_true", help="resume job after verifying completed files"
     )
     transfer.add_argument(

@@ -274,6 +274,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_download_queue_drain_success.py",
         "test_download_queue_worker.py",
         "test_error_summary_scrubbing.py",
+        "test_history.py",
         "test_journal_parallel_and_reconcile.py",
         "test_journal_state_validation.py",
         "test_lifecycle.py",
