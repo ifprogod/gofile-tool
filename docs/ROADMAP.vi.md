@@ -108,6 +108,13 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   ([#4](https://github.com/ifprogod/gofile-tool/issues/4) đã đóng), `mcp`, `python-sdk` và
   `gofile-api-compatibility` đều có bản `.md` song song.
 - **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
+- **Cần người giúp: độ phủ nền tảng và môi trường.** Sáu việc này còn mở vì chúng cần phần cứng, hệ điều hành hoặc mạng mà CI không có; mỗi issue ghi rõ một báo cáo hay một patch phải chứa những gì:
+  - [#158](https://github.com/ifprogod/gofile-tool/issues/158) — báo cáo QA Windows (Windows 10/11, ARM64, Server, WSL2, profile OneDrive bị redirect, đường dẫn dài). Phase 0 của #94; checklist 15 phút mỗi máy.
+  - [#159](https://github.com/ifprogod/gofile-tool/issues/159) — thư mục người dùng đúng chuẩn nền tảng (`~/Library` trên macOS, Known Folders trên Windows) kèm migration một lần.
+  - [#160](https://github.com/ifprogod/gofile-tool/issues/160) — ma trận tương thích filesystem (NFS, SMB, FUSE, exFAT, APFS không phân biệt hoa thường, HOME chỉ đọc) chạy bằng probe stdlib.
+  - [#161](https://github.com/ifprogod/gofile-tool/issues/161) — image container đa kiến trúc (`linux/amd64` + `linux/arm64`) có kiểm chứng offline từng kiến trúc.
+  - [#162](https://github.com/ifprogod/gofile-tool/issues/162) — `--proxy socks5://` qua được validate nhưng không có extra SOCKS nên lỗi mơ hồ. Gắn nhãn **good first issue**.
+  - [#163](https://github.com/ifprogod/gofile-tool/issues/163) — CPython 3.14t không GIL, FreeBSD, và harness soak runtime.
 - **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.vi.md) khi có thay đổi lớn.
 
 ## Ưu tiên 3, Tính năng
