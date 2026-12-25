@@ -1,0 +1,68 @@
+name: Publish container image
+# Publishes the reviewed repository Dockerfile to the GitHub Container Registry on every
+# version tag, so `docker pull ghcr.io/ifprogod/gofile-tool` matches the release that PyPI
+# and Homebrew already serve. The image is built from the tag commit itself, sanity-checked
+# offline with no network and no writable root, and pushed with the workflow token only:
+# there is no third-party action in the path that could read the registry credential.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write  # docker push writes ghcr.io/ifprogod/gofile-tool
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag must match the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          test "v${version}" = "${TAG}"
+      - name: Resolve the lowercase image reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GHCR rejects uppercase repository names; GITHUB_REPOSITORY keeps the owner's case.
+          echo "IMAGE=${IMAGE_NAME,,}" >> "$GITHUB_ENV"
+      - name: Build the image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME}" \
+            --tag "${IMAGE}:latest" \
+            --tag "${IMAGE}:${GITHUB_REF_NAME}" \
+            .
+      - name: Verify the published image offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --tmpfs /tmp \
+            "${IMAGE}:${GITHUB_REF_NAME}" --version
+      - name: Push to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "${GHCR_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          docker push "${IMAGE}:${GITHUB_REF_NAME}"
+          docker push "${IMAGE}:latest"
+          docker logout ghcr.io

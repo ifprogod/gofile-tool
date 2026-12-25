@@ -163,3 +163,77 @@ def test_cli_schedule_recipe_options_pass_policy() -> None:
     )
     assert code == 0 and envelope["ok"]
     assert envelope["data"]["name"] == "n1"
+
+
+# --------------------------------------------------------------------------- daemon service recipe
+
+
+def test_daemon_systemd_recipe_is_one_restarting_service() -> None:
+    data = render_recipe("daemon", config_file="./daemon.json")
+    assert data["schedule"] == {"service": True}
+    assert data["command"] == "gft daemon run --config-file ./daemon.json"
+    (unit,) = data["units"]
+    assert unit["filename"] == "gft-daemon.service"
+    assert "Type=simple" in unit["content"]
+    assert "Restart=always" in unit["content"]
+    assert "KillSignal=SIGTERM" in unit["content"]
+    assert "ExecStart=gft daemon run --config-file ./daemon.json" in unit["content"]
+    assert any("enable --now gft-daemon.service" in step for step in data["install"])
+
+
+def test_daemon_launchd_recipe_keeps_the_process_alive() -> None:
+    data = render_recipe("daemon", platform="launchd", config_file="/etc/gft/daemon.toml")
+    payload = plistlib.loads(data["units"][0]["content"].encode("utf-8"))
+    assert payload["Label"] == "com.gofile-tool.gft-daemon"
+    assert payload["ProgramArguments"] == [
+        "gft",
+        "daemon",
+        "run",
+        "--config-file",
+        "/etc/gft/daemon.toml",
+    ]
+    assert payload["KeepAlive"] is True
+    assert payload["RunAtLoad"] is True
+    assert any("launchctl load -w" in step for step in data["install"])
+
+
+def test_daemon_windows_recipe_registers_a_start_up_task() -> None:
+    data = render_recipe("daemon", platform="windows", config_file="C:/gft/daemon.json")
+    content = data["units"][0]["content"]
+    assert data["units"][0]["filename"] == "gft-daemon.cmd"
+    assert "/sc onstart" in content
+    assert "--config-file C:/gft/daemon.json" in content
+    assert any("elevated prompt" in step for step in data["install"])
+
+
+def test_daemon_recipe_expands_home_and_requires_a_config_file() -> None:
+    data = render_recipe("daemon", unit_name="mirror-daemon", config_file="~/daemon.json")
+    assert data["name"] == "mirror-daemon"
+    assert data["units"][0]["filename"] == "mirror-daemon.service"
+    assert "~/daemon.json" not in data["command"]
+    with pytest.raises(GofileError, match="--config-file"):
+        render_recipe("daemon")
+
+
+def test_daemon_recipe_rejects_a_schedule() -> None:
+    with pytest.raises(GofileError, match="long-lived process"):
+        render_recipe("daemon", config_file="./daemon.json", every=60)
+    with pytest.raises(GofileError, match="long-lived process"):
+        render_recipe("daemon", config_file="./daemon.json", at="03:00")
+
+
+def test_cli_schedule_recipe_daemon_accepts_config_file() -> None:
+    envelope, code = _run(
+        "schedule-recipe",
+        "daemon",
+        "--config-file",
+        "./daemon.json",
+        "--platform",
+        "launchd",
+        "--json",
+    )
+    assert code == 0 and envelope["ok"]
+    data = envelope["data"]
+    assert data["recipe"] == "daemon"
+    assert data["units"][0]["filename"] == "gft-daemon.plist"
+    assert "--config-file ./daemon.json" in data["command"]

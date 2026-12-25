@@ -541,7 +541,7 @@ Default: `'config'`.
 
 #### `--config-file`
 
-daemon run: path to the .json/.toml daemon configuration
+daemon run/schedule-recipe daemon: path to the .json/.toml daemon configuration
 
 #### `--platform`
 

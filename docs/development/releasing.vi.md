@@ -67,6 +67,8 @@ Việc xuất bản được tự động hóa bởi `.github/workflows/release.
 
 Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; mang fix như phiên mới và chỉ yank bản bị thay khi maintainer đồng ý.
 
+Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:0.2.6` và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
+
 ## 5. Workflow tích hợp liên tục
 
 | Workflow | Việc làm |
@@ -75,5 +77,6 @@ Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; m
 | `.github/workflows/ci.yml` | Kiểm Docker: upload plan offline non-root read-only, sandbox Chromium với seccomp profile đã duyệt, và các điều khiển phủ định namespace seccomp |
 | `.github/workflows/smoke.yml` | Smoke upstream theo lịch: `gft doctor` với sandbox trình duyệt bật; chỉ tạo tài khoản, không bao giờ upload/xóa/tải nội dung |
 | `.github/workflows/release.yml` | Build đôi, diff parity, kiểm artifact, `twine check --strict`, SBOM, provenance và `SHA256SUMS`; khi GitHub Release được xuất bản nó cũng đính kèm các file vào Release và publish wheel/sdist lên PyPI qua Trusted Publishing |
+| `.github/workflows/docker-publish.yml` | Image container: khi có tag `v*` nó build `Dockerfile` của repo từ chính commit của tag, kiểm tag khớp version package, chạy image offline (`--network none --read-only`) như smoke test, rồi push `ghcr.io/<owner>/<repo>:<tag>` cùng `:latest` bằng token của workflow |
 
 `tools/quality/run_python_matrix.py` chạy toàn bộ suite offline trên các interpreter CPython đã cài qua `uv`; đây là chạy interpreter thật, không phải mô phỏng.

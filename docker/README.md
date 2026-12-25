@@ -2,6 +2,17 @@
 
 The repository `Dockerfile` runs as unprivileged user `10001:10001` (`WORKDIR /downloads`) and pins its base `python:3.13-slim@sha256:...` digest and build dependencies via `constraints/quality-py313-linux.txt`.
 
+## 0. Published Image (GHCR)
+
+Every version tag publishes this `Dockerfile` to `ghcr.io/ifprogod/gofile-tool` by `.github/workflows/docker-publish.yml`, which builds from the tag commit, checks the tag against `pyproject.toml`, and runs the image offline as a smoke test before pushing `:<tag>` and `:latest`. Pull instead of building when you just need the tool:
+
+```bash
+docker pull ghcr.io/ifprogod/gofile-tool:0.2.6
+docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.6 --version
+```
+
+A `workflow_dispatch` run builds and verifies the image but never pushes it, and no registry secret is stored: the job logs in with the workflow token and uses raw `docker` commands, so no third-party action ever sees the credential.
+
 ## 1. Recommended Mode in Containers: `--auth-mode quickjs` (`0.2.6`)
 
 When building custom container images with `pip install 'gofile-tool[quickjs,crypto,mcp]'`, `--auth-mode quickjs` (or `--auth-mode auto`) evaluates Gofile's `wt.obf.js` inside an embedded `64 MiB` QuickJS sandbox (about 80 ms per token once the script is downloaded; the first call in a process is about 210 ms including the download). It requires **zero** Chromium binaries, **zero** X11/GTK shared libraries, **zero** `/dev/shm` expansion, and works under **standard Docker default seccomp** with `--read-only` root filesystems.

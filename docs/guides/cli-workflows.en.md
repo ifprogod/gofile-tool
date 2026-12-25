@@ -211,10 +211,14 @@ gft schedule-recipe queue-drain --platform launchd --every 10m --json
 # Mirror sync every 15 minutes as a Windows scheduled task:
 gft schedule-recipe sync-mirror --platform windows --every 15m \
   --folder-id FOLDER_ID --local-dir /srv/mirror --json
+
+# Run the daemon itself under a supervisor (one long-lived service, restarts on crash):
+gft schedule-recipe daemon --config-file /etc/gofile-tool/daemon.json --json
 ```
 
 - `schedule-recipe` renders the unit files plus the exact install steps and keeps no state — your service manager owns the schedule afterwards. Every recipe embeds a real `gft` command line, so a broken command line can never be scheduled.
-- Recipes: `doctor` (daily `03:00` by default), `queue-drain` (every `5m`), `sync-mirror` (every `15m`; requires `--folder-id` and `--local-dir`). Override with `--every DURATION` or `--at HH:MM` (mutually exclusive); `--unit-name` renames the generated unit.
+- Recipes: `doctor` (daily `03:00` by default), `queue-drain` (every `5m`), `sync-mirror` (every `15m`; requires `--folder-id` and `--local-dir`), and `daemon` (one long-lived `gft daemon run --config-file FILE`). Override with `--every DURATION` or `--at HH:MM` (mutually exclusive); `--unit-name` renames the generated unit.
+- `daemon` is the only service recipe: it requires `--config-file` (a config-less `gft daemon run` is rejected) and refuses `--every`/`--at`, because the daemon owns the per-job intervals. It renders `Type=simple` with `Restart=always`/`RestartSec=5s` and `KillSignal=SIGTERM` on systemd, `RunAtLoad`/`KeepAlive` on launchd, and a `/sc onstart /rl highest` task on Windows. `~` in the config path is expanded for you; use an absolute path in the rendered unit.
 - Platforms: `systemd` (default; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist into `~/Library/LaunchAgents/`), `windows` (`schtasks /create` in a `.cmd`).
 
 ### One process, many schedules (`gft daemon`)
@@ -238,7 +242,7 @@ gft daemon status --json                              # totals plus runs/failure
 ```
 
 - `gft daemon` reuses the declarative scheduler: one loop, each due job runs as a subprocess with its optional `timeout`, and every run appends a line to `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl` (override the root with `XDG_STATE_HOME`). `gft ...` commands resolve through the running interpreter, so the daemon needs no `PATH` entry for `gft`.
-- The daemon logs to stderr/journald and journals results — it never manages processes, writes no service files, and `status` is a pure journal read. Pair it with `schedule-recipe` when you prefer one systemd timer per command instead.
+- The daemon logs to stderr/journald and journals results — it never manages processes, renders no service files, and `status` is a pure journal read. Use `gft schedule-recipe daemon --config-file FILE` for the supervised unit, or plain `schedule-recipe` when you prefer one timer per command instead.
 - Config is `.json` or `.toml` (`version: 1`, non-empty `jobs`, unique `name`, non-empty `command` argv, `interval` like `30s`/`5m`/`2h`/`1d`, optional `timeout`); unknown fields fail with `SCHEMA_ERROR`.
 
 ## 9. Terminal controls, Profiles (`16 MiB`), and Bundled Agent Skill (`gft skill`)

@@ -67,6 +67,8 @@ Publication is automated by `.github/workflows/release.yml` and needs no API tok
 
 PyPI versions are immutable: never attempt to overwrite an existing version; ship fixes as a new version and yank superseded releases only with maintainer approval.
 
+The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:0.2.6` and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
+
 ## 5. Continuous integration workflows
 
 | Workflow | What it does |
@@ -75,5 +77,6 @@ PyPI versions are immutable: never attempt to overwrite an existing version; shi
 | `.github/workflows/ci.yml` | Docker validation: non-root read-only offline upload plan, Chromium sandbox with the reviewed seccomp profile, and seccomp namespace negative controls |
 | `.github/workflows/smoke.yml` | Scheduled upstream smoke: `gft doctor` with the browser sandbox enabled; it creates an account only and never uploads, deletes, or downloads content |
 | `.github/workflows/release.yml` | Double build, parity diff, artifact checks, `twine check --strict`, SBOM, provenance, and `SHA256SUMS`; on a published GitHub Release it also attaches those files to the release and publishes the wheel and sdist to PyPI through Trusted Publishing |
+| `.github/workflows/docker-publish.yml` | Container image: on a `v*` tag it builds the repository `Dockerfile` from the tag commit, checks the tag against the package version, runs the image offline (`--network none --read-only`) as a smoke test, and pushes `ghcr.io/<owner>/<repo>:<tag>` plus `:latest` with the workflow token |
 
 `tools/quality/run_python_matrix.py` runs the full offline suite on installed CPython interpreters through `uv`; it is a real interpreter run, not emulation.

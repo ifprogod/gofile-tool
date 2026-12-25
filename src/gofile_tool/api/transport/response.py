@@ -125,7 +125,11 @@ def _map_error_code(r: Any, status: Optional[str], j: Any) -> tuple[str, bool]:
 
 
 def _error_hint(r: Any, status: Optional[str]) -> str:
-    """Return the non-sensitive hint suffix for tier and quota denials."""
+    """Return the non-sensitive hint suffix: manual fallback, tier, and quota denials.
+
+    Every hint names a concrete next step; none echo the response body, because gateways and
+    the API itself may put credentials in an error message.
+    """
     if status == "error-notPremium" and r.status_code in (401, 403):
         return (
             "; access was denied. Check the account token, permissions, and content ID. "
@@ -139,6 +143,18 @@ def _error_hint(r: Any, status: Optional[str]) -> str:
         return (
             "; account quota exceeded (storage or content count; free accounts cap at "
             "10,000 stored contents) — see `gft quota`"
+        )
+    if status == "error-notFound" or (status is None and r.status_code == 404):
+        return (
+            "; the service has nothing at that ID. The same answer covers a mistyped or deleted "
+            "ID and a folder the expiry policy already emptied — open https://gofile.io/d/CONTENT_ID "
+            "to check it by hand, and `gft tree --json` to see what the current token can still reach"
+        )
+    if status in ("error-field", "error-contentsId", "error-tags"):
+        return (
+            "; the service rejected a value in the request. Compare the payload with `gft schema`, "
+            "and fall back to https://gofile.io to perform this one operation in the web UI while "
+            "the accepted values are unclear"
         )
     return ""
 

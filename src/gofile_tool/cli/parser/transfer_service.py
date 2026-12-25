@@ -116,7 +116,7 @@ def _add_service_options(parser: Parser) -> None:
     automation.add_argument(
         "--config-file",
         dest="config_file",
-        help="daemon run: path to the .json/.toml daemon configuration",
+        help=("daemon run/schedule-recipe daemon: path to the .json/.toml daemon configuration"),
     )
     automation.add_argument(
         "--platform",

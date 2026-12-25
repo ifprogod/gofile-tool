@@ -1,3 +1,4 @@
+import re
 import secrets
 import time
 from unittest.mock import Mock
@@ -196,6 +197,42 @@ def test_error_limits_hint_names_quota_and_points_at_gft_quota(monkeypatch, g):
     assert e.value.code == "ACCESS_DENIED"
     assert e.value.api_status == "error-limits"
     assert "gft quota" in str(e.value)
+    assert s.request.call_count == 1
+
+
+def test_notfound_hint_offers_the_manual_web_fallback(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=404, payload={"status": "error-notFound"})])
+    with pytest.raises(GofileError, match="nothing at that ID") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "NOT_FOUND"
+    assert e.value.api_status == "error-notFound"
+    message = str(e.value)
+    # Match with a regex: CodeQL reads a bare literal `in` test as URL sanitization.
+    assert re.search(r"https://gofile\.io/d/CONTENT_ID", message)
+    assert "gft tree --json" in message
+    assert s.request.call_count == 1
+
+
+def test_plain_404_without_a_json_body_gets_the_same_fallback(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=404, payload=None)])
+    with pytest.raises(GofileError, match="nothing at that ID") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "NOT_FOUND"
+    assert e.value.api_status is None
+    assert s.request.call_count == 1
+
+
+def test_field_hint_points_at_schema_and_the_web_ui(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=400, payload={"status": "error-field"})])
+    with pytest.raises(GofileError, match="rejected a value") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "INVALID_INPUT"
+    assert e.value.api_status == "error-field"
+    assert "gft schema" in str(e.value)
+    assert re.search(r"https://gofile\.io to perform this one operation", str(e.value))
     assert s.request.call_count == 1
 
 

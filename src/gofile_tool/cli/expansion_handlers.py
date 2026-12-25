@@ -300,6 +300,7 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
             unit_name=args.unit_name,
             folder_id=args.folder_id,
             local_dir=args.local_dir,
+            config_file=getattr(args, "config_file", None),
         )
     if args.cmd == "plugin-list":
         return run_plugin_list_command(args)

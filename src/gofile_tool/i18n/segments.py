@@ -8,6 +8,22 @@ _SEGMENTS = (
         "Phản hồi này không xác nhận mã nội dung có tồn tại hay nguyên nhân chính xác",
     ),
     (
+        "; the service has nothing at that ID. The same answer covers a mistyped or deleted "
+        "ID and a folder the expiry policy already emptied — open https://gofile.io/d/CONTENT_ID "
+        "to check it by hand, and `gft tree --json` to see what the current token can still reach",
+        "; dịch vụ không có nội dung nào ở mã đó. Phản hồi này cũng xuất hiện với mã gõ sai, "
+        "nội dung đã bị xóa và thư mục đã bị chính sách hết hạn dọn trống — mở "
+        "https://gofile.io/d/CONTENT_ID để kiểm tra thủ công, và dùng `gft tree --json` để xem "
+        "token hiện tại còn truy cập được gì",
+    ),
+    (
+        "; the service rejected a value in the request. Compare the payload with `gft schema`, "
+        "and fall back to https://gofile.io to perform this one operation in the web UI while "
+        "the accepted values are unclear",
+        "; dịch vụ từ chối một giá trị trong yêu cầu. Đối chiếu payload với `gft schema`, và tạm "
+        "thời thao tác bằng giao diện web tại https://gofile.io trong khi chưa rõ giá trị hợp lệ",
+    ),
+    (
         "; the service reports an account-tier restriction for this operation",
         "; dịch vụ báo thao tác này bị giới hạn theo cấp tài khoản",
     ),

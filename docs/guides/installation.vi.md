@@ -116,7 +116,16 @@ gft skill install -o ~/.claude/skills --json
 
 ## 7. Docker
 
-Image chính thức chạy bằng user không đặc quyền `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]` và `HEALTHCHECK` chạy `gft --version` mỗi 60 giây. Xem [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) về hồ sơ seccomp cho Chromium và cách mount token.
+Image chính thức chạy bằng user không đặc quyền `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]` và `HEALTHCHECK` chạy `gft --version` mỗi 60 giây. Mỗi tag phiên bản cũng publish image lên GitHub Container Registry (nếu muốn, tự build bằng `docker build -t gft-local .`):
+
+```bash
+docker pull ghcr.io/ifprogod/gofile-tool:0.2.6      # hoặc :latest, đi theo tag mới nhất
+docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.6 --version
+docker run --rm -v "$PWD/downloads:/downloads" -v "$PWD/gft.token:/run/gft.token:ro" \
+  ghcr.io/ifprogod/gofile-tool:0.2.6 quota --token-file /run/gft.token --json
+```
+
+Xem [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) về hồ sơ seccomp cho Chromium và cách mount token.
 
 ## 8. Homebrew (macOS / Linux)
 

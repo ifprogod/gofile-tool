@@ -1,6 +1,7 @@
 """Message localization: English default, Vietnamese catalog, CLI wiring."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -131,6 +132,23 @@ def test_error_envelope_retains_typed_fields():
             "window to reset."
         ),
     }
+
+
+def test_manual_fallback_hints_translate_to_vietnamese():
+    i18n.set_language("vi")
+    with pytest.raises(GofileError) as not_found:
+        decode_response(Response(status=404, payload={"status": "error-notFound"}))
+    message = not_found.value.as_dict()["message"]
+    assert "dịch vụ không có nội dung nào ở mã đó" in message
+    assert re.search(r"https://gofile\.io/d/CONTENT_ID", message)
+    assert "nothing at that ID" not in message
+
+    with pytest.raises(GofileError) as rejected:
+        decode_response(Response(status=400, payload={"status": "error-field"}))
+    field_message = rejected.value.as_dict()["message"]
+    assert "dịch vụ từ chối một giá trị trong yêu cầu" in field_message
+    assert "gft schema" in field_message
+    assert "rejected a value" not in field_message
 
 
 def test_worker_stderr_privacy_notice_is_translated():
