@@ -258,7 +258,7 @@ pipx install 'gofile-tool[quickjs,crypto,mcp]'   # môi trường CLI cách ly
 brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Linux)
 ```
 
-Mới bắt đầu? Làm theo [quickstart5 phút](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — cài, upload1 file, tải về — hoặc giữ [thẻ lệnh nhanh10 lệnh mỗi ngày](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) bên mình.
+Mới bắt đầu? Làm theo [quickstart 5 phút](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — cài, upload 1 file, tải về — hoặc giữ [thẻ lệnh nhanh 10 lệnh mỗi ngày](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) bên mình.
 
 ### 7.2. Từ wheel local
 
@@ -787,7 +787,7 @@ gofile-tool/
 ├── README.md · README.vi.md     # tài liệu chính (EN mặc định, VI song song)
 ├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
 ├── skills/gofile-tool/          # Agent Skill chính thức tích hợp sẵn (SKILL.md + references + scripts)
-├── src/gofile_tool/             # 244 module runtime, 43 package
+├── src/gofile_tool/             # 275 module runtime, 45 package
 │   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
 │   ├── authentication/          # QuickJS (~80 ms script eval), Browser Chromium, TokenPool (429 rotation), token_file, keyring_store
 │   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
@@ -803,7 +803,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 323 module: unit (260) · contract (29) · security (21) · integration (13) + fixtures/support
+├── tests/                       # 336 module: unit (272) · contract (29) · security (21) · integration (14) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION

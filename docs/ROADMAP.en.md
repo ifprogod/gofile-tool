@@ -25,7 +25,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 - CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
 - Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
-### Shipped in `0.2.6` (2026-12-20)
+### Shipped in `0.2.6` (2026-12-25)
 
 Everything below merged on `main` after `0.2.5` and ships in this release:
 
@@ -54,6 +54,25 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
   scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
   output line, and the full documentation sync.
 
+### Merged after `0.2.6` (unreleased, tracked as `0.2.7 — Unreleased`)
+
+These commits are on `main` only: no tag, PyPI upload or container image exists for them yet, and
+nothing here has been promoted to a release. The `gft commands` catalogue reports `68` commands and
+the parser accepts `11` further expansion commands on top of it (measured on `main`, 2026-12-20).
+
+- **#142:** container image publishing to GHCR on `v*` tags, hint-only manual-web errors, supervised
+  `daemon` recipe.
+- **#143:** opt-in live drift detector (`.github/workflows/smoke-live.yml` +
+  `tools/smoke/validate_live_cycle.py`; closes #134). It needs the `GOFILE_SMOKE_TOKEN` secret and has
+  never been run for real.
+- **#144:** `gft history` — which job uploaded a file and what its remote content id is.
+- **#145:** `gft webui` — read-only journal dashboard behind a per-process access token.
+- **#146:** `PLATFORM_SUPPORT` doctor check, phase 0 of #94 (`gofile-tool` is Linux/macOS; Windows is
+  not supported).
+- **#147–#148:** changelog (`0.2.7 — Unreleased`) and the documentation sweep for the list above.
+- Still open from the #120 audit: #127, #129, #133, #135, #136, and the rest of #94 — the Windows
+  write paths need a real `windows-latest` CI job before they can honestly be claimed.
+
 ## Priority 1, Releases and reliability
 
 | Item | Status | Notes |
@@ -63,7 +82,7 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
 | Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
 | Fix upload under macOS system symlinks | Fixed | Shipped in `0.2.5` |
 | Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
-| Release `0.2.6` | Released (2026-12-20) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
+| Release `0.2.6` | Released (2026-12-25) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

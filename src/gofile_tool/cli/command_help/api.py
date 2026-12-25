@@ -148,6 +148,7 @@ def _help_example(command: str) -> str:
         "quota": "gft quota --token-file ./account.token --json",
         "clean-locks": "gft clean-locks ./downloads --apply --json",
         "history": "gft history ./big.iso --root ~/.local/state/gofile-tool --json",
+        "webui": "gft webui --root ~/.local/state/gofile-tool",
         "cleanup": "gft cleanup --apply --json",
         "sync": "gft sync ./dataset --folder-id FOLDER_ID --token-file ./account.token",
         "pack-upload": "gft pack-upload ./huge.iso --chunk-size 64MiB --token-file ./account.token",

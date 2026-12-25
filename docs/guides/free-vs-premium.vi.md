@@ -23,7 +23,7 @@ trong cùng ngày.
 | Diện API | Upload, tạo thư mục, cập nhật, xóa, chi tiết tài khoản | Mọi endpoint | Mọi endpoint |
 
 Traffic của tài khoản miễn phí tính theo IP: trên mạng văn phòng hoặc VPN dùng chung, lượt
-tải của người khác cũng trừ vào100 GB của bạn. Vượt hạn mức sẽ tạm giới hạn một số chức năng
+tải của người khác cũng trừ vào 100 GB của bạn. Vượt hạn mức sẽ tạm giới hạn một số chức năng
 tải xuống cho đến khi mức dùng giảm lại.
 
 ## `gft` làm được gì trên từng tầng
@@ -65,7 +65,7 @@ nêu giới hạn 10.000 nội dung và trỏ tới `gft quota`.
 | Upload 500 MB | 58,7 MB/s | 59,1 MB/s |
 | Upload 2 GB | 21,2 MB/s (96 giây) | 27,3 MB/s (75 giây) |
 | Tải 500 MB, `--segments 1` | 32,4 MB/s | 36,8 MB/s |
-| Tải 500 MB, `--segments 16` | qua được sau một lần429 | 25,0 MB/s |
+| Tải 500 MB, `--segments 16` | qua được sau một lần 429 | 25,0 MB/s |
 | Upload đệ quy 200 × 1 MB | 8,5 giây (`--upload-workers 64`) | 8,7 giây (`--upload-workers 256`) |
 | Tải ẩn danh qua direct link | không có trên bản miễn phí | 56–71 MB/s |
 

@@ -21,6 +21,7 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Gofile website token rotation (why downloaders break)](https://ifprogod.github.io/gofile-tool/guides/gofile-token-rotation/)
 - [Troubleshooting and error codes](https://ifprogod.github.io/gofile-tool/guides/troubleshooting/)
 - [rclone integration: official backend and gft serve endpoint](https://ifprogod.github.io/gofile-tool/guides/rclone/)
+- [Free vs Premium accounts: tier limits per command](https://ifprogod.github.io/gofile-tool/guides/free-vs-premium/)
 - [Gofile API cross-reference and compatibility](https://ifprogod.github.io/gofile-tool/guides/gofile-api-compatibility/)
 - [Migration between versions](https://ifprogod.github.io/gofile-tool/guides/migration/)
 - [CLI reference](https://ifprogod.github.io/gofile-tool/reference/cli/)
