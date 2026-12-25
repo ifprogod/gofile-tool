@@ -50,7 +50,7 @@ hide:
 
   Stable JSON envelope, `error.code`, documented exit codes `0–6` + `130`.
 
-  [Automation contract](reference/automation_contract.md)
+  [Automation contract](reference/automation-contract.md)
 
 - :material-database: **Scales to 10 M files**
 

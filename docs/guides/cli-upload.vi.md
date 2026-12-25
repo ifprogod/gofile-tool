@@ -27,7 +27,7 @@ gft guest --export-token ./acc1.token --json
 gft upload ./photo.jpg --folder-id FOLDER_ID --json
 ```
 
-Phong bì JSON giống mọi lệnh khác (`schema_version`, `ok`, `command`, `data` hoặc `error`, xem [automation contract](../reference/automation_contract.md)). Payload `data` mang `file_id`, `size`, `md5`, `sha256` và `verified_remote`, để script ghi lại chính xác cái gì đã lên mà không phải đọc văn bản.
+Phong bì JSON giống mọi lệnh khác (`schema_version`, `ok`, `command`, `data` hoặc `error`, xem [automation contract](../reference/automation-contract.md)). Payload `data` mang `file_id`, `size`, `md5`, `sha256` và `verified_remote`, để script ghi lại chính xác cái gì đã lên mà không phải đọc văn bản.
 
 Dùng `gft help upload` để liệt kê mọi cờ ngoại tuyến; `gft examples upload` in một ví dụ chạy được ngay.
 

@@ -86,13 +86,13 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
                 issues.append(f"{label}: local path escapes documentation root: {target}")
             elif not destination.exists() and destination.suffix.lower() == ".md":
                 # i18n suffix structure: a neutral link
-                # like `faq.md` resolves to `faq.en.md` / `faq.vi.md` on the
+                # like `faq.md` resolves to `faq.md` / `faq.vi.md` on the
                 # site — accept the language variant the same way.
                 variant = next(
                     (
                         candidate
                         for candidate in (
-                            destination.with_name(destination.stem + ".en.md"),
+                            destination.with_name(destination.stem + ".md"),
                             destination.with_name(destination.stem + ".vi.md"),
                         )
                         if candidate.is_file()

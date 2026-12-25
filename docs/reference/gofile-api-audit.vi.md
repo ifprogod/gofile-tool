@@ -15,7 +15,7 @@
 | **T** | Unit tests, HTTP loopback/wire tests, service doubles | Hành vi client trước/sau khi nhận response giả; method/path/body/auth; quy tắc retry và replacement local test | Tính đúng của response/permission từ Gofile production, TLS/CDN hay vùng upload live |
 | **L** | Live Gofile observation | **Không có L mới trong audit này.** | Không xác nhận bất kỳ thao tác remote nào trong worktree này |
 
-Danh mục endpoint và ma trận capability chi tiết nằm trong [gofile_api_inventory.vi.md](gofile_api_inventory.vi.md). Đối chiếu hành vi SDK/mã lỗi nằm trong [gofile-api-compatibility.vi.md](../guides/gofile-api-compatibility.vi.md).
+Danh mục endpoint và ma trận capability chi tiết nằm trong [gofile-api-inventory.vi.md](gofile-api-inventory.vi.md). Đối chiếu hành vi SDK/mã lỗi nằm trong [gofile-api-compatibility.vi.md](../guides/gofile-api-compatibility.vi.md).
 
 ## 2. Kết quả chính
 

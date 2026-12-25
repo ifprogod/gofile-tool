@@ -503,10 +503,10 @@ def test_pack_upload_direct_stream_posts_the_spool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With a stream-capable client the compressed part goes through the direct POST."""
-    import gofile_tool.transfers.pack.send as send_mod
+    import gofile_tool.transfers.pack.upload as upload_mod
 
     spool_calls: list[tuple[str, str]] = []
-    real_spool = send_mod._upload_spool_zero_disk
+    real_spool = upload_mod._upload_spool_zero_disk
 
     def spy(
         client: Any,
@@ -523,8 +523,8 @@ def test_pack_upload_direct_stream_posts_the_spool(
             client, spool, part_name, wire_md5, wire_len, plain_sha_hex, folder_id, end
         )
 
-    monkeypatch.setattr(send_mod, "_upload_spool_zero_disk", spy)
-    monkeypatch.setattr(send_mod, "_can_stream_directly", lambda c: True)
+    monkeypatch.setattr(upload_mod, "_upload_spool_zero_disk", spy)
+    monkeypatch.setattr(upload_mod, "_can_stream_directly", lambda c: True)
     client = DirectUnpackClient()
     src = tmp_path / "logs.txt"
     src.write_bytes(_TEXT)

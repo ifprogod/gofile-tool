@@ -164,7 +164,7 @@ def test_upload_bytes_zero_disk_checks_server_md5() -> None:
 
 def test_pack_extra_bytes_mirrors_parity_and_chunk_raise() -> None:
     """Byte-cap preflights must budget padded parity exactly as pack-upload sends it."""
-    from gofile_tool.transfers.pack.send import MAX_DATA_SHARDS, MIN_CHUNK_BYTES, pack_extra_bytes
+    from gofile_tool.transfers.pack.upload import MAX_DATA_SHARDS, MIN_CHUNK_BYTES, pack_extra_bytes
 
     assert pack_extra_bytes(10, MIN_CHUNK_BYTES, 0) == 0  # no parity, nothing extra
     assert pack_extra_bytes(0, MIN_CHUNK_BYTES, 4) == 0  # empty source sends nothing

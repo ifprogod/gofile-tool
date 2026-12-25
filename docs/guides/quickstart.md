@@ -44,6 +44,6 @@ from the [CLI reference](../reference/cli.md).
 
 - **Large or interrupted uploads** — journals, resume, queues: [CLI workflows](cli-workflows.md)
 - **Auth, tokens, multi-account pools** — [Upload guide](cli-upload.md)
-- **Agents and automation** — [MCP server](mcp.md) · [Automation contract](../reference/automation_contract.md)
+- **Agents and automation** — [MCP server](mcp.md) · [Automation contract](../reference/automation-contract.md)
 - **Python** — [SDK v3](python-sdk.md)
 - **Stuck?** — [Troubleshooting](troubleshooting.md) · [FAQ](faq.md)

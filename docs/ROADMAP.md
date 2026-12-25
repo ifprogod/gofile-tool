@@ -1,134 +1,140 @@
 # Roadmap
 
-> **English summary.** This roadmap describes the direction of `gofile-tool` after `0.2.4`: what is planned, what is
-> deliberately out of scope, and how to propose a change. It is a statement of direction, not a schedule, no item is
-> promised for a specific release.
+> **Tóm tắt tiếng Việt.** Bản đồ đường đi này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`: những gì
+> được hoạch định, những gì chủ động nằm ngoài phạm vi, và cách đề xuất thay đổi. Đây là tuyên bố định hướng,
+> không phải lịch cam kết; không mục nào được hứa cho một bản phát hành cụ thể.
 
-Tài liệu này mô tả hướng phát triển của `gofile-tool` sau `0.2.4`. Đây là **định hướng, không phải lịch cam kết**:
-thứ tự có thể thay đổi và một số mục có thể bị loại bỏ. Mọi đề xuất đều được xem xét qua
+This document describes the direction of `gofile-tool` after `0.2.4`. It is a **direction, not a committed
+schedule**: the order may change and some items may be dropped. Every proposal is considered through an
 [issue](https://github.com/ifprogod/gofile-tool/issues/new/choose).
 
-> **Ghi chú kiểm chứng (`2026-12-19`):** các mốc `2026-12-14` và `2026-12-15` dưới đây là ngày ghi trong snapshot roadmap, không còn là ngày tương lai. Tài liệu này không tự xác nhận trạng thái xuất bản/đăng ký; hãy đối chiếu tag và artifact trước khi coi chúng là bản phát hành. Những nâng cấp trong `0.2.5` (đã phát hành 2026-12-21) không thuộc `0.2.4`.
+> **Verification note (`2026-12-19`):** the `2026-12-14` and `2026-12-15` dates below are dates recorded in this roadmap snapshot, not future dates. This document does not independently confirm publication/registration status; verify tags and artifacts before treating them as releases. The upgrades in `0.2.5` (released 2026-12-21) are not part of `0.2.4`.
 
-## Snapshot trạng thái dự án, `0.2.4` (mốc ghi nhận: 2026-12-14; không phải trạng thái phát hành được xác nhận tại đây)
+## Project snapshot, `0.2.4` (recorded: 2026-12-14; release status is not confirmed here)
 
-- CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
-- Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Bản `0.2.5` đã nâng mức tối thiểu toàn dự án lên `3.11+`.
-- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
+- The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
+- At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
 
-### Nâng cấp đã phát hành trong `0.2.5`
+### Upgrades released in `0.2.5`
 
-- Nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11; CI hiện kiểm thử Python 3.11–3.14. Đây là breaking change cho lần phát hành tới, không phải tuyên bố về mốc `0.2.4`.
-- Chuyển MCP SDK từ 2.3.x sang 2.4.x sau khi rà soát mức Python tối thiểu và chạy hồi quy cục bộ.
-- MCP công bố output schema `GofileToolMCPResultV1` cho envelope `ok/data` hoặc `ok/error`; shape payload `data` vẫn phụ thuộc từng tool.
-- MCP read-only tools có annotations `readOnlyHint`, `destructiveHint=false`, `idempotentHint=true`; đây là hints advisory, không thay thế startup grants/scopes. Upload/download không được đánh dấu idempotent.
-- CLI/MCP có fast path cho lệnh `--version`; số đo startup chỉ mang tính cục bộ, không phải cam kết benchmark.
-- Các thay đổi trong `0.2.5` không thuộc `0.2.4`; đối chiếu tag `v0.2.5` và artifact để xác nhận nội dung đã phát hành.
+- Python support minimum raised from 3.9 to 3.11 across core/extras; CI now tests Python 3.11–3.14. This is a breaking change for the next release, not a claim about the `0.2.4` baseline.
+- MCP SDK moves from 2.3.x to 2.4.x after a Python-floor review and local regression runs.
+- MCP publishes the `GofileToolMCPResultV1` output schema for the `ok/data` or `ok/error` envelope; the `data` payload remains tool-specific.
+- MCP read-only tools carry `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations. These are advisory hints, not replacements for startup grants/scopes. Upload/download are not labeled idempotent.
+- CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
+- Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
-### Có trong `0.2.6` (2026-12-25)
+### Shipped in `0.2.6` (2026-12-25)
 
-Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành trong bản này:
+Everything below merged on `main` after `0.2.5` and ships in this release:
 
-- **#97–#99:** chỉ số nén wire cho pack-upload, spinner tiến trình cải thiện, telemetry tiến trình trực tiếp.
-- **Wave A (#100–#103):** nhãn thực nghiệm + bảng giới hạn cap, sửa nhịp limiter kèm chống đếm đôi retry,
-  preflight token kèm ghi chú, quét tự động thư mục tạm theo tuổi.
-- **Wave B (#104–#107):** bearer auth tùy chọn cho HTTP transport của MCP, thông báo tiến trình truyền file
-  tùy chọn trong MCP tool, transport kế thừa `sse` sau chung policy HTTP, contract test theo fixture shape
-  cho `restore`/`empty-recycle` (đóng #87).
-- **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (unit systemd/launchd/Windows cho `doctor`,
-  `queue-drain`, `sync-mirror`), `tools.quality.bench_rate` (số đo `--limit-rate` publish được),
-  `gft daemon` (vòng lệnh theo cấu hình kèm journal JSONL).
-- **Tài liệu & tài khoản (#111–#115):** làm mới tài liệu hậu `0.2.5` kèm siết wording
-  skill/Docker, làm mới số liệu landing docs-site, FAQ/CI-CD cho `sse` kế thừa, chẩn
-  đoán tier `gft account`/`gft quota`, và hướng dẫn Free vs Premium đã kiểm chứng.
-- **Tính năng dòng phát hành (#116–#119):** `gft reset-token`, bảng tóm tắt nén của
-  `pack-inspect`, nhật ký tiếp tục của `pack-upload`, và audit tham chiếu CLI tiếng Việt
-  kèm scanner.
-- **Hậu kiểm toán (#120):** báo cáo phân tích độ đầy đủ và mười issue theo dõi
-  (#127–#136: journal GC, khóa cùng nguồn, MCP search/links, live-smoke, snapshot
-  ecosystem, ma trận serve, Windows).
-- **Làm mới dependency (#121–#126):** mypy, coverage, zstandard, hypothesis,
-  cyclonedx-bom và action upload-pages-artifact, ghim SBOM phát hành lấy từ lock file.
-- **Cổng chất lượng & đồng bộ tài liệu (#137, #138):** scanner dòng help tiếng Anh và
-  scanner cặp EN/VI trong `tools/dev.py check`, journal chỉ-thuộc-chủ, dòng output
-  `resumed:`, và lần đồng bộ tài liệu đầy đủ.
+- **#97–#99:** pack-upload wire compression metrics, rich progress spinner, live progress telemetry.
+- **Wave A (#100–#103):** experimental-endpoint labels and cap tables, rate-limiter pacing fix with
+  retry double-count guard, token preflight with token notes, automatic age-gated temp-dir sweep.
+- **Wave B (#104–#107):** opt-in bearer auth for MCP HTTP transports, opt-in transfer progress
+  notifications in MCP tools, legacy `sse` transport behind the shared HTTP policy, response-shape
+  contract tests for `restore`/`empty-recycle` (closes #87).
+- **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (systemd/launchd/Windows units for
+  `doctor`, `queue-drain`, `sync-mirror`), `tools.quality.benchmark_rate` (publishable `--limit-rate`
+  conformance measurements), `gft daemon` (config-driven command loop with a JSONL journal).
+- **Docs & accounts (#111–#115):** post-`0.2.5` docs refresh with tightened skill/Docker
+  wording, refreshed docs-site landing stats, legacy `sse` FAQ/CI-CD answers, tier-aware
+  `gft account`/`gft quota` diagnostics, and the tested Free vs Premium guide.
+- **Release-line features (#116–#119):** `gft reset-token`, the `pack-inspect` compression
+  summary, the `pack-upload` resume journal, and the Vietnamese CLI reference audit with
+  its scanner.
+- **Audit follow-through (#120):** the completeness analysis report and its ten tracked
+  feature-gap issues (#127–#136: journal GC, same-source lock, MCP search/links,
+  live-smoke workflow, ecosystem snapshot, serve matrix, Windows).
+- **Dependency refresh (#121–#126):** mypy, coverage, zstandard, hypothesis,
+  cyclonedx-bom and the upload-pages-artifact action, with the release SBOM pin
+  derived from the lock file.
+- **Quality gates & docs sync (#137, #138):** Vietnamese help-line and EN/VI pair-parity
+  scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
+  output line, and the full documentation sync.
 
-### Đã merge sau `0.2.6` (chưa phát hành, ghi nhận dưới `0.2.7 — Unreleased`)
+### Merged after `0.2.6` (unreleased, tracked as `0.2.7 — Unreleased`)
 
-Các commit này chỉ có trên `main`: chưa có tag, chưa upload PyPI, chưa có image container, và không
-mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `68` lệnh và parser nhận thêm
-`11` lệnh mở rộng ngoài catalogue (đo trên `main`, 2026-12-20).
+These commits are on `main` only: no tag, PyPI upload or container image exists for them yet, and
+nothing here has been promoted to a release. The `gft commands` catalogue reports `68` commands and
+the parser accepts `11` further expansion commands on top of it (measured on `main`, 2026-12-20).
 
-- **#142:** phát hành image container lên GHCR khi có tag `v*`, lỗi manual-web chỉ gợi ý, recipe
-  `daemon` chạy dưới supervisor.
-- **#143:** bộ dò lệch dữ liệu live dạng opt-in (`.github/workflows/smoke-live.yml` +
-  `tools/smoke/validate_live_cycle.py`; đóng #134). Cần secret `GOFILE_SMOKE_TOKEN` và **chưa từng
-  chạy thật**.
-- **#144:** `gft history` — job nào đã upload một file và content id từ xa của nó.
-- **#145:** `gft webui` — dashboard journal chỉ-đọc sau token riêng từng tiến trình.
-- **#146:** check doctor `PLATFORM_SUPPORT`, pha 0 của #94 (`gofile-tool` chỉ chạy Linux/macOS; chưa
-  hỗ trợ Windows).
-- **#147–#148:** changelog (`0.2.7 — Unreleased`) và đợt rà tài liệu cho danh sách trên.
-- **#149:** audit toàn bộ tài liệu (đo lại số module/test kèm guard, niên biểu `0.2.6`, độ phủ
-  index, guide `gft webui`, dấu cách tiếng Việt).
-- **#150 (issue #133):** hai công cụ MCP chỉ-đọc `gofile_search` và `gofile_links` — bề mặt MCP giờ
-  là 12 công cụ theo phạm vi + 1 resource.
-- **#151 (issue #127):** `gft cleanup` dọn thêm journal resume `pack-upload` cũ
-  (`--resume-older-than`, mặc định `30d`, chỉ xem trước nếu thiếu `--apply`).
-- **#152 (issue #129):** các lần `pack-upload` đồng thời trên cùng một nguồn được tuần tự hóa
-  bằng khóa advisory theo digest và báo `BUSY` thay vì ghi nhật ký xen kẽ.
-- Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
-  `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
-- Việc mới mở ngày 2026-12-20, chưa bắt đầu: **#153** (ratchet độ phủ tiếng Việt cho message runtime:
-  297/443 message tĩnh và toàn bộ 184 message dạng template chưa có bản dịch), **#154** (`gft state`
-  kiểm kê trạng thái cục bộ chỉ-đọc) và **#155** (sự kiện tiến trình `--stream-json` cho mọi lệnh
-  truyền tải dài).
+- **#142:** container image publishing to GHCR on `v*` tags, hint-only manual-web errors, supervised
+  `daemon` recipe.
+- **#143:** opt-in live drift detector (`.github/workflows/smoke-live.yml` +
+  `tools/smoke/validate_live_cycle.py`; closes #134). It needs the `GOFILE_SMOKE_TOKEN` secret and has
+  never been run for real.
+- **#144:** `gft history` — which job uploaded a file and what its remote content id is.
+- **#145:** `gft webui` — read-only journal dashboard behind a per-process access token.
+- **#146:** `PLATFORM_SUPPORT` doctor check, phase 0 of #94 (`gofile-tool` is Linux/macOS; Windows is
+  not supported).
+- **#147–#148:** changelog (`0.2.7 — Unreleased`) and the documentation sweep for the list above.
+- **#149:** full documentation audit (measured module/test counts with a drift guard, `0.2.6`
+  chronology, index coverage, `gft webui` guide, VI spacing).
+- **#150 (issue #133):** read-only MCP `gofile_search` and `gofile_links` tools — the MCP surface
+  is now 12 scoped tools + 1 resource.
+- **#151 (issue #127):** `gft cleanup` also prunes stale `pack-upload` resume journals
+  (`--resume-older-than`, default `30d`, preview unless `--apply`).
+- **#152 (issue #129):** concurrent `pack-upload` runs on one source serialize on a
+  per-digest advisory lock and fail with `BUSY` instead of interleaving journal writes.
+- **#157:** repository-wide naming pass — one documentation language convention (`X.md` English,
+  `X.vi.md` Vietnamese; `.en.md` retired), kebab-case doc names, and module/test/script renames that
+  describe the domain role (`pack/upload.py`, `gateways/http_ranges.py`, `xml_codec.py`,
+  `extraction_hardening.py`, `cli/command_help/usage*.py`, `benchmark_rate.py`). The rules now live
+  in `docs/development/layout-map.md` §0.
+- Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
+  real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
+- New follow-ups filed 2026-12-20, none started: **#153** (Vietnamese coverage ratchet for runtime
+  messages: 297 of 443 static and all 184 templated messages have no entry yet), **#154**
+  (`gft state` read-only local-state inventory) and **#155** (`--stream-json` progress events for
+  every long-running transfer command).
 
-## Ưu tiên 1, Phát hành và độ tin cậy
+## Priority 1, Releases and reliability
 
-| Việc | Trạng thái | Ghi chú |
+| Item | Status | Notes |
 |---|---|---|
-| Phát hành qua PyPI Trusted Publishing kèm provenance | Đã đăng ký (2026-12-15) | Publisher trên PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`. Bản phát hành kế tiếp sẽ qua OIDC, không dùng API token |
-| Commit của maintainer hiển thị **Verified** | Xong (2026-12-15) | Khóa SSH đã được thêm dưới dạng **Signing Key**; các commit `6810fd0`, `18f5a06` và `4d9d899` hiện Verified |
-| Xác nhận hiển thị của issue forms khi đăng nhập | Đang chờ | Schema đã hợp lệ; cần kiểm tra trên trình duyệt |
-| Sửa lỗi upload dưới symlink hệ thống trên macOS | Đã sửa | Có trong `0.2.5` |
-| Bản phát hành `0.2.5` | Đã phát hành (2026-12-21) | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
-| Bản phát hành `0.2.6` | Đã phát hành (2026-12-25) | Nhật ký tiếp tục pack + tóm tắt nén wire, `gft reset-token`, `gft daemon` + `schedule-recipe`, chẩn đoán tier tài khoản, MCP bearer/progress/`sse`, cổng cặp tài liệu |
-| `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
-| `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
+| PyPI Trusted Publishing with provenance | Registered (2026-12-15) | Publisher on PyPI: owner `ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`. The next release goes through OIDC, no API token |
+| Maintainer commits show **Verified** | Done (2026-12-15) | The SSH key was added as a **Signing Key**; commits `6810fd0`, `18f5a06` and `4d9d899` now show Verified |
+| Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
+| Fix upload under macOS system symlinks | Fixed | Shipped in `0.2.5` |
+| Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
+| Release `0.2.6` | Released (2026-12-25) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
+| `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
+| `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 
-## Ưu tiên 2, Tài liệu và cộng đồng
+## Priority 2, Documentation and community
 
-- **Bản dịch tiếng Anh cho năm hướng dẫn:** hoàn tất — `installation`
-  ([#3](https://github.com/ifprogod/gofile-tool/issues/3) đã đóng), `troubleshooting`
-  ([#4](https://github.com/ifprogod/gofile-tool/issues/4) đã đóng), `mcp`, `python-sdk` và
-  `gofile-api-compatibility` đều có bản `.en.md` song song.
-- **Thêm "good first issue"** cho các việc nhỏ, có tiêu chí nghiệm thu rõ ràng; xem [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
-- **Cập nhật ảnh chụp hệ sinh thái** trong [danh sách dự án Gofile](ecosystem/gofile-projects.md) khi có thay đổi lớn.
+- **English translations for the five guides:** complete — `installation`
+  ([#3](https://github.com/ifprogod/gofile-tool/issues/3) closed), `troubleshooting`
+  ([#4](https://github.com/ifprogod/gofile-tool/issues/4) closed), `mcp`, `python-sdk` and
+  `gofile-api-compatibility` all ship a parallel `.md`.
+- **More "good first issues"** for small tasks with clear acceptance criteria; see
+  [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
+- **Refresh the ecosystem snapshot** in the [Gofile project list](ecosystem/gofile-projects.md) when major changes land.
 
-## Ưu tiên 3, Tính năng
+## Priority 3, Features
 
-- **Windows native.** Mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên chưa chạy được trên
-  Windows. Cần một đợt rà soát khả thi trước khi hứa hẹn; cho tới lúc đó, Windows chỉ được hỗ trợ qua container hoặc WSL.
-- **Cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3).** Tiếp tục làm ổn định và bổ sung kiểm thử với các client thực tế.
-- **i18n.** Hiện có tiếng Việt và tiếng Anh; các ngôn ngữ khác chỉ được thêm khi có người bảo trì.
-- **Docker image chính thức.** Đang cân nhắc xuất bản image trên GitHub Container Registry; hiện tại `Dockerfile`
-  được kiểm chứng trong CI và người dùng tự build.
+- **Native Windows.** The source uses POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) so it does not run on
+  Windows yet. A feasibility pass is needed before any promise; until then Windows is supported only through containers or WSL.
+- **Local gateway `gft serve` (HTTP 206 / WebDAV / S3).** Keep stabilizing and add tests against real clients.
+- **i18n.** Vietnamese and English exist today; more languages only land with a maintainer for them.
+- **Official Docker image.** Publishing to GitHub Container Registry is under consideration; today the `Dockerfile`
+  is verified in CI and users build it themselves.
 
-## Không nằm trong kế hoạch
+## Not planned
 
-- **Vượt giới hạn của Gofile.** Không có chế độ bypass, không dò mật khẩu, không khai thác lỗ hổng, không dùng
-  endpoint chưa công bố. Công cụ chỉ làm những gì tài khoản của bạn được phép.
-- **Daemon tự khởi động hoặc do service quản lý.** `gft daemon run` chạy vòng lịch do operator cung cấp
-  (journal JSONL, dừng êm khi nhận SIGTERM) nhưng không cài unit, không tự khởi động và không quản lý
-  process; `sync`, `queue drain` và `check` vẫn chạy tường minh theo lệnh hoặc qua bộ lập lịch hệ thống.
-- **Công cụ xóa hoặc công khai nội dung qua MCP.** MCP chỉ cung cấp công cụ đọc, tải có giới hạn và upload vào thư mục
-  do operator chỉ định.
+- **Going beyond Gofile's limits.** No bypass mode, no password spraying, no exploit work, no unpublished endpoints.
+  The tool only does what your account is allowed to do.
+- **Auto-started or service-managed daemons.** `gft daemon run` executes an operator-supplied
+  schedule loop (JSONL journal, clean SIGTERM stop) but never installs a unit, auto-starts, or manages
+  processes; `sync`, `queue drain` and `check` also run explicitly by command or by the system scheduler.
+- **Content deletion or publication tools over MCP.** MCP only offers read tools, bounded downloads and uploads into
+  operator-specified folders.
 
-## Cách đề xuất thay đổi
+## How to propose a change
 
-1. Mở issue bằng [mẫu phù hợp](https://github.com/ifprogod/gofile-tool/issues/new/choose) và mô tả bài toán trước khi
-   mô tả giải pháp.
-2. Với thay đổi lớn (CLI, định dạng file, giao thức MCP), hãy thảo luận trong issue trước khi viết mã.
-3. Đọc [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md) để biết cách chạy cổng kiểm chất lượng và [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) để
-   xem những gì đã thay đổi.
+1. Open an issue with the [right template](https://github.com/ifprogod/gofile-tool/issues/new/choose) and describe the problem before the solution.
+2. For large changes (CLI, file formats, MCP protocol), discuss in the issue before writing code.
+3. Read [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md) for how to run the quality gates and the
+   [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) to see what has changed.

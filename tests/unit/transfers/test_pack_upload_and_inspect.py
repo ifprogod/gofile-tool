@@ -39,7 +39,7 @@ def test_pack_upload_validation_single_pass_and_progress(
 
     # A parity pack above the data-shard ceiling raises chunk_size instead of failing.
     monkeypatch.setattr(pack.manifest, "MAX_DATA_SHARDS", 1)
-    monkeypatch.setattr(pack.send, "MAX_DATA_SHARDS", 1)
+    monkeypatch.setattr(pack.upload, "MAX_DATA_SHARDS", 1)
     limited = pack.pack_upload(
         client, src, folder_id="root1", chunk_size=1024 * 1024, parity_shards=1
     )

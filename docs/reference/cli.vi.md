@@ -204,4 +204,4 @@ Mọi bí mật ngoài token được truyền bằng **tên biến**: `--passwo
 | `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, và mọi mã không nhận dạng được |
 | `130` | `CANCELLED` |
 
-[Hợp đồng tự động hóa](automation_contract.md) tài liệu hóa mọi mã, ánh xạ response→mã, allowlist `api_status` và ngữ nghĩa `retryable`.
+[Hợp đồng tự động hóa](automation-contract.md) tài liệu hóa mọi mã, ánh xạ response→mã, allowlist `api_status` và ngữ nghĩa `retryable`.

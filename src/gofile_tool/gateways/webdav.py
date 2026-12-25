@@ -24,7 +24,7 @@ from gofile_tool.gateways.http_errors import (
     guard,
     spool_body,
 )
-from gofile_tool.gateways.range_util import iter_remote_slices, parse_http_range
+from gofile_tool.gateways.http_ranges import iter_remote_slices, parse_http_range
 from gofile_tool.transfers.pack import _can_stream_directly, _upload_raw_file
 
 from .dav import _dav_response_xml, _resolve_dav_path

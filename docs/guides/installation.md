@@ -147,4 +147,4 @@ Before upgrading:
 3. Download-queue jobs are bound to the SHA-256 fingerprint of the token that started them; keep the same account when `--resume`.
 4. Upgrade with `python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'` (keep your current extras set), then re-run `gft doctor --local --json` and `gft skill check --json`.
 
-`python -m pip uninstall gofile-tool` does not delete downloaded data, token files, profiles (`~/.config/gofile-tool/profiles.json`), queues or runtime locks in `{tempdir}/gft-locks-{uid}`, review and clean them up according to your own security policy. See also [migration](migration.md), [troubleshooting](troubleshooting.md) and the [automation contract](../reference/automation_contract.md).
+`python -m pip uninstall gofile-tool` does not delete downloaded data, token files, profiles (`~/.config/gofile-tool/profiles.json`), queues or runtime locks in `{tempdir}/gft-locks-{uid}`, review and clean them up according to your own security policy. See also [migration](migration.md), [troubleshooting](troubleshooting.md) and the [automation contract](../reference/automation-contract.md).

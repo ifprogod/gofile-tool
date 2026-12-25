@@ -147,4 +147,4 @@ Trước khi nâng cấp:
 3. Job trong hàng đợi tải xuống gắn với dấu vân tay SHA-256 của token đã chạy; giữ nguyên tài khoản khi `--resume`.
 4. Nâng cấp bằng `python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'` (giữ nguyên tập extra đang dùng), rồi chạy lại `gft doctor --local --json` và `gft skill check --json`.
 
-Gỡ cài đặt bằng `python -m pip uninstall gofile-tool` không tự xóa dữ liệu đã tải, file token, profiles (`~/.config/gofile-tool/profiles.json`), hàng đợi hay khóa runtime trong `{tempdir}/gft-locks-{uid}`, hãy tự kiểm tra và dọn dẹp theo chính sách bảo mật của bạn. Xem thêm [migration](migration.md), [troubleshooting](troubleshooting.md) và [automation contract](../reference/automation_contract.md).
+Gỡ cài đặt bằng `python -m pip uninstall gofile-tool` không tự xóa dữ liệu đã tải, file token, profiles (`~/.config/gofile-tool/profiles.json`), hàng đợi hay khóa runtime trong `{tempdir}/gft-locks-{uid}`, hãy tự kiểm tra và dọn dẹp theo chính sách bảo mật của bạn. Xem thêm [migration](migration.md), [troubleshooting](troubleshooting.md) và [automation contract](../reference/automation-contract.md).

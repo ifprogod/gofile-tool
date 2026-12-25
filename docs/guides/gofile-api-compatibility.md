@@ -6,7 +6,7 @@ Reference: the [official Gofile API documentation](https://gofile.io/api) and th
 >
 > **Documentation refresh (`2026-12-19`):** this page was reviewed for date and scope clarity only. No live API or authenticated call was made; the `2026-12-04` audit cutoff is retained, and current upstream behavior remains unverified here.
 
-Endpoint inventory and the CLI/SDK/MCP/web matrix: [gofile_api_inventory (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile_api_inventory/) · [audit report (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile_api_audit/) separates findings and evidence classes. Verification status: [verification.md](../development/verification.md).
+Endpoint inventory and the CLI/SDK/MCP/web matrix: [gofile-api-inventory (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile-api-inventory/) · [audit report (Vietnamese)](https://ifprogod.github.io/gofile-tool/reference/gofile-api-audit/) separates findings and evidence classes. Verification status: [verification.md](../development/verification.md).
 
 ## 1. Gofile API cross-reference vs `gofile-tool 0.2.4` behavior
 

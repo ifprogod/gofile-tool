@@ -198,7 +198,7 @@ def test_pack_upload_validation_and_chunk_failures(
     assert pu0["part_count"] == 1
 
     # Multi-part error skip in pack_upload:
-    monkeypatch.setattr(pack_mod.send, "MIN_CHUNK_BYTES", 2)
+    monkeypatch.setattr(pack_mod.upload, "MIN_CHUNK_BYTES", 2)
     big_p = tmp_path / "bigp.bin"
     big_p.write_bytes(b"01234567")
 

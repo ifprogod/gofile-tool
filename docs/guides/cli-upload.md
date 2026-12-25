@@ -27,7 +27,7 @@ gft guest --export-token ./acc1.token --json
 gft upload ./photo.jpg --folder-id FOLDER_ID --json
 ```
 
-The JSON envelope is the same shape every command uses (`schema_version`, `ok`, `command`, `data` or `error`, see the [automation contract](../reference/automation_contract.md)). The `data` payload carries `file_id`, `size`, `md5`, `sha256` and `verified_remote`, so a script can record exactly what landed without parsing prose.
+The JSON envelope is the same shape every command uses (`schema_version`, `ok`, `command`, `data` or `error`, see the [automation contract](../reference/automation-contract.md)). The `data` payload carries `file_id`, `size`, `md5`, `sha256` and `verified_remote`, so a script can record exactly what landed without parsing prose.
 
 Use `gft help upload` to list every flag offline; `gft examples upload` prints a runnable example.
 

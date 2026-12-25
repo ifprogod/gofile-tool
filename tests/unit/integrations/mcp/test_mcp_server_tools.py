@@ -126,14 +126,14 @@ for name in (
     'gofile_tool.client',
     'gofile_tool.api.dedup',
     'gofile_tool.api.quota',
-    'gofile_tool.gateways.range_util',
+    'gofile_tool.gateways.http_ranges',
     'gofile_tool.transfers.pack',
     'gofile_tool.transfers.repo',
 ):
     assert name not in sys.modules, name
 import gofile_tool.integrations.mcp.server as api
 assert api.resources.__name__ == 'gofile_tool.integrations.mcp.server.resources'
-assert 'gofile_tool.gateways.range_util' in sys.modules
+assert 'gofile_tool.gateways.http_ranges' in sys.modules
 assert callable(api.pack_inspect)
 assert 'gofile_tool.transfers.pack' in sys.modules
 assert 'pack_inspect' in dir(api)

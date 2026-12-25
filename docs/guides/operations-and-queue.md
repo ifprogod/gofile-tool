@@ -1,6 +1,6 @@
 # Offline operations, SQLite/JSON upload journals, and persistent download queue (`0.2.6`)
 
-[CLI reference](../reference/cli.md) · [Automation contract](../reference/automation_contract.md) · [Runtime limits](../reference/limits.md).
+[CLI reference](../reference/cli.md) · [Automation contract](../reference/automation-contract.md) · [Runtime limits](../reference/limits.md).
 
 ## 1. Offline doctor and diagnostic bundle
 
@@ -136,7 +136,7 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
   `add`, `list`, `status`, and `cancel`. The worker accepts execution options except `--resume`.
   `run` executes exactly one job, so `--jobs` must stay at `1`; `drain --jobs` accepts `1..128`.
 
-To run a drain on a schedule without cron, start the config-driven loop: `gft daemon run --config-file daemon.json` with a job like `{"name": "drain", "command": ["gft", "queue", "drain"], "interval": "5m"}`; every run is journaled and `gft daemon status` reports it (see the [CLI workflows](cli-workflows.en.md#one-process-many-schedules-gft-daemon) daemon section).
+To run a drain on a schedule without cron, start the config-driven loop: `gft daemon run --config-file daemon.json` with a job like `{"name": "drain", "command": ["gft", "queue", "drain"], "interval": "5m"}`; every run is journaled and `gft daemon status` reports it (see the [CLI workflows](cli-workflows.md#one-process-many-schedules-gft-daemon) daemon section).
 
 ### 3.2. Foreground worker
 

@@ -4,7 +4,7 @@ from email.utils import formatdate
 from typing import Any, Optional
 
 from gofile_tool.filesystem.paths import component, normalize_code
-from gofile_tool.gateways.xml_mini import xml_esc
+from gofile_tool.gateways.xml_codec import xml_esc
 
 
 def _resolve_dav_path(

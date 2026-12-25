@@ -50,7 +50,7 @@ hide:
 
   Bao JSON ổn định, `error.code`, mã lỗi có tài liệu `0–6` + `130`.
 
-  [Hợp đồng tự động hóa](reference/automation_contract.md)
+  [Hợp đồng tự động hóa](reference/automation-contract.md)
 
 - :material-database: **Mở rộng tới 10 triệu tệp**
 

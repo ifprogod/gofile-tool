@@ -35,15 +35,15 @@ function resolveDocsTarget(fromRel, target) {
   const candidates = [];
   if (resolved.endsWith('.md')) {
     const stem = resolved.slice(0, -3);
-    candidates.push(resolved, `${stem}.en.md`, `${stem}.vi.md`);
+    candidates.push(resolved, `${stem}.md`, `${stem}.vi.md`);
   } else {
-    candidates.push(`${resolved}.md`, `${resolved}.en.md`, `${resolved}.vi.md`, resolved);
+    candidates.push(`${resolved}.md`, `${resolved}.vi.md`, resolved);
   }
   for (const c of candidates) {
     if (docsIndex.has(c)) {
       // Canonical route: strip the language suffix.
       let route = c;
-      route = route.replace(/\.en\.md$/, '.md').replace(/\.vi\.md$/, '.md');
+      route = route.replace(/\.vi\.md$/, '.md');
       if (route.endsWith('/index.md')) route = route.slice(0, -'index.md'.length);
       else if (route.endsWith('.md')) route = route.slice(0, -3);
       return { route, repoPath: c };

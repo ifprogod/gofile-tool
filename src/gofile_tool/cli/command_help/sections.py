@@ -4,8 +4,8 @@ from typing import Optional
 
 from gofile_tool.api.management import OPERATIONS
 
-from .simple import _configure_simple_help
 from .tables import _NETWORK_HELP_DESTS
+from .usage import _configure_simple_help
 
 
 def _configure_transfer_help(canonical: str, allowed: set[str], usage_args: list[str]) -> str:

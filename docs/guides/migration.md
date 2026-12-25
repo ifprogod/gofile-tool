@@ -128,7 +128,7 @@ Version `0.2.3` is **100% backward-compatible** with existing `0.2.2` CLI script
 | Overwrote differing existing files | Raises `COLLISION` without clobbering |
 | Cooperative CLI timeout only | Hard process-tree supervisor deadline watchdog |
 
-Read [the automation contract](../reference/automation_contract.md) and [API compatibility](gofile-api-compatibility.md) before upgrading automated pipelines.
+Read [the automation contract](../reference/automation-contract.md) and [API compatibility](gofile-api-compatibility.md) before upgrading automated pipelines.
 
 ---
 
@@ -146,7 +146,7 @@ curl -sS -F "file=@./photo.jpg" -F "folderId=FOLDER_ID" https://upload.gofile.io
 gft upload ./photo.jpg --folder-id FOLDER_ID --json
 ```
 
-See [CLI upload](cli-upload.en.md) for `--token-file`, `--public`, and remote hash verification.
+See [CLI upload](cli-upload.md) for `--token-file`, `--public`, and remote hash verification.
 
 ### 2. Folder upload with resume
 
@@ -160,7 +160,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --
 gft upload ./dataset --recursive --folder-id FOLDER_ID --job-dir ./upload.job --resume --auth-mode quickjs --token-file ./acc1.token --json
 ```
 
-See [CLI upload](cli-upload.en.md) and [CLI workflows](cli-workflows.en.md) for `job-status`, `job-reconcile`, and `--journal-backend sqlite`.
+See [CLI upload](cli-upload.md) and [CLI workflows](cli-workflows.md) for `job-status`, `job-reconcile`, and `--journal-backend sqlite`.
 
 ### 3. Scripted download
 
@@ -172,4 +172,4 @@ curl -fsSL -o ./downloads/archive.bin "https://store1.gofile.io/download/web/CON
 gft download CONTENT_ID -o ./downloads --auth-mode quickjs --json
 ```
 
-See [Downloads](downloads.en.md) for `--segments`, `--resume-segments`, and `--use-cache`.
+See [Downloads](downloads.md) for `--segments`, `--resume-segments`, and `--use-cache`.

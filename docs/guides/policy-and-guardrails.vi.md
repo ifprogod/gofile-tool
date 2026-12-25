@@ -52,6 +52,6 @@ gft archive-extract FOLDER_ID -o ./restored --policy ./team.policy.toml --json
 
 ## Xem thêm
 
-- [Hợp đồng tự động hóa](../reference/automation_contract.md) — mã thoát, nhật ký kiểm toán, kế toán vượt quyền.
+- [Hợp đồng tự động hóa](../reference/automation-contract.md) — mã thoát, nhật ký kiểm toán, kế toán vượt quyền.
 - [Vận hành & hàng đợi](operations-and-queue.md) — chạy lệnh có hàng rào không người giám sát.
 - [Xử lý sự cố](troubleshooting.md) — giải mã `POLICY_DENIED`.

@@ -437,7 +437,7 @@ Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). S
 - With `+ --allow-upload --upload-folder-id UUID`: `gofile_upload` (`public=False`).
 - With `+ --allow-resources`: the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
 
-Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope; read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, not access grants. The `data` payload remains tool-specific. See the [MCP guide](docs/guides/mcp.en.md).
+Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope; read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, not access grants. The `data` payload remains tool-specific. See the [MCP guide](docs/guides/mcp.md).
 
 ## 18. Security
 
@@ -544,7 +544,7 @@ see the [documentation index](docs/README.md); this English README is the defaul
 document, with the [Vietnamese README](README.vi.md) alongside. The [runtime limits reference](docs/reference/limits.md)
 lists every numeric cap and range bound with the module that defines it.
 
-- [Blog: automating Gofile uploads without losing data](docs/blog/automating-gofile-uploads.en.md) · [Tutorial: CI/CD pipelines and agent uploads with `gft`](docs/tutorials/cicd-and-agent-automation.en.md)
+- [Blog: automating Gofile uploads without losing data](docs/blog/automating-gofile-uploads.md) · [Tutorial: CI/CD pipelines and agent uploads with `gft`](docs/tutorials/cicd-and-agent-automation.md)
 
 Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are
 preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
@@ -581,10 +581,10 @@ gft queue drain --queue-dir ./jobs-download --jobs 8 --token-file ./owner.token 
 
 Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs per queue, `1..1024` workers per job, and `1..128` parallel jobs via `gft queue drain --jobs`. Jobs bind to an account fingerprint; no token, password or direct URL is persisted.
 
-- [Queue operations and recovery](docs/guides/operations-and-queue.en.md).
+- [Queue operations and recovery](docs/guides/operations-and-queue.md).
 - [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
-- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md), [rclone integration](docs/guides/rclone.en.md).
-- [Download guide](docs/guides/downloads.en.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.en.md).
+- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md), [rclone integration](docs/guides/rclone.md).
+- [Download guide](docs/guides/downloads.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.md).
 - [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
 
 There is no configured public repository/docs host yet. Source-relative documentation links
@@ -593,7 +593,7 @@ ownership tokens and journals during upgrades and inspect uncertain mutations be
 
 ## 26. Presentation and command discovery
 
-[Full workflows](docs/guides/cli-workflows.en.md) ·
+[Full workflows](docs/guides/cli-workflows.md) ·
 [Generated parser reference](docs/reference/cli-options.md).
 
 ```bash

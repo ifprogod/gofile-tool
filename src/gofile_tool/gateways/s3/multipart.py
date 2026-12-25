@@ -8,7 +8,7 @@ from typing import Any
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.paths import component, normalize_code
 from gofile_tool.gateways.http_errors import SPOOL_CHUNK_BYTES, guard
-from gofile_tool.gateways.xml_mini import extract_xml_tags, xml_esc
+from gofile_tool.gateways.xml_codec import extract_xml_tags, xml_esc
 from gofile_tool.transfers.pack import _can_stream_directly, _upload_raw_file
 
 from .handler import _S3HandlerBase

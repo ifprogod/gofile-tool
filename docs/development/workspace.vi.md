@@ -8,14 +8,14 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 
   ```text
   src/gofile_tool/
-  ├── __init__.py __main__.py async_client.py core.py diagnostics.py errors.py hardening.py
+  ├── __init__.py __main__.py async_client.py core.py diagnostics.py errors.py extraction_hardening.py
   ├── api/            # contents/, transport/, dedup.py, management.py, network_probe.py, quota.py
   ├── authentication/ # browser.py, keyring_store.py, provider.py, quickjs_provider.py, token_file.py, token_pool.py
   ├── cli/            # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles/
   ├── client/         # content.py, jobs.py, pack.py, protocol.py, repo.py, sync.py
   ├── controlplane/   # audit.py và kho principal
   ├── filesystem/     # locks.py, paths.py, publish.py, source.py, store/
-  ├── gateways/       # dav.py, http_errors.py, http_stream.py, range_util.py, webdav.py, xml_mini.py, s3/
+  ├── gateways/       # dav.py, http_errors.py, http_ranges.py, http_stream.py, webdav.py, xml_codec.py, s3/
   ├── i18n/           # catalog.py, segments.py
   ├── integrations/   # git_lfs.py, mcp/ (launcher, policy, scopes, execution, server/)
   ├── jobs/           # journal/, download_queue/, temp_downloads/, backup_spec/, lifecycle.py, reconcile.py, scheduler.py, watcher.py, webhooks.py
@@ -53,9 +53,9 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `examples/`: ví dụ import-safe, kiểu chặt (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
-- `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `bench_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
+- `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
 - `typings/requests_toolbelt/`: stub cho upstream package không ship metadata typing.
-- `docs/`: hai index (`README.md` tiếng Việt, `README.en.md` tiếng Anh), `index.en.md` / `index.vi.md` (trên site được thay bằng landing page viết tay), `ROADMAP.md` / `ROADMAP.en.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (gồm `operations-and-queue.en.md`), `reference/*`, `development/*` (gồm `layout-map.md`), `ecosystem/*`, cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
+- `docs/`: cặp song ngữ `README.md` / `README.vi.md` và `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (trên site được thay bằng landing page viết tay), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (gồm `operations-and-queue.md`), `reference/*`, `development/*` (gồm `layout-map.md`), `ecosystem/*`, cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
 - `docker/` và `constraints/`: `seccomp-chromium.json`, `docker/README.md` và file constraint Linux hash-pinned (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: site tài liệu Astro/Starlight (`astro.config.mjs` chứa sidebar, `scripts/sync-docs.mjs` sinh `src/content/docs/` từ `docs/`, `scripts/check-routes.mjs` và `scripts/verify-built-redirects.mjs` kiểm route, `src/landing/` landing page viết tay). `src/content/docs/` và `public/assets/` là output sinh tự động: không sửa tay, chạy `npm run sync` trong `web/`. Site được build và deploy lên GitHub Pages bởi `.github/workflows/static.yml` ở mỗi lần push `main`.
 - `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml` và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
@@ -70,7 +70,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 | `tests/unit/test_*.py` (`125` file, phẳng) | `tests/unit/<package>/`, `tests/contract/` |
 | `tests/unit/test_v050_audit_n13_followups.py` | `tests/unit/controlplane/`, `tests/unit/integrations/mcp/` (tách theo module) |
 | `tests/platform/test_windows_adapters_fake.py` | `tests/unit/filesystem/`, `tests/unit/cli/supervisor/` (tách theo module) |
-| `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.en.md` |
+| `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.md` |
 
 Bảng old → new đầy đủ cho mọi đường dẫn đổi nằm trong [layout-map.md](layout-map.md). Module test là nội bộ nên không có shim ở đường dẫn cũ: tham chiếu lỗi thời sẽ báo lỗi ngay khi import. `13` suite cross-package của `0.2.3 beta thử nghiệm 5` (`tests/regression/`) và các suite unit đa-theme đã được tách theo package về sau; mục 4 của bản đồ liệt kê từng lượt tách.
 

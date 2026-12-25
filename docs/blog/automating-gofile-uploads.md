@@ -35,7 +35,7 @@ Three separate things, discovered the hard way:
 ## The solution
 
 `gft` (the `gofile-tool` CLI) treats every one of those as a first-class
-problem — see the [automation contract](../reference/automation_contract.md)
+problem — see the [automation contract](../reference/automation-contract.md)
 for the full spec:
 
 - **Machine-readable output by default.** Every command accepts `--json` and
@@ -46,12 +46,12 @@ for the full spec:
   stdout.
 - **Resumable jobs.** Uploads run as journaled jobs (`--job-dir`); a killed
   process is reconciled with `gft job-reconcile` instead of restarted.
-  Details in the [operations and queue guide](../guides/operations-and-queue.en.md).
+  Details in the [operations and queue guide](../guides/operations-and-queue.md).
 - **Browser-free authentication.** Website tokens are minted by embedded
   QuickJS in ~80 ms — no Chromium, no hand-copied token. See
-  [why downloaders break](../guides/gofile-token-rotation.en.md).
+  [why downloaders break](../guides/gofile-token-rotation.md).
 - **Guardrails.** `gft.policy.toml` can deny commands, cap bytes and force a
-  dry-run first — see [policy and guardrails](../guides/policy-and-guardrails.en.md).
+  dry-run first — see [policy and guardrails](../guides/policy-and-guardrails.md).
 
 ## What the workflow looks like now
 
@@ -85,7 +85,7 @@ that was never meant to be parsed.
 ## Further reading
 
 - [CLI reference — every command and alias](../reference/cli.md)
-- [Automation contract — JSON envelope and exit codes](../reference/automation_contract.md)
-- [Operations & queue — durable jobs at scale](../guides/operations-and-queue.en.md)
-- [Policy & guardrails — deny-by-default behaviour](../guides/policy-and-guardrails.en.md)
-- [Troubleshooting — error-code lookup](../guides/troubleshooting.en.md)
+- [Automation contract — JSON envelope and exit codes](../reference/automation-contract.md)
+- [Operations & queue — durable jobs at scale](../guides/operations-and-queue.md)
+- [Policy & guardrails — deny-by-default behaviour](../guides/policy-and-guardrails.md)
+- [Troubleshooting — error-code lookup](../guides/troubleshooting.md)

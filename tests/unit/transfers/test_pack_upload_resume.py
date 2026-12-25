@@ -12,7 +12,7 @@ import pytest
 
 from gofile_tool import GofileError
 from gofile_tool.transfers import pack
-from gofile_tool.transfers.pack import send as send_mod
+from gofile_tool.transfers.pack import upload as upload_mod
 from tests.support.repo_client import DirectUnpackClient
 
 PART = 1 << 20  # 1 MiB chunks keep the fixtures small and the plan obvious
@@ -57,7 +57,7 @@ def test_resume_skips_verified_parts_and_reuploads_a_missing_one(tmp_path: Path)
     first = _upload(client, src)
     assert first["resumed_parts"] == 0
     assert first["part_count"] == 3
-    journal = send_mod._resume_journal_path(_digest(src))
+    journal = upload_mod._resume_journal_path(_digest(src))
     assert journal.is_file()
 
     _drop_remote_part(client, first["pack_folder_id"], f"{src.name}.part.000001")
@@ -106,7 +106,7 @@ def test_tampered_part_digest_reuploads_into_the_same_folder(tmp_path: Path) -> 
     src = _make_src(tmp_path)
     first = _upload(client, src)
 
-    journal = send_mod._resume_journal_path(_digest(src))
+    journal = upload_mod._resume_journal_path(_digest(src))
     lines = journal.read_text(encoding="utf-8").splitlines()
     entry = json.loads(lines[1])
     entry["sha256"] = "0" * 64
@@ -129,7 +129,7 @@ def test_non_uuid_journal_identifiers_are_ignored(tmp_path: Path) -> None:
     src = _make_src(tmp_path)
     first = _upload(client, src)
 
-    journal = send_mod._resume_journal_path(_digest(src))
+    journal = upload_mod._resume_journal_path(_digest(src))
     lines = journal.read_text(encoding="utf-8").splitlines()
     entry = json.loads(lines[0])
     entry["file_id"] = "bad/id with spaces"
@@ -176,7 +176,7 @@ def test_single_pass_packs_never_read_or_write_the_journal(tmp_path: Path) -> No
     src = _make_src(tmp_path)
     first = _upload(client, src, single_pass=True)
     assert first["resumed_parts"] == 0
-    assert not send_mod._resume_journal_path(_digest(src)).is_file()
+    assert not upload_mod._resume_journal_path(_digest(src)).is_file()
 
     second = _upload(client, src, single_pass=True)
     assert second["resumed_parts"] == 0
@@ -187,7 +187,7 @@ def test_malformed_journal_lines_are_skipped(tmp_path: Path) -> None:
     src = _make_src(tmp_path)
     first = _upload(client, src)
 
-    journal = send_mod._resume_journal_path(_digest(src))
+    journal = upload_mod._resume_journal_path(_digest(src))
     good = journal.read_text(encoding="utf-8")
 
     def _line(**overrides: Any) -> str:
@@ -242,7 +242,7 @@ def test_journal_write_failure_does_not_fail_the_upload(
     def _boom() -> Path:
         raise OSError("state dir unavailable")
 
-    monkeypatch.setattr(send_mod, "state_dir", _boom)
+    monkeypatch.setattr(upload_mod, "state_dir", _boom)
     client = DirectUnpackClient()
     src = _make_src(tmp_path)
     result = _upload(client, src)
@@ -252,15 +252,15 @@ def test_journal_write_failure_does_not_fail_the_upload(
 
 def test_journal_trim_keeps_only_the_recent_lines(tmp_path: Path) -> None:
     digest = "b" * 64
-    path = send_mod._resume_journal_path(digest)
+    path = upload_mod._resume_journal_path(digest)
     path.parent.mkdir(parents=True, exist_ok=True)
     filler = "\n".join(json.dumps({"pad": "x" * 180}) for _ in range(6000))
     path.write_text(filler + "\n", encoding="utf-8")
-    assert path.stat().st_size > send_mod._RESUME_MAX_BYTES
+    assert path.stat().st_size > upload_mod._RESUME_MAX_BYTES
 
-    send_mod._journal_append_part(digest, PART, {"index": 0, "name": "p", "sha256": "c" * 64})
+    upload_mod._journal_append_part(digest, PART, {"index": 0, "name": "p", "sha256": "c" * 64})
     kept = path.read_text(encoding="utf-8").splitlines()
-    assert len(kept) <= send_mod._RESUME_KEEP_LINES + 1
+    assert len(kept) <= upload_mod._RESUME_KEEP_LINES + 1
     assert json.loads(kept[-1])["name"] == "p"
 
 
@@ -290,12 +290,12 @@ def test_verify_resume_candidate_rejects_each_distrust_path(tmp_path: Path) -> N
 
     fake = Fake()
     # size recorded in the journal disagrees with the spec length
-    assert send_mod._verify_resume_candidate(fake, {**candidate, "size": 1}, src, 0, PART) is None
+    assert upload_mod._verify_resume_candidate(fake, {**candidate, "size": 1}, src, 0, PART) is None
     # a short source read cannot produce the recorded digest
-    assert send_mod._verify_resume_candidate(fake, candidate, src, 0, PART * 4) is None
+    assert upload_mod._verify_resume_candidate(fake, candidate, src, 0, PART * 4) is None
     # a changed source digest invalidates the entry
     assert (
-        send_mod._verify_resume_candidate(fake, {**candidate, "sha256": "0" * 64}, src, 0, PART)
+        upload_mod._verify_resume_candidate(fake, {**candidate, "sha256": "0" * 64}, src, 0, PART)
         is None
     )
 
@@ -304,7 +304,7 @@ def test_verify_resume_candidate_rejects_each_distrust_path(tmp_path: Path) -> N
         def info(self, code: str) -> dict[str, Any]:
             raise GofileError("ACCESS_DENIED", "denied")
 
-    assert send_mod._verify_resume_candidate(Boom(), candidate, src, 0, PART) is None
+    assert upload_mod._verify_resume_candidate(Boom(), candidate, src, 0, PART) is None
     # a folder-shaped, renamed, resized, or empty response distrusts the entry
     for bad in (
         {"data": {"type": "folder", "name": candidate["name"], "size": PART}},
@@ -314,7 +314,7 @@ def test_verify_resume_candidate_rejects_each_distrust_path(tmp_path: Path) -> N
     ):
         remote.clear()
         remote.update(bad)
-        assert send_mod._verify_resume_candidate(Fake(), candidate, src, 0, PART) is None
+        assert upload_mod._verify_resume_candidate(Fake(), candidate, src, 0, PART) is None
     # the happy path rebuilds the manifest entry, carrying optional fields
     remote.clear()
     remote.update(
@@ -326,7 +326,7 @@ def test_verify_resume_candidate_rejects_each_distrust_path(tmp_path: Path) -> N
             }
         }
     )
-    rebuilt = send_mod._verify_resume_candidate(
+    rebuilt = upload_mod._verify_resume_candidate(
         Fake(),
         {**candidate, "codec": "deflate", "wire_size": 10, "shard_code": "shard1"},
         src,
@@ -339,7 +339,7 @@ def test_verify_resume_candidate_rejects_each_distrust_path(tmp_path: Path) -> N
     assert rebuilt["shard_code"] == "shard1"
     assert rebuilt["offset"] == 0 and rebuilt["size"] == PART
     # without optional fields they stay absent
-    plain = send_mod._verify_resume_candidate(Fake(), candidate, src, 0, PART)
+    plain = upload_mod._verify_resume_candidate(Fake(), candidate, src, 0, PART)
     assert plain is not None
     assert "codec" not in plain and "wire_size" not in plain and "shard_code" not in plain
 
@@ -352,7 +352,7 @@ def test_resume_folder_picks_the_majority_folder() -> None:
         1: {"pack_folder_id": a},
         2: {"pack_folder_id": b},
     }
-    assert send_mod._resume_folder(candidates) == a
+    assert upload_mod._resume_folder(candidates) == a
 
 
 def test_folder_alive_is_false_when_info_raises(tmp_path: Path) -> None:
@@ -360,7 +360,7 @@ def test_folder_alive_is_false_when_info_raises(tmp_path: Path) -> None:
         def info(self, code: str) -> dict[str, Any]:
             raise GofileError("NOT_FOUND", "gone")
 
-    assert send_mod._folder_alive(Boom(), "8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e") is False
+    assert upload_mod._folder_alive(Boom(), "8b9c0d1e-2f3a-4b4c-ad5e-6f7a8b9c0d1e") is False
 
 
 def test_verify_resume_candidate_handles_a_truncated_source(tmp_path: Path) -> None:
@@ -382,7 +382,7 @@ def test_verify_resume_candidate_handles_a_truncated_source(tmp_path: Path) -> N
             return {"data": {"type": "file", "name": candidate["name"], "size": PART}}
 
     # size matches the spec, but the file ends before offset+length
-    assert send_mod._verify_resume_candidate(Fake(), candidate, src, PART - 100, PART) is None
+    assert upload_mod._verify_resume_candidate(Fake(), candidate, src, PART - 100, PART) is None
 
 
 def test_resume_creates_the_token_when_missing(tmp_path: Path) -> None:
@@ -453,7 +453,7 @@ def test_manifest_cleanup_survive_delete_errors(
     manifests = [
         e
         for e in client.folders[second["pack_folder_id"]]["children"].values()
-        if str(e["name"]).endswith(send_mod.MANIFEST_SUFFIX)
+        if str(e["name"]).endswith(upload_mod.MANIFEST_SUFFIX)
     ]
     assert manifests  # duplicate tolerated; download picks the newest by name
 
@@ -464,7 +464,7 @@ def test_interrupted_upload_resumes_every_completed_part(
     """The issue's scenario: die between parts and manifest, resume on the next run."""
     client = DirectUnpackClient()
     src = _make_src(tmp_path)
-    real_manifest = send_mod._upload_pack_manifest
+    real_manifest = upload_mod._upload_pack_manifest
     calls = {"n": 0}
 
     def _flaky(*args: Any, **kwargs: Any) -> dict[str, Any]:
@@ -473,16 +473,16 @@ def test_interrupted_upload_resumes_every_completed_part(
             raise GofileError("RATE_LIMITED", "manifest upload denied")
         return real_manifest(*args, **kwargs)
 
-    monkeypatch.setattr(send_mod, "_upload_pack_manifest", _flaky)
+    monkeypatch.setattr(upload_mod, "_upload_pack_manifest", _flaky)
     with pytest.raises(GofileError, match="manifest upload denied"):
         _upload(client, src)
 
     # the parts landed and were journaled before the manifest died
-    assert send_mod._resume_journal_path(_digest(src)).is_file()
-    monkeypatch.setattr(send_mod, "_upload_pack_manifest", real_manifest)
+    assert upload_mod._resume_journal_path(_digest(src)).is_file()
+    monkeypatch.setattr(upload_mod, "_upload_pack_manifest", real_manifest)
 
     first_line = (
-        send_mod._resume_journal_path(_digest(src)).read_text(encoding="utf-8").splitlines()[0]
+        upload_mod._resume_journal_path(_digest(src)).read_text(encoding="utf-8").splitlines()[0]
     )
     pack_folder = json.loads(first_line)["pack_folder_id"]
 
@@ -547,16 +547,16 @@ def test_resume_journal_is_owner_only_and_tightened(tmp_path):
     src = _make_src(tmp_path)
     _upload(client, src)
 
-    journal = send_mod._resume_journal_path(_digest(src))
+    journal = upload_mod._resume_journal_path(_digest(src))
     assert journal.is_file()
     assert stat.S_IMODE(journal.stat().st_mode) == 0o600
     assert stat.S_IMODE(journal.parent.stat().st_mode) == 0o700
 
     # A pre-existing looser file is normalized on the next append (best-effort).
     os.chmod(journal, 0o644)
-    send_mod._journal_append_part(
+    upload_mod._journal_append_part(
         _digest(src),
-        send_mod.DEFAULT_CHUNK_BYTES,
+        upload_mod.DEFAULT_CHUNK_BYTES,
         {
             "source_name": "src",
             "source_size": 0,
@@ -580,7 +580,7 @@ def test_resume_lock_serializes_and_releases(tmp_path: Path) -> None:
     started = threading.Event()
 
     def holder() -> None:
-        with send_mod._resume_lock(digest, wait=5):
+        with upload_mod._resume_lock(digest, wait=5):
             order.append("holder-in")
             started.set()
             time.sleep(0.2)
@@ -589,7 +589,7 @@ def test_resume_lock_serializes_and_releases(tmp_path: Path) -> None:
     thread = threading.Thread(target=holder)
     thread.start()
     assert started.wait(5)
-    with send_mod._resume_lock(digest, wait=5):
+    with upload_mod._resume_lock(digest, wait=5):
         order.append("second-in")
     thread.join()
     assert order == ["holder-in", "holder-out", "second-in"]
@@ -605,14 +605,14 @@ def test_resume_lock_times_out_with_busy(tmp_path: Path) -> None:
     errors: list[BaseException] = []
 
     def holder() -> None:
-        with send_mod._resume_lock(digest, wait=5):
+        with upload_mod._resume_lock(digest, wait=5):
             holding.set()
             release.wait(5)
 
     def contender() -> None:
         holding.wait(5)
         try:
-            with send_mod._resume_lock(digest, wait=0):
+            with upload_mod._resume_lock(digest, wait=0):
                 errors.append(AssertionError("lock acquired while held"))
         except BaseException as exc:  # noqa: BLE001 - the test asserts the exact type below
             errors.append(exc)
@@ -636,11 +636,11 @@ def test_stale_lock_file_from_a_killed_process_does_not_block(tmp_path: Path) ->
     from gofile_tool.telemetry import state_dir
 
     digest = "c" * 64
-    lock_path = send_mod._resume_lock_path(digest)
+    lock_path = upload_mod._resume_lock_path(digest)
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     lock_path.write_text("", encoding="utf-8")
     assert lock_path == state_dir() / f"gft.pack-resume.{digest}.lock"
-    with send_mod._resume_lock(digest, wait=0):
+    with upload_mod._resume_lock(digest, wait=0):
         pass
     assert lock_path.exists()
 
@@ -649,17 +649,17 @@ def test_pack_upload_takes_the_lock_for_the_resume_decision(tmp_path: Path) -> N
     client = DirectUnpackClient()
     src = _make_src(tmp_path)
     acquired: list[str] = []
-    original = send_mod._resume_lock
+    original = upload_mod._resume_lock
 
     def counting(digest: str, wait: float = 5.0) -> Any:
         acquired.append(digest)
         return original(digest, wait)
 
-    send_mod._resume_lock = counting
+    upload_mod._resume_lock = counting
     try:
         _upload(client, src)
     finally:
-        send_mod._resume_lock = original
+        upload_mod._resume_lock = original
     assert acquired[0] == _digest(src)
     # one decision plus one append per uploaded part
     assert len(acquired) == 4
@@ -669,13 +669,13 @@ def test_journal_append_is_skipped_when_the_lock_stays_busy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     digest = "d" * 64
-    journal = send_mod._resume_journal_path(digest)
+    journal = upload_mod._resume_journal_path(digest)
 
     def busy(digest: str, wait: float = 5.0) -> Any:
         raise GofileError("BUSY", "held elsewhere", retryable=True)
 
-    monkeypatch.setattr(send_mod, "_resume_lock", busy)
-    send_mod._journal_append_part(digest, PART, {"part": 0})
+    monkeypatch.setattr(upload_mod, "_resume_lock", busy)
+    upload_mod._journal_append_part(digest, PART, {"part": 0})
     assert not journal.exists()
 
 
@@ -685,8 +685,8 @@ def test_resume_lock_is_disabled_when_the_state_dir_is_unusable(
     def _boom() -> Path:
         raise OSError("state dir unavailable")
 
-    monkeypatch.setattr(send_mod, "state_dir", _boom)
+    monkeypatch.setattr(upload_mod, "state_dir", _boom)
     ran = False
-    with send_mod._resume_lock("e" * 64, wait=0):
+    with upload_mod._resume_lock("e" * 64, wait=0):
         ran = True
     assert ran

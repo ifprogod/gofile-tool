@@ -240,4 +240,4 @@ Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …`
 python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```
 
-Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md).
+Tài liệu liên quan: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md).

@@ -8,14 +8,14 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
   ```text
   src/gofile_tool/
-  ├── __init__.py __main__.py async_client.py core.py diagnostics.py errors.py hardening.py
+  ├── __init__.py __main__.py async_client.py core.py diagnostics.py errors.py extraction_hardening.py
   ├── api/            # contents/, transport/, dedup.py, management.py, network_probe.py, quota.py
   ├── authentication/ # browser.py, keyring_store.py, provider.py, quickjs_provider.py, token_file.py, token_pool.py
   ├── cli/            # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles/
   ├── client/         # content.py, jobs.py, pack.py, protocol.py, repo.py, sync.py
   ├── controlplane/   # audit.py and the principals store
   ├── filesystem/     # locks.py, paths.py, publish.py, source.py, store/
-  ├── gateways/       # dav.py, http_errors.py, http_stream.py, range_util.py, webdav.py, xml_mini.py, s3/
+  ├── gateways/       # dav.py, http_errors.py, http_ranges.py, http_stream.py, webdav.py, xml_codec.py, s3/
   ├── i18n/           # catalog.py, segments.py
   ├── integrations/   # git_lfs.py, mcp/ (launcher, policy, scopes, execution, server/)
   ├── jobs/           # journal/, download_queue/, temp_downloads/, backup_spec/, lifecycle.py, reconcile.py, scheduler.py, watcher.py, webhooks.py
@@ -53,9 +53,9 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `examples/`: import-safe, strictly typed examples (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
-- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `bench_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
+- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
 - `typings/requests_toolbelt/`: stubs for the upstream package that ships no typing metadata.
-- `docs/`: the two indexes (`README.md` in Vietnamese, `README.en.md` in English), `index.en.md` / `index.vi.md` (superseded on the site by the hand-written landing pages), `ROADMAP.md` / `ROADMAP.en.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (including `operations-and-queue.en.md`), `reference/*`, `development/*` (including `layout-map.md`), `ecosystem/*`, plus the repo-only `blog/` and `tutorials/` (committed to the project docs but never published to the site).
+- `docs/`: the bilingual pairs `README.md` / `README.vi.md` and `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (superseded on the site by the hand-written landing pages), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (including `operations-and-queue.md`), `reference/*`, `development/*` (including `layout-map.md`), `ecosystem/*`, plus the repo-only `blog/` and `tutorials/` (committed to the project docs but never published to the site).
 - `docker/` and `constraints/`: `seccomp-chromium.json`, `docker/README.md`, and hash-pinned Linux constraint files (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: the Astro/Starlight documentation site (`astro.config.mjs` with the sidebar, `scripts/sync-docs.mjs` which generates `src/content/docs/` from `docs/`, `scripts/check-routes.mjs` and `scripts/verify-built-redirects.mjs` route guards, `src/landing/` hand-written landing pages). `src/content/docs/` and `public/assets/` are generated output: never edit them by hand, run `npm run sync` inside `web/` instead. The site is built and deployed to GitHub Pages by `.github/workflows/static.yml` on every push to `main`.
 - `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, and `static.yml` (builds `web/` and deploys the documentation site to GitHub Pages).
@@ -73,7 +73,7 @@ pre-`0.2.3 beta thử nghiệm 5` path.
 | `tests/unit/test_*.py` (`125` files, flat) | `tests/unit/<package>/`, `tests/contract/` |
 | `tests/unit/test_v050_audit_n13_followups.py` | `tests/unit/controlplane/`, `tests/unit/integrations/mcp/` (split by module) |
 | `tests/platform/test_windows_adapters_fake.py` | `tests/unit/filesystem/`, `tests/unit/cli/supervisor/` (split by module) |
-| `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.en.md` |
+| `docs/OPERATIONS_AND_QUEUE.md` | `docs/guides/operations-and-queue.md` |
 
 The complete old → new table for every changed path is in [layout-map.md](layout-map.md). Test
 modules are internal, so there is no shim at an old path: a stale reference fails at import.

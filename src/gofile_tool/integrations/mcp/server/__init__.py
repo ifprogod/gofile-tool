@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from gofile_tool.api.dedup import dedup_folder as dedup_folder
     from gofile_tool.api.quota import compute_quota as compute_quota
     from gofile_tool.filesystem.paths import normalize_code as normalize_code
-    from gofile_tool.gateways.range_util import fetch_remote_slice as fetch_remote_slice
+    from gofile_tool.gateways.http_ranges import fetch_remote_slice as fetch_remote_slice
     from gofile_tool.integrations.mcp.execution import OperationRunner as OperationRunner
     from gofile_tool.integrations.mcp.execution import authorize_resource as authorize_resource
     from gofile_tool.integrations.mcp.policy import allowed_path as allowed_path
@@ -55,7 +55,7 @@ _EXPORTS: dict[str, tuple[str, str | None]] = {
     "dedup_folder": ("gofile_tool.api.dedup", "dedup_folder"),
     "compute_quota": ("gofile_tool.api.quota", "compute_quota"),
     "normalize_code": ("gofile_tool.filesystem.paths", "normalize_code"),
-    "fetch_remote_slice": ("gofile_tool.gateways.range_util", "fetch_remote_slice"),
+    "fetch_remote_slice": ("gofile_tool.gateways.http_ranges", "fetch_remote_slice"),
     "OperationRunner": ("gofile_tool.integrations.mcp.execution", "OperationRunner"),
     "authorize_resource": ("gofile_tool.integrations.mcp.execution", "authorize_resource"),
     "allowed_path": ("gofile_tool.integrations.mcp.policy", "allowed_path"),

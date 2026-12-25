@@ -2,7 +2,7 @@
 
 Đối chiếu [tài liệu Gofile API](https://gofile.io/api) với code trong `src/gofile_tool/`; thay đổi audit đã phát hành trong `0.2.5` trên nền `0.2.4`. API base URL trong code: `https://api.gofile.io`; upload dùng host riêng.
 
-> **Giới hạn bằng chứng:** web-search index của lần tra cứu API ghi page age `2026-12-14`, sau mốc audit `2026-12-04`. Nội dung dưới đây phân biệt **D** = snapshot tài liệu được trả về, **S** = source worktree, **T** = mock/loopback test. Audit gốc không gọi live request hoặc dùng tài khoản xác thực; Live E2E `2026-12-02` chỉ là bản ghi có sẵn trong repo, chưa tái chạy hay xác minh log. **Rà soát tài liệu ngày `2026-12-19` cũng chỉ thực hiện offline; hành vi dịch vụ hiện tại vẫn chưa được xác minh.** Xem [báo cáo audit đầy đủ](gofile_api_audit.vi.md) và [guide đối chiếu](../guides/gofile-api-compatibility.vi.md).
+> **Giới hạn bằng chứng:** web-search index của lần tra cứu API ghi page age `2026-12-14`, sau mốc audit `2026-12-04`. Nội dung dưới đây phân biệt **D** = snapshot tài liệu được trả về, **S** = source worktree, **T** = mock/loopback test. Audit gốc không gọi live request hoặc dùng tài khoản xác thực; Live E2E `2026-12-02` chỉ là bản ghi có sẵn trong repo, chưa tái chạy hay xác minh log. **Rà soát tài liệu ngày `2026-12-19` cũng chỉ thực hiện offline; hành vi dịch vụ hiện tại vẫn chưa được xác minh.** Xem [báo cáo audit đầy đủ](gofile-api-audit.vi.md) và [guide đối chiếu](../guides/gofile-api-compatibility.vi.md).
 
 ## 1. Endpoint, payload, response và workflow
 

@@ -56,7 +56,7 @@ Không cần: MD5 chạy cục bộ, chi phí thấp hơn nhiều so với việ
 
 ## Mã thoát nghĩa là gì?
 
-`2` đầu vào sai / đường dẫn không an toàn / đích đã tồn tại · `3` auth, truy cập, không tìm thấy, hạn mức, mật khẩu, hết hạn · `4` mạng, giới hạn tốc độ, deadline, busy · `5` một phần hoặc toàn vẹn · `6` schema, API, filesystem, nội bộ, thiếu token · `130` bị hủy. Bảng đầy đủ: [automation contract](../reference/automation_contract.md).
+`2` đầu vào sai / đường dẫn không an toàn / đích đã tồn tại · `3` auth, truy cập, không tìm thấy, hạn mức, mật khẩu, hết hạn · `4` mạng, giới hạn tốc độ, deadline, busy · `5` một phần hoặc toàn vẹn · `6` schema, API, filesystem, nội bộ, thiếu token · `130` bị hủy. Bảng đầy đủ: [automation contract](../reference/automation-contract.md).
 
 ## Có MCP server cho Claude / Cursor không?
 
@@ -64,7 +64,7 @@ Có: `gft-mcp` với tối đa 12 công cụ theo phạm vi cộng 1 resource, `
 
 ## Hỗ trợ Windows không?
 
-Không. Nền tảng hỗ trợ là Linux và macOS (POSIX; classifier `Operating System :: POSIX` / `MacOS`). Termux/Android chạy được từ `0.2.3` trên bản không có hard link. Cần Windows? Danh sách hệ sinh thái có option GUI/downloader: [hệ sinh thái](../ecosystem/gofile-projects.md).
+Không. Nền tảng hỗ trợ là Linux và macOS (POSIX; classifier `Operating System :: POSIX` / `MacOS`). Termux/Android chạy được từ `0.2.3` trên bản không có hard link. Cần Windows? Danh sách hệ sinh thái có option GUI/downloader: [hệ sinh thái](../ecosystem/gofile-projects.vi.md).
 
 ## Có chạy trên Termux / Android không?
 
@@ -116,4 +116,4 @@ GitHub issues: https://github.com/ifprogod/gofile-tool/issues, kèm `gft --versi
 ## Đọc tiếp
 
 - [Upload từ dòng lệnh](cli-upload.md) · [Python SDK](python-sdk.md) · [MCP server](mcp.md)
-- [Xử lý sự cố](troubleshooting.md) · [Workflow CLI](cli-workflows.md) · [Hệ sinh thái](../ecosystem/gofile-projects.md)
+- [Xử lý sự cố](troubleshooting.md) · [Workflow CLI](cli-workflows.md) · [Hệ sinh thái](../ecosystem/gofile-projects.vi.md)

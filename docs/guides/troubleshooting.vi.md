@@ -1,6 +1,6 @@
 # Xử lý sự cố, chẩn đoán và phục hồi an toàn (`0.2.6`)
 
-Khi gặp lỗi, luôn bắt đầu từ `error.code`, exit code, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa hay passphrase, URL trực tiếp, hoặc nhật ký chưa lọc vào issue/chat. Bảng mã lỗi đầy đủ nằm trong [Automation contract](../reference/automation_contract.md).
+Khi gặp lỗi, luôn bắt đầu từ `error.code`, exit code, phiên bản (`gft --version`) và kết quả chẩn đoán offline. Không bao giờ gửi file token, mật khẩu thư mục, khóa mã hóa hay passphrase, URL trực tiếp, hoặc nhật ký chưa lọc vào issue/chat. Bảng mã lỗi đầy đủ nằm trong [Automation contract](../reference/automation-contract.md).
 
 ## 1. Chẩn đoán offline và QuickJS trước tiên
 

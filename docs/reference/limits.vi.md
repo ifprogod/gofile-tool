@@ -55,23 +55,23 @@ lớn như vậy vẫn bị thu thập.
 | Hằng | Giá trị | Định nghĩa trong | Hiệu lực |
 |---|---:|---|---|
 | `SPOOL_CHUNK_BYTES` | 1 MiB | `gateways/http_errors.py` | Kích thước chunk khi spool body request ra đĩa. |
-| `STREAM_WINDOW_BYTES` | 4 MiB | `gateways/range_util.py` | Kích thước cửa sổ của body `GET` được relay. |
+| `STREAM_WINDOW_BYTES` | 4 MiB | `gateways/http_ranges.py` | Kích thước cửa sổ của body `GET` được relay. |
 | `MAX_S3_OBJECT_BYTES` | 512 MiB | `gateways/s3/write.py` | Object lớn nhất gateway S3 chấp nhận; `Content-Length` lớn hơn trả `413 EntityTooLarge`. |
 | `MAX_WEBDAV_PUT_BYTES` | 512 MiB | `gateways/webdav.py` | Body `PUT` lớn nhất gateway WebDAV chấp nhận; lớn hơn trả `413`. |
-| `MAX_XML_BYTES` | 1 MiB | `gateways/xml_mini.py` | Body XML lớn nhất được parse cho request WebDAV và S3. |
+| `MAX_XML_BYTES` | 1 MiB | `gateways/xml_codec.py` | Body XML lớn nhất được parse cho request WebDAV và S3. |
 
 ## 6. Trích xuất archive
 
 | Hằng | Giá trị | Định nghĩa trong | Hiệu lực |
 |---|---:|---|---|
-| `DEFAULT_MAX_EXTRACTED_BYTES` | 64 GiB | `hardening.py` | Budget byte mặc định của `ExtractionBudget`. |
-| `DEFAULT_MAX_EXTRACTED_FILES` | 1.000.000 | `hardening.py` | Budget file mặc định của `ExtractionBudget`. |
+| `DEFAULT_MAX_EXTRACTED_BYTES` | 64 GiB | `extraction_hardening.py` | Budget byte mặc định của `ExtractionBudget`. |
+| `DEFAULT_MAX_EXTRACTED_FILES` | 1.000.000 | `extraction_hardening.py` | Budget file mặc định của `ExtractionBudget`. |
 | `DEFAULT_MAX_MEMBERS` | 100.000 | `transfers/archive/tar_safety.py` | Trần thành viên mặc định của `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_TOTAL_BYTES` | 64 GiB | `transfers/archive/tar_safety.py` | Trần tổng byte mặc định của `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_MEMBER_BYTES` | 16 GiB | `transfers/archive/tar_safety.py` | Trần byte mỗi thành viên mặc định của `SafeTarExtractor.extract_all`. |
 
 `DEFAULT_MAX_TOTAL_BYTES` chính là hằng `DEFAULT_MAX_EXTRACTED_BYTES` của
-`hardening.py`: hai extractor dùng chung một budget mặc định.
+`extraction_hardening.py`: hai extractor dùng chung một budget mặc định.
 
 ## 7. Git LFS
 

@@ -86,10 +86,10 @@ done
 
 `benchmark_streaming --segments` nhận `1..128` và chạy HTTP `Range` thật với fixture loopback tổng hợp nhiều thread; nó xác minh MD5 của provider và một SHA-256 độc lập. Chọn `--work-root` trên filesystem đủ dung lượng trống (`>= 3 GiB` cho thử nghiệm `2 GiB + 1`, `>= 4,25 GiB` cho thử nghiệm 4 GiB tối đa; tránh tmpfs `/tmp` nhỏ đặt trên RAM). Đây là **đo lường harness cục bộ, không phải benchmark dịch vụ Gofile hay Internet**; đĩa/cache, CPU, TLS, region CDN, ISP và gói Premium đều khác. `tools/quality/profile_local_download.py`, `streaming_fixture.py` và `environment_evidence.py` hỗ trợ cùng kiểu đo.
 
-`bench_rate` chốt lời hứa `--limit-rate` (mục 4.4 của phân tích): một lượt download loopback chạy dưới trần thấp và harness khẳng định **không cửa sổ wall-clock đủ một giây nào mang nhiều hơn `rate × 1.2` byte** — bộ chống vượt trần. Script thoát khác 0 khi vi phạm, nên đồng thời là regression check:
+`benchmark_rate` chốt lời hứa `--limit-rate` (mục 4.4 của phân tích): một lượt download loopback chạy dưới trần thấp và harness khẳng định **không cửa sổ wall-clock đủ một giây nào mang nhiều hơn `rate × 1.2` byte** — bộ chống vượt trần. Script thoát khác 0 khi vi phạm, nên đồng thời là regression check:
 
 ```bash
-python -m tools.quality.bench_rate --rate 524288 --repetitions 3
+python -m tools.quality.benchmark_rate --rate 524288 --repetitions 3
 ```
 
 Ví dụ đo (2026-12-23, máy này; `--rate 512 KiB/s`, payload 2.228.224 byte): cả 3 lượt đều chạm đỉnh đúng `524.288 byte` mỗi cửa sổ (**1,00× trần**), trung bình `514.831–516.429 B/s` (≈98,3% trần), mỗi lượt `4,32 s`; báo cáo `ok: true`, `violations: []`. Giống mọi harness ở đây, đây là **số đo cục bộ, không phải benchmark dịch vụ Gofile hay Internet**.

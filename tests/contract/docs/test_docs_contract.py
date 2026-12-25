@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_reference_documents_known_safe_api_statuses():
-    for name in ("docs/reference/automation_contract.md",):
+    for name in ("docs/reference/automation-contract.md",):
         text = (ROOT / name).read_text()
         for status in _SAFE_API_STATUSES:
             assert f"`{status}`" in text, (name, status)

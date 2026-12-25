@@ -259,7 +259,7 @@ print(str(error))  # always stable English
 
 - `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` provides `code`, `retryable`, `http_status`, `api_status`, the `exit_code` property, and `as_dict()`.
 - `str(error)` is always English; `error.as_dict()["message"]` returns the translation for the active language. The SDK defaults to English: call `gofile_tool.i18n.set_language("vi")` for Vietnamese (the CLI applies `--lang` / `GFT_LANG` before parsing arguments; the environment variable alone does not change SDK language). The catalogue holds `226` messages plus two rewrite rules for composed messages; custom messages outside the catalogue pass through unchanged. `error.code` is never translated.
-- `exit_code` mapping is stable: `2` (`INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION`), `3` (`AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN`), `4` (`NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY`), `5` (`PARTIAL_FAILURE`, `INTEGRITY_ERROR`), `130` (`CANCELLED`), and `6` for everything else. Full catalogue: [Automation Contract](../reference/automation_contract.md).
+- `exit_code` mapping is stable: `2` (`INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION`), `3` (`AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN`), `4` (`NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY`), `5` (`PARTIAL_FAILURE`, `INTEGRITY_ERROR`), `130` (`CANCELLED`), and `6` for everything else. Full catalogue: [Automation Contract](../reference/automation-contract.md).
 - `gofile_tool.errors.error_summary(exc, limit=200)` builds a durable summary: only the exception type, the `GofileError` code, and text with every URL reduced to `scheme://host/…`, so capability links and query strings never reach journals, queues, or schedulers.
 - Pass `cancel_event=threading.Event()` to `Gofile(...)` to cancel cooperatively across read/write chunks, the rate limiter, and retries; a cancelled operation raises `CANCELLED` (exit `130`).
 
@@ -289,4 +289,4 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 - The release ships `py.typed`; `mypy --strict src/gofile_tool` is clean across all `244` runtime modules.
 - Examples under strict type checking: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
-- Related documents: [Automation Contract](../reference/automation_contract.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md) · [MCP guide](mcp.md) · [Troubleshooting](troubleshooting.md).
+- Related documents: [Automation Contract](../reference/automation-contract.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md) · [MCP guide](mcp.md) · [Troubleshooting](troubleshooting.md).
