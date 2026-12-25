@@ -119,7 +119,7 @@ def _authorize_scope_policy(
     if allow_tree:
         enabled_tools.add("gofile_tree")
     if allow_account:
-        enabled_tools.update({"gofile_quota", "gofile_dedup"})
+        enabled_tools.update({"gofile_quota", "gofile_dedup", "gofile_search", "gofile_links"})
     if allow_pack:
         enabled_tools.add("gofile_pack_inspect")
     if allow_repo:

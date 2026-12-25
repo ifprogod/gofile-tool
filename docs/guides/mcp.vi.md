@@ -1,10 +1,10 @@
-# MCP server (`gft-mcp` `0.2.6`): cài đặt, 10 công cụ, 4 resource + 3 prompt phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.6`): cài đặt, 12 công cụ, 4 resource + 3 prompt phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và kiến trúc
 
 `gft-mcp` triển khai giao thức MCP chuẩn trên nền **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), yêu cầu **Python 3.11+**. Server được khởi chạy bằng entrypoint độc lập **`gft-mcp`** (không có lệnh con `gft mcp`), hỗ trợ ba transport: `stdio` (mặc định), `streamable-http`, và transport kế thừa `sse` cho các client MCP cũ.
 
-Tối đa **10 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
+Tối đa **12 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
 
 - Hai công cụ cục bộ luôn bật: `gofile_plan_upload`, `gofile_job_status` (không mạng, không credential).
 - Tám công cụ từ xa và cả bốn resource (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
@@ -40,7 +40,7 @@ Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạ
 }
 ```
 
-### Chế độ đầy đủ 10 công cụ + resource, có kiểm soát phạm vi (QuickJS + Scoped Upload)
+### Chế độ đầy đủ 12 công cụ + resource, có kiểm soát phạm vi (QuickJS + Scoped Upload)
 
 Cấp `GOFILE_TOKEN` (và tùy chọn `GOFILE_PASSWORD`) qua secret manager của môi trường host, không bao giờ truyền token trong `args`:
 
@@ -99,7 +99,7 @@ Client cũ chỉ biết SSE kết nối tới `GET /sse` (tin nhắn gửi tới
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
-## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.6`)
+## 4. Danh mục 12 công cụ MCP và điều kiện đăng ký (`0.2.6`)
 
 | Công cụ | Cờ khởi động bắt buộc | Tham số (mặc định) | Kết quả `data` |
 |---|---|---|---|
@@ -109,6 +109,8 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 
 | `gofile_tree` | `+ --allow-tree` | `content`, `include`, `exclude`, `max_files` | `count`, `files: [{id, path, size, md5}]` — không có link tải |
 | `gofile_quota` | `+ --allow-account` | *(không có)* | `account_id`, `tier`, `root_folder`, `storage_bytes`, `file_count`, `folder_count`, `ip_traffic_today_bytes`, `ip_traffic_30d_bytes`, `free_tier_reference_cap_bytes`, `free_tier_reference_used_pct`, `active_days` |
 | `gofile_dedup` | `+ --allow-account` | `folder_id`, `recursive=true`, `same_name=false` | Báo cáo kiểm toán trùng `(size, md5)` với `applied: false` — chỉ đọc |
+| `gofile_search` | `+ --allow-account` | `folder_id`, `query` (bắt buộc, `1..256`), `created_after`, `created_before`, `max_files=min(100, --max-plan-files)` | `folder_id`, `query`, `count`, `truncated`, `files: [{id, name, type, size, md5}]` — chỉ tên/loại/kích thước/hash, không bao giờ trả link; search bị server chặn theo gói Premium |
+| `gofile_links` | `+ --allow-account` | `content`, `max_files=min(100, --max-plan-files)` | `count`, `truncated`, `links: [{id, name, url}]`, `warning` (hoặc `notice` khi không có link) — mỗi URL là một credential và có thể hết hạn |
 | `gofile_pack_inspect` | `+ --allow-pack` | `content` | `pack_version`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `part_count`, `parity_shards`, `parity_present`, `intact_shards`, `missing_parts`, `missing_parity`, `healable`, `signed`, `signature_verified`; plus `compression` and `parts` when the manifest records per-part codecs |
 | `gofile_repo_snapshots` | `+ --allow-repo` | `folder_id`, `key_env` | `ok`, `folder_id`, `encrypted`, `count`, `snapshots: [{snapshot_id, created_at, tag, file_count, total_bytes, signed}]` |
 | `gofile_download` | `+ --download-root` (và `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; khi nội dung không có file: thêm `empty: true` |
@@ -170,7 +172,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `gofile:plan` | Lập kế hoạch cục bộ, không mutation mạng | `gofile_plan_upload`, `gofile_job_status` |
 | `gofile:read` | Đọc metadata công khai và tải nội dung | `gofile_info`, `gofile_pack_inspect`, `gofile_download` |
 | `gofile:tree:read` | Duyệt cây thư mục | `gofile_tree` |
-| `gofile:account:read` | Đọc metadata tài khoản và quota | `gofile_quota`, `gofile_dedup` |
+| `gofile:account:read` | Đọc metadata tài khoản, quota, tìm trong thư mục và liệt kê link | `gofile_quota`, `gofile_dedup`, `gofile_search`, `gofile_links` |
 | `gofile:write` | Upload, tạo thư mục, sao chép | `gofile_upload` |
 | `gofile:repo` | Đọc metadata kho sao lưu | `gofile_repo_snapshots` |
 | `gofile:resources` | Đọc MCP resource và template | `gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run` (qua `gofile_resources`) |
@@ -188,7 +190,7 @@ Khi truyền một hay nhiều cờ `--scope`, launcher tạo `ScopePolicy`; **k
 | `--read-root` | *(bắt buộc)* | thư mục tồn tại | Root đọc cục bộ cho `gofile_plan_upload`, `gofile_job_status`, `gofile_upload` |
 | `--download-root` | không đặt | thư mục tồn tại | Cấp quyền ghi cho `gofile_download`; yêu cầu `--allow-network` |
 | `--allow-network` | tắt | cờ | Đăng ký `gofile_info`; bắt buộc cho mọi công cụ từ xa khác |
-| `--allow-account` | tắt | cờ | Đăng ký `gofile_quota`, `gofile_dedup` |
+| `--allow-account` | tắt | cờ | Đăng ký `gofile_quota`, `gofile_dedup`, `gofile_search`, `gofile_links` |
 | `--allow-tree` | tắt | cờ | Đăng ký `gofile_tree` |
 | `--allow-pack` | tắt | cờ | Đăng ký `gofile_pack_inspect` |
 | `--allow-repo` | tắt | cờ | Đăng ký `gofile_repo_snapshots` |

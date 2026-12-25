@@ -13,7 +13,7 @@ Phụ thuộc cơ sở luôn được cài: `requests>=2.31,<3`, `PySocks>=1.7.1
 | *(cơ sở)* | xem trên | Lập kế hoạch offline, `verify`, `schema`, `profile`, `skill`, `commands`, `examples`, `completion`, `doctor --local`, `queue` và `--auth-mode api` |
 | `[quickjs]` | `quickjs>=1.19,<2` | **Khuyến nghị số 1**: sandbox nhúng (thực thi script ~80 ms, `64 MiB` RAM; lần gọi đầu ~210 ms gồm tải script) sinh `websiteToken` cho `--auth-mode quickjs` và `--auth-mode auto`, **không cần cài trình duyệt 300 MB** |
 | `[crypto]` | `cryptography>=51.0.1` | Mã hóa/giải mã luồng `GFTENC01` (AES-256-GCM + PBKDF2-HMAC-SHA256 `200.000` vòng), `GFTENC02` (Argon2id, X25519, mã hóa tên file), `GFTENC03` (envelope nhiều người nhận), ký và kiểm chứng Ed25519; cần cho `encrypt`, `decrypt`, `keygen`, `sign`, `verify-sig`, `envelope-encrypt`, `envelope-decrypt`, `archive-upload --key-env`, `archive-download --key-env`, `repo --key-env`, `pack-* --sign-key-env` |
-| `[mcp]` | `mcp>=2.4,<2.5` (Python `>=3.11`) | MCP server `gft-mcp`: 10 công cụ phân quyền theo phạm vi + 1 resource template xem trước nội dung; xem [hướng dẫn MCP](mcp.md) |
+| `[mcp]` | `mcp>=2.4,<2.5` (Python `>=3.11`) | MCP server `gft-mcp`: 12 công cụ phân quyền theo phạm vi + 1 resource template xem trước nội dung; xem [hướng dẫn MCP](mcp.md) |
 | `[browser]` | `playwright>=1.66.0,<2` | Chromium headless cho `--auth-mode browser` (cần chạy thêm `python -m playwright install chromium`) |
 | `[http2]` | `httpx[http2]>=0.27,<1` | `AsyncGofile` dùng `httpx.AsyncClient(http2=True)`; thiếu `httpx` thì tự rơi về transport đồng bộ `Gofile` |
 | `[zstd]` | `zstandard>=0.22,<1` | `--archive-compression zstd` và backup spec `compression: "zst"`; thiếu thì lệnh trả `INVALID_INPUT` |

@@ -31,7 +31,7 @@ gft upload ./photos --recursive                      # upload có journal: dừn
 gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiểm tra size và MD5
 ```
 
-Cho AI agent: `gft-mcp` (MCP server, tối đa 10 công cụ) · `gft skill install` (Agent Skill) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
+Cho AI agent: `gft-mcp` (MCP server, tối đa 12 công cụ) · `gft skill install` (Agent Skill) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
 
 **Bản PyPI gần nhất: `0.2.6` (Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
 
@@ -114,7 +114,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ### Tổng quan kỹ thuật
 
-`gofile-tool` là bộ công cụ hiệu năng cao để tải xuống, upload, sao lưu chống trùng FastCDC (`gft repo`), đồng bộ hai chiều, truyền luồng UNIX pipe, đóng gói mã hóa `GFTENC02`, mở cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), Git LFS, chống trùng và quản lý nội dung Gofile **bạn sở hữu hoặc được phép truy cập**, với kết quả JSON ổn định để tích hợp chương trình và AI agent. Lệnh viết tắt được ưu tiên là **`gft`**; **`gofile-tool`** và **`gf`** là các tên đầy đủ cùng một implementation. Kèm theo **Python SDK v3** (`Gofile` & `AsyncGofile`), **MCP v2 server** (`gft-mcp`, hỗ trợ `stdio`, `streamable-http` & `sse` kế thừa) và **Agent Skill chính thức** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+`gofile-tool` là bộ công cụ hiệu năng cao để tải xuống, upload, sao lưu chống trùng FastCDC (`gft repo`), đồng bộ hai chiều, truyền luồng UNIX pipe, đóng gói mã hóa `GFTENC02`, mở cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), Git LFS, chống trùng và quản lý nội dung Gofile **bạn sở hữu hoặc được phép truy cập**, với kết quả JSON ổn định để tích hợp chương trình và AI agent. Lệnh viết tắt được ưu tiên là **`gft`**; **`gofile-tool`** và **`gf`** là các tên đầy đủ cùng một implementation. Kèm theo **Python SDK v3** (`Gofile` & `AsyncGofile`), **MCP v2 server** (`gft-mcp`, tối đa 12 công cụ, hỗ trợ `stdio`, `streamable-http` & `sse` kế thừa) và **Agent Skill chính thức** (`gft skill` / `skills/gofile-tool/SKILL.md`).
 
 > **Tích hợp:** JSON/JSON Schema dành cho script và chương trình; `gft-mcp` dành cho MCP host; `gft skill` dành cho Claude Code / Codex / Cursor / Arena Agent. Xem [phạm vi kiểm thử](#20-test-và-kiểm-chứng) khi chọn môi trường triển khai.
 
@@ -131,7 +131,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
 | Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
 | Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks`, `history` |
-| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 10 công cụ + 1 resource, `stdio` / `streamable-http` / `sse` kế thừa; bearer auth tùy chọn và thông báo tiến trình truyền file trên các HTTP transport); `gft skill` |
+| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 12 công cụ + 1 resource, `stdio` / `streamable-http` / `sse` kế thừa; bearer auth tùy chọn và thông báo tiến trình truyền file trên các HTTP transport); `gft skill` |
 | Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 | Chính sách & Guardrail | `gft.policy.toml` khai báo chạy trước mọi lệnh: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive dùng chung), `require_dry_run_first`, `allow_overwrite=false`; sai khóa = fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` được ghi vào nhật ký kiểm toán |
 
@@ -796,7 +796,7 @@ gofile-tool/
 │   ├── gateways/ · storage/     # gft serve (HTTP 206 / WebDAV / S3) · backend lưu trữ cho backup job
 │   ├── cli/                     # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles, skill_cli
 │   ├── skill/                   # bản đóng gói Agent Skill trong wheel/sdist cho `gft skill`
-│   ├── integrations/            # git_lfs.py · mcp/ (launcher, policy, scopes, server/ — 10 công cụ + resource)
+│   ├── integrations/            # git_lfs.py · mcp/ (launcher, policy, scopes, server/ — 12 công cụ + resource)
 │   ├── client/ · core.py        # public SDK v3 facade · compatibility exports
 │   ├── i18n/                    # catalog thông báo VI/EN
 │   ├── controlplane/ · plugins/ · observability/ · webui/

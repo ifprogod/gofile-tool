@@ -36,7 +36,7 @@ hide:
 
 - :material-server: **MCP server, `gft-mcp`**
 
-  Tới 10 công cụ theo phạm vi + 1 resource; output schema v1 và hints advisory cho Claude, Cursor, mọi host MCP.
+  Tới 12 công cụ theo phạm vi + 1 resource; output schema v1 và hints advisory cho Claude, Cursor, mọi host MCP.
 
   [Hướng dẫn MCP](guides/mcp.md)
 
