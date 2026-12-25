@@ -73,12 +73,16 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   index, guide `gft webui`, dấu cách tiếng Việt).
 - **#150 (issue #133):** hai công cụ MCP chỉ-đọc `gofile_search` và `gofile_links` — bề mặt MCP giờ
   là 12 công cụ theo phạm vi + 1 resource.
-- **#152 (issue #129):** các lần `pack-upload` đồng thời trên cùng một nguồn được tuần tự hóa
-  bằng khóa advisory theo digest và báo `BUSY` thay vì ghi nhật ký xen kẽ.
 - **#151 (issue #127):** `gft cleanup` dọn thêm journal resume `pack-upload` cũ
   (`--resume-older-than`, mặc định `30d`, chỉ xem trước nếu thiếu `--apply`).
-- Còn mở từ audit #120: #127, #129, #133, #135, #136 và phần còn lại của #94 — đường ghi trên Windows
-  cần một job CI `windows-latest` thật trước khi có thể tuyên bố hỗ trợ.
+- **#152 (issue #129):** các lần `pack-upload` đồng thời trên cùng một nguồn được tuần tự hóa
+  bằng khóa advisory theo digest và báo `BUSY` thay vì ghi nhật ký xen kẽ.
+- Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
+  `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
+- Việc mới mở ngày 2026-12-20, chưa bắt đầu: **#153** (ratchet độ phủ tiếng Việt cho message runtime:
+  297/443 message tĩnh và toàn bộ 184 message dạng template chưa có bản dịch), **#154** (`gft state`
+  kiểm kê trạng thái cục bộ chỉ-đọc) và **#155** (sự kiện tiến trình `--stream-json` cho mọi lệnh
+  truyền tải dài).
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 
