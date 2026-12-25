@@ -569,3 +569,124 @@ def test_resume_journal_is_owner_only_and_tightened(tmp_path):
         },
     )
     assert stat.S_IMODE(journal.stat().st_mode) == 0o600
+
+
+def test_resume_lock_serializes_and_releases(tmp_path: Path) -> None:
+    import threading
+    import time
+
+    digest = "a" * 64
+    order: list[str] = []
+    started = threading.Event()
+
+    def holder() -> None:
+        with send_mod._resume_lock(digest, wait=5):
+            order.append("holder-in")
+            started.set()
+            time.sleep(0.2)
+            order.append("holder-out")
+
+    thread = threading.Thread(target=holder)
+    thread.start()
+    assert started.wait(5)
+    with send_mod._resume_lock(digest, wait=5):
+        order.append("second-in")
+    thread.join()
+    assert order == ["holder-in", "holder-out", "second-in"]
+
+
+def test_resume_lock_times_out_with_busy(tmp_path: Path) -> None:
+    import threading
+    import time
+
+    digest = "b" * 64
+    holding = threading.Event()
+    release = threading.Event()
+    errors: list[BaseException] = []
+
+    def holder() -> None:
+        with send_mod._resume_lock(digest, wait=5):
+            holding.set()
+            release.wait(5)
+
+    def contender() -> None:
+        holding.wait(5)
+        try:
+            with send_mod._resume_lock(digest, wait=0):
+                errors.append(AssertionError("lock acquired while held"))
+        except BaseException as exc:  # noqa: BLE001 - the test asserts the exact type below
+            errors.append(exc)
+
+    for target in (holder, contender):
+        thread = threading.Thread(target=target)
+        thread.start()
+        if target is contender:
+            thread.join(10)
+        else:
+            while not holding.is_set() and thread.is_alive():
+                time.sleep(0.01)
+    release.set()
+    assert len(errors) == 1
+    assert isinstance(errors[0], GofileError)
+    assert errors[0].code == "BUSY" and errors[0].retryable is True
+    assert "--no-resume" in str(errors[0])
+
+
+def test_stale_lock_file_from_a_killed_process_does_not_block(tmp_path: Path) -> None:
+    from gofile_tool.telemetry import state_dir
+
+    digest = "c" * 64
+    lock_path = send_mod._resume_lock_path(digest)
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path.write_text("", encoding="utf-8")
+    assert lock_path == state_dir() / f"gft.pack-resume.{digest}.lock"
+    with send_mod._resume_lock(digest, wait=0):
+        pass
+    assert lock_path.exists()
+
+
+def test_pack_upload_takes_the_lock_for_the_resume_decision(tmp_path: Path) -> None:
+    client = DirectUnpackClient()
+    src = _make_src(tmp_path)
+    acquired: list[str] = []
+    original = send_mod._resume_lock
+
+    def counting(digest: str, wait: float = 5.0) -> Any:
+        acquired.append(digest)
+        return original(digest, wait)
+
+    send_mod._resume_lock = counting
+    try:
+        _upload(client, src)
+    finally:
+        send_mod._resume_lock = original
+    assert acquired[0] == _digest(src)
+    # one decision plus one append per uploaded part
+    assert len(acquired) == 4
+
+
+def test_journal_append_is_skipped_when_the_lock_stays_busy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    digest = "d" * 64
+    journal = send_mod._resume_journal_path(digest)
+
+    def busy(digest: str, wait: float = 5.0) -> Any:
+        raise GofileError("BUSY", "held elsewhere", retryable=True)
+
+    monkeypatch.setattr(send_mod, "_resume_lock", busy)
+    send_mod._journal_append_part(digest, PART, {"part": 0})
+    assert not journal.exists()
+
+
+def test_resume_lock_is_disabled_when_the_state_dir_is_unusable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _boom() -> Path:
+        raise OSError("state dir unavailable")
+
+    monkeypatch.setattr(send_mod, "state_dir", _boom)
+    ran = False
+    with send_mod._resume_lock("e" * 64, wait=0):
+        ran = True
+    assert ran

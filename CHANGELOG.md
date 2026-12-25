@@ -85,6 +85,16 @@ for it yet. Nothing here has been promoted to a release.
   entry is counted as unsafe instead of raising. `removed` now reports the total across both
   sweeps.
 
+- **`pack-upload` serializes concurrent runs on one source (PR #152, issue #129):**
+  the resume journal is now protected by a per-digest advisory lock file
+  (`$XDG_STATE_HOME/gofile-tool/gft.pack-resume.<sha256>.lock`, `0600`, held only for the
+  resume decision and each append, released when the descriptor closes). A second run on the
+  same source waits up to five seconds and then fails with `BUSY` (exit `4`, `retryable`)
+  rather than interleaving an append with the journal's trim rewrite. A lock file left behind
+  by a killed process carries no lock — the OS drops it with the process — so stale files
+  never block later runs, and an unusable state directory disables the lock instead of failing
+  the upload, matching the journal's best-effort rule.
+
 ### Fixed
 
 - **Documentation audit (PR #149):** the docs tree was re-measured against the code and
