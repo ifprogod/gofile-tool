@@ -43,7 +43,8 @@ _HELP_DESCRIPTIONS = {
     "daemon": "Run a long-lived loop of scheduled commands from a config file with a JSONL journal; stops cleanly on SIGTERM.",
     "cleanup": (
         "Preview or remove orphaned gft-download-check-* temporary directories left by a "
-        "killed process; deletion requires --apply."
+        "killed process, plus stale pack-upload resume journals (--resume-older-than, "
+        "default 30d); deletion requires --apply."
     ),
     "sync": "Incrementally push, --pull, --mirror, or --bidirectional sync by MD5/size diff.",
     "pack-upload": "Split a large file into zero-disk verified chunks and upload with .gftpack.json.",

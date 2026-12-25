@@ -239,6 +239,12 @@ cleanup: only remove temp directories idle this long (default 24h)
 
 Default: `86400`.
 
+#### `--resume-older-than`
+
+cleanup: only remove pack-upload resume journals idle this long (default 30d)
+
+Default: `2592000`.
+
 #### `--summary`
 
 job-status: report counts only, without decoding every file row

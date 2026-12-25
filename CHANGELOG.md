@@ -74,6 +74,17 @@ for it yet. Nothing here has been promoted to a release.
   map to the standard error envelope, and the tool table in `docs/guides/mcp.{en,vi}.md`
   plus every "10 tools" claim across the docs moves to `12`.
 
+- **`gft cleanup` prunes stale `pack-upload` resume journals (PR #151, issue #127):**
+  the sweeper now covers both locations in one envelope. Resume journals
+  (`$XDG_STATE_HOME/gofile-tool/gft.pack-resume.<sha256>.jsonl`, one per source digest,
+  append-only and bounded at 1 MiB) are removed only when they have been idle for
+  `--resume-older-than` (default `30d`), reported under `resume_journals` with
+  `bytes_reclaimable`, and previewed unless `--apply` is passed. Only regular files whose
+  name carries the exact prefix and suffix are ever candidates — the telemetry
+  `journal.jsonl`, lock files and symlinks are skipped by name and by type, and a vanished
+  entry is counted as unsafe instead of raising. `removed` now reports the total across both
+  sweeps.
+
 ### Fixed
 
 - **Documentation audit (PR #149):** the docs tree was re-measured against the code and

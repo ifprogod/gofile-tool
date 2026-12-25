@@ -114,7 +114,16 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 | Keep a local folder continuously in sync | `gft sync SOURCE --folder-id FOLDER_ID` |
 | Git LFS object transfer | `gft git-lfs` (custom transfer agent) |
 
-`pack-upload` keeps a per-source resume journal under the state directory: an interrupted run is re-verified on the next run and only missing or changed parts are uploaded again (`--no-resume` forces a fresh full upload). Parts are wire-compressed automatically (`--compression auto`: deflate/zstd when beneficial, `off` sends raw bytes), and `gft pack-inspect --json` reports the real per-part codec and wire size so the savings are visible. When the journal reuses parts, the plain and Rich output print a `resumed: N/M parts skipped` line (JSON reports `resumed_parts`), and on POSIX the journal stays owner-only: file `0600`, state directory `0700`, re-tightened on every append (best-effort).
+`pack-upload` keeps a per-source resume journal under the state directory: an interrupted run is re-verified on the next run and only missing or changed parts are uploaded again (`--no-resume` forces a fresh full upload). Parts are wire-compressed automatically (`--compression auto`: deflate/zstd when beneficial, `off` sends raw bytes), and `gft pack-inspect --json` reports the real per-part codec and wire size so the savings are visible. When the journal reuses parts, the plain and Rich output print a `resumed: N/M parts skipped` line (JSON reports `resumed_parts`), and on POSIX the journal stays owner-only: file `0600`, state directory `0700`, re-tightened on every append (best-effort). One journal
+stays behind per source digest forever, so `gft cleanup` prunes the stale ones by age
+(`--resume-older-than`, default `30d`, denial is the default until you pass `--apply`):
+
+```bash
+# Preview which resume journals and temp directories cleanup would remove:
+gft cleanup --json
+# Remove only what has been idle for the thresholds you pass:
+gft cleanup --apply --resume-older-than 30d --older-than 24h
+```
 
 ## 9. Related reading
 

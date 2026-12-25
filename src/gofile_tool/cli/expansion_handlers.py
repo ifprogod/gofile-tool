@@ -282,12 +282,13 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
 
         return run_history_command(args)
     if args.cmd == "cleanup":
-        from gofile_tool.jobs.temp_downloads.cleanup import cleanup_temp_dirs
+        from gofile_tool.jobs.temp_downloads.cleanup import cleanup_all
 
-        return cleanup_temp_dirs(
+        return cleanup_all(
             args.target,
             apply=bool(getattr(args, "apply", False)),
             older_than=float(getattr(args, "older_than", 86400)),
+            resume_older_than=float(getattr(args, "resume_older_than", 2592000)),
         )
     if args.cmd == "daemon":
         from gofile_tool.jobs.daemon import run_daemon_command

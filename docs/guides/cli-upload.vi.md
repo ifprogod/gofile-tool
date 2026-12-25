@@ -115,6 +115,15 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 | Truyền object Git LFS | `gft git-lfs` (agent custom transfer) |
 
 `pack-upload` giữ một nhật ký tiếp tục theo từng nguồn trong thư mục trạng thái: lần chạy bị gián đoạn sẽ được kiểm chứng lại ở lần chạy sau và chỉ tải các phần thiếu hoặc đã thay đổi (`--no-resume` ép tải lại toàn bộ từ đầu). Các phần được nén trên đường truyền tự động (`--compression auto`: deflate/zstd khi có lợi, `off` gửi byte thô), và `gft pack-inspect --json` báo codec cùng wire size thật của từng phần để thấy rõ mức tiết kiệm. Khi nhật ký bỏ qua các phần đã có, output plain và Rich in dòng `resumed: N/M parts skipped` (JSON báo `resumed_parts`), và trên POSIX nhật ký luôn chỉ thuộc chủ sở hữu: file `0600`, thư mục trạng thái `0700`, được siết lại sau mỗi lần ghi (best-effort).
+Mỗi digest nguồn để lại một nhật ký vĩnh viễn, nên `gft cleanup` dọn các nhật ký cũ theo tuổi
+(`--resume-older-than`, mặc định `30d`; mặc định chỉ xem trước, phải có `--apply` mới xóa):
+
+```bash
+# Xem trước những nhật ký resume và thư mục tạm mà cleanup sẽ xóa:
+gft cleanup --json
+# Chỉ xóa những gì đã nhàn rỗi quá ngưỡng bạn truyền vào:
+gft cleanup --apply --resume-older-than 30d --older-than 24h
+```
 
 ## 9. Đọc tiếp
 

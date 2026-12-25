@@ -16,10 +16,10 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
 
-Parser còn nhận chín **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
+Parser còn nhận mười một **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
 
 ## 2. Output & bản địa hóa
 
@@ -99,6 +99,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `direct-link` / `update-link` / `delete-link` | Tạo/cập nhật/xóa link trực tiếp Premium (`delete-link` yêu cầu `--yes`; `auth` bị redact trong output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Mã hóa/giải mã streaming cục bộ `GFTENC01`/`GFTENC02` (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Quét file khóa runtime/legacy nhàn rỗi |
+| `cleanup` | Xem trước hoặc xóa thư mục tạm `gft-download-check-*` mồ côi (`--older-than`, mặc định `24h`) **và** journal resume `pack-upload` cũ trong `$XDG_STATE_HOME/gofile-tool` (`--resume-older-than`, mặc định `30d`); không bao giờ chạm `journal.jsonl` telemetry, file khóa hay symlink, và phải có `--apply` mới xóa |
 | `history` | Phép join chỉ-đọc trên mọi journal job dưới `--root`: job nào đã upload `(size, digest)` và content id từ xa của nó (`FILE` băm một file cục bộ; `--size`, `--sha256`, `--md5` tra trực tiếp; `--limit` giới hạn số kết quả) |
 | `repo` (`rp`) | Kho backup chống trùng theo nội dung FastCDC (`--repo-action init\|backup\|snapshots\|restore\|check` (mặc định `snapshots`), đích `FOLDER_ID` hoặc `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` tạo kho mã hóa khi có `--key-env`, và kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (không thì `AUTH_REQUIRED`) |
 | `pack-inspect` (`pi`) | Kiểm manifest `.gftpack.json` từ xa và `--verify-pubkey` tùy chọn không tải phần |

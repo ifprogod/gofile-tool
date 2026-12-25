@@ -16,10 +16,10 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (experimental upstream endpoint), `empty-recycle` (experimental upstream endpoint, destructive) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
 | `legacy` | `stop-tor` (compatibility notice only; Tor is never managed) |
 
-The parser additionally accepts nine **expansion commands** that are not part of the `gft commands` catalogue; see [section 7](#7-backup-jobs-storage-plugins-envelopes-web-console--control-plane). `gft help COMMAND` works for every command, catalogued or not.
+The parser additionally accepts eleven **expansion commands** that are not part of the `gft commands` catalogue; see [section 7](#7-backup-jobs-storage-plugins-envelopes-web-console--control-plane). `gft help COMMAND` works for every command, catalogued or not.
 
 ## 2. Output & Localization
 
@@ -100,6 +100,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `direct-link` / `update-link` / `delete-link` | Create/update/delete Premium direct links (`delete-link` requires `--yes`; `auth` redacted in output) |
 | `encrypt` (`enc`) / `decrypt` (`dec`) | Local streaming `GFTENC01`/`GFTENC02` encryption/decryption (`--key-env`, `--kdf`, `--recipient-pubkey`, `--identity-key-env`, `--encrypt-filenames`) |
 | `clean-locks` | Sweep idle runtime/legacy lockfiles |
+| `cleanup` | Preview or remove orphaned `gft-download-check-*` temp directories (`--older-than`, default `24h`) **and** stale `pack-upload` resume journals in `$XDG_STATE_HOME/gofile-tool` (`--resume-older-than`, default `30d`); the telemetry `journal.jsonl`, lock files and symlinks are never touched, and deletion requires `--apply` |
 | `history` | Read-only join over every job journal under `--root`: which job uploaded `(size, digest)` and what its remote content id is (`FILE` hashes one local file; `--size`, `--sha256`, `--md5` query explicitly; `--limit` caps matches) |
 | `repo` (`rp`) | FastCDC content-defined deduplicated backup repository (`--repo-action init\|backup\|snapshots\|restore\|check` (default `snapshots`), `FOLDER_ID` target or `--folder-id`, `--tag`, `--snapshot-id latest`, `--prune --yes`, `--sign-key-env`, `--verify-pubkey`); `init` creates an encrypted repository when `--key-env` is given, and an encrypted repository then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise) |
 | `pack-inspect` (`pi`) | Inspect remote `.gftpack.json` manifest and optional `--verify-pubkey` without downloading parts |
