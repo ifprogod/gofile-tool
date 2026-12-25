@@ -81,7 +81,8 @@ def _configure_advanced_help(
         allowed.update({"out", "key_env", "identity_key_env"})
         return True, "INPUT_FILE"
     elif canonical == "webui":
-        allowed.update({"bind_host", "port", "allow_remote", "once"})
+        usage_args.append("[--root DIRECTORY]")
+        allowed.update({"bind_host", "port", "allow_remote", "once", "root"})
         return True, None
     elif canonical == "sign":
         usage_args.extend(("MANIFEST_FILE", "--sign-key-env ENV_VAR", "[-o SIGNED_FILE]"))

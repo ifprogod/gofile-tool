@@ -130,7 +130,7 @@ Các lệnh này được parser CLI thực thi nhưng không được `gft comm
 | `audit-verify` | — | Xác minh chuỗi hash của tệp nhật ký JSONL control-plane (trả `INTEGRITY_ERROR` nếu chuỗi bị đứt) | `AUDIT_JSONL` |
 | `envelope-encrypt` | `encm` | Mã hóa một file thành envelope đa người nhận `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.gftenc03`), `--key-env`, `--passphrase-env` lặp được, `--recipient HEX` lặp được, `--recipient-pubkey HEX`, `--kdf` |
 | `envelope-decrypt` | `decm` | Giải mã một envelope `GFTENC03` | `INPUT_FILE`, `-o OUTPUT_FILE` (mặc định `<input>.plain`), `--key-env` hoặc `--identity-key-env` |
-| `webui` | `ui` | Chạy web console cục bộ read-only với access token theo tiến trình | `--bind-host` (mặc định `127.0.0.1`), `--port` (`0` tạm), `--once`, `--allow-remote` |
+| `webui` | `ui` | Chạy web console cục bộ read-only với access token theo tiến trình: `/` là shell công khai, mọi phản hồi `/api/*` cần header token, và `--root` chọn cây journal mà dashboard đọc | `--bind-host` (mặc định `127.0.0.1`), `--port` (`0` tạm), `--root` (mặc định `.`), `--once`, `--allow-remote` |
 
 ### 7.1. Specification job backup
 

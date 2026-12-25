@@ -198,6 +198,7 @@ gft webui --once --json
 - A job spec requires `name`, `source`, `folder_id` and accepts `compression` (`gz`, `st`, `xz`, `none`), `schedule` (`30s`, `5m`, `2h`, `1d`, or seconds), `include`, `exclude`, `min_size`, `max_size`, `max_files`, `retention`, `verify`, `storage` (`gofile`, `local`, `s3`, `sftp`, `webdav`, or a registered plugin) and `storage_options`. Unknown fields fail with `SCHEMA_ERROR`; credentials never live in the spec.
 - `backup-drill` restores the latest backup into an isolated directory and compares every file by SHA-256 without touching the source. `schedule` runs on the spec's interval: `--once` for a single run, `--max-cycles N` to bound the cycles (`0` = continuous).
 - `controlplane-user-add` prints a one-time token and stores only its SHA-256 digest; `audit-verify` returns `INTEGRITY_ERROR` on a broken hash chain. `webui` binds loopback only unless `--allow-remote` is combined with a strong `GFT_WEB_TOKEN`; wildcard binds are always refused.
+- The web console is a read-only dashboard over the journal tree: `/api/jobs` summarizes every job journal under `--root` (counts by state, backend, modification time) and `/api/history?size=&sha256=&md5=` answers the same lookup as `gft history`. Both require the token header, the shell itself carries no data, and nothing in the console writes, repairs, or deletes a journal.
 
 ### Recurring commands without a job spec (`gft schedule-recipe`)
 

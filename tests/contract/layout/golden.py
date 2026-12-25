@@ -395,6 +395,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_upload_streaming.py",
     ),
     "unit/webui": (
+        "test_webui_dashboard.py",
         "test_webui_health.py",
         "test_webui_token_hardening.py",
     ),

@@ -203,6 +203,7 @@ gft webui --once --json
 - Job spec gồm `name`, `source`, `folder_id` (bắt buộc), `compression` (`gz`, `zst`, `xz`, `none`), `schedule` (`30s`, `5m`, `2h`, `1d` hoặc số giây), `include`, `exclude`, `min_size`, `max_size`, `max_files`, `retention`, `verify`, `storage` (`gofile`, `local`, `s3`, `sftp`, `webdav` hoặc plugin đã đăng ký) và `storage_options`. Trường lạ bị từ chối bằng `SCHEMA_ERROR`; credential không bao giờ nằm trong spec.
 - `backup-drill` khôi phục bản sao mới nhất vào thư mục cô lập và so sánh từng file bằng SHA-256; nó không bao giờ ghi đè thư mục nguồn. `schedule` chạy theo `schedule` của spec: `--once` chạy đúng một lần, `--max-cycles N` giới hạn số chu kỳ (`0` = liên tục).
 - `controlplane-user-add` in token một lần và chỉ lưu digest SHA-256; `audit-verify` trả `INTEGRITY_ERROR` khi chuỗi hash đứt. `webui` chỉ bind loopback trừ khi có `--allow-remote` cùng `GFT_WEB_TOKEN` mạnh; wildcard luôn bị từ chối.
+- Web console là dashboard chỉ-đọc trên cây journal: `/api/jobs` tổng hợp mọi journal job dưới `--root` (số lượng theo state, backend, thời điểm sửa) và `/api/history?size=&sha256=&md5=` trả lời đúng truy vấn như `gft history`. Cả hai đều cần header token, bản thân shell không mang dữ liệu, và không phần nào của console ghi, sửa hay xóa journal.
 
 ### Lệnh lặp lại không cần job spec (`gft schedule-recipe`)
 
