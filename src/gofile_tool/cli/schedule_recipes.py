@@ -3,11 +3,16 @@
 Analysis wave-C item (stage 1): generate the unit files plus install steps and keep no state —
 the operator's service manager owns the schedule afterwards. Every recipe embeds a real `gft`
 command line, so a recipe can never schedule a subcommand that does not exist.
+
+`daemon` is the one long-lived recipe: it renders a supervised service (`Restart=always`,
+`KeepAlive`) around `gft daemon run --config-file FILE`, because the daemon owns the per-job
+intervals itself and must survive crashes rather than fire once per timer tick.
 """
 
 from __future__ import annotations
 
 import math
+import os
 import plistlib
 import re
 import shlex
@@ -24,10 +29,16 @@ _RECIPES: dict[str, dict[str, Any]] = {
     "doctor": {"every": None, "at": "03:00", "argv": ("doctor", "--local")},
     "queue-drain": {"every": 300.0, "at": None, "argv": ("queue", "drain")},
     "sync-mirror": {"every": 900.0, "at": None, "argv": ("sync", "--mirror")},
+    "daemon": {"every": None, "at": None, "argv": ("daemon", "run"), "service": True},
 }
 
 
-def _argv(recipe: str, folder_id: str | None, local_dir: str | None) -> tuple[str, ...]:
+def _argv(
+    recipe: str,
+    folder_id: str | None,
+    local_dir: str | None,
+    config_file: str | None,
+) -> tuple[str, ...]:
     """Build the concrete command line for one recipe, validating its required arguments."""
     spec = _RECIPES[recipe]
     parts = list(spec["argv"])
@@ -38,6 +49,15 @@ def _argv(recipe: str, folder_id: str | None, local_dir: str | None) -> tuple[st
                 "sync-mirror requires --folder-id and --local-dir for the scheduled command",
             )
         parts += ["--folder-id", folder_id, local_dir]
+    if recipe == "daemon":
+        if not config_file:
+            raise GofileError(
+                "INVALID_INPUT",
+                "daemon requires --config-file FILE; the service has to start from a real job list",
+            )
+        # `gft daemon run` refuses a config-less start, so the recipe always passes one. Expand
+        # `~` here: a service manager does not expand it for an ExecStart argument.
+        parts += ["--config-file", os.path.expanduser(config_file)]
     return ("gft", *parts)
 
 
@@ -70,6 +90,7 @@ def render_recipe(
     unit_name: str | None = None,
     folder_id: str | None = None,
     local_dir: str | None = None,
+    config_file: str | None = None,
 ) -> dict[str, Any]:
     """Return the envelope `data` for one recipe: units, the exact command, and install steps."""
     if recipe not in _RECIPES:
@@ -79,10 +100,28 @@ def render_recipe(
         known = ", ".join(PLATFORMS)
         raise GofileError("INVALID_INPUT", f"Unknown platform {platform!r}; choose one of: {known}")
     spec = _RECIPES[recipe]
-    schedule = _resolve_schedule(spec, every, at)
-    argv = _argv(recipe, folder_id, local_dir)
+    argv = _argv(recipe, folder_id, local_dir, config_file)
     command = shlex.join(argv)
     name = unit_name or f"gft-{recipe}"
+    if spec.get("service"):
+        if every is not None or at is not None:
+            raise GofileError(
+                "INVALID_INPUT",
+                "the daemon recipe is one long-lived process; it takes no --every/--at "
+                "(set an interval per job in the daemon config)",
+            )
+        schedule = {"service": True}
+        units, install = _service_units(name, recipe, argv, command, platform)
+        return {
+            "recipe": recipe,
+            "platform": platform,
+            "name": name,
+            "schedule": schedule,
+            "command": command,
+            "units": units,
+            "install": install,
+        }
+    schedule = _resolve_schedule(spec, every, at)
     if platform == "systemd":
         units = _systemd_units(name, recipe, argv, schedule)
         install = [
@@ -107,6 +146,51 @@ def render_recipe(
         "units": units,
         "install": install,
     }
+
+
+def _service_units(
+    name: str, recipe: str, argv: tuple[str, ...], command: str, platform: str
+) -> tuple[list[dict[str, str]], list[str]]:
+    """Render one always-on service unit for the long-lived daemon recipe."""
+    if platform == "systemd":
+        content = (
+            "[Unit]\n"
+            f"Description=gofile-tool schedule recipe: {recipe}\n"
+            "After=network-online.target\n"
+            "\n"
+            "[Service]\n"
+            "Type=simple\n"
+            f"ExecStart={shlex.join(argv)}\n"
+            "Restart=always\n"
+            "RestartSec=5s\n"
+            "KillSignal=SIGTERM\n"
+            "\n"
+            "[Install]\n"
+            "WantedBy=default.target\n"
+        )
+        install = [
+            "systemctl --user daemon-reload",
+            f"systemctl --user enable --now {name}.service",
+        ]
+        return [{"filename": f"{name}.service", "content": content}], install
+    if platform == "launchd":
+        payload: dict[str, Any] = {
+            "Label": f"com.gofile-tool.{name}",
+            "ProgramArguments": list(argv),
+            "RunAtLoad": True,
+            "KeepAlive": True,
+        }
+        content = plistlib.dumps(payload, fmt=plistlib.FMT_XML).decode("utf-8")
+        install = [
+            f"cp {name}.plist ~/Library/LaunchAgents/",
+            f"launchctl load -w ~/Library/LaunchAgents/{name}.plist",
+        ]
+        return [{"filename": f"{name}.plist", "content": content}], install
+    content = (
+        f'@echo off\r\nschtasks /create /tn "{name}" /tr "{command}" /sc onstart /rl highest\r\n'
+    )
+    install = [f"Run {name}.cmd once from an elevated prompt to register the start-up task"]
+    return [{"filename": f"{name}.cmd", "content": content}], install
 
 
 def _systemd_units(

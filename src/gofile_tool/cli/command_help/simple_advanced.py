@@ -38,9 +38,20 @@ def _configure_advanced_help(
                 "[--platform systemd|launchd|windows]",
                 "[--every DURATION | --at HH:MM]",
                 "[--unit-name NAME]",
+                "[--config-file FILE]",
             )
         )
-        allowed.update({"platform", "every", "at", "unit_name", "local_dir", "folder_id"})
+        allowed.update(
+            {
+                "platform",
+                "every",
+                "at",
+                "unit_name",
+                "local_dir",
+                "folder_id",
+                "config_file",
+            }
+        )
         return True, "RECIPE"
     elif canonical == "plugin-list":
         return True, None

@@ -199,6 +199,41 @@ def test_error_limits_hint_names_quota_and_points_at_gft_quota(monkeypatch, g):
     assert s.request.call_count == 1
 
 
+def test_notfound_hint_offers_the_manual_web_fallback(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=404, payload={"status": "error-notFound"})])
+    with pytest.raises(GofileError, match="nothing at that ID") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "NOT_FOUND"
+    assert e.value.api_status == "error-notFound"
+    message = str(e.value)
+    assert "https://gofile.io/d/CONTENT_ID" in message
+    assert "gft tree --json" in message
+    assert s.request.call_count == 1
+
+
+def test_plain_404_without_a_json_body_gets_the_same_fallback(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=404, payload=None)])
+    with pytest.raises(GofileError, match="nothing at that ID") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "NOT_FOUND"
+    assert e.value.api_status is None
+    assert s.request.call_count == 1
+
+
+def test_field_hint_points_at_schema_and_the_web_ui(monkeypatch, g):
+    g.retries = 3
+    s = network(monkeypatch, g, [Response(status=400, payload={"status": "error-field"})])
+    with pytest.raises(GofileError, match="rejected a value") as e:
+        g.request("GET", "/test")
+    assert e.value.code == "INVALID_INPUT"
+    assert e.value.api_status == "error-field"
+    assert "gft schema" in str(e.value)
+    assert "https://gofile.io" in str(e.value)
+    assert s.request.call_count == 1
+
+
 def test_notpremium_hint_names_premium_only_operations(monkeypatch, g):
     g.retries = 3
     s = network(monkeypatch, g, [Response(status=401, payload={"status": "error-notPremium"})])

@@ -216,10 +216,14 @@ gft schedule-recipe queue-drain --platform launchd --every 10m --json
 # Đồng bộ mirror mỗi 15 phút bằng Windows scheduled task:
 gft schedule-recipe sync-mirror --platform windows --every 15m \
   --folder-id FOLDER_ID --local-dir /srv/mirror --json
+
+# Cho chính daemon chạy dưới supervisor (một service sống lâu, tự khởi động lại khi lỗi):
+gft schedule-recipe daemon --config-file /etc/gofile-tool/daemon.json --json
 ```
 
 - `schedule-recipe` sinh file unit kèm đúng các bước cài và không giữ state — service manager của bạn giữ lịch sau đó. Mỗi recipe nhúng một dòng lệnh `gft` có thật, nên không thể xếp lịch một lệnh hỏng.
-- Recipes: `doctor` (mặc định `03:00` hằng ngày), `queue-drain` (mỗi `5m`), `sync-mirror` (mỗi `15m`; cần `--folder-id` và `--local-dir`). Đổi bằng `--every DURATION` hoặc `--at HH:MM` (loại trừ nhau); `--unit-name` đổi tên unit.
+- Recipes: `doctor` (mặc định `03:00` hằng ngày), `queue-drain` (mỗi `5m`), `sync-mirror` (mỗi `15m`; cần `--folder-id` và `--local-dir`), và `daemon` (một tiến trình sống lâu `gft daemon run --config-file FILE`). Đổi bằng `--every DURATION` hoặc `--at HH:MM` (loại trừ nhau); `--unit-name` đổi tên unit.
+- `daemon` là recipe service duy nhất: bắt buộc `--config-file` (`gft daemon run` không có config bị từ chối) và từ chối `--every`/`--at`, vì daemon tự giữ interval của từng job. Nó sinh `Type=simple` với `Restart=always`/`RestartSec=5s` và `KillSignal=SIGTERM` trên systemd, `RunAtLoad`/`KeepAlive` trên launchd, và task `/sc onstart /rl highest` trên Windows. `~` trong đường dẫn config được mở rộng sẵn; trong unit đã sinh hãy dùng đường dẫn tuyệt đối.
 - Nền tảng: `systemd` (mặc định; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist vào `~/Library/LaunchAgents/`), `windows` (`schtasks /create` trong một file `.cmd`).
 
 ### Một tiến trình, nhiều lịch (`gft daemon`)
@@ -243,7 +247,7 @@ gft daemon status --json                              # tổng cộng + số lư
 ```
 
 - `gft daemon` dùng lại scheduler khai báo: một vòng lặp, mỗi job đến hạn chạy như subprocess với `timeout` tùy chọn, mỗi lượt ghi một dòng vào `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl` (đổi gốc bằng `XDG_STATE_HOME`). Lệnh `gft ...` được giải qua interpreter đang chạy nên daemon không cần `PATH` chứa `gft`.
-- Daemon ghi log ra stderr/journald và journal kết quả — không quản lý process, không viết service file, còn `status` chỉ đọc journal thuần. Dùng cùng `schedule-recipe` khi bạn thích mỗi lệnh một systemd timer riêng.
+- Daemon ghi log ra stderr/journald và journal kết quả — không quản lý process, không tự sinh service file, còn `status` chỉ đọc journal thuần. Dùng `gft schedule-recipe daemon --config-file FILE` để có unit chạy dưới supervisor, hoặc `schedule-recipe` thường khi bạn thích mỗi lệnh một timer riêng.
 - Config nhận `.json` hoặc `.toml` (`version: 1`, `jobs` khác rỗng, `name` trùng lặp bị từ chối, `command` là argv khác rỗng, `interval` dạng `30s`/`5m`/`2h`/`1d`, `timeout` tùy chọn); trường lạ lỗi `SCHEMA_ERROR`.
 
 ## 9. Giao diện terminal, Profiles (`16 MiB`) và Agent Skill (`gft skill`)
