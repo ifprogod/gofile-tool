@@ -88,19 +88,15 @@ async function main() {
 
     let locale; // 'root' | 'vi'
     let outRel;
-    if (base.endsWith('.md')) {
-      locale = 'root';
-      outRel = rel.slice(0, -'.md'.length) + '.md';
-    } else if (base.endsWith('.vi.md')) {
+    if (base.endsWith('.vi.md')) {
       locale = 'vi';
       outRel = rel.slice(0, -'.vi.md'.length) + '.md';
     } else {
-      // Neutral file: classify by twin — .vi twin => this neutral file is the
-      // EN copy (root/), .en twin => it is the VI copy (vi/), no twin =>
-      // bilingual-neutral content shared by both trees (PYPI contract docs).
+      // A bare `X.md` is the English page. Without a `.vi` twin it is
+      // bilingual-neutral content shared by both trees (the PyPI contract docs),
+      // so it ships at both locales with the same body.
       const hasVi = docsIndex.has(rel.replace(/\.md$/, '.vi.md'));
-      const hasEn = docsIndex.has(rel.replace(/\.md$/, '.md'));
-      const targets = hasVi && !hasEn ? ['root'] : hasEn && !hasVi ? ['vi'] : ['root', 'vi'];
+      const targets = hasVi ? ['root'] : ['root', 'vi'];
       for (const loc of targets) {
         await writePage({ locale: loc, srcRel: rel, outRel: rel, frontmatter: fm, content: body, dates });
         count++;
