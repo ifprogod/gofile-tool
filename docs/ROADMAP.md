@@ -69,6 +69,10 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
 - **#146:** check doctor `PLATFORM_SUPPORT`, pha 0 của #94 (`gofile-tool` chỉ chạy Linux/macOS; chưa
   hỗ trợ Windows).
 - **#147–#148:** changelog (`0.2.7 — Unreleased`) và đợt rà tài liệu cho danh sách trên.
+- **#149:** audit toàn bộ tài liệu (đo lại số module/test kèm guard, niên biểu `0.2.6`, độ phủ
+  index, guide `gft webui`, dấu cách tiếng Việt).
+- **#150 (issue #133):** hai công cụ MCP chỉ-đọc `gofile_search` và `gofile_links` — bề mặt MCP giờ
+  là 12 công cụ theo phạm vi + 1 resource.
 - Còn mở từ audit #120: #127, #129, #133, #135, #136 và phần còn lại của #94 — đường ghi trên Windows
   cần một job CI `windows-latest` thật trước khi có thể tuyên bố hỗ trợ.
 

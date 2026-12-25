@@ -178,7 +178,7 @@ human-formatted table, and a failure is an `error.code` it can reason about.
 
 ## Further reading
 
-- [MCP guide — 10 scoped tools, resources, prompts](../guides/mcp.en.md)
+- [MCP guide — 12 scoped tools, resources, prompts](../guides/mcp.en.md)
 - [CLI upload guide — auth modes, resume, CI patterns](../guides/cli-upload.en.md)
 - [Automation contract — JSON envelope, exit codes](../reference/automation_contract.md)
 - [Policy & guardrails — deny-by-default](../guides/policy-and-guardrails.en.md)

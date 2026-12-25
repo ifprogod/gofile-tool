@@ -65,6 +65,22 @@ class McpClient:
             "verified_remote": True,
         }
 
+    def search(
+        self,
+        folder_id: str,
+        query: str,
+        *,
+        password: Any = None,
+        created_after: Any = None,
+        created_before: Any = None,
+    ) -> dict[str, Any]:
+        return {
+            "contents": {
+                "a1": {"id": "a1", "name": f"{query}-report.pdf", "type": "file", "size": 7},
+                "a2": {"id": "a2", "name": f"{query}-notes.txt", "type": "file", "size": 9},
+            }
+        }
+
     def manage(self, action: str, **kwargs: Any) -> dict[str, Any]:
         return {
             "status": "ok",
@@ -457,3 +473,102 @@ def test_mcp_server_dedup_job_status_error_and_segmented_download(tmp_path: Path
         await mcp.call_tool("gofile_dedup", {"folder_id": "root1"})
 
     asyncio.run(exercise())
+
+
+def test_mcp_search_and_links_tools(tmp_path: Path) -> None:
+    server_mod = _mcp_server()
+    mcp = server_mod.create_server(
+        tmp_path,
+        allow_network=True,
+        allow_account=True,
+        token="tok",
+        client_factory=McpClient,
+    )
+
+    async def exercise() -> None:
+        tools = await mcp.list_tools()
+        names = {tool.name for tool in tools}
+        assert {"gofile_search", "gofile_links"} <= names
+        search_tool = next(tool for tool in tools if tool.name == "gofile_search")
+        assert search_tool.annotations.read_only_hint is True
+        assert search_tool.annotations.destructive_hint is False
+
+        found = await mcp.call_tool("gofile_search", {"folder_id": "folder1", "query": "q3"})
+        data = found.structured_content["data"]
+        assert not found.is_error
+        assert data["count"] == 2 and data["truncated"] is False
+        assert data["query"] == "q3" and data["folder_id"] == "folder1"
+        assert data["files"][0] == {
+            "id": "a1",
+            "name": "q3-report.pdf",
+            "type": "file",
+            "size": 7,
+        }
+
+        bounded = await mcp.call_tool(
+            "gofile_search", {"folder_id": "folder1", "query": "q3", "max_files": 1}
+        )
+        bounded_data = bounded.structured_content["data"]
+        assert bounded_data["count"] == 1 and bounded_data["truncated"] is True
+
+        links = await mcp.call_tool("gofile_links", {"content": "folder1"})
+        link_data = links.structured_content["data"]
+        assert link_data["count"] == 1 and link_data["truncated"] is False
+        assert link_data["links"][0]["url"] == "https://store1.gofile.io/download/child/file.txt"
+        assert "credential" in link_data["warning"]
+
+    asyncio.run(exercise())
+
+
+def test_mcp_links_reports_content_without_links(tmp_path: Path) -> None:
+    server_mod = _mcp_server()
+
+    class FolderClient(McpClient):
+        def walk(self, code: str, **kwargs: Any) -> list[dict[str, Any]]:
+            return [{"id": "sub", "name": "nested", "size": 0, "md5": "2" * 32, "_parts": []}]
+
+    mcp = server_mod.create_server(
+        tmp_path, allow_network=True, allow_account=True, token="tok", client_factory=FolderClient
+    )
+
+    async def exercise() -> None:
+        result = await mcp.call_tool("gofile_links", {"content": "folder1"})
+        data = result.structured_content["data"]
+        assert not result.is_error
+        assert data["count"] == 0 and data["links"] == []
+        assert "warning" not in data
+        assert "No download link" in data["notice"]
+
+    asyncio.run(exercise())
+
+
+def test_mcp_search_maps_premium_errors_to_the_envelope(tmp_path: Path) -> None:
+    server_mod = _mcp_server()
+
+    class PremiumClient(McpClient):
+        def search(self, folder_id: str, query: str, **kwargs: Any) -> dict[str, Any]:
+            raise GofileError("AUTH_REQUIRED", "error-notPremium")
+
+    mcp = server_mod.create_server(
+        tmp_path, allow_network=True, allow_account=True, token="tok", client_factory=PremiumClient
+    )
+
+    async def exercise() -> None:
+        result = await mcp.call_tool("gofile_search", {"folder_id": "folder1", "query": "q3"})
+        assert result.is_error
+        assert result.structured_content["error"]["code"] == "AUTH_REQUIRED"
+
+    asyncio.run(exercise())
+
+
+def test_search_payload_shapes_are_normalized() -> None:
+    pytest.importorskip("mcp")
+    from gofile_tool.integrations.mcp.server.tools_remote import _search_items
+
+    assert _search_items({"contents": {"a": {"id": "a"}, "b": "noise"}}) == [{"id": "a"}]
+    assert _search_items([{"id": "x"}, "noise"]) == [{"id": "x"}]
+    assert _search_items(({"id": "y"},)) == [{"id": "y"}]
+    assert _search_items({"id": "solo", "name": "n"}) == [{"id": "solo", "name": "n"}]
+    assert _search_items({"name": "no identifier"}) == []
+    assert _search_items("nested-noise") == []
+    assert _search_items({"children": {"z": {"id": "z"}}, "data": [{"id": "d"}]}) == [{"id": "z"}]

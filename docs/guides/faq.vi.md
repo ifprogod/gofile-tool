@@ -60,7 +60,7 @@ Không cần: MD5 chạy cục bộ, chi phí thấp hơn nhiều so với việ
 
 ## Có MCP server cho Claude / Cursor không?
 
-Có: `gft-mcp` với tối đa 10 công cụ theo phạm vi cộng 1 resource, `stdio`, `streamable-http` hoặc `sse` legacy, read-root đóng sandbox, mặc định không có công cụ xóa. Cài cho Claude Code, Cursor và host MCP khác: [hướng dẫn MCP](mcp.md).
+Có: `gft-mcp` với tối đa 12 công cụ theo phạm vi cộng 1 resource, `stdio`, `streamable-http` hoặc `sse` legacy, read-root đóng sandbox, mặc định không có công cụ xóa. Cài cho Claude Code, Cursor và host MCP khác: [hướng dẫn MCP](mcp.md).
 
 ## Hỗ trợ Windows không?
 

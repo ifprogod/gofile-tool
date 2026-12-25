@@ -36,7 +36,7 @@ hide:
 
 - :material-server: **MCP server, `gft-mcp`**
 
-  Up to 10 scoped tools + 1 resource; v1 output schema and advisory tool hints for Claude, Cursor, any MCP host.
+  Up to 12 scoped tools + 1 resource; v1 output schema and advisory tool hints for Claude, Cursor, any MCP host.
 
   [MCP guide](guides/mcp.md)
 

@@ -31,7 +31,7 @@ gft upload ./photos --recursive                      # journalled upload: stop a
 gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD5 verification
 ```
 
-For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
+For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
 **Latest PyPI release: `0.2.6` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
@@ -110,7 +110,7 @@ private/password/Premium/frozen gates or account limits, access is
 
 ### Technical overview
 
-`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 10 tools + `gofile://` resources over `stdio`, `streamable-http` or legacy `sse`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 12 tools + `gofile://` resources over `stdio`, `streamable-http` or legacy `sse`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
 
 > **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
 
@@ -124,7 +124,7 @@ private/password/Premium/frozen gates or account limits, access is
 | Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
-| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
+| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 12 tools + 1 resource, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
 | Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` (read-only journal dashboard), `history` |
 | Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 

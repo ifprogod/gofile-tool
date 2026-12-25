@@ -24,6 +24,10 @@ PageInput = Annotated[int, Field(strict=True, ge=1, le=1_000_000)]
 
 PageSizeInput = Annotated[int, Field(strict=True, ge=1, le=1000)]
 
+SearchInput = Annotated[str, Field(min_length=1, max_length=256)]
+
+TimeInput = Annotated[int, Field(strict=True, ge=0, le=1_000_000_000_000)]
+
 
 def _finite(value: Any) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):

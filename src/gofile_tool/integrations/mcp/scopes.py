@@ -35,6 +35,8 @@ SCOPE_FOR_TOOL = {
     "gofile_tree": "gofile:tree:read",
     "gofile_quota": "gofile:account:read",
     "gofile_dedup": "gofile:account:read",
+    "gofile_search": "gofile:account:read",
+    "gofile_links": "gofile:account:read",
     "gofile_pack_inspect": "gofile:read",
     "gofile_repo_snapshots": "gofile:repo",
     "gofile_download": "gofile:read",

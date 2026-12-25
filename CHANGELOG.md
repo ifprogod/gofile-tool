@@ -64,6 +64,16 @@ for it yet. Nothing here has been promoted to a release.
   `FILESYSTEM_ERROR`. `filesystem_guard` keeps reporting the guard the process
   actually has.
 
+- **Read-only MCP search and link tools (PR #150, issue #133):** `gft-mcp` gains
+  `gofile_search` (folder-scoped name search with optional `created_after`/`created_before`,
+  returning only `id`, `name`, `type`, `size`, `md5` — never a link) and `gofile_links`
+  (bounded `{id, name, url}` listing for one content id, with an explicit
+  "every URL is a credential" warning and a `notice` when the content exposes no link).
+  Both are read-only, both sit behind `--allow-account` under the `gofile:account:read`
+  scope, both honour `max_files` with a `truncated` flag, Premium-only server rejections
+  map to the standard error envelope, and the tool table in `docs/guides/mcp.{en,vi}.md`
+  plus every "10 tools" claim across the docs moves to `12`.
+
 ### Fixed
 
 - **Documentation audit (PR #149):** the docs tree was re-measured against the code and

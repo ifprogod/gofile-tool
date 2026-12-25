@@ -1,13 +1,13 @@
-# MCP server (`gft-mcp` `0.2.6`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
+# MCP server (`gft-mcp` `0.2.6`): install, 12 scoped tools, 4 resources + 3 prompts, and safe operation
 
 ## 1. Status and architecture
 
 `gft-mcp` implements the standard MCP protocol on the **MCP Python SDK `2.4.x`** (`mcp>=2.4,<2.5`), requiring **Python 3.11+**. The server starts from the dedicated **`gft-mcp` entrypoint** (there is no `gft mcp` subcommand) and supports three transports: `stdio` (default), `streamable-http`, and the legacy `sse` transport for older MCP clients.
 
-Up to **10 tools**, **4 resources**, and **3 prompts** are registered, determined entirely by the operator's startup policy:
+Up to **12 tools**, **4 resources**, and **3 prompts** are registered, determined entirely by the operator's startup policy:
 
 - Two local tools are always on: `gofile_plan_upload`, `gofile_job_status` (no network, no credentials).
-- The eight remote tools and all four resources (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) are registered only with the matching `--allow-*` flag **and** `GOFILE_TOKEN`.
+- The ten remote tools and all four resources (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) are registered only with the matching `--allow-*` flag **and** `GOFILE_TOKEN`.
 - The three prompts (`pre-upload-checklist`, `diagnose-failure`, `safe-delete`) are static procedure text with no data access, so they are always registered.
 - The server reads both JSON journals (`state.part.json`) and **SQLite WAL** (`state.sqlite3`), plans up to `10,000,000` entries at depth `1024`, and downloads with `1..1024` workers × `1..128` HTTP `Range` segments.
 
@@ -40,7 +40,7 @@ For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwrig
 }
 ```
 
-### Full mode: 10 tools + resources, scope-controlled (QuickJS + scoped upload)
+### Full mode: 12 tools + resources, scope-controlled (QuickJS + scoped upload)
 
 Provide `GOFILE_TOKEN` (and optionally `GOFILE_PASSWORD`) through the host environment's secret manager, never pass tokens in `args`:
 
@@ -99,7 +99,7 @@ Legacy clients that only speak SSE connect to `GET /sse` (messages go to `POST /
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
-## 4. The 10 MCP tools and their registration conditions (`0.2.6`)
+## 4. The 12 MCP tools and their registration conditions (`0.2.6`)
 
 | Tool | Required startup flags | Parameters (defaults) | `data` result |
 |---|---|---|---|
@@ -109,6 +109,8 @@ gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 
 | `gofile_tree` | `+ --allow-tree` | `content`, `include`, `exclude`, `max_files` | `count`, `files: [{id, path, size, md5}]` — no download links |
 | `gofile_quota` | `+ --allow-account` | *(none)* | `account_id`, `tier`, `root_folder`, `storage_bytes`, `file_count`, `folder_count`, `ip_traffic_today_bytes`, `ip_traffic_30d_bytes`, `free_tier_reference_cap_bytes`, `free_tier_reference_used_pct`, `active_days` |
 | `gofile_dedup` | `+ --allow-account` | `folder_id`, `recursive=true`, `same_name=false` | Read-only duplicate audit of `(size, md5)` with `applied: false` |
+| `gofile_search` | `+ --allow-account` | `folder_id`, `query` (required, `1..256`), `created_after`, `created_before`, `max_files=min(100, --max-plan-files)` | `folder_id`, `query`, `count`, `truncated`, `files: [{id, name, type, size, md5}]` — name/type/size/hash only, never a link; search is Premium-gated server-side |
+| `gofile_links` | `+ --allow-account` | `content`, `max_files=min(100, --max-plan-files)` | `count`, `truncated`, `links: [{id, name, url}]`, `warning` (or `notice` when no link is exposed) — every URL is a credential and may expire |
 | `gofile_pack_inspect` | `+ --allow-pack` | `content` | `pack_version`, `original_name`, `total_size`, `sha256`, `merkle_sha256`, `part_count`, `parity_shards`, `parity_present`, `intact_shards`, `missing_parts`, `missing_parity`, `healable`, `signed`, `signature_verified`; plus `compression` and `parts` when the manifest records per-part codecs |
 | `gofile_repo_snapshots` | `+ --allow-repo` | `folder_id`, `key_env` | `ok`, `folder_id`, `encrypted`, `count`, `snapshots: [{snapshot_id, created_at, tag, file_count, total_bytes, signed}]` |
 | `gofile_download` | `+ --download-root` (and `--allow-network`) | `content`, `directory="."`, `max_files` | `completed`, `failed: 0`, `selection: {max_files, max_file_bytes}`, `notice`; adds `empty: true` when the content has no files |
@@ -170,7 +172,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `gofile:plan` | Local planning, no network mutation | `gofile_plan_upload`, `gofile_job_status` |
 | `gofile:read` | Read public metadata and download content | `gofile_info`, `gofile_pack_inspect`, `gofile_download` |
 | `gofile:tree:read` | Walk folder trees | `gofile_tree` |
-| `gofile:account:read` | Read account metadata and quota | `gofile_quota`, `gofile_dedup` |
+| `gofile:account:read` | Read account metadata, quota, folder search and link listing | `gofile_quota`, `gofile_dedup`, `gofile_search`, `gofile_links` |
 | `gofile:write` | Upload, create folders, copy | `gofile_upload` |
 | `gofile:repo` | Read backup repository metadata | `gofile_repo_snapshots` |
 | `gofile:resources` | Read MCP resource and template | `gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run` (via `gofile_resources`) |
@@ -188,7 +190,7 @@ Passing one or more `--scope` flags makes the launcher build a `ScopePolicy`; **
 | `--read-root` | *(required)* | existing directory | Local read root for `gofile_plan_upload`, `gofile_job_status`, `gofile_upload` |
 | `--download-root` | unset | existing directory | Grants write authority to `gofile_download`; requires `--allow-network` |
 | `--allow-network` | off | flag | Registers `gofile_info`; required for every other remote tool |
-| `--allow-account` | off | flag | Registers `gofile_quota`, `gofile_dedup` |
+| `--allow-account` | off | flag | Registers `gofile_quota`, `gofile_dedup`, `gofile_search`, `gofile_links` |
 | `--allow-tree` | off | flag | Registers `gofile_tree` |
 | `--allow-pack` | off | flag | Registers `gofile_pack_inspect` |
 | `--allow-repo` | off | flag | Registers `gofile_repo_snapshots` |

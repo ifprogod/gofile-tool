@@ -176,7 +176,7 @@ dạng cho người, và lỗi là một `error.code` nó có thể suy luận.
 
 ## Đọc thêm
 
-- [Hướng dẫn MCP — 10 tool theo phạm vi, resource, prompt](../guides/mcp.vi.md)
+- [Hướng dẫn MCP — 12 tool theo phạm vi, resource, prompt](../guides/mcp.vi.md)
 - [Hướng dẫn upload CLI — auth, resume, mẫu CI](../guides/cli-upload.vi.md)
 - [Automation contract — bao JSON, exit code](../reference/automation_contract.vi.md)
 - [Chính sách & guardrails — deny-by-default](../guides/policy-and-guardrails.vi.md)

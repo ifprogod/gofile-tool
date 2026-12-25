@@ -97,6 +97,8 @@ def test_mcp_server_enhancements(tmp_path: Path) -> None:
             "gofile_tree",
             "gofile_quota",
             "gofile_dedup",
+            "gofile_search",
+            "gofile_links",
             "gofile_download",
             "gofile_upload",
         }

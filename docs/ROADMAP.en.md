@@ -70,6 +70,10 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 - **#146:** `PLATFORM_SUPPORT` doctor check, phase 0 of #94 (`gofile-tool` is Linux/macOS; Windows is
   not supported).
 - **#147–#148:** changelog (`0.2.7 — Unreleased`) and the documentation sweep for the list above.
+- **#149:** full documentation audit (measured module/test counts with a drift guard, `0.2.6`
+  chronology, index coverage, `gft webui` guide, VI spacing).
+- **#150 (issue #133):** read-only MCP `gofile_search` and `gofile_links` tools — the MCP surface
+  is now 12 scoped tools + 1 resource.
 - Still open from the #120 audit: #127, #129, #133, #135, #136, and the rest of #94 — the Windows
   write paths need a real `windows-latest` CI job before they can honestly be claimed.
 

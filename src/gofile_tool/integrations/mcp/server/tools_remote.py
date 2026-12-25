@@ -15,7 +15,30 @@ from gofile_tool.transfers.planning import select_files
 
 from .context import _ServerContext
 from .limits import METADATA_PAGE_SIZE
-from .models import CodeInput, PageInput, PageSizeInput, PathInput
+from .models import CodeInput, PageInput, PageSizeInput, PathInput, SearchInput, TimeInput
+
+_MATCH_FIELDS = ("id", "name", "type", "size", "md5")
+_CONTAINER_KEYS = ("contents", "children", "items", "data")
+
+
+def _item_list(value: Any) -> Optional[list[Mapping[str, Any]]]:
+    """Return the mapping items inside one payload container, or `None` if it is not one."""
+    if isinstance(value, Mapping):
+        return [item for item in value.values() if isinstance(item, Mapping)]
+    if isinstance(value, (list, tuple)):
+        return [item for item in value if isinstance(item, Mapping)]
+    return None
+
+
+def _search_items(payload: Any) -> list[Mapping[str, Any]]:
+    """Return every content item the search payload carries, in service order."""
+    if not isinstance(payload, Mapping):
+        return _item_list(payload) or []
+    for key in _CONTAINER_KEYS:
+        items = _item_list(payload.get(key))
+        if items is not None:
+            return items
+    return [payload] if "id" in payload else []
 
 
 def register_network_tools(ctx: _ServerContext) -> None:
@@ -138,3 +161,80 @@ def register_account_tools(ctx: _ServerContext) -> None:
                 )
 
         return await ctx.run_tool("gofile_dedup", operation)
+
+    FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
+    default_max_files: FileLimit = min(100, ctx.max_plan_files)
+
+    @ctx.server.tool(annotations=ctx.remote)
+    async def gofile_search(
+        folder_id: CodeInput,
+        query: SearchInput,
+        created_after: Optional[TimeInput] = None,
+        created_before: Optional[TimeInput] = None,
+        max_files: FileLimit = default_max_files,
+    ) -> CallToolResult:
+        """Search an owned folder by name (`id`, `name`, `type`, `size`, `md5`); no links."""
+
+        def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Run one bounded search and return redacted match records."""
+            with ctx.client(cancel) as c:
+                payload = c.search(
+                    normalize_code(folder_id),
+                    query,
+                    password=ctx.password,
+                    created_after=created_after,
+                    created_before=created_before,
+                )
+            items = _search_items(payload)
+            matches = [
+                {key: item[key] for key in _MATCH_FIELDS if key in item}
+                for item in items[:max_files]
+            ]
+            return {
+                "folder_id": normalize_code(folder_id),
+                "query": query,
+                "count": len(matches),
+                "truncated": len(items) > max_files,
+                "files": matches,
+            }
+
+        return await ctx.run_tool("gofile_search", operation)
+
+    @ctx.server.tool(annotations=ctx.remote)
+    async def gofile_links(
+        content: CodeInput,
+        max_files: FileLimit = default_max_files,
+    ) -> CallToolResult:
+        """List the current download links of a content id; treat every URL as a credential."""
+
+        def operation(cancel: threading.Event) -> dict[str, Any]:
+            """Walk the content and return its bounded link records."""
+            with ctx.client(cancel) as c:
+                items = c.walk(normalize_code(content), password=ctx.password)
+            selected = [
+                item
+                for item in items
+                if isinstance(item, Mapping) and isinstance(item.get("link"), str)
+            ]
+            links = [
+                {"id": item.get("id"), "name": item.get("name"), "url": item.get("link")}
+                for item in selected[:max_files]
+            ]
+            result: dict[str, Any] = {
+                "count": len(links),
+                "truncated": len(selected) > max_files,
+                "links": links,
+            }
+            if not links:
+                result["notice"] = (
+                    "No download link is exposed for this content; it may be a folder, "
+                    "private, or expired."
+                )
+            else:
+                result["warning"] = (
+                    "Links may expire; cookies and service access rules still apply. "
+                    "Treat every URL as a credential."
+                )
+            return result
+
+        return await ctx.run_tool("gofile_links", operation)
