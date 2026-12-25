@@ -103,7 +103,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+          # No checkout in this job: pin the repo explicitly so gh never shells
+          # out to git (which fails with "not a git repository" and aborts the
+          # publish job before the PyPI upload).
+          gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber -R "$GITHUB_REPOSITORY"
       - name: Stage only the distributions for PyPI
         shell: bash
         run: |
