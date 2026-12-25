@@ -7,12 +7,14 @@ import re
 import tempfile
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
 from gofile_tool.errors import GofileError
+from gofile_tool.filesystem.locks import lock_file
 from gofile_tool.filesystem.paths import component, normalize_code
 from gofile_tool.filesystem.source import open_source
 from gofile_tool.telemetry import state_dir
@@ -46,11 +48,69 @@ def _resume_journal_path(source_sha256: str) -> Path:
     return state_dir() / f"{RESUME_JOURNAL_PREFIX}{source_sha256}.jsonl"
 
 
+RESUME_LOCK_SUFFIX = ".lock"
+# The critical sections are a bounded journal read and one append, so a short
+# wait separates "a real concurrent run" from "a stale file left by a crash".
+_RESUME_LOCK_WAIT_S = 5.0
+_RESUME_LOCK_POLL_S = 0.1
+
+
+def _resume_lock_path(source_sha256: str) -> Path:
+    """Return the cross-process lock path keyed by the full source digest."""
+    return state_dir() / f"{RESUME_JOURNAL_PREFIX}{source_sha256}{RESUME_LOCK_SUFFIX}"
+
+
+def _wait_for_resume_lock(fd: int, wait: float) -> None:
+    """Poll the digest lock for up to `wait` seconds, then raise `BUSY`."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            lock_file(fd)
+            return
+        except GofileError:
+            if time.monotonic() >= deadline:
+                raise GofileError(
+                    "BUSY",
+                    "Another pack-upload holds this source's resume journal; "
+                    "retry later, wait for it to finish, or pass --no-resume",
+                    retryable=True,
+                ) from None
+            time.sleep(_RESUME_LOCK_POLL_S)
+
+
+@contextmanager
+def _resume_lock(source_sha256: str, wait: float = _RESUME_LOCK_WAIT_S) -> Iterator[None]:
+    """Serialize runs that share one source digest, or raise `BUSY`.
+
+    A lock file left behind by a killed process carries no lock, because the
+    operating system drops advisory locks with the descriptor, so a stale file
+    never blocks a later run. Closing the descriptor releases the lock on every
+    exit path, including exceptions. An unusable state directory disables the
+    lock instead of failing the upload, matching the journal's best-effort rule.
+    """
+    try:
+        path = _resume_lock_path(source_sha256)
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError:
+        yield
+        return
+    try:
+        _wait_for_resume_lock(fd, wait)
+        yield
+    finally:
+        os.close(fd)
+
+
 def _journal_append_part(source_sha256: str, chunk_size: int, record: dict[str, Any]) -> None:
     """Append one completed part to its resume journal; I/O is best-effort by design.
 
     The journal is local-only and append-only (created once, entries never
     updated in place), so a crash mid-write cannot invalidate earlier entries.
+    Appends serialize on the per-digest cross-process lock, so a concurrent run
+    can neither interleave an append with the trim rewrite nor lose a line; if
+    that lock stays busy past the wait this single record is skipped rather than
+    failing the upload.
     """
     line = json.dumps(
         {
@@ -64,7 +124,7 @@ def _journal_append_part(source_sha256: str, chunk_size: int, record: dict[str, 
     try:
         path = _resume_journal_path(source_sha256)
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with _RESUME_LOCK:
+        with _resume_lock(source_sha256), _RESUME_LOCK:
             # Owner-only state: the journal records file names, sizes and remote
             # ids, so the directory stays0700 and the file0600 — created with
             # those modes and re-tightened on every append (best-effort).
@@ -77,8 +137,9 @@ def _journal_append_part(source_sha256: str, chunk_size: int, record: dict[str, 
                 lines = path.read_text(encoding="utf-8").splitlines()[-_RESUME_KEEP_LINES:]
                 path.write_text("\n".join(lines) + "\n", encoding="utf-8")
                 os.chmod(path, 0o600)
-    except OSError:
-        # A full or read-only state directory must not fail the upload itself.
+    except (OSError, GofileError):
+        # A full or read-only state directory, or a journal another process holds
+        # for longer than the lock wait, must not fail the upload itself.
         return
 
 
@@ -502,7 +563,8 @@ def pack_upload(
     candidates: dict[int, dict[str, Any]] = {}
     reuse_folder: Optional[str] = None
     if resume and full_sha256 is not None:
-        candidates, reuse_folder = _prepare_resume(client, full_sha256, chunk_size)
+        with _resume_lock(full_sha256):
+            candidates, reuse_folder = _prepare_resume(client, full_sha256, chunk_size)
 
     parent_folder, pack_folder_id = _ensure_pack_parent(
         client, folder_id, base_name, reuse_folder_id=reuse_folder
