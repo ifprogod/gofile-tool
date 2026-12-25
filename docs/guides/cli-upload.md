@@ -119,8 +119,8 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 journal append, so a second concurrent run waits up to five seconds and then fails with
 `BUSY` (exit code `4`, `retryable: true`) instead of interleaving appends with a trim
 rewrite; a lock file left behind by a killed process never blocks anything, because the
-operating system drops the lock with the process. One journal
-stays behind per source digest forever, so `gft cleanup` prunes the stale ones by age
+operating system drops the lock with the process. One journal is
+retained per source digest for the lifetime of the state directory, so `gft cleanup` prunes the stale ones by age
 (`--resume-older-than`, default `30d`, denial is the default until you pass `--apply`):
 
 ```bash

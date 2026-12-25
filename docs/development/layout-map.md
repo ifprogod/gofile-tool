@@ -6,10 +6,11 @@ instead of silently testing something else. `tests/contract/layout/` enforces th
 
 ## 0. Naming conventions (2026-12-20 audit)
 
-These rules are the standard every path in this repository is held to; the audit that introduced
-them renamed the outliers instead of grandfathering them.
+These rules define the standard that every path in this repository is held to; the audit that
+introduced them renamed the outliers rather than recording them as permanent exceptions.
 
-**Python modules** — a noun (or noun phrase) naming the domain role, never a status or a mood:
+**Python modules** — a noun (or noun phrase) naming a domain role rather than an implementation
+state:
 
 | Rule | Shipped in this pass |
 |---|---|
@@ -32,8 +33,8 @@ them renamed the outliers instead of grandfathering them.
 **Deliberately kept, with the reason on the record:**
 
 - `jobs/temp_downloads/` — names what the feature creates (disposable temp download directories for
-  `gft check`) and matches the `gft cleanup` vocabulary already in the CLI and docs; it is a domain
-  role, not a mood word.
+  `gft check`) and matches the `gft cleanup` vocabulary already in the CLI and docs; it names a
+  domain role rather than an implementation state.
 - `tests/unit/cli/test_cli.py` — the entrypoint-level CLI test; the generic name matches the module
   it covers (`cli/commands.py` has no narrower subject).
 - `cli/units.py`, `cli/vocabulary.py` — single-purpose modules whose name is their whole contract.
@@ -198,7 +199,7 @@ only moved path that this map does not list.
 ## 4. Test suites split by package after `0.2.3 beta thử nghiệm 5`
 
 The multi-theme suites of `0.2.3 beta thử nghiệm 5` were split so that every module covers one runtime
-package or one feature; `tests/regression/` is gone. Right-hand paths are current.
+package or one feature; `tests/regression/` has been removed. Right-hand paths are current.
 
 | `0.2.3 beta thử nghiệm 5` path | Current paths |
 |---|---|

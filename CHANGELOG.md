@@ -97,7 +97,7 @@ for it yet. Nothing here has been promoted to a release.
 
 - **Repository-wide naming pass (PR #157):**
   - *Documentation language convention unified.* `X.md` is English and `X.vi.md` is Vietnamese in
-    every directory, matching the repo root; the retired `X.en.md` form is gone. 24 English pages
+    every directory, matching the repo root; the retired `X.en.md` form no longer exists in the tree. 24 English pages
     dropped the `.en` infix, and `docs/README.md`, `docs/ROADMAP.md` and
     `docs/ecosystem/gofile-projects.md` — previously Vietnamese under a bare name — now hold the
     English text with the Vietnamese copy at `X.vi.md`. `tools/quality/scan_doc_pairs.py` now
@@ -144,6 +144,12 @@ for it yet. Nothing here has been promoted to a release.
   `error-field`/`error-contentsId`/`error-tags` name `gft schema` and offer the web UI
   as the fallback while accepted values are unclear. Neither hint echoes the response
   body, and both are translated into Vietnamese through the segment catalog.
+- **Documentation register pass:** `docs/development/layout-map.md` (+ `.vi.md`), the upload
+  guide (`X.md`/`X.vi.md`) and the operations guide state the naming and local-state rules in
+  maintainer register — "names a domain role rather than an implementation state", "retained per
+  source digest", "completes the same local-state hygiene" — instead of the colloquial phrasing
+  used when the rules were first written. No rule, path, or default changed.
+
 ## 0.2.6 — 2026-12-25
 
 ### Added
