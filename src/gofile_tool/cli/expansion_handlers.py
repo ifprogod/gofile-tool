@@ -277,6 +277,10 @@ def dispatch_local(args: Namespace) -> dict[str, Any] | None:
         from gofile_tool.filesystem.store import clean_idle_locks
 
         return clean_idle_locks(args.target, apply=bool(args.apply))
+    if args.cmd == "history":
+        from gofile_tool.jobs.history_cli import run_history_command
+
+        return run_history_command(args)
     if args.cmd == "cleanup":
         from gofile_tool.jobs.temp_downloads.cleanup import cleanup_temp_dirs
 

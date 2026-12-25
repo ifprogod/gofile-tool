@@ -221,6 +221,22 @@ gft schedule-recipe daemon --config-file /etc/gofile-tool/daemon.json --json
 - `daemon` is the only service recipe: it requires `--config-file` (a config-less `gft daemon run` is rejected) and refuses `--every`/`--at`, because the daemon owns the per-job intervals. It renders `Type=simple` with `Restart=always`/`RestartSec=5s` and `KillSignal=SIGTERM` on systemd, `RunAtLoad`/`KeepAlive` on launchd, and a `/sc onstart /rl highest` task on Windows. `~` in the config path is expanded for you; use an absolute path in the rendered unit.
 - Platforms: `systemd` (default; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist into `~/Library/LaunchAgents/`), `windows` (`schtasks /create` in a `.cmd`).
 
+### Have I uploaded this before? (`gft history`)
+
+Job journals already record the remote id and digests of every uploaded file, but one journal at a time. `gft history` joins all of them read-only, so a re-run, a mirror rebuild, or an audit can answer "where did these bytes go" without re-uploading anything:
+
+```bash
+# Hash one local file and look it up across every journal under the state root:
+gft history ./big.iso --root ~/.local/state/gofile-tool --json
+
+# Query explicitly when the file is gone but the digests are known:
+gft history --root /srv/gft/jobs --size 4718592 --sha256 HEX --limit 5 --json
+```
+
+- SQLite journals are opened `mode=ro`, JSON snapshots are only decoded; the command never takes a writer lock, never repairs, and never deletes.
+- The walk stops at depth `4`, skips vendor directories (`node_modules`, `.venv`, `__pycache__`, ...) and refuses symlinked journals; corrupt, locked, or foreign journals are listed under `journals_skipped` with a reason instead of failing the query.
+- Matches carry the journal path, backend, job-relative `path`, `state`, `file_id`, both digests, `size`, and the journal modification time, newest journal first.
+
 ### One process, many schedules (`gft daemon`)
 
 Save this as `daemon.json` — every job is an exact command line plus an interval:

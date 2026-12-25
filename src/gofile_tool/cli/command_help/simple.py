@@ -54,6 +54,19 @@ def _configure_content_help(
         usage_args.extend(("[DIRECTORY]", "[--apply]"))
         allowed.add("apply")
         return True, "DIRECTORY"
+    elif canonical == "history":
+        usage_args.extend(
+            (
+                "[FILE]",
+                "[--root DIRECTORY]",
+                "[--size BYTES]",
+                "[--sha256 HEX]",
+                "[--md5 HEX]",
+                "[--limit N]",
+            )
+        )
+        allowed.update({"root", "size", "sha256", "md5", "limit"})
+        return True, "FILE"
     elif canonical == "cleanup":
         usage_args.extend(("[DIRECTORY]", "[--older-than DURATION]", "[--apply]"))
         allowed.update({"apply", "older_than"})

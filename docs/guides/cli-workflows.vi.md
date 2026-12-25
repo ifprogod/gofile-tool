@@ -226,6 +226,22 @@ gft schedule-recipe daemon --config-file /etc/gofile-tool/daemon.json --json
 - `daemon` là recipe service duy nhất: bắt buộc `--config-file` (`gft daemon run` không có config bị từ chối) và từ chối `--every`/`--at`, vì daemon tự giữ interval của từng job. Nó sinh `Type=simple` với `Restart=always`/`RestartSec=5s` và `KillSignal=SIGTERM` trên systemd, `RunAtLoad`/`KeepAlive` trên launchd, và task `/sc onstart /rl highest` trên Windows. `~` trong đường dẫn config được mở rộng sẵn; trong unit đã sinh hãy dùng đường dẫn tuyệt đối.
 - Nền tảng: `systemd` (mặc định; `.service` + `.timer`, `systemctl --user enable --now`), `launchd` (plist vào `~/Library/LaunchAgents/`), `windows` (`schtasks /create` trong một file `.cmd`).
 
+### File này đã upload chưa? (`gft history`)
+
+Journal của job vốn đã ghi content id từ xa và digest của từng file đã upload, nhưng chỉ một journal mỗi lần. `gft history` join tất cả theo kiểu chỉ-đọc, nên khi chạy lại, dựng lại mirror hay kiểm toán đều trả lời được "byte này đã đi đâu" mà không phải upload lại:
+
+```bash
+# Băm một file cục bộ rồi tra trên mọi journal dưới state root:
+gft history ./big.iso --root ~/.local/state/gofile-tool --json
+
+# Tra trực tiếp khi file đã mất nhưng còn biết digest:
+gft history --root /srv/gft/jobs --size 4718592 --sha256 HEX --limit 5 --json
+```
+
+- Journal SQLite được mở `mode=ro`, snapshot JSON chỉ được giải mã; lệnh không bao giờ lấy writer lock, không sửa và không xóa gì.
+- Bước quét dừng ở độ sâu `4`, bỏ qua thư mục vendor (`node_modules`, `.venv`, `__pycache__`, ...) và từ chối journal là symlink; journal hỏng, bị khóa hoặc lạ được liệt kê trong `journals_skipped` kèm lý do thay vì làm hỏng truy vấn.
+- Mỗi kết quả mang đường dẫn journal, backend, `path` tương đối trong job, `state`, `file_id`, cả hai digest, `size` và thời điểm sửa journal, journal mới nhất trước.
+
 ### Một tiến trình, nhiều lịch (`gft daemon`)
 
 Lưu nội dung sau thành `daemon.json` — mỗi job là một dòng lệnh chính xác kèm interval:
