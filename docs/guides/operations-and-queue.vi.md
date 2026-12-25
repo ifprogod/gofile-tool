@@ -227,7 +227,25 @@ một đích bị lỗi, `--forward` giữ thứ tự đầu vào, `--offset N` 
 `command: "check-downloads"`; entry point độc lập `gft-check-downloads` là cùng chương trình.
 Không có bảo đảm giữ lại payload tạm nào sau lượt chạy.
 
-## 7. Xác minh phát hành và triển khai
+## 7. Dashboard journal chỉ-đọc (`gft webui`)
+
+```bash
+# Console loopback với cổng ngẫu nhiên và token riêng từng tiến trình:
+gft webui --root ~/.local/state/gofile-tool
+# Cổng cố định, thoát sau request thành công đầu tiên (dùng cho smoke check):
+gft webui --root ./state --port 8787 --once
+# Cùng phép tra cứu nhưng bằng JSON, không mở trình duyệt:
+gft history ./big.iso --root ./state --json
+```
+
+`gft webui` phục vụ `/` (khung công khai, không kèm dữ liệu), `/api/health`, `/api/jobs` và
+`/api/history`; mọi lời gọi `/api/*` cần header `X-GFT-Token` in ra lúc khởi động, nên một tab
+trình duyệt đang mở không tự đọc được journal. Console **không** ghi, sửa hay xóa gì — nó chỉ hiển
+thị những gì `gft job-status`, `gft job-reconcile` và `gft history` đã báo. Bind địa chỉ không phải
+loopback cần `--allow-remote` kèm `GFT_WEB_TOKEN` đủ mạnh, bind wildcard vẫn bị từ chối; hãy đặt sau
+reverse proxy TLS, đừng mở trực tiếp ra internet.
+
+## 8. Xác minh phát hành và triển khai
 
 Hãy kiểm chứng OS đích, quyền filesystem, các extra tùy chọn (`quickjs`, `crypto`, `browser`,
 `mcp`, `http2`, `zstd`, `keyring`) và profile seccomp container trước khi chạy production không

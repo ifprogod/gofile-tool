@@ -56,6 +56,7 @@ GROUPS = {
         "job-reconcile",
         "clean-locks",
         "history",
+        "webui",
         "cleanup",
         "skill",
         "schema",

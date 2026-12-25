@@ -64,6 +64,23 @@ for it yet. Nothing here has been promoted to a release.
   `FILESYSTEM_ERROR`. `filesystem_guard` keeps reporting the guard the process
   actually has.
 
+### Fixed
+
+- **Documentation audit (PR #149):** the docs tree was re-measured against the code and
+  corrected. `README.md`/`README.vi.md`, `docs/development/architecture.{md,vi.md}`,
+  `testing.{md,vi.md}` and `workspace.{md,vi.md}` had drifted to three different module counts
+  (`244`/`292`/`323`); they now report one measured set (`275` runtime modules in `45` packages;
+  `336` test modules — unit `272`, contract `29`, security `21`, integration `14`) and a new
+  contract test fails when the numbers stop matching the tree. `CITATION.cff` moves from `0.2.4`
+  to the released `0.2.6`, the `0.2.6` changelog/roadmap dates now match tag `v0.2.6`
+  (`2026-12-25`), `docs/ROADMAP.{md,en.md}` gained the unreleased `0.2.7` section, the two doc
+  indexes and `docs/llms.txt` link the Free vs Premium and Gofile API audit pages that were
+  reachable only from the sidebar, `docs/guides/operations-and-queue.{en,vi}.md` documents
+  `gft webui`, `docs/development/workspace.{md,vi.md}` documents the `web/` site and the missing
+  `static.yml` workflow, `gft commands`/`gft examples` now list `webui`, and the missing spaces
+  after numbers in `docs/reference/cli-options.vi.md`, `README.vi.md` and three more VI pages are
+  gone.
+
 ### Changed
 
 - **Manual-web error hints (PR #142):** `error-notFound` and a bare `HTTP 404` now
@@ -73,7 +90,7 @@ for it yet. Nothing here has been promoted to a release.
   `error-field`/`error-contentsId`/`error-tags` name `gft schema` and offer the web UI
   as the fallback while accepted values are unclear. Neither hint echoes the response
   body, and both are translated into Vietnamese through the segment catalog.
-## 0.2.6 — 2026-12-20
+## 0.2.6 — 2026-12-25
 
 ### Added
 
@@ -124,14 +141,14 @@ for it yet. Nothing here has been promoted to a release.
   `Gofile.reset_token()` and `AsyncGofile.reset_token()`; loopback wire tests pin the
   route, empty body, bearer auth and token redaction. MCP/web deliberately unchanged.
 - **Free vs Premium account guide (PR #115):** a new tested guide (`docs/guides/free-vs-premium.{en,vi}`)
-  records the official tier limits (ephemeral ~10-day storage,100 GB /30-day per-IP traffic,
+  records the official tier limits (ephemeral ~10-day storage, 100 GB / 30-day per-IP traffic,
  10,000-content cap, subscription vs pay-as-you-go pricing), which `gft` commands work on which
   tier (including the Premium-only endpoints: listings, search, copy, move, import, direct links),
-  the observed429 behaviour at `--segments ≥ 32`, and a same-host guest-vs-premium performance
-  table from the2026-12-23 live session; registered in the site sidebar (EN+VI).
+  the observed 429 behaviour at `--segments ≥ 32`, and a same-host guest-vs-premium performance
+  table from the 2026-12-23 live session; registered in the site sidebar (EN+VI).
 - **Tier-aware diagnostics for free vs Premium accounts (PR #114):** `gft account` now
-  appends a warning on guest/standard tiers (ephemeral ~10-day storage,100 GB /30-day
-  per-IP traffic,10,000-content cap, and the Premium-only API operations), `gft quota`
+  appends a warning on guest/standard tiers (ephemeral ~10-day storage, 100 GB / 30-day
+  per-IP traffic, 10,000-content cap, and the Premium-only API operations), `gft quota`
   reports the pay-as-you-go credit balance and rates on premium accounts while clearing
   the free-tier reference fields, and `error-notPremium` / `error-limits` messages now
   name the likely cause (Premium-only operation, or quota exceeded — see `gft quota`).

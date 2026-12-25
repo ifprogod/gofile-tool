@@ -19,6 +19,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.6`** (`0.2.6` là bản PyPI gần nhấ
 - [Bắt đầu trong 5 phút: upload và tải file đầu tiên](guides/quickstart.vi.md)
 - [Thẻ lệnh nhanh: 10 lệnh dùng mỗi ngày](guides/cheatsheet.vi.md) · [English cheat sheet](guides/cheatsheet.en.md)
 - [Cài đặt, extras, nâng cấp và gỡ bỏ](guides/installation.vi.md)
+- [Tài khoản Free vs Premium: hạn mức từng tier và lệnh nào chạy được ở tier nào](guides/free-vs-premium.vi.md)
 - [Tải lên Gofile từ dòng lệnh](guides/cli-upload.vi.md)
 - [Tải xuống từ dòng lệnh](guides/downloads.vi.md)
 - [Quy trình CLI: sync, streaming, mã hóa, sao lưu](guides/cli-workflows.vi.md)
@@ -40,6 +41,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.6`** (`0.2.6` là bản PyPI gần nhấ
 - [CLI Options Catalog: sinh tự động từ toàn bộ runtime parsers (`0.2.6`)](reference/cli-options.md).
 - [Automation Contract: JSON Schema v1, exit codes, i18n EN/VI và SDK errors](reference/automation_contract.md).
 - [Giới hạn runtime: mọi trần số, phạm vi cờ và kích thước bộ đệm (`0.2.6`)](reference/limits.md).
+- [Kiểm toán API Gofile: API công khai thực sự mở những gì](reference/gofile_api_audit.vi.md).
 - [Danh mục endpoint công khai Gofile và mức hỗ trợ client](reference/gofile_api_inventory.vi.md).
 - [Docker, QuickJS/Chromium sandbox và giới hạn container](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 

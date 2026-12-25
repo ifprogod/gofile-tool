@@ -245,7 +245,7 @@ Default: `False`.
 
 #### `--chunk-size`
 
-pack-upload: chunk size >=1MiB (mặc định 64MiB; pack parity nâng nó trên128 mảnh)
+pack-upload: chunk size >=1MiB (mặc định 64MiB; pack parity nâng nó trên 128 mảnh)
 
 Default: `67108864`.
 
@@ -659,7 +659,7 @@ Default: `False`.
 
 #### `--token-pool`
 
-đọc file pool đa-token riêng tư để xoay vòng429 và quota gộp
+đọc file pool đa-token riêng tư để xoay vòng 429 và quota gộp
 
 #### `--token-keyring`
 
@@ -715,7 +715,7 @@ file credential riêng tư, create-only trừ khi --force
 
 #### `--force`
 
-cho phép --export-token ghi đè file đã có (vẫn giữ0600)
+cho phép --export-token ghi đè file đã có (vẫn giữ 0600)
 
 Default: `False`.
 
@@ -735,11 +735,11 @@ Default: `30`.
 
 #### `--deadline`
 
-deadline cứng CLI tính bằng giây (mặc định:7200 cho truyền tải,300 lệnh khác)
+deadline cứng CLI tính bằng giây (mặc định: 7200 cho truyền tải, 300 lệnh khác)
 
 #### `-r / --retries`
 
-số retry,0..100: GET, upload bị từ chối429/5xx hoặc chưa gửi, và tạo guest với --retry-guest; mutation mơ hồ không bị replay
+số retry, 0..100: GET, upload bị từ chối 429/5xx hoặc chưa gửi, và tạo guest với --retry-guest; mutation mơ hồ không bị replay
 
 Default: `2`.
 
@@ -803,11 +803,11 @@ Default: `'cyan'`.
 
 #### `--width`
 
-số cột terminal,40..1000; mặc định auto
+số cột terminal, 40..1000; mặc định auto
 
 #### `--rows`
 
-số dòng bảng tối đa,1..100000; mặc định50
+số dòng bảng tối đa, 1..100000; mặc định 50
 
 Default: `50`.
 
@@ -827,7 +827,7 @@ usage: gft check [LIST_FILE] [-p PROFILE] [OPTIONS]
 
 #### `list_file`
 
-code/URL UTF-8, mỗi dòng một cái; tối đa1.000.000 entry
+code/URL UTF-8, mỗi dòng một cái; tối đa 1.000.000 entry
 
 ### options
 
@@ -847,11 +847,11 @@ Default: `'cyan'`.
 
 #### `--width`
 
-số cột terminal,40..1000; mặc định auto
+số cột terminal, 40..1000; mặc định auto
 
 #### `--rows`
 
-số dòng bảng tối đa,1..100000; mặc định50
+số dòng bảng tối đa, 1..100000; mặc định 50
 
 Default: `50`.
 
@@ -885,13 +885,13 @@ Default: `False`.
 
 #### `-j / --jobs`
 
-link đồng thời,1..256; mặc định tuần tự
+link đồng thời, 1..256; mặc định tuần tự
 
 Default: `1`.
 
 #### `-w / --workers`
 
-file song song mỗi link,1..1024; jobs*workers <=4096
+file song song mỗi link, 1..1024; jobs*workers <=4096
 
 Default: `4`.
 
@@ -965,7 +965,7 @@ Default: `'~/.cache/gofile-tool/download-checks'`.
 
 #### `--min-free-bytes`
 
-biên an toàn dung lượng trống, mặc định64 MiB
+biên an toàn dung lượng trống, mặc định 64 MiB
 
 Default: `67108864`.
 
@@ -989,13 +989,13 @@ bật kiểm hash (ghi đè profile)
 
 #### `--rate / --limit-rate`
 
-payload bytes/giây dùng chung,0 không giới hạn
+payload bytes/giây dùng chung, 0 không giới hạn
 
 Default: `0`.
 
 #### `--deadline`
 
-giây hợp tác toàn lượt chạy, mặc định7200
+giây hợp tác toàn lượt chạy, mặc định 7200
 
 Default: `7200`.
 
@@ -1103,7 +1103,7 @@ Default: `False`.
 
 #### `--jobs`
 
-drain: job song song,1..128; run thực thi đúng một job
+drain: job song song, 1..128; run thực thi đúng một job
 
 Default: `1`.
 
@@ -1206,11 +1206,11 @@ Default: `'cyan'`.
 
 #### `--width`
 
-số cột terminal,40..1000; mặc định auto
+số cột terminal, 40..1000; mặc định auto
 
 #### `--rows`
 
-số dòng bảng tối đa,1..100000; mặc định50
+số dòng bảng tối đa, 1..100000; mặc định 50
 
 Default: `50`.
 
@@ -1287,11 +1287,11 @@ Default: `'cyan'`.
 
 #### `--width`
 
-số cột terminal,40..1000; mặc định auto
+số cột terminal, 40..1000; mặc định auto
 
 #### `--rows`
 
-số dòng bảng tối đa,1..100000; mặc định50
+số dòng bảng tối đa, 1..100000; mặc định 50
 
 Default: `50`.
 
@@ -1368,11 +1368,11 @@ Default: `'cyan'`.
 
 #### `--width`
 
-số cột terminal,40..1000; mặc định auto
+số cột terminal, 40..1000; mặc định auto
 
 #### `--rows`
 
-số dòng bảng tối đa,1..100000; mặc định50
+số dòng bảng tối đa, 1..100000; mặc định 50
 
 Default: `50`.
 

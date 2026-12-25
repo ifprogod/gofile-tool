@@ -229,7 +229,25 @@ command emits the v1 JSON envelope with `command: "check-downloads"`; the standa
 `gft-check-downloads` entry point is the same program. There is no retention guarantee for the
 temporary payloads beyond the run.
 
-## 7. Release and deployment verification
+## 7. Read-only journal dashboard (`gft webui`)
+
+```bash
+# Loopback console with an ephemeral port and a per-process access token:
+gft webui --root ~/.local/state/gofile-tool
+# Fixed local port, exit after the first successful request (smoke checks):
+gft webui --root ./state --port 8787 --once
+# The same lookup as JSON, without opening a browser:
+gft history ./big.iso --root ./state --json
+```
+
+`gft webui` serves `/` (a public shell with no data), `/api/health`, `/api/jobs` and
+`/api/history`; every `/api/*` call requires the `X-GFT-Token` header printed at startup, so an
+open browser tab cannot read journals on its own. The console never writes, repairs or deletes —
+it is a viewer for what `gft job-status`, `gft job-reconcile` and `gft history` already report.
+Binding a non-loopback address needs `--allow-remote` plus a strong `GFT_WEB_TOKEN`, and wildcard
+binds stay refused; put it behind a TLS reverse proxy, not directly on the internet.
+
+## 8. Release and deployment verification
 
 Validate your target OS, filesystem permissions, optional extras (`quickjs`, `crypto`, `browser`,
 `mcp`, `http2`, `zstd`, `keyring`), and container seccomp profile before unattended production

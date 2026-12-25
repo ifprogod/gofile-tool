@@ -4,7 +4,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 
 ## 1. Bố cục kho
 
-- `src/gofile_tool/`: `244` module runtime kiểu chặt (`201` module cộng `43` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
+- `src/gofile_tool/`: `275` module runtime kiểu chặt (`230` module cộng `45` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
 
   ```text
   src/gofile_tool/
@@ -28,26 +28,26 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `292` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `336` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/
   ├── conftest.py                 # fixture dùng chung; mọi thư mục là package
-  ├── contract/                   # 28 hợp đồng kho
+  ├── contract/                   # 29 hợp đồng kho
   │   ├── docs/                   #   6  liên kết, anchor, ví dụ, limits, badge, phạm vi type
   │   ├── layout/                 #   2  bố cục này và gương skill, thực thi dưới dạng test
   │   ├── release/                #   7  artifact, provenance, SBOM, đồng bộ phiên bản, sdist reproducible, pin
   │   ├── security/               #   3  container, context Docker, waiver Bandit
-  │   └── tooling/                #  10  task runner, action CI, lock, cổng type, guard optional-extra, báo cáo
-  ├── unit/                       # 228 module gương src/gofile_tool/
+  │   └── tooling/                #  11  task runner, action CI, lock, cổng type, guard optional-extra, báo cáo
+  ├── unit/                       # 272 module gương src/gofile_tool/
   │   ├── api/ authentication/ client/ controlplane/ gateways/ i18n/
   │   ├── cli/ (+ engine/ presentation/ supervisor/)
   │   ├── filesystem/ (+ store/)  integrations/ (+ mcp/)
   │   ├── jobs/ observability/ plugins/ skill/ storage/ webui/
   │   ├── transfers/ (+ download/ pack/ upload/)
   │   └── test_<module>.py        #   async_client, diagnostics, hardening, package cấp root
-  ├── security/                   # 20 test đối kháng và theo property
-  ├── integration/                # 12 test tiến trình, wire, benchmark và phiên MCP
+  ├── security/                   # 21 test đối kháng và theo property
+  ├── integration/                # 14 test tiến trình, wire, benchmark và phiên MCP
   ├── fixtures/                   # service.py, proxy.py
   └── support/                    # ctx_response.py download_queue.py gateway.py http.py lfs_agent.py mcp_server.py pack_manifest.py repo_client.py webdav.py
   ```
@@ -55,9 +55,10 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 - `examples/`: ví dụ import-safe, kiểu chặt (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
 - `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `bench_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
 - `typings/requests_toolbelt/`: stub cho upstream package không ship metadata typing.
-- `docs/`: `README.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `assets/*`, `guides/*` (gồm `operations-and-queue.en.md`), `reference/*`, `development/*` (gồm `layout-map.md`), cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
+- `docs/`: hai index (`README.md` tiếng Việt, `README.en.md` tiếng Anh), `index.en.md` / `index.vi.md` (trên site được thay bằng landing page viết tay), `ROADMAP.md` / `ROADMAP.en.md`, `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (gồm `operations-and-queue.en.md`), `reference/*`, `development/*` (gồm `layout-map.md`), `ecosystem/*`, cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
 - `docker/` và `constraints/`: `seccomp-chromium.json`, `docker/README.md` và file constraint Linux hash-pinned (`quality-py313-linux`, `release-py313-linux`).
-- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`.
+- `web/`: site tài liệu Astro/Starlight (`astro.config.mjs` chứa sidebar, `scripts/sync-docs.mjs` sinh `src/content/docs/` từ `docs/`, `scripts/check-routes.mjs` và `scripts/verify-built-redirects.mjs` kiểm route, `src/landing/` landing page viết tay). `src/content/docs/` và `public/assets/` là output sinh tự động: không sửa tay, chạy `npm run sync` trong `web/`. Site được build và deploy lên GitHub Pages bởi `.github/workflows/static.yml` ở mỗi lần push `main`.
+- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml` và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
 
 ## 2. Hợp đồng bố cục và bản đồ đường dẫn
 
