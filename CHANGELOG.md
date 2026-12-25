@@ -13,6 +13,53 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Container image publishing (PR #142):** `.github/workflows/docker-publish.yml`
+  builds the root `Dockerfile` from the tag commit on every `v*` tag, refuses a tag that
+  disagrees with `pyproject.toml`, smoke-tests the image offline
+  (`docker run --rm --network none --read-only --tmpfs /tmp … --version`), and pushes
+  `ghcr.io/<owner>/<repo>:<tag>` plus `:latest` with the workflow token through raw
+  `docker login/build/push` — no third-party action ever sees the registry credential.
+  `workflow_dispatch` builds and verifies but never pushes.
+- **Supervised `daemon` schedule recipe (PR #142):** `gft schedule-recipe daemon
+  --config-file FILE` renders one long-lived service around `gft daemon run`:
+  `Type=simple`, `Restart=always`, `RestartSec=5s`, `KillSignal=SIGTERM` with
+  `After=network-online.target` on systemd, `RunAtLoad`/`KeepAlive` on launchd, and
+  `schtasks /sc onstart /rl highest` on Windows. The recipe requires `--config-file`
+  (a config-less `gft daemon run` is rejected), expands `~`, refuses `--every`/`--at`
+  because the daemon owns each job's interval, and the option is now advertised and
+  accepted by `schedule-recipe` under the shared option policy.
+- **Opt-in live drift detector (PR #143, issue #134):**
+  `tools/smoke/validate_live_cycle.py` runs the shortest cycle that notices a moved
+  route or renamed field — account, upload, info, download, verify (SHA-256),
+  quota, delete — against a throwaway guest fixture, touching only the file it
+  creates; `--plan` prints the sequence with no network access, `--new-account` mints
+  a guest account, and the JSON report records per-step status and latency, both
+  digests, and `website_script_sha256`. `.github/workflows/smoke-live.yml` runs it on
+  `workflow_dispatch` only with the guest-scoped `GOFILE_SMOKE_TOKEN` secret (or a
+  minted account), offers an account/quota-only probe, fails on the first broken
+  step, and uploads the report.
+- **`gft history` (PR #144):** one read-only index over every job journal below
+  `--root`. A `FILE` target hashes that file once and queries with its size, SHA-256,
+  and MD5; `--size`/`--sha256`/`--md5`/`--limit` query explicitly. SQLite journals
+  open `mode=ro` (with an `immutable` fallback for a locked WAL directory), JSON
+  snapshots are only decoded, symlinked journals and vendor directories are skipped,
+  the walk stops at depth 4, and corrupt or foreign journals are reported under
+  `journals_skipped` instead of failing the query. Matches carry the journal path,
+  backend, job-relative path, state, `file_id`, both digests, size, and the journal
+  modification time, newest journal first.
+- **Read-only journal dashboard (PR #145):** `gft webui --root DIR` turns the local
+  console into a dashboard over the journal tree. `/api/jobs` summarizes every
+  journal (file count per state, backend, modification time) and
+  `/api/history?size=&sha256=&md5=` answers the same lookup as `gft history`. Every
+  `/api/*` response still requires the `X-GFT-Token` header, the public shell carries
+  no data and keeps its self-only CSP, cells are built with `textContent`, and the
+  console cannot write, repair, or delete a journal.
+- **`PLATFORM_SUPPORT` doctor check (PR #146, issue #94):** `gft doctor --local`
+  reports whether this platform is supported — `ok` on Linux and macOS, a warning
+  elsewhere that names issue #94, points at WSL2 or a Linux container, and states
+  that planning and `--dry-run` still work while transfers may fail with
+  `FILESYSTEM_ERROR`. `filesystem_guard` keeps reporting the guard the process
+  actually has.
 - **Documentation sync (PR #138):** developer docs now list the complete
   `tools/quality` inventory and both language scanners of the `docs` gate
   (`scan_vi_cli_reference`, `scan_doc_pairs`); verification counts refreshed
@@ -160,6 +207,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Changed
 
+- **Manual-web error hints (PR #142):** `error-notFound` and a bare `HTTP 404` now
+  explain that one answer covers a mistyped id, a deleted id, and a folder the expiry
+  policy already emptied, then point at `https://gofile.io/d/CONTENT_ID` for a manual
+  check and `gft tree --json` for what the current token can still reach;
+  `error-field`/`error-contentsId`/`error-tags` name `gft schema` and offer the web UI
+  as the fallback while accepted values are unclear. Neither hint echoes the response
+  body, and both are translated into Vietnamese through the segment catalog.
 - **Dependency refresh (PRs #121–#126):** `mypy` 2.5.0, `coverage` 7.18.0,
   `zstandard` 0.26.0, `hypothesis` 6.177.1 and `cyclonedx-bom` 9.0.2 (the
   release SBOM pin is now derived from `constraints/release-py313-linux.in`),
