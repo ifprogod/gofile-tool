@@ -37,18 +37,30 @@ def test_cleanup_dispatch_defaults_to_preview(
     from gofile_tool.cli.expansion_handlers import dispatch_local
 
     calls: list[tuple[object, bool, float]] = []
+    journal_calls: list[tuple[bool, float]] = []
 
     def cleanup(target: object, *, apply: bool, older_than: float) -> dict[str, Any]:
         calls.append((target, apply, older_than))
-        return {"applied": apply, "older_than": older_than}
+        return {"applied": apply, "older_than": older_than, "removed": 0}
+
+    def journals(*, apply: bool, older_than: float) -> dict[str, Any]:
+        journal_calls.append((apply, older_than))
+        return {"applied": apply, "older_than": older_than, "removed": 0}
 
     monkeypatch.setattr("gofile_tool.jobs.temp_downloads.cleanup.cleanup_temp_dirs", cleanup)
+    monkeypatch.setattr("gofile_tool.jobs.temp_downloads.cleanup.cleanup_resume_journals", journals)
     target = str(tmp_path)
-    preview = Namespace(cmd="cleanup", target=target, older_than=3600)
-    assert dispatch_local(preview) == {"applied": False, "older_than": 3600.0}
-    applied = Namespace(cmd="cleanup", target=target, apply=True)
-    assert dispatch_local(applied) == {"applied": True, "older_than": 86400.0}
-    assert calls == [(target, False, 3600.0), (target, True, 86400.0)]
+    preview = dispatch_local(Namespace(cmd="cleanup", target=target, older_than=3600))
+    assert preview["applied"] is False and preview["older_than"] == 3600.0
+    assert preview["resume_journals"]["older_than"] == 2592000.0
+    applied = dispatch_local(Namespace(cmd="cleanup", target=target, apply=True))
+    assert applied["applied"] is True and applied["older_than"] == 86400.0
+    custom = dispatch_local(
+        Namespace(cmd="cleanup", target=target, apply=False, resume_older_than=1234)
+    )
+    assert custom["resume_journals"]["older_than"] == 1234.0
+    assert calls == [(target, False, 3600.0), (target, True, 86400.0), (target, False, 86400.0)]
+    assert journal_calls == [(False, 2592000.0), (True, 2592000.0), (False, 1234.0)]
 
 
 def test_extended_dispatch_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

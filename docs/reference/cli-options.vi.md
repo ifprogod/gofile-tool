@@ -219,6 +219,12 @@ cleanup: chỉ xóa thư mục tạm đã nghỉ ngần này lâu (mặc định
 
 Default: `86400`.
 
+#### `--resume-older-than`
+
+cleanup: chỉ xóa journal resume của pack-upload đã nghỉ ngần này lâu (mặc định 30 ngày)
+
+Default: `2592000`.
+
 #### `--summary`
 
 job-status: chỉ báo số đếm, không giải mã từng row file

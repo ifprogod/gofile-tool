@@ -68,8 +68,15 @@ def _configure_content_help(
         allowed.update({"root", "size", "sha256", "md5", "limit"})
         return True, "FILE"
     elif canonical == "cleanup":
-        usage_args.extend(("[DIRECTORY]", "[--older-than DURATION]", "[--apply]"))
-        allowed.update({"apply", "older_than"})
+        usage_args.extend(
+            (
+                "[DIRECTORY]",
+                "[--older-than DURATION]",
+                "[--resume-older-than DURATION]",
+                "[--apply]",
+            )
+        )
+        allowed.update({"apply", "older_than", "resume_older_than"})
         return True, "DIRECTORY"
     elif canonical == "cache":
         usage_args.append("[stats|purge]")

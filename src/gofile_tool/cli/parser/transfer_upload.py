@@ -69,6 +69,13 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         help="cleanup: only remove temp directories idle this long (default 24h)",
     )
     transfer.add_argument(
+        "--resume-older-than",
+        metavar="DURATION",
+        type=duration,
+        default=2592000,
+        help="cleanup: only remove pack-upload resume journals idle this long (default 30d)",
+    )
+    transfer.add_argument(
         "--summary",
         action="store_true",
         help="job-status: report counts only, without decoding every file row",
