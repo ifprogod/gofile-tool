@@ -204,7 +204,7 @@ trong `{tempdir}/gft-locks-{uid}` (`0700`), tên
 legacy dưới đích tùy chọn và trả `{removed, busy, paths}`; khóa vẫn còn giữ được đếm là `busy`
 và được để nguyên.
 
-`gft cleanup` là nửa còn lại của cùng việc dọn dẹp: xem trước (và xóa khi có `--apply`) thư mục tạm
+`gft cleanup` hoàn tất cùng công việc vệ sinh trạng thái cục bộ: xem trước (và xóa khi có `--apply`) thư mục tạm
 `gft-download-check-*` mồ côi (`--older-than`, mặc định `24h`) cùng nhật ký resume `pack-upload` cũ
 trong `$XDG_STATE_HOME/gofile-tool` (`--resume-older-than`, mặc định `30d`), báo trong khoá
 `resume_journals`. `journal.jsonl` telemetry, file khóa và symlink không bao giờ là ứng viên, và

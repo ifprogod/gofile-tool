@@ -7,10 +7,10 @@ kiểm thử thứ khác. `tests/contract/layout/` ép kết quả này.
 ## 0. Quy ước đặt tên (đợt rà soát 2026-12-20)
 
 Đây là chuẩn mà mọi đường dẫn trong kho phải theo; đợt rà soát đã đổi tên các trường hợp lệch chuẩn
-thay vì để chúng tồn tại như ngoại lệ.
+thay vì ghi chúng thành ngoại lệ thường trực.
 
-**Module Python** — danh từ (hoặc cụm danh từ) nêu vai trò trong miền nghiệp vụ, không dùng từ chỉ
-trạng thái hay sắc thái:
+**Module Python** — danh từ (hoặc cụm danh từ) nêu vai trò trong miền nghiệp vụ, không nêu trạng
+thái triển khai:
 
 | Quy tắc | Đã áp dụng trong đợt này |
 |---|---|
@@ -34,7 +34,7 @@ trạng thái hay sắc thái:
 
 - `jobs/temp_downloads/` — tên nói đúng thứ tính năng tạo ra (thư mục download tạm dùng một lần cho
   `gft check`) và khớp từ vựng `gft cleanup` đã có trong CLI lẫn tài liệu; đây là vai trò miền, không
-  phải từ chỉ sắc thái.
+  phải trạng thái triển khai.
 - `tests/unit/cli/test_cli.py` — test CLI ở mức entrypoint; tên chung khớp với module nó phủ
   (`cli/commands.py` không có chủ thể hẹp hơn).
 - `cli/units.py`, `cli/vocabulary.py` — module một mục đích, tên chính là toàn bộ hợp đồng.
@@ -198,7 +198,7 @@ dẫn di chuyển duy nhất mà bản đồ này không liệt kê.
 ## 4. Suite test tách theo package sau `0.2.3 beta thử nghiệm 5`
 
 Các suite đa-theme của `0.2.3 beta thử nghiệm 5` được tách để mỗi module phủ một package runtime
-hoặc một tính năng; `tests/regression/` đã biến mất. Đường dẫn cột phải là hiện tại.
+hoặc một tính năng; `tests/regression/` đã được loại bỏ. Đường dẫn cột phải là hiện tại.
 
 | `0.2.3 beta thử nghiệm 5` path | Current paths |
 |---|---|

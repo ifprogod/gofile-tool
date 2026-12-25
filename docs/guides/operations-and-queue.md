@@ -205,7 +205,7 @@ advisory files in `{tempdir}/gft-locks-{uid}` (`0700`), named
 files under the optional target, and returns `{removed, busy, paths}`; a lock that is still held
 is counted as `busy` and left alone.
 
-`gft cleanup` is the other half of the same hygiene: it previews (and with `--apply` removes)
+`gft cleanup` completes the same local-state hygiene: it previews (and with `--apply` removes)
 orphaned `gft-download-check-*` temp directories (`--older-than`, default `24h`) and stale
 `pack-upload` resume journals under `$XDG_STATE_HOME/gofile-tool` (`--resume-older-than`, default
 `30d`), reporting them under `resume_journals`. The telemetry `journal.jsonl`, lock files and

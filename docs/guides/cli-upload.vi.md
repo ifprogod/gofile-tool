@@ -120,7 +120,7 @@ Các lần chạy cùng một digest nguồn được tuần tự hóa: một fi
 lần ghi nhật ký, nên lần chạy thứ hai chờ tối đa năm giây rồi thất bại với `BUSY`
 (mã thoát `4`, `retryable: true`) thay vì ghi xen kẽ với lần cắt tỉa nhật ký; file khóa do
 tiến trình bị kill để lại không chặn gì, vì hệ điều hành thu hồi khóa cùng tiến trình.
-Mỗi digest nguồn để lại một nhật ký vĩnh viễn, nên `gft cleanup` dọn các nhật ký cũ theo tuổi
+Mỗi digest nguồn giữ lại một nhật ký cho tới khi thư mục trạng thái bị xoá, nên `gft cleanup` dọn các nhật ký cũ theo tuổi
 (`--resume-older-than`, mặc định `30d`; mặc định chỉ xem trước, phải có `--apply` mới xóa):
 
 ```bash
