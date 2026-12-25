@@ -17,9 +17,9 @@
 
 **English (default)** · [Tiếng Việt](README.vi.md) · [Documentation index](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Discussions](https://github.com/ifprogod/gofile-tool/discussions)
 
-![Terminal session running gft 0.2.5: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
+![Terminal session running gft 0.2.6: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
 
-*A real screen recording of `gft 0.2.5`: a live upload to gofile.io and a verified download back, captured in a single terminal session.*
+*A real screen recording of `gft 0.2.6`: a live upload to gofile.io and a verified download back, captured in a single terminal session.*
 
 ## Start in 5 minutes
 
@@ -33,7 +33,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD
 
 For AI agents: `gft-mcp` (MCP server, up to 10 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
-**Latest PyPI release: `0.2.5` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
+**Latest PyPI release: `0.2.6` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -90,7 +90,7 @@ I got frustrated enough to write my own, and I wrote it **for agents first, for 
 - **Verify, never guess.** Downloads check size and MD5; uploads hash SHA-256/MD5; `gft verify` checks the SHA-256 of a downloaded file.
 - **No bypassing.** The tool only does what your account is allowed to do: it does not circumvent private, password, Premium or quota restrictions.
 
-The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
+The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
 
 ## 2. Project name and scope
 
@@ -114,7 +114,7 @@ private/password/Premium/frozen gates or account limits, access is
 
 > **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
 
-| Area | Capability (`0.2.5`) |
+| Area | Capability (`0.2.6`) |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
@@ -237,7 +237,7 @@ brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Li
 
 ## 8. Quick start
 
-![Terminal session running gft 0.2.5: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
+![Terminal session running gft 0.2.6: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
 
 ```bash
 gft info CONTENT_ID --json
@@ -327,7 +327,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 13. Bandwidth, retries, timeouts, cancellation
 
-| Flag | Default | Scope (`0.2.5`) |
+| Flag | Default | Scope (`0.2.6`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |
@@ -553,7 +553,7 @@ through the private channel described in [SECURITY.md](SECURITY.md).
 
 ## 24. Terminal presentation and performance
 
-A real screen recording of `gft 0.2.5` is at the [top of this README](docs/assets/quickstart.gif), and the live upload bar is [right below](docs/assets/progress-bar.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
+A real screen recording of `gft 0.2.6` is at the [top of this README](docs/assets/quickstart.gif), and the live upload bar is [right below](docs/assets/progress-bar.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
 
 ![Terminal session showing the live upload bar advancing file by file during a real recursive upload](docs/assets/progress-bar.gif)
 

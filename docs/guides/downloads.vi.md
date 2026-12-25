@@ -1,4 +1,4 @@
-# Tải xuống từ dòng lệnh (`0.2.5`)
+# Tải xuống từ dòng lệnh (`0.2.6`)
 
 `gft download` (biệt danh `dl`) kéo các tệp truy cập được về đích cục bộ
 **mà không ghi đè âm thầm**: đường dẫn tồn tại khác nội dung sẽ lỗi

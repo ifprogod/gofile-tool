@@ -1,4 +1,4 @@
-# Kiến trúc (`0.2.5`)
+# Kiến trúc (`0.2.6`)
 
 ## 1. Bản đồ module theo lớp (`244` module runtime)
 
@@ -19,7 +19,7 @@ Mọi đường dẫn tương đối so với `src/gofile_tool/`. Các package t
 | **Tích hợp MCP** | `integrations/mcp/` (`launcher`, `launcher_policy`, `policy`, `scopes`, `execution`), `integrations/mcp/server/` (`factory`, `tools_local`, `tools_remote`, `tools_upload`, `tools_repo`, `resources`, `models`, `limits`, `context`) | Server `gft-mcp` stdio hoặc `streamable-http` (MCP SDK `2.4.x`) với tối đa 10 công cụ theo quyền của operator, một resource template, kiểm tra scope, token phê duyệt dùng một lần, trần kích thước kết quả và đồng thời |
 | **Dịch vụ nền tảng** | `i18n/` (`catalog`, `segments`), `controlplane/` (`__init__`, `audit`), `plugins/` (`sdk`), `observability/`, `webui/`, `skill/` | Catalog thông điệp EN/VI khóa theo văn bản tiếng Anh nguồn; audit log chuỗi hash với principal lưu trong `<audit>.principals.json`; SDK manifest plugin; metrics không phụ thuộc thư viện, JSON event và export Prometheus; web console loopback; asset và script skill đóng gói |
 
-## 2. Luồng kiến trúc then chốt trong `0.2.5`
+## 2. Luồng kiến trúc then chốt trong `0.2.6`
 
 ### 2.1. Download `Range` đa đoạn và commit nguyên tử không rác
 

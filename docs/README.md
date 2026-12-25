@@ -1,8 +1,8 @@
-# Tài liệu gofile-tool `0.2.5` (bản trên PyPI: `0.2.5`)
+# Tài liệu gofile-tool `0.2.6` (bản trên PyPI: `0.2.6`)
 
 [English README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [README tiếng Việt](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
-Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhất): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http` / `sse` kế thừa), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), lịch sinh sẵn (`gft schedule-recipe`), daemon theo cấu hình (`gft daemon`), và các tiêu chuẩn bảo mật/kiểm chứng.
+Bộ tài liệu cho **`gofile-tool 0.2.6`** (`0.2.6` là bản PyPI gần nhất): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http` / `sse` kế thừa), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), lịch sinh sẵn (`gft schedule-recipe`), daemon theo cấu hình (`gft daemon`), và các tiêu chuẩn bảo mật/kiểm chứng.
 
 ## Bắt đầu theo nhu cầu
 
@@ -36,10 +36,10 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhấ
 
 ## Tham chiếu kỹ thuật đầy đủ
 
-- [CLI Reference: toàn bộ lệnh, alias, quyền và ví dụ (`0.2.5`)](reference/cli.md).
-- [CLI Options Catalog: sinh tự động từ toàn bộ runtime parsers (`0.2.5`)](reference/cli-options.md).
+- [CLI Reference: toàn bộ lệnh, alias, quyền và ví dụ (`0.2.6`)](reference/cli.md).
+- [CLI Options Catalog: sinh tự động từ toàn bộ runtime parsers (`0.2.6`)](reference/cli-options.md).
 - [Automation Contract: JSON Schema v1, exit codes, i18n EN/VI và SDK errors](reference/automation_contract.md).
-- [Giới hạn runtime: mọi trần số, phạm vi cờ và kích thước bộ đệm (`0.2.5`)](reference/limits.md).
+- [Giới hạn runtime: mọi trần số, phạm vi cờ và kích thước bộ đệm (`0.2.6`)](reference/limits.md).
 - [Danh mục endpoint công khai Gofile và mức hỗ trợ client](reference/gofile_api_inventory.vi.md).
 - [Docker, QuickJS/Chromium sandbox và giới hạn container](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
@@ -47,7 +47,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.5`** (`0.2.5` là bản PyPI gần nhấ
 
 - [Hướng dẫn đóng góp và quality gates](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - [Developer workflow: setup, `tools/dev.py check` và CI](development/workflow.md).
-- [Kiến trúc hệ thống, mô-đun `0.2.5`, state protocols và lazy imports](development/architecture.md).
+- [Kiến trúc hệ thống, mô-đun `0.2.6`, state protocols và lazy imports](development/architecture.md).
 - [Chiến lược kiểm thử, fixtures, coverage 100% và matrix Python](development/testing.md).
 - [Bố cục workspace và vệ sinh artifact](development/workspace.md).
 - [Bản đồ đường dẫn của đợt tái cấu trúc `0.2.3 beta thử nghiệm 5` (`131` đường dẫn đổi)](development/layout-map.md).

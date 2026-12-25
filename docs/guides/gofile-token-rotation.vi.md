@@ -1,4 +1,4 @@
-# Website token của Gofile đổi khi nào và vì sao tool tải vỡ (`0.2.5`)
+# Website token của Gofile đổi khi nào và vì sao tool tải vỡ (`0.2.6`)
 
 Nhiều tool Gofile chết trong 2026 cùng một lý do: chúng hardcode một cách sinh header `X-Website-Token`, rồi trang web đổi. Trang này giải thích token là gì, cái gì thực sự đổi, cách tự kiểm tra toolchain của bạn, và `gofile-tool` làm khác thế nào, với số đo lấy ngày `2026-12-16`, không phải phỏng đoán.
 

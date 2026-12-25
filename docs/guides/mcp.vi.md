@@ -1,4 +1,4 @@
-# MCP server (`gft-mcp` `0.2.5`): cài đặt, 10 công cụ, 4 resource + 3 prompt phân quyền và vận hành an toàn
+# MCP server (`gft-mcp` `0.2.6`): cài đặt, 10 công cụ, 4 resource + 3 prompt phân quyền và vận hành an toàn
 
 ## 1. Trạng thái và kiến trúc
 
@@ -99,7 +99,7 @@ Client cũ chỉ biết SSE kết nối tới `GET /sse` (tin nhắn gửi tới
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
-## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.5`)
+## 4. Danh mục 10 công cụ MCP và điều kiện đăng ký (`0.2.6`)
 
 | Công cụ | Cờ khởi động bắt buộc | Tham số (mặc định) | Kết quả `data` |
 |---|---|---|---|

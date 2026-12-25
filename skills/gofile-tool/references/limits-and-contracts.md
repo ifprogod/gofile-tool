@@ -1,6 +1,6 @@
-# gofile-tool v0.2.5 — Limits, Exit Codes & API Contracts
+# gofile-tool v0.2.6 — Limits, Exit Codes & API Contracts
 
-## 1. Operational ceilings (v0.2.5)
+## 1. Operational ceilings (v0.2.6)
 
 | Boundary | Value | Flag / Module |
 |---|---:|---|

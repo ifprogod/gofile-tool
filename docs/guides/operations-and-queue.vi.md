@@ -1,4 +1,4 @@
-# Vận hành offline, journal upload SQLite/JSON và download queue bền vững (`0.2.5`)
+# Vận hành offline, journal upload SQLite/JSON và download queue bền vững (`0.2.6`)
 
 [Tham chiếu CLI](../reference/cli.md) · [Hợp đồng tự động hóa](../reference/automation_contract.md) · [Giới hạn runtime](../reference/limits.md).
 
@@ -56,7 +56,7 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
   --auth-mode quickjs --token-file ./owner.token --json
 ```
 
-### 2.1. Backend journal và các trần (`0.2.5`)
+### 2.1. Backend journal và các trần (`0.2.6`)
 
 | Thuộc tính | backend `json` (`state.part.json`) | backend `sqlite` (`state.sqlite3`) |
 |---|---|---|
@@ -148,7 +148,7 @@ thúc. Nếu bị kill cưỡng bức, job có thể còn trạng thái `running
 công. Worker không cài service, không tự khởi động và không lưu credential. Có thể quản lý bằng
 service manager bên ngoài; khi dừng bình thường, worker in tóm tắt JSON.
 
-### 3.3. Bảo đảm vận hành và giới hạn (`0.2.5`)
+### 3.3. Bảo đảm vận hành và giới hạn (`0.2.6`)
 
 - **Dung lượng**: Tới **`1.000.000` job mỗi queue**, journal tối đa **`512 MiB`**,
   **`1..1024` worker file mỗi job** và **`1..128` job song song** trong `gft queue drain --jobs`.

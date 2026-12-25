@@ -1,6 +1,6 @@
-# Testing, coverage, static analysis, and benchmarks (`0.2.5` release line + main-line PRs)
+# Testing, coverage, static analysis, and benchmarks (`0.2.6` release line + main-line PRs)
 
-Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). `0.2.5` is the latest PyPI release; `main` has since absorbed the upgrade-analysis PRs (#97–#110, see the CHANGELOG Unreleased section). Historical `0.2.4` figures quoted elsewhere are baseline records, not current gate results — re-measure on this checkout.
+Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). `0.2.6` is the latest release; `main` has since absorbed the upgrade-analysis and documentation PRs (#97–#138, see the CHANGELOG `0.2.6` section). Historical `0.2.4` figures quoted elsewhere are baseline records, not current gate results — re-measure on this checkout.
 
 ## 1. Offline test suite and static gates
 

@@ -1,6 +1,6 @@
-# CLI workflows: hiệu năng cao, đồng bộ, streaming, mã hóa, sao lưu và vận hành (`0.2.5`)
+# CLI workflows: hiệu năng cao, đồng bộ, streaming, mã hóa, sao lưu và vận hành (`0.2.6`)
 
-Hướng dẫn sử dụng CLI cho phiên bản **`0.2.5`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
+Hướng dẫn sử dụng CLI cho phiên bản **`0.2.6`**. [CLI reference](../reference/cli.md) · [Catalog sinh từ parser](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
 
 Mọi ví dụ dùng `--json` khi cần kết quả máy đọc được; bỏ `--json` để xem bảng Rich trên terminal. Không có ví dụ nào truyền token thô trên dòng lệnh.
 
@@ -17,7 +17,7 @@ gft help skill
 
 `commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `65` lệnh trong danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
 
-| Nhóm | Các lệnh trong `0.2.5` |
+| Nhóm | Các lệnh trong `0.2.6` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |

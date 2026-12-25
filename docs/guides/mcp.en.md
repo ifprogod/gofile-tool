@@ -1,4 +1,4 @@
-# MCP server (`gft-mcp` `0.2.5`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
+# MCP server (`gft-mcp` `0.2.6`): install, 10 scoped tools, 4 resources + 3 prompts, and safe operation
 
 ## 1. Status and architecture
 
@@ -99,7 +99,7 @@ Legacy clients that only speak SSE connect to `GET /sse` (messages go to `POST /
 gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --transport sse --host 127.0.0.1 --port 8000
 ```
 
-## 4. The 10 MCP tools and their registration conditions (`0.2.5`)
+## 4. The 10 MCP tools and their registration conditions (`0.2.6`)
 
 | Tool | Required startup flags | Parameters (defaults) | `data` result |
 |---|---|---|---|

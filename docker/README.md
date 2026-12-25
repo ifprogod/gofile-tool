@@ -1,8 +1,8 @@
-# Running `gofile-tool` in Docker (`0.2.5`)
+# Running `gofile-tool` in Docker (`0.2.6`)
 
 The repository `Dockerfile` runs as unprivileged user `10001:10001` (`WORKDIR /downloads`) and pins its base `python:3.13-slim@sha256:...` digest and build dependencies via `constraints/quality-py313-linux.txt`.
 
-## 1. Recommended Mode in Containers: `--auth-mode quickjs` (`0.2.5`)
+## 1. Recommended Mode in Containers: `--auth-mode quickjs` (`0.2.6`)
 
 When building custom container images with `pip install 'gofile-tool[quickjs,crypto,mcp]'`, `--auth-mode quickjs` (or `--auth-mode auto`) evaluates Gofile's `wt.obf.js` inside an embedded `64 MiB` QuickJS sandbox (about 80 ms per token once the script is downloaded; the first call in a process is about 210 ms including the download). It requires **zero** Chromium binaries, **zero** X11/GTK shared libraries, **zero** `/dev/shm` expansion, and works under **standard Docker default seccomp** with `--read-only` root filesystems.
 

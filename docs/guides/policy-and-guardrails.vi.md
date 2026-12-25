@@ -1,4 +1,4 @@
-# Chính sách & hàng rào an toàn (`gft.policy.toml`) (`0.2.5`)
+# Chính sách & hàng rào an toàn (`gft.policy.toml`) (`0.2.6`)
 
 Hàng rào an toàn khai báo chạy **trước mọi lệnh** — cục bộ hay mạng — tại một
 điểm chặn duy nhất của bộ điều phối. Tệp chính sách có thể cấm lệnh, giới hạn

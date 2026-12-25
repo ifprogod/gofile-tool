@@ -9,7 +9,7 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## 0.2.6 — Unreleased
+## 0.2.6 — 2026-12-20
 
 ### Added
 
@@ -71,6 +71,13 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   reports the pay-as-you-go credit balance and rates on premium accounts while clearing
   the free-tier reference fields, and `error-notPremium` / `error-limits` messages now
   name the likely cause (Premium-only operation, or quota exceeded — see `gft quota`).
+- **Documentation batch (PRs #71–#79, #90–#91, #99, #111–#113):** migration
+  examples from other Gofile uploaders, a Termux/Android FAQ entry, the Homebrew
+  install/upgrade section, a `gofile-tool` vs raw `curl` automation section,
+  one-page shell recipes (`upload-folder`, `download-links`, `rotate-tokens`),
+  pack-upload size-limit FAQ answers, refreshed quickstart/upload-bar
+  recordings, accessibility alt text, and the post-`0.2.5` docs refresh with
+  tightened skill and Docker wording.
 - **Response-shape contract for the experimental recycle/restore endpoints (PR #107):**
   nine pinned fixtures assert how upstream-shaped responses (`error-notFound`, rate limits,
   5xx, unrecognized statuses, success envelopes) map to the stable `GofileError` codes the
@@ -153,6 +160,11 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Changed
 
+- **Dependency refresh (PRs #121–#126):** `mypy` 2.5.0, `coverage` 7.18.0,
+  `zstandard` 0.26.0, `hypothesis` 6.177.1 and `cyclonedx-bom` 9.0.2 (the
+  release SBOM pin is now derived from `constraints/release-py313-linux.in`),
+  plus `actions/upload-pages-artifact` 5.0.1 — the full gate stays green on the
+  bumped set (3,360 tests, 100% coverage at merge time).
 - **Main help output is grouped by area** instead of one mixed `transfer` list: `transfer`,
   `upload and sync jobs`, `archive and pack`, `crypto`, `repo and backup`,
   `serve and controlplane`, and `automation (lifecycle, watch, git-lfs, tui)` now separate every

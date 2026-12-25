@@ -1,4 +1,4 @@
-# Hợp đồng tự động hóa v1 (`0.2.5`)
+# Hợp đồng tự động hóa v1 (`0.2.6`)
 
 Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. `gft upload --stream-json` in thêm event JSON Lines (`upload_start`, `file_done`, `upload_done`, mỗi event có `"schema_version": "1"`) trước envelope — envelope luôn là dòng stdout cuối cùng: parse event cho tới dòng cuối, rồi parse dòng đó như envelope thông thường. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
 
@@ -19,7 +19,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 
 | Trường | Kiểu | Hợp đồng |
 |---|---|---|
-| `schema_version` | `"1"` (const) | Không đổi trong `0.2.x` (`0.2.5`). |
+| `schema_version` | `"1"` (const) | Không đổi trong `0.2.x` (`0.2.6`). |
 | `ok` | boolean | `true` ngụ ý `error` là `null`; `false` ngụ ý `error` là object. |
 | `command` | string hoặc `null` | Tên lệnh chuẩn (`download`, `upload`, `check-downloads`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
 | `data` | any | Dữ liệu của lệnh; `null` nếu lỗi xảy ra trước khi tạo payload. |

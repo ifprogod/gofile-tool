@@ -1,6 +1,6 @@
-# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.2.5`)
+# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.2.6`)
 
-Đối chiếu mã nguồn phiên bản **`0.2.5`**. Distribution trên PyPI: `gofile-tool`; namespace Python: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; chương trình kiểm tra tải xuống: `gft-check-downloads`; Agent Skill tích hợp sẵn: `gft skill` (`sk`).
+Đối chiếu mã nguồn phiên bản **`0.2.6`**. Distribution trên PyPI: `gofile-tool`; namespace Python: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; chương trình kiểm tra tải xuống: `gft-check-downloads`; Agent Skill tích hợp sẵn: `gft skill` (`sk`).
 
 ## 1. Yêu cầu nền tảng và nhóm extras
 

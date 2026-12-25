@@ -14,7 +14,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 - The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
 - At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
-- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5`.
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
 
 ### Upgrades released in `0.2.5`
 
@@ -25,9 +25,9 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 - CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
 - Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
-### Shipped on main after `0.2.5` (unreleased)
+### Shipped in `0.2.6` (2026-12-20)
 
-The upgrade analysis waves are merged on `main` and await the next release cut:
+Everything below merged on `main` after `0.2.5` and ships in this release:
 
 - **#97–#99:** pack-upload wire compression metrics, rich progress spinner, live progress telemetry.
 - **Wave A (#100–#103):** experimental-endpoint labels and cap tables, rate-limiter pacing fix with
@@ -38,6 +38,21 @@ The upgrade analysis waves are merged on `main` and await the next release cut:
 - **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (systemd/launchd/Windows units for
   `doctor`, `queue-drain`, `sync-mirror`), `tools.quality.bench_rate` (publishable `--limit-rate`
   conformance measurements), `gft daemon` (config-driven command loop with a JSONL journal).
+- **Docs & accounts (#111–#115):** post-`0.2.5` docs refresh with tightened skill/Docker
+  wording, refreshed docs-site landing stats, legacy `sse` FAQ/CI-CD answers, tier-aware
+  `gft account`/`gft quota` diagnostics, and the tested Free vs Premium guide.
+- **Release-line features (#116–#119):** `gft reset-token`, the `pack-inspect` compression
+  summary, the `pack-upload` resume journal, and the Vietnamese CLI reference audit with
+  its scanner.
+- **Audit follow-through (#120):** the completeness analysis report and its ten tracked
+  feature-gap issues (#127–#136: journal GC, same-source lock, MCP search/links,
+  live-smoke workflow, ecosystem snapshot, serve matrix, Windows).
+- **Dependency refresh (#121–#126):** mypy, coverage, zstandard, hypothesis,
+  cyclonedx-bom and the upload-pages-artifact action, with the release SBOM pin
+  derived from the lock file.
+- **Quality gates & docs sync (#137, #138):** Vietnamese help-line and EN/VI pair-parity
+  scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
+  output line, and the full documentation sync.
 
 ## Priority 1, Releases and reliability
 
@@ -48,6 +63,7 @@ The upgrade analysis waves are merged on `main` and await the next release cut:
 | Confirm issue forms render when logged in | Waiting | The schema is valid; a browser check is still needed |
 | Fix upload under macOS system symlinks | Fixed | Shipped in `0.2.5` |
 | Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
+| Release `0.2.6` | Released (2026-12-20) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

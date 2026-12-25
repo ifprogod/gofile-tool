@@ -1,6 +1,6 @@
-# CLI workflows: high-throughput transfers, sync, encryption, backup, and operations (`0.2.5`)
+# CLI workflows: high-throughput transfers, sync, encryption, backup, and operations (`0.2.6`)
 
-This guide covers version **`0.2.5`**. [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
+This guide covers version **`0.2.6`**. [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md) · [Automation contract](../reference/automation_contract.md).
 Examples use `--json` wherever a machine-readable result is wanted; drop it for Rich tables. No example passes a raw token on the command line.
 
 ## 1. Discover commands offline before executing
@@ -16,7 +16,7 @@ gft help skill
 
 Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `65` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
 
-| Group | Commands in `0.2.5` |
+| Group | Commands in `0.2.6` |
 |---|---|
 | `transfer` | `download` (`dl`, `d`), `upload` (`up`, `u`), `sync`, `watch` (`wt`), `repo` (`rp`), `pack-upload` (`pu`), `pack-download` (`pd`), `archive-upload` (`au`), `archive-download` (`ad`), `archive-extract` (`ae`), `stream-upload` (`su`), `stream-download` (`sd`), `git-lfs`, `batch`, `queue` (`q`), `check` (`ck`) |
 | `inspect` | `info` (`i`, `ls`), `tree`, `links`, `pack-inspect` (`pi`), `verify`, `quota`, `tui` |
@@ -254,7 +254,7 @@ gft skill install -o ~/.claude/skills --json
 gft doctor --local --json
 ```
 
-| Control | Contract (`0.2.5`) |
+| Control | Contract (`0.2.6`) |
 |---|---|
 | `--theme cyan/violet/ocean/mono` | Fixed accent palette; `mono` disables color |
 | `--width 40..1000` | Rich output width, default terminal auto-detection |
