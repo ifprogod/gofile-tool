@@ -35,7 +35,7 @@ Ba thứ riêng biệt, phát hiện theo cách đắt giá:
 ## Giải pháp
 
 `gft` (CLI của `gofile-tool`) coi từng vấn đề trên là bài toán chính thống —
-xem [automation contract](../reference/automation_contract.vi.md) cho đặc tả
+xem [automation contract](../reference/automation-contract.vi.md) cho đặc tả
 đầy đủ:
 
 - **Đầu ra đọc bằng máy.** Mọi lệnh chấp nhận `--json` và in bao ổn định:
@@ -84,7 +84,7 @@ ra vốn dĩ không được thiết kế để parse.
 ## Đọc thêm
 
 - [CLI reference — toàn bộ lệnh và alias](../reference/cli.vi.md)
-- [Automation contract — bao JSON và exit code](../reference/automation_contract.vi.md)
+- [Automation contract — bao JSON và exit code](../reference/automation-contract.vi.md)
 - [Vận hành & hàng đợi — job bền vững quy mô lớn](../guides/operations-and-queue.vi.md)
 - [Chính sách & guardrails — deny-by-default](../guides/policy-and-guardrails.vi.md)
 - [Xử lý sự cố — bảng tra mã lỗi](../guides/troubleshooting.vi.md)

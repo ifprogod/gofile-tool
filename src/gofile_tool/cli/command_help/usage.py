@@ -1,11 +1,11 @@
-"""Help configuration for the simple (non-transfer) commands."""
+"""Short usage lines for the non-transfer commands; the group dispatchers live in the siblings."""
 
 from typing import Optional
 
-from .simple_advanced import _configure_advanced_help
-from .simple_service import _configure_service_help
-from .simple_transfer import _configure_transfer_help
 from .tables import _NETWORK_HELP_DESTS
+from .usage_advanced import _configure_advanced_help
+from .usage_service import _configure_service_help
+from .usage_transfer import _configure_transfer_help
 
 
 def _configure_content_help(

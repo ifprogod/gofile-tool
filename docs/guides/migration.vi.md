@@ -128,7 +128,7 @@ Phiên bản `0.2.3` **tương thích ngược 100%** với script CLI, envelope
 | Ghi đè file đã tồn tại khác nội dung | Ném `COLLISION` không ghi đè |
 | Chỉ có timeout CLI hợp tác | Watchdog deadline cứng giám sát chuỗi tiến trình |
 
-Đọc [hợp đồng tự động hóa](../reference/automation_contract.md) và [tương thích API](gofile-api-compatibility.md) trước khi nâng cấp pipeline tự động.
+Đọc [hợp đồng tự động hóa](../reference/automation-contract.md) và [tương thích API](gofile-api-compatibility.md) trước khi nâng cấp pipeline tự động.
 
 ---
 

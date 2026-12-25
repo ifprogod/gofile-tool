@@ -73,7 +73,7 @@ gft download CONTENT_ID -o ./artifacts -w 16 --segments 8 --auth-mode quickjs --
 gft info CONTENT_ID --json
 ```
 
-[Automation contract](../reference/automation_contract.vi.md) có tài liệu exit
+[Automation contract](../reference/automation-contract.vi.md) có tài liệu exit
 code `0–6` cộng `130` (ngắt): `0` là thành công, lớp có thể retry và lỗi cấu
 hình là hai thứ khác nhau, nên bước `retry:` của bạn chính xác. Luôn đọc
 `error.code`, không bao giờ đọc `error.message` đã địa phương hóa.
@@ -178,6 +178,6 @@ dạng cho người, và lỗi là một `error.code` nó có thể suy luận.
 
 - [Hướng dẫn MCP — 12 tool theo phạm vi, resource, prompt](../guides/mcp.vi.md)
 - [Hướng dẫn upload CLI — auth, resume, mẫu CI](../guides/cli-upload.vi.md)
-- [Automation contract — bao JSON, exit code](../reference/automation_contract.vi.md)
+- [Automation contract — bao JSON, exit code](../reference/automation-contract.vi.md)
 - [Chính sách & guardrails — deny-by-default](../guides/policy-and-guardrails.vi.md)
 - [Vận hành & hàng đợi — job bền vững](../guides/operations-and-queue.vi.md)

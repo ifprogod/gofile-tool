@@ -35,9 +35,9 @@ function resolveDocsTarget(fromRel, target) {
   const candidates = [];
   if (resolved.endsWith('.md')) {
     const stem = resolved.slice(0, -3);
-    candidates.push(resolved, `${stem}.en.md`, `${stem}.vi.md`);
+    candidates.push(resolved, `${stem}.md`, `${stem}.vi.md`);
   } else {
-    candidates.push(`${resolved}.md`, `${resolved}.en.md`, `${resolved}.vi.md`, resolved);
+    candidates.push(`${resolved}.md`, `${resolved}.md`, `${resolved}.vi.md`, resolved);
   }
   for (const c of candidates) {
     if (docsIndex.has(c)) {

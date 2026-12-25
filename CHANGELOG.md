@@ -95,6 +95,29 @@ for it yet. Nothing here has been promoted to a release.
   never block later runs, and an unusable state directory disables the lock instead of failing
   the upload, matching the journal's best-effort rule.
 
+- **Repository-wide naming pass (PR #157):**
+  - *Documentation language convention unified.* `X.md` is English and `X.vi.md` is Vietnamese in
+    every directory, matching the repo root; the retired `X.en.md` form is gone. 24 English pages
+    dropped the `.en` infix, and `docs/README.md`, `docs/ROADMAP.md` and
+    `docs/ecosystem/gofile-projects.md` — previously Vietnamese under a bare name — now hold the
+    English text with the Vietnamese copy at `X.vi.md`. `tools/quality/scan_doc_pairs.py` now
+    enforces the single rule and reports any resurrected `.en.md` page.
+  - *Documentation names are kebab-case.* `reference/automation_contract`, `reference/gofile_api_audit`
+    and `reference/gofile_api_inventory` became `automation-contract`, `gofile-api-audit` and
+    `gofile-api-inventory`; the site keeps the old URLs alive through `astro.config.mjs` redirects.
+  - *Module names describe their domain role.* `transfers/pack/send.py` → `upload.py` (pairs with
+    `download.py`), `gateways/xml_mini.py` → `xml_codec.py`, `gateways/range_util.py` →
+    `http_ranges.py` (joins `http_stream.py` / `http_errors.py`), `hardening.py` →
+    `extraction_hardening.py` (pairs with `process_hardening.py`), and
+    `cli/command_help/simple{,_advanced,_service,_transfer}.py` → `usage{,…}.py`.
+  - *Maintenance script and test names follow the module they cover.* `tools/quality/bench_rate.py` →
+    `benchmark_rate.py`; `test_xml_mini.py`, `test_range_util.py` and `test_hardening.py` renamed with
+    their modules (`tests/contract/layout/golden.py` updated in the same commit).
+  - *The rule is written down.* `docs/development/layout-map.md` (+ `.vi.md`) gained a "Naming
+    conventions" section listing the rules, what they renamed, and the three names deliberately kept
+    with the reasoning (such as `jobs/temp_downloads/`).
+  No behaviour change: imports, CLI surface, envelope schema and generated references are identical.
+
 ### Fixed
 
 - **Documentation audit (PR #149):** the docs tree was re-measured against the code and
@@ -201,7 +224,7 @@ for it yet. Nothing here has been promoted to a release.
   guard as `streamable-http`; `--path` defaults to `/sse` on that transport.
 
 - **`gft daemon` (PR #110):** stage 2 of the upgrade analysis — a single long-lived loop over a `.json`/`.toml` job list (`version: 1`: unique `name`, exact `command` argv, `interval`, optional `timeout`): each due job runs as a subprocess (resolved through the running interpreter, so `gft` needs no `PATH` entry), every run appends to `$XDG_STATE_HOME/gofile-tool/daemon/journal.jsonl`, `gft daemon status` summarizes runs/failures/last entry per job, and SIGTERM/SIGINT stop the loop cleanly after the current pass. No process management, no service files — pair with `schedule-recipe` for per-command timers; documented with tested examples (EN+VI).
-- **`tools.quality.bench_rate` (PR #109):** publishable `--limit-rate` conformance measurement (analysis item 4.4) — a loopback download under a low ceiling asserts that no full one-second window carries more than `rate × 1.2` bytes and exits non-zero on a violation. Sample run on this workspace: peak window exactly `1.00×` the `512 KiB/s` ceiling, averages ≈98.3% of the ceiling, `violations: []`; documented with the local-observation disclaimer in the testing guide.
+- **`tools.quality.benchmark_rate` (PR #109):** publishable `--limit-rate` conformance measurement (analysis item 4.4) — a loopback download under a low ceiling asserts that no full one-second window carries more than `rate × 1.2` bytes and exits non-zero on a violation. Sample run on this workspace: peak window exactly `1.00×` the `512 KiB/s` ceiling, averages ≈98.3% of the ceiling, `violations: []`; documented with the local-observation disclaimer in the testing guide.
 - **`gft schedule-recipe` (PR #108):** the stage-1 schedule recipes from the upgrade analysis — render verified **systemd** (`.service` + `.timer`), **launchd** (`plist`), and **Windows** (`schtasks` `.cmd`) units for three recurring commands: `doctor` (daily `03:00`), `queue-drain` (every `5m`), and `sync-mirror` (every `15m`; requires `--folder-id` + `--local-dir`). Every recipe embeds a real `gft` command line; the envelope carries the exact install steps and keeps **no state**. Override with `--every` / `--at` (mutually exclusive), rename with `--unit-name`; documented with tested examples in the CLI reference and the workflows guide.
 - **MCP progress notifications for the transfer tools (PR #105, closes #87):** a new
   `--progress` flag (off by default) makes `gofile_download` and `gofile_upload` emit
@@ -357,7 +380,7 @@ for it yet. Nothing here has been promoted to a release.
 - **`CONTRIBUTING.md` promises a first maintainer response to every new issue within 48 hours**; security
   reports keep the separate 7-day channel in `SECURITY.md`.
 - **Full Vietnamese/English documentation parity.** Every guides, development and reference page now exists
-  in both languages as `.vi.md` / `.en.md` twins (16 new pairs), including the CLI reference, the CLI option
+  in both languages as `.vi.md` / `.md` twins (16 new pairs), including the CLI reference, the CLI option
   catalog, the automation contract, runtime limits, the layout map and the operations guide. Contract-pinned
   paths (`README`, `ROADMAP`, the PyPI descriptions) keep their exact file names.
 - **The documentation site defaults to Vietnamese.** The root locale now serves Vietnamese at `/`, English
@@ -793,7 +816,7 @@ configuration keeps working; no runtime module, flag, default, exit code, or fil
   cover: `36` from version stamps and wave labels (`test_v050_audit_*.py`, `test_v030_wave*.py`,
   `test_v023_*.py`, `test_wave*.py`, …) and `6` from generic names such as `test_regressions.py`.
 - **The operations guide moved** from `docs/OPERATIONS_AND_QUEUE.md` to
-  `docs/guides/operations-and-queue.en.md`.
+  `docs/guides/operations-and-queue.md`.
 - **The layout is a test.** `tests/contract/layout/` pins the exact membership of every group,
   the package chain, descriptive file names, the mirror of `tests/unit/` against the runtime
   package, the anchored `tools/` paths, and the absence of any pre-`0.2.3 beta thử nghiệm 5` path.

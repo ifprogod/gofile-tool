@@ -52,9 +52,6 @@ from .manifest import _load_manifest as _load_manifest
 from .manifest import _manifest_error as _manifest_error
 from .manifest import _optional_str as _optional_str
 from .manifest import _validate_manifest_schema as _validate_manifest_schema
-from .send import _prepare_shard_targets as _prepare_shard_targets
-from .send import pack_extra_bytes as pack_extra_bytes
-from .send import pack_upload as pack_upload
 from .transport import _can_stream_directly as _can_stream_directly
 from .transport import _merkle_root as _merkle_root
 from .transport import _resolve_upload_url as _resolve_upload_url
@@ -63,3 +60,6 @@ from .transport import _upload_bytes_zero_disk as _upload_bytes_zero_disk
 from .transport import _upload_raw_buffer as _upload_raw_buffer
 from .transport import _upload_raw_file as _upload_raw_file
 from .transport import _upload_slice_zero_disk as _upload_slice_zero_disk
+from .upload import _prepare_shard_targets as _prepare_shard_targets
+from .upload import pack_extra_bytes as pack_extra_bytes
+from .upload import pack_upload as pack_upload

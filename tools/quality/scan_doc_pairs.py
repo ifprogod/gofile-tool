@@ -1,17 +1,20 @@
 """Report documentation files missing their language twin (issue #131).
 
-The docs tree pairs English and Vietnamese under two conventions:
+Every documentation page ships in two languages under one convention:
 
-- ``X.md`` (English) + ``X.vi.md`` (Vietnamese) — the standard layout, and
-- ``X.en.md`` (English) + ``X.md`` (Vietnamese) — the root-level exception
-  used by ``docs/README``, ``docs/ROADMAP`` and ``docs/ecosystem/gofile-projects``.
+- ``X.md`` — English (the default language, matching ``README.md`` at the repo root),
+- ``X.vi.md`` — Vietnamese.
 
-Every file must have at least one twin under the complementary naming; files
-that are English-only by design are listed in ``ALLOWLIST`` (the PyPI
-description inputs, which are rendered from English only).
+The earlier second convention (``X.en.md`` + ``X.md`` as Vietnamese) was retired when the naming
+pass of 2026-12-20 normalised the tree: a bare ``X.md`` is now always English and any ``.en.md``
+file is reported as a naming violation, so a page can never be English in one directory and
+Vietnamese in another.
 
-Run via ``python tools/quality/scan_doc_pairs.py``; exits 1 while any pair is
-missing so it can gate CI.
+Files that are English-only by design are listed in ``ALLOWLIST`` (the PyPI description inputs,
+which are rendered from English only).
+
+Run via ``python tools/quality/scan_doc_pairs.py``; exits 1 while any pair is missing or any
+retired ``.en.md`` file exists, so it can gate CI.
 """
 
 from __future__ import annotations
@@ -32,7 +35,7 @@ ALLOWLIST = frozenset(
 
 
 def _stems() -> tuple[set[str], set[str], set[str]]:
-    """Return (bare ``X.md``, ``X.en.md``, ``X.vi.md``) stems, repo-relative."""
+    """Return (bare ``X.md``, retired ``X.en.md``, ``X.vi.md``) stems, repo-relative."""
     bare: set[str] = set()
     en: set[str] = set()
     vi: set[str] = set()
@@ -49,31 +52,27 @@ def _stems() -> tuple[set[str], set[str], set[str]]:
 
 
 def find_missing() -> list[str]:
-    """Return one message per file lacking a complementary-language twin."""
+    """Return one message per file lacking a complementary-language twin or using a retired name."""
     bare, en, vi = _stems()
-    missing: list[str] = []
-    missing.extend(
-        f"{stem}.vi.md — no EN twin ({stem}.md / {stem}.en.md)"
-        for stem in sorted(vi)
-        if stem not in bare and stem not in en
+    problems: list[str] = []
+    problems.extend(
+        f"{stem}.en.md — retired name (English ships as {stem}.md)" for stem in sorted(en)
     )
-    missing.extend(
-        f"{stem}.en.md — no VI twin ({stem}.vi.md / {stem}.md)"
-        for stem in sorted(en)
-        if stem not in bare and stem not in vi
-    )
-    missing.extend(
-        f"{stem}.md — no language twin (add {stem}.vi.md / {stem}.en.md)"
+    problems.extend(
+        f"{stem}.md — no VI twin (add {stem}.vi.md)"
         for stem in sorted(bare)
-        if stem not in vi and stem not in en and stem not in ALLOWLIST
+        if stem not in vi and stem not in ALLOWLIST
     )
-    return missing
+    problems.extend(
+        f"{stem}.vi.md — no EN twin (add {stem}.md)" for stem in sorted(vi) if stem not in bare
+    )
+    return problems
 
 
 def main(argv: list[str]) -> int:
-    missing = find_missing()
-    if missing:
-        for line in missing:
+    problems = find_missing()
+    if problems:
+        for line in problems:
             print(f"docs pair missing: {line}")
         return 1
     print("docs pair parity OK")

@@ -1,6 +1,6 @@
 // Sync the repository's docs/ tree (single source of truth, MkDocs-era suffix
 // structure) into Starlight's locale folders:
-//   docs/X.en.md  -> src/content/docs/X.md        (root locale = English, no prefix)
+//   docs/X.md  -> src/content/docs/X.md        (root locale = English, no prefix)
 //   docs/X.vi.md  -> src/content/docs/vi/X.md
 //   docs/X.md     -> classified by twin: a .vi twin means the neutral file is
 //                    the EN copy (-> root/), an .en twin means it is the VI copy
@@ -20,7 +20,7 @@ import { extractTitle, splitFrontmatter, yamlQuote } from './lib/frontmatter.mjs
 import { buildDocsIndex, docsIndex, rewriteLinks } from './lib/links.mjs';
 
 /** Files the landing page replaces with hand-written Starlight MDX. */
-const LANDING = new Set(['index.en.md', 'index.vi.md']);
+const LANDING = new Set(['index.md', 'index.vi.md']);
 
 async function writePage({ locale, srcRel, outRel, frontmatter, content, dates }) {
   const body = applyEmoji(rewriteLinks(content, srcRel, locale));
@@ -79,18 +79,18 @@ async function main() {
   let count = 0;
   for (const rel of [...docsIndex].sort()) {
     const base = path.posix.basename(rel);
-    // The landing replaces only index.{en,vi}.md; docs/README.md is the
-    // documentation hub ("start by need") — the .en twin ships as /readme/
-    // and the Vietnamese copy ships as /vi/readme/.
+    // The landing replaces only index.md / index.vi.md; docs/README.md is the
+    // documentation hub ("start by need") — the English hub ships as /readme/
+    // and the Vietnamese twin (README.vi.md) ships as /vi/readme/.
     if (LANDING.has(base)) continue;
     const raw = await fs.readFile(path.join(DOCS, rel), 'utf8');
     const { fm, body } = splitFrontmatter(raw);
 
     let locale; // 'root' | 'vi'
     let outRel;
-    if (base.endsWith('.en.md')) {
+    if (base.endsWith('.md')) {
       locale = 'root';
-      outRel = rel.slice(0, -'.en.md'.length) + '.md';
+      outRel = rel.slice(0, -'.md'.length) + '.md';
     } else if (base.endsWith('.vi.md')) {
       locale = 'vi';
       outRel = rel.slice(0, -'.vi.md'.length) + '.md';
@@ -99,7 +99,7 @@ async function main() {
       // EN copy (root/), .en twin => it is the VI copy (vi/), no twin =>
       // bilingual-neutral content shared by both trees (PYPI contract docs).
       const hasVi = docsIndex.has(rel.replace(/\.md$/, '.vi.md'));
-      const hasEn = docsIndex.has(rel.replace(/\.md$/, '.en.md'));
+      const hasEn = docsIndex.has(rel.replace(/\.md$/, '.md'));
       const targets = hasVi && !hasEn ? ['root'] : hasEn && !hasVi ? ['vi'] : ['root', 'vi'];
       for (const loc of targets) {
         await writePage({ locale: loc, srcRel: rel, outRel: rel, frontmatter: fm, content: body, dates });

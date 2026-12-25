@@ -59,4 +59,4 @@ gft download CONTENT_ID -o ./downloads --use-cache --cache-size 10GiB \
 
 - [CLI workflows](cli-workflows.md) — pipes, streaming, archives and the quick reference.
 - [Operations & queue](operations-and-queue.md) — durable queues (`gft queue`) for many targets.
-- [Automation contract](../reference/automation_contract.md) — exit codes, retries and deadlines.
+- [Automation contract](../reference/automation-contract.md) — exit codes, retries and deadlines.

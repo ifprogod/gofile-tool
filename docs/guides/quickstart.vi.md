@@ -44,6 +44,6 @@ trước khi báo thành công; lỗi dùng exit code đã document trong
 
 - **Upload lớn, hay gián đoạn** — journal, resume, hàng đợi: [Quy trình CLI](cli-workflows.md)
 - **Auth, token, pool đa tài khoản** — [Hướng dẫn upload](cli-upload.md)
-- **Agent và tự động hóa** — [Máy chủ MCP](mcp.md) · [Hợp đồng tự động hóa](../reference/automation_contract.md)
+- **Agent và tự động hóa** — [Máy chủ MCP](mcp.md) · [Hợp đồng tự động hóa](../reference/automation-contract.md)
 - **Python** — [SDK v3](python-sdk.md)
 - **Kẹt?** — [Xử lý sự cố](troubleshooting.md) · [FAQ](faq.md)

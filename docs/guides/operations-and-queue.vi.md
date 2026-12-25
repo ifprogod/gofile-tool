@@ -1,6 +1,6 @@
 # Vận hành offline, journal upload SQLite/JSON và download queue bền vững (`0.2.6`)
 
-[Tham chiếu CLI](../reference/cli.md) · [Hợp đồng tự động hóa](../reference/automation_contract.md) · [Giới hạn runtime](../reference/limits.md).
+[Tham chiếu CLI](../reference/cli.md) · [Hợp đồng tự động hóa](../reference/automation-contract.md) · [Giới hạn runtime](../reference/limits.md).
 
 ## 1. Doctor offline và gói chẩn đoán
 

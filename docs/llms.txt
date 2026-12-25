@@ -25,16 +25,16 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Gofile API cross-reference and compatibility](https://ifprogod.github.io/gofile-tool/guides/gofile-api-compatibility/)
 - [Migration between versions](https://ifprogod.github.io/gofile-tool/guides/migration/)
 - [CLI reference](https://ifprogod.github.io/gofile-tool/reference/cli/)
-- [Automation contract (JSON envelope, exit codes)](https://ifprogod.github.io/gofile-tool/reference/automation_contract/)
+- [Automation contract (JSON envelope, exit codes)](https://ifprogod.github.io/gofile-tool/reference/automation-contract/)
 - [Runtime limits](https://ifprogod.github.io/gofile-tool/reference/limits/)
-- [Gofile API audit](https://ifprogod.github.io/gofile-tool/reference/gofile_api_audit/)
-- [Public Gofile endpoint inventory](https://ifprogod.github.io/gofile-tool/reference/gofile_api_inventory/)
+- [Gofile API audit](https://ifprogod.github.io/gofile-tool/reference/gofile-api-audit/)
+- [Public Gofile endpoint inventory](https://ifprogod.github.io/gofile-tool/reference/gofile-api-inventory/)
 - Vietnamese translations: https://ifprogod.github.io/gofile-tool/vi/
 
 ## Machine-readable
 
 - Full documentation as one file: https://ifprogod.github.io/gofile-tool/llms-full.txt
-- JSON response schema: https://ifprogod.github.io/gofile-tool/reference/automation_contract/
+- JSON response schema: https://ifprogod.github.io/gofile-tool/reference/automation-contract/
 - CLI option catalog (generated): https://ifprogod.github.io/gofile-tool/reference/cli-options/
 - Markdown sources (raw): https://github.com/ifprogod/gofile-tool/tree/main/docs
 - Repository: https://github.com/ifprogod/gofile-tool

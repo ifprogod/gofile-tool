@@ -73,7 +73,7 @@ gft download CONTENT_ID -o ./artifacts -w 16 --segments 8 --auth-mode quickjs --
 gft info CONTENT_ID --json
 ```
 
-The [automation contract](../reference/automation_contract.md) documents
+The [automation contract](../reference/automation-contract.md) documents
 exit codes `0–6` plus `130` (interrupt): `0` success, retryable classes vs
 configuration errors are distinct, so your `retry:` steps can be precise.
 Always read `error.code`, never the localized `error.message`.
@@ -115,7 +115,7 @@ jobs:
 
 `gft-mcp` is a dedicated entrypoint (there is no `gft mcp` subcommand)
 speaking the standard MCP protocol over `stdio`, `streamable-http`, or legacy `sse`. See the
-[MCP guide](../guides/mcp.en.md) for the full tool list.
+[MCP guide](../guides/mcp.md) for the full tool list.
 
 ### Step 1: install the MCP extra
 
@@ -178,8 +178,8 @@ human-formatted table, and a failure is an `error.code` it can reason about.
 
 ## Further reading
 
-- [MCP guide — 12 scoped tools, resources, prompts](../guides/mcp.en.md)
-- [CLI upload guide — auth modes, resume, CI patterns](../guides/cli-upload.en.md)
-- [Automation contract — JSON envelope, exit codes](../reference/automation_contract.md)
-- [Policy & guardrails — deny-by-default](../guides/policy-and-guardrails.en.md)
-- [Operations & queue — durable jobs](../guides/operations-and-queue.en.md)
+- [MCP guide — 12 scoped tools, resources, prompts](../guides/mcp.md)
+- [CLI upload guide — auth modes, resume, CI patterns](../guides/cli-upload.md)
+- [Automation contract — JSON envelope, exit codes](../reference/automation-contract.md)
+- [Policy & guardrails — deny-by-default](../guides/policy-and-guardrails.md)
+- [Operations & queue — durable jobs](../guides/operations-and-queue.md)

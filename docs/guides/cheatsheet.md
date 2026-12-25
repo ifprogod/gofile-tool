@@ -1,7 +1,7 @@
 # One-page command cheat sheet: the 10 commands you use every day
 
 Ten copy-paste lines for the everyday workflows; full explanations live in the
-[quickstart](quickstart.en.md) and the [CLI reference](../reference/cli.md).
+[quickstart](quickstart.md) and the [CLI reference](../reference/cli.md).
 
 ## 1. Install
 

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from gofile_tool.errors import GofileError
-from gofile_tool.hardening import (
+from gofile_tool.extraction_hardening import (
     ExtractionBudget,
     _open_dirfd,
     clean_member_path,
@@ -78,12 +78,12 @@ def test_hardening_dirfd_and_portable_fallback(
             raise OSError("simulated stage failure")
         return real_open(file, flags, mode)
 
-    monkeypatch.setattr("gofile_tool.hardening.os.open", stage_fails)
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os.open", stage_fails)
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), tmp_path, "file", budget=ExtractionBudget())
     monkeypatch.undo()
     monkeypatch.setattr(
-        "gofile_tool.hardening.os.link",
+        "gofile_tool.extraction_hardening.os.link",
         lambda *args, **kwargs: (_ for _ in ()).throw(OSError("simulated publish failure")),
     )
     with pytest.raises(GofileError):
@@ -93,7 +93,7 @@ def test_hardening_dirfd_and_portable_fallback(
         extract_regular_file(io.BytesIO(b"x"), tmp_path, ".", budget=ExtractionBudget())
     fifo = tmp_path / "fifo"
     os.mkfifo(fifo)
-    from gofile_tool.hardening import safe_permissions
+    from gofile_tool.extraction_hardening import safe_permissions
 
     assert safe_permissions(tmp_path)["files"] == 0
 
@@ -110,7 +110,7 @@ def test_hardening_dirfd_and_portable_fallback(
 
     root = tmp_path / "portable"
     root.mkdir()
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     target = extract_regular_file(
         io.BytesIO(b"portable"), root, "a/b/file", budget=ExtractionBudget()
     )
@@ -121,7 +121,7 @@ def test_hardening_dirfd_and_portable_fallback(
     outside = tmp_path / "outside"
     outside.mkdir()
     (root2 / "link").symlink_to(outside, target_is_directory=True)
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), root2, "link/file", budget=ExtractionBudget())
     monkeypatch.undo()
@@ -129,16 +129,16 @@ def test_hardening_dirfd_and_portable_fallback(
     root3.mkdir()
     link = root3 / "file"
     link.symlink_to(tmp_path / "target")
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), root3, "file", budget=ExtractionBudget())
     monkeypatch.undo()
 
     root4 = tmp_path / "portable4"
     root4.mkdir()
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     monkeypatch.setattr(
-        "gofile_tool.hardening.link_noreplace",
+        "gofile_tool.extraction_hardening.link_noreplace",
         lambda *args, **kwargs: (_ for _ in ()).throw(OSError("publish")),
     )
     with pytest.raises(GofileError):
@@ -147,7 +147,7 @@ def test_hardening_dirfd_and_portable_fallback(
     root5 = tmp_path / "portable5"
     root5.mkdir()
     (root5 / "file").write_bytes(b"existing")
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     with pytest.raises(GofileError):
         extract_regular_file(io.BytesIO(b"x"), root5, "file", budget=ExtractionBudget())
 
@@ -174,7 +174,7 @@ def test_extract_regular_file_without_os_link(
             io.BytesIO(b"x"), tmp_path / "dirfd", "dir/file", budget=ExtractionBudget()
         )
 
-    monkeypatch.setattr("gofile_tool.hardening.os", PortableOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", PortableOS())
     portable = extract_regular_file(
         io.BytesIO(b"portable"), tmp_path / "portable", "a/file", budget=ExtractionBudget()
     )

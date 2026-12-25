@@ -13,7 +13,7 @@ from typing import Any, Optional, cast
 from urllib.parse import unquote
 
 from gofile_tool.gateways.http_errors import GuardedHandler, guard
-from gofile_tool.gateways.range_util import (
+from gofile_tool.gateways.http_ranges import (
     RemoteVirtualFile,
     build_virtual_catalog,
     parse_http_range,

@@ -1,7 +1,8 @@
-"""Minimal XML serializer and bounded tag extractor for the WebDAV and S3 gateways.
+"""Bounded XML codec for the WebDAV and S3 gateways: a serializer plus a tag extractor.
 
 It avoids `xml.etree`/`expat` DTD processing and rejects `<!DOCTYPE` and `<!ENTITY` declarations in
-untrusted request payloads.
+untrusted request payloads, so the "codec" here is deliberately narrow: it encodes the responses the
+gateways emit and decodes only the tagged values they need back from clients.
 """
 
 import re

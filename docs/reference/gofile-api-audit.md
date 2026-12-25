@@ -15,7 +15,7 @@
 | **T** | Unit tests, HTTP loopback/wire tests, service doubles | Client behaviour before/after receiving a fake response; method/path/body/auth; retry rules and local test replacement | Correctness of responses/permissions from Gofile production, TLS/CDN or live upload regions |
 | **L** | Live Gofile observation | **No new L in this audit.** | Confirms no remote operation in this worktree |
 
-The detailed endpoint inventory and capability matrix live in [gofile_api_inventory.en.md](gofile_api_inventory.en.md). SDK/error-code cross-checking lives in [gofile-api-compatibility.en.md](../guides/gofile-api-compatibility.en.md).
+The detailed endpoint inventory and capability matrix live in [gofile-api-inventory.md](gofile-api-inventory.md). SDK/error-code cross-checking lives in [gofile-api-compatibility.md](../guides/gofile-api-compatibility.md).
 
 ## 2. Key findings
 

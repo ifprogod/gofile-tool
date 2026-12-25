@@ -56,7 +56,7 @@ No need: MD5 runs locally and costs far less than talking to the network — it 
 
 ## What do the exit codes mean?
 
-`2` invalid input / unsafe path / collision · `3` auth, access, not found, tier, password, expiry · `4` network, rate limit, deadline, busy · `5` partial failure or integrity · `6` schema, API, filesystem, internal, token-unavailable · `130` cancelled. Full table: [automation contract](../reference/automation_contract.md).
+`2` invalid input / unsafe path / collision · `3` auth, access, not found, tier, password, expiry · `4` network, rate limit, deadline, busy · `5` partial failure or integrity · `6` schema, API, filesystem, internal, token-unavailable · `130` cancelled. Full table: [automation contract](../reference/automation-contract.md).
 
 ## Is there an MCP server for Claude / Cursor?
 

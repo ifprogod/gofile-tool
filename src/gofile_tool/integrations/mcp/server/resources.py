@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from gofile_tool.filesystem.paths import normalize_code
-from gofile_tool.gateways.range_util import fetch_remote_slice
+from gofile_tool.gateways.http_ranges import fetch_remote_slice
 from gofile_tool.integrations.mcp.execution import authorize_resource
 
 from .context import _ServerContext

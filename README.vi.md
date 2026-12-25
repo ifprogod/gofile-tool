@@ -15,7 +15,7 @@
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-**Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.md) · [Đóng góp](CONTRIBUTING.md) · [Thảo luận](https://github.com/ifprogod/gofile-tool/discussions)
+**Tiếng Việt** · [English (default)](README.md) · [Chỉ mục tài liệu](docs/README.vi.md) · [Agent Skill](skills/gofile-tool/SKILL.md) · [Roadmap](docs/ROADMAP.vi.md) · [Đóng góp](CONTRIBUTING.md) · [Thảo luận](https://github.com/ifprogod/gofile-tool/discussions)
 
 ![Phiên terminal chạy gft 0.2.6: upload thật lên gofile.io, tải về có kiểm chứng và xuất JSON có cấu trúc](docs/assets/quickstart.gif)
 
@@ -145,7 +145,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 
 ## 4. So sánh với các công cụ khác
 
-Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile khác theo **năng lực**, cố ý không kèm số sao hay ngày tháng để tránh số liệu phai theo thời gian. Thông tin về dự án bên thứ ba chưa được audit xác minh, trước khi dùng làm số liệu “hiện tại”, kiểm tra lại [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.md) (nơi có ngày chụp và tiêu chí thu thập). Mọi dự án bên thứ ba thuộc về tác giả tương ứng.
+Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile khác theo **năng lực**, cố ý không kèm số sao hay ngày tháng để tránh số liệu phai theo thời gian. Thông tin về dự án bên thứ ba chưa được audit xác minh, trước khi dùng làm số liệu “hiện tại”, kiểm tra lại [hệ sinh thái công cụ Gofile](docs/ecosystem/gofile-projects.vi.md) (nơi có ngày chụp và tiêu chí thu thập). Mọi dự án bên thứ ba thuộc về tác giả tương ứng.
 
 | Dự án | Ngôn ngữ · Giấy phép | Làm được gì | Điểm mạnh | Khi nào nên chọn nó |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ gofile-tool hữu ích, hãy dành một ngôi sao cho họ.
 | [londarks/Unofficial-gofile.io-API-Documentation](https://github.com/londarks/Unofficial-gofile.io-API-Documentation) | Gabriel (londarks) | MIT theo badge README | Tài liệu API cộng đồng để đối chiếu endpoint khi tài liệu chính thức còn sơ sài |
 | [Gofile](https://gofile.io/api) | WOJTEK SAS (Gofile) | — | API công khai của Gofile là nền tảng của mọi client; gofile-tool là client không chính thức và không được Gofile bảo trợ |
 
-Ngoài ra, xin cảm ơn mọi dự án trong [danh sách hệ sinh thái đầy đủ](docs/ecosystem/gofile-projects.md), kể cả những dự án
+Ngoài ra, xin cảm ơn mọi dự án trong [danh sách hệ sinh thái đầy đủ](docs/ecosystem/gofile-projects.vi.md), kể cả những dự án
 nhỏ, không có giấy phép hoặc đã ngừng cập nhật, vì đã cho tôi thấy bài toán này có nhiều cách giải như thế nào.
 
 ## 6. Yêu cầu môi trường
@@ -910,9 +910,9 @@ Không gửi token, password, URL riêng tư hay journal chưa xem xét.
 
 ## 23. Tài liệu và giấy phép
 
-- [English README](README.md) · [Chỉ mục tài liệu](docs/README.md)
+- [English README](README.md) · [Chỉ mục tài liệu](docs/README.vi.md)
 - [Blog: tự động hóa upload Gofile không sợ mất dữ liệu](docs/blog/automating-gofile-uploads.vi.md) · [Tutorial: CI/CD và upload cho AI agent](docs/tutorials/cicd-and-agent-automation.vi.md)
-- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation_contract.md) · [Giới hạn runtime](docs/reference/limits.md)
+- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation-contract.md) · [Giới hạn runtime](docs/reference/limits.md)
 - [Migration](docs/guides/migration.md) · [MCP guide](docs/guides/mcp.vi.md)
 - [Architecture](docs/development/architecture.md) · [Testing](docs/development/testing.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
@@ -973,7 +973,7 @@ gft queue cancel JOB_ID --queue-dir ./jobs-download
 gft queue run JOB_ID --queue-dir ./jobs-download --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-Thay `JOB_ID` bằng ID trả từ `add`/`list`. Giới hạn **`1.000.000` job/queue**, **`512 MiB`/journal**, **`1..1024` file workers**, và **`1..128` jobs song song** với `gft queue drain --jobs`. Job bind fingerprint tài khoản, không lưu token/password/direct links. Hướng dẫn chi tiết: [queue operations](docs/guides/operations-and-queue.en.md).
+Thay `JOB_ID` bằng ID trả từ `add`/`list`. Giới hạn **`1.000.000` job/queue**, **`512 MiB`/journal**, **`1..1024` file workers**, và **`1..128` jobs song song** với `gft queue drain --jobs`. Job bind fingerprint tài khoản, không lưu token/password/direct links. Hướng dẫn chi tiết: [queue operations](docs/guides/operations-and-queue.md).
 
 ## 26. Bản đồ tài liệu và quy trình nâng cấp
 
@@ -996,7 +996,7 @@ back up private token/journal; không replay mutation chưa rõ kết quả đ�
 
 [Workflow CLI đầy đủ](docs/guides/cli-workflows.vi.md) ·
 [Catalog option sinh từ parser](docs/reference/cli-options.md) ·
-[English workflows](docs/guides/cli-workflows.en.md).
+[English workflows](docs/guides/cli-workflows.md).
 
 ```bash
 gft commands --group transfer

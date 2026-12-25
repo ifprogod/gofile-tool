@@ -22,7 +22,7 @@ Từ chối không phải lúc nào cũng giống lỗi auth. Cùng một token 
 ## 2. Cái gì đã đổi (võng vẫn đổi)
 
 - Script trang `wt.obf.js` bị **mờ hoá và re-roll**; hardcode logic trích xuất từ bản cũ là bom hẹn giờ. Đo ngày `2026-12-16`, script công khai dài `35.321` byte.
-- Môi trường thực thi script ngày càng khắt khe hơn: sandbox, thời gian fetch, kỳ vọng header đều dịch chuyển. Dự án mở trình duyệt thật cho từng request sụp trước, một uploader nổi ghi **BROKEN từ 3/2026** vì phụ thuộc đường sinh token cũ (xem [danh sách hệ sinh thái](../ecosystem/gofile-projects.md)).
+- Môi trường thực thi script ngày càng khắt khe hơn: sandbox, thời gian fetch, kỳ vọng header đều dịch chuyển. Dự án mở trình duyệt thật cho từng request sụp trước, một uploader nổi ghi **BROKEN từ 3/2026** vì phụ thuộc đường sinh token cũ (xem [danh sách hệ sinh thái](../ecosystem/gofile-projects.vi.md)).
 - Vỡ lan theo mẫu: sinh token thất bại → client thử lại cùng đường thất bại → request chạm rate limit hoặc tường auth → người dùng thấy "Gofile lại đổi" trong khi lỗi thật là chiến lược sinh token đã cũ.
 
 ## 3. `gofile-tool` sinh token thế nào (đo thật)
@@ -62,4 +62,4 @@ Với tool khác bạn đang dùng, câu hỏi tương ứng là: *chúng còn t
 
 - [Câu hỏi thường gặp](faq.md) · [Upload từ dòng lệnh](cli-upload.md)
 - [Cài đặt: extra `[quickjs]`](installation.md) · [Tham số auth của Python SDK](python-sdk.md)
-- [Hệ sinh thái công cụ Gofile, cái gì còn chạy](../ecosystem/gofile-projects.md)
+- [Hệ sinh thái công cụ Gofile, cái gì còn chạy](../ecosystem/gofile-projects.vi.md)

@@ -4,8 +4,8 @@ import os
 from pathlib import Path, PurePosixPath
 
 from gofile_tool.errors import GofileError
+from gofile_tool.extraction_hardening import DEFAULT_MAX_EXTRACTED_BYTES
 from gofile_tool.filesystem.paths import component
-from gofile_tool.hardening import DEFAULT_MAX_EXTRACTED_BYTES
 
 
 def _safe_tar_member_rel(name: str) -> Path:

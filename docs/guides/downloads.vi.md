@@ -59,4 +59,4 @@ gft download CONTENT_ID -o ./downloads --use-cache --cache-size 10GiB \
 
 - [Quy trình CLI](cli-workflows.md) — pipe, streaming, archive và tham chiếu nhanh.
 - [Vận hành & hàng đợi](operations-and-queue.md) — hàng đợi bền (`gft queue`) cho nhiều target.
-- [Hợp đồng tự động hóa](../reference/automation_contract.md) — mã thoát, retry và deadline.
+- [Hợp đồng tự động hóa](../reference/automation-contract.md) — mã thoát, retry và deadline.

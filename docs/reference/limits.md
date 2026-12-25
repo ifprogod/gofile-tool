@@ -57,23 +57,23 @@ listing that large are still collected.
 | Constant | Value | Defined in | Effect |
 |---|---:|---|---|
 | `SPOOL_CHUNK_BYTES` | 1 MiB | `gateways/http_errors.py` | Chunk size used to spool request bodies to disk. |
-| `STREAM_WINDOW_BYTES` | 4 MiB | `gateways/range_util.py` | Window size of a relayed `GET` body. |
+| `STREAM_WINDOW_BYTES` | 4 MiB | `gateways/http_ranges.py` | Window size of a relayed `GET` body. |
 | `MAX_S3_OBJECT_BYTES` | 512 MiB | `gateways/s3/write.py` | Largest object the S3 gateway accepts; a larger `Content-Length` gets `413 EntityTooLarge`. |
 | `MAX_WEBDAV_PUT_BYTES` | 512 MiB | `gateways/webdav.py` | Largest `PUT` body the WebDAV gateway accepts; a larger one gets `413`. |
-| `MAX_XML_BYTES` | 1 MiB | `gateways/xml_mini.py` | Largest XML body parsed for WebDAV and S3 requests. |
+| `MAX_XML_BYTES` | 1 MiB | `gateways/xml_codec.py` | Largest XML body parsed for WebDAV and S3 requests. |
 
 ## 6. Archive extraction
 
 | Constant | Value | Defined in | Effect |
 |---|---:|---|---|
-| `DEFAULT_MAX_EXTRACTED_BYTES` | 64 GiB | `hardening.py` | Default byte budget of `ExtractionBudget`. |
-| `DEFAULT_MAX_EXTRACTED_FILES` | 1,000,000 | `hardening.py` | Default file budget of `ExtractionBudget`. |
+| `DEFAULT_MAX_EXTRACTED_BYTES` | 64 GiB | `extraction_hardening.py` | Default byte budget of `ExtractionBudget`. |
+| `DEFAULT_MAX_EXTRACTED_FILES` | 1,000,000 | `extraction_hardening.py` | Default file budget of `ExtractionBudget`. |
 | `DEFAULT_MAX_MEMBERS` | 100,000 | `transfers/archive/tar_safety.py` | Default member ceiling of `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_TOTAL_BYTES` | 64 GiB | `transfers/archive/tar_safety.py` | Default total byte ceiling of `SafeTarExtractor.extract_all`. |
 | `DEFAULT_MAX_MEMBER_BYTES` | 16 GiB | `transfers/archive/tar_safety.py` | Default per-member byte ceiling of `SafeTarExtractor.extract_all`. |
 
 `DEFAULT_MAX_TOTAL_BYTES` is the same constant as `DEFAULT_MAX_EXTRACTED_BYTES` of
-`hardening.py`: both extractors share one default budget.
+`extraction_hardening.py`: both extractors share one default budget.
 
 ## 7. Git LFS
 

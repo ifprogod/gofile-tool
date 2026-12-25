@@ -14,7 +14,6 @@ from .sections import _configure_command_help as _configure_command_help
 from .sections import _configure_list_help as _configure_list_help
 from .sections import _configure_management_help as _configure_management_help
 from .sections import _configure_transfer_help as _configure_transfer_help
-from .simple import _configure_simple_help as _configure_simple_help
 from .tables import _BASE_HELP_DESTS as _BASE_HELP_DESTS
 from .tables import _CREDENTIAL_DESTS as _CREDENTIAL_DESTS
 from .tables import _HELP_DESCRIPTIONS as _HELP_DESCRIPTIONS
@@ -25,3 +24,4 @@ from .tables import _NETWORK_MARKERS as _NETWORK_MARKERS
 from .tables import _PRESENTATION_DESTS as _PRESENTATION_DESTS
 from .tables import _TRANSFER_HELP_DESTS as _TRANSFER_HELP_DESTS
 from .tables import GLOBAL_OPTION_DESTS as GLOBAL_OPTION_DESTS
+from .usage import _configure_simple_help as _configure_simple_help

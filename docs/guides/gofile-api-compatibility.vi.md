@@ -6,7 +6,7 @@ Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và m
 >
 > **Rà soát tài liệu (`2026-12-19`):** chỉ cập nhật cách diễn đạt về mốc thời gian/phạm vi; không gọi API live hay dùng tài khoản xác thực. Mốc audit `2026-12-04` được giữ nguyên và hành vi upstream hiện tại vẫn chưa được xác minh ở đây.
 
-Danh mục endpoint và ma trận CLI/SDK/MCP/web: [gofile_api_inventory.vi.md](../reference/gofile_api_inventory.vi.md); [báo cáo audit](../reference/gofile_api_audit.vi.md) tách findings và evidence classes. Trạng thái kiểm chứng: [verification.md](../development/verification.md).
+Danh mục endpoint và ma trận CLI/SDK/MCP/web: [gofile-api-inventory.vi.md](../reference/gofile-api-inventory.vi.md); [báo cáo audit](../reference/gofile-api-audit.vi.md) tách findings và evidence classes. Trạng thái kiểm chứng: [verification.md](../development/verification.md).
 
 ## 1. Bảng đối chiếu Gofile API và hành vi `gofile-tool 0.2.4`
 

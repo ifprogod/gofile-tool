@@ -53,6 +53,6 @@ gft archive-extract FOLDER_ID -o ./restored --policy ./team.policy.toml --json
 
 ## See also
 
-- [Automation contract](../reference/automation_contract.md) — exit codes, audit log, bypass accounting.
+- [Automation contract](../reference/automation-contract.md) — exit codes, audit log, bypass accounting.
 - [Operations & queue](operations-and-queue.md) — running guarded commands unattended.
 - [Troubleshooting](troubleshooting.md) — decoding `POLICY_DENIED`.

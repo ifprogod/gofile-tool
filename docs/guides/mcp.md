@@ -240,4 +240,4 @@ Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and
 python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```
 
-Related documents: [Automation Contract](../reference/automation_contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md).
+Related documents: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md).

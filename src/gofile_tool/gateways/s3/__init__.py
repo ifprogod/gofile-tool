@@ -13,10 +13,10 @@ from gofile_tool.gateways.http_errors import GuardedHandler as GuardedHandler
 from gofile_tool.gateways.http_errors import declared_length as declared_length
 from gofile_tool.gateways.http_errors import guard as guard
 from gofile_tool.gateways.http_errors import spool_body as spool_body
-from gofile_tool.gateways.range_util import iter_remote_slices as iter_remote_slices
-from gofile_tool.gateways.range_util import parse_http_range as parse_http_range
-from gofile_tool.gateways.xml_mini import extract_xml_tags as extract_xml_tags
-from gofile_tool.gateways.xml_mini import xml_esc as xml_esc
+from gofile_tool.gateways.http_ranges import iter_remote_slices as iter_remote_slices
+from gofile_tool.gateways.http_ranges import parse_http_range as parse_http_range
+from gofile_tool.gateways.xml_codec import extract_xml_tags as extract_xml_tags
+from gofile_tool.gateways.xml_codec import xml_esc as xml_esc
 from gofile_tool.transfers.pack import _can_stream_directly as _can_stream_directly
 from gofile_tool.transfers.pack import _upload_raw_file as _upload_raw_file
 

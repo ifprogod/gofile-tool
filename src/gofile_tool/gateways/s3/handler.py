@@ -6,7 +6,7 @@ from typing import Optional, cast
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from gofile_tool.gateways.http_errors import GuardedHandler, declared_length, spool_body
-from gofile_tool.gateways.xml_mini import xml_esc
+from gofile_tool.gateways.xml_codec import xml_esc
 
 from .auth import _verify_sigv4
 from .context import _S3Context

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from gofile_tool.errors import GofileError
-from gofile_tool.gateways import http_stream, range_util
+from gofile_tool.gateways import http_ranges, http_stream
 from tests.support.gateway import GatewayClient, http_request, raiser
 
 
@@ -123,7 +123,7 @@ def test_http_gateway_upstream_failures_become_status_codes(
         assert status == 200 and body == b"0123456789"
 
         monkeypatch.setattr(
-            range_util.RemoteVirtualFile,
+            http_ranges.RemoteVirtualFile,
             "read_range",
             raiser(GofileError("RATE_LIMIT", "slow")),
         )
@@ -133,13 +133,15 @@ def test_http_gateway_upstream_failures_become_status_codes(
         assert status == 503
 
         monkeypatch.setattr(
-            range_util.RemoteVirtualFile,
+            http_ranges.RemoteVirtualFile,
             "read_range",
             raiser(GofileError("NETWORK_ERROR", "boom")),
         )
         assert http_request(host, port, "GET", "/movie.mp4")[0] == 502
 
-        monkeypatch.setattr(range_util.RemoteVirtualFile, "read_range", raiser(RuntimeError("bug")))
+        monkeypatch.setattr(
+            http_ranges.RemoteVirtualFile, "read_range", raiser(RuntimeError("bug"))
+        )
         status, _, body = http_request(host, port, "GET", "/movie.mp4")
         assert status == 500 and b"Gateway request failed" in body
 

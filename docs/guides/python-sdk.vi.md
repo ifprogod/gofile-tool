@@ -259,7 +259,7 @@ print(str(error))  # luôn giữ tiếng Anh ổn định
 
 - `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` cung cấp `code`, `retryable`, `http_status`, `api_status`, thuộc tính `exit_code` và `as_dict()`.
 - `str(error)` luôn là tiếng Anh; `error.as_dict()["message"]` trả bản dịch theo ngôn ngữ hiện hành. SDK mặc định tiếng Anh: gọi `gofile_tool.i18n.set_language("vi")` để bật tiếng Việt (CLI tự áp dụng `--lang` / `GFT_LANG` trước khi phân tích tham số; biến môi trường một mình không đổi ngôn ngữ trong SDK). Catalog có `226` thông điệp và hai quy tắc viết lại cho thông điệp ghép; thông điệp tùy chỉnh không có trong catalog thì giữ nguyên. `error.code` không bao giờ được dịch.
-- `exit_code` ánh xạ ổn định: `2` (`INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION`), `3` (`AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN`), `4` (`NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY`), `5` (`PARTIAL_FAILURE`, `INTEGRITY_ERROR`), `130` (`CANCELLED`), và `6` cho mọi mã còn lại. Danh mục đầy đủ nằm trong [Automation Contract](../reference/automation_contract.md).
+- `exit_code` ánh xạ ổn định: `2` (`INVALID_INPUT`, `UNSAFE_PATH`, `COLLISION`), `3` (`AUTH_REQUIRED`, `ACCESS_DENIED`, `NOT_FOUND`, `PREMIUM_REQUIRED`, `PASSWORD_REQUIRED`, `CONTENT_EXPIRED`, `CONTENT_FROZEN`), `4` (`NETWORK_ERROR`, `RATE_LIMIT`, `DEADLINE`, `BUSY`), `5` (`PARTIAL_FAILURE`, `INTEGRITY_ERROR`), `130` (`CANCELLED`), và `6` cho mọi mã còn lại. Danh mục đầy đủ nằm trong [Automation Contract](../reference/automation-contract.md).
 - `gofile_tool.errors.error_summary(exc, limit=200)` tạo bản tóm tắt bền vững: chỉ giữ kiểu ngoại lệ, mã `GofileError` và văn bản đã rút gọn mọi URL về `scheme://host/…`, nên link năng lực và query string không bao giờ lọt vào journal, hàng đợi hay bộ lập lịch.
 - Truyền `cancel_event=threading.Event()` vào `Gofile(...)` để hủy hợp tác giữa các chunk đọc/ghi, bộ giới hạn băng thông và các lần thử lại; thao tác bị hủy raise `CANCELLED` (exit `130`).
 
@@ -289,4 +289,4 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 - Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `244` module runtime.
 - Ví dụ có kiểm tra kiểu nghiêm ngặt: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
-- Tài liệu liên quan: [Automation Contract](../reference/automation_contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.md) · [Xử lý sự cố](troubleshooting.md).
+- Tài liệu liên quan: [Automation Contract](../reference/automation-contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.md) · [Xử lý sự cố](troubleshooting.md).

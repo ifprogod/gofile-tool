@@ -89,12 +89,19 @@ export default defineConfig({
     '/en/guides/policy-and-guardrails/': '/gofile-tool/guides/policy-and-guardrails/',
     '/en/guides/python-sdk/': '/gofile-tool/guides/python-sdk/',
     '/en/guides/troubleshooting/': '/gofile-tool/guides/troubleshooting/',
-    '/en/reference/automation_contract/': '/gofile-tool/reference/automation_contract/',
+    '/en/reference/automation-contract/': '/gofile-tool/reference/automation-contract/',
     '/en/reference/cli/': '/gofile-tool/reference/cli/',
     '/en/reference/cli-options/': '/gofile-tool/reference/cli-options/',
-    '/en/reference/gofile_api_audit/': '/gofile-tool/reference/gofile_api_audit/',
-    '/en/reference/gofile_api_inventory/': '/gofile-tool/reference/gofile_api_inventory/',
+    '/en/reference/gofile-api-audit/': '/gofile-tool/reference/gofile-api-audit/',
+    '/en/reference/gofile-api-inventory/': '/gofile-tool/reference/gofile-api-inventory/',
     '/en/reference/limits/': '/gofile-tool/reference/limits/',
+    // Retired snake_case reference URLs (renamed to kebab-case on 2026-12-20).
+    '/reference/automation_contract/': '/gofile-tool/reference/automation-contract/',
+    '/reference/gofile_api_audit/': '/gofile-tool/reference/gofile-api-audit/',
+    '/reference/gofile_api_inventory/': '/gofile-tool/reference/gofile-api-inventory/',
+    '/vi/reference/automation_contract/': '/gofile-tool/vi/reference/automation-contract/',
+    '/vi/reference/gofile_api_audit/': '/gofile-tool/vi/reference/gofile-api-audit/',
+    '/vi/reference/gofile_api_inventory/': '/gofile-tool/vi/reference/gofile-api-inventory/',
   },
   site: 'https://ifprogod.github.io',
   base: '/gofile-tool',
@@ -153,19 +160,19 @@ export default defineConfig({
           items: [
             { slug: 'reference/cli', translations: { vi: 'Tham khảo CLI' } },
             { slug: 'reference/cli-options', translations: { vi: 'Danh mục tùy chọn CLI' } },
-            { slug: 'reference/automation_contract', translations: { vi: 'Hợp đồng tự động hóa' } },
+            { slug: 'reference/automation-contract', translations: { vi: 'Hợp đồng tự động hóa' } },
             { slug: 'reference/limits', translations: { vi: 'Giới hạn runtime' } },
-            // Both language trees ship these pages (the .en twins exist in
-            // docs/reference/), so a locale-aware `slug` entry works for the
-            // root locale and /vi/ alike.
+            // Both language trees ship these pages (docs/reference/X.md plus
+            // X.vi.md), so a locale-aware `slug` entry works for the root
+            // locale and /vi/ alike.
             {
               label: 'Gofile API audit',
-              slug: 'reference/gofile_api_audit',
+              slug: 'reference/gofile-api-audit',
               translations: { vi: 'Kiểm toán API Gofile' },
             },
             {
               label: 'Gofile API inventory',
-              slug: 'reference/gofile_api_inventory',
+              slug: 'reference/gofile-api-inventory',
               translations: { vi: 'Danh mục API Gofile' },
             },
           ],

@@ -205,4 +205,4 @@ Every secret other than the token is passed by **variable name**: `--password-en
 | `6` | `SCHEMA_ERROR`, `API_ERROR`, `FILESYSTEM_ERROR`, `WORKER_ERROR`, `INTERNAL_ERROR`, `WEBSITE_TOKEN_UNAVAILABLE`, `LIMIT_EXCEEDED`, `BUDGET_EXCEEDED`, `INSUFFICIENT_SPACE`, `RESULT_TOO_LARGE`, `APPROVAL_REQUIRED`, and any unrecognized code |
 | `130` | `CANCELLED` |
 
-The [automation contract](automation_contract.md) documents every code, the response-to-code mapping, the `api_status` allowlist, and the `retryable` semantics.
+The [automation contract](automation-contract.md) documents every code, the response-to-code mapping, the `api_status` allowlist, and the `retryable` semantics.

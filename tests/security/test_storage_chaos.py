@@ -12,7 +12,7 @@ import pytest
 
 from gofile_tool.authentication.token_pool import TokenPool
 from gofile_tool.errors import GofileError
-from gofile_tool.hardening import ExtractionBudget, extract_regular_file
+from gofile_tool.extraction_hardening import ExtractionBudget, extract_regular_file
 from gofile_tool.storage.local import LocalStorage
 from gofile_tool.storage.s3 import S3Storage
 from gofile_tool.storage.sftp import SFTPStorage
@@ -40,7 +40,7 @@ def test_local_upload_full_disk_leaves_no_partial_object(
 def test_extraction_power_loss_leaves_no_partial_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr("gofile_tool.hardening.os.fsync", _enospc)
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os.fsync", _enospc)
     with pytest.raises(OSError):
         extract_regular_file(
             io.BytesIO(b"payload"), tmp_path / "out", "dir/file", budget=ExtractionBudget()
@@ -67,7 +67,7 @@ def test_portable_extraction_power_loss_cleans_temporary(
             return getattr(os, name)
 
     root = tmp_path / "out"
-    monkeypatch.setattr("gofile_tool.hardening.os", FakeOS())
+    monkeypatch.setattr("gofile_tool.extraction_hardening.os", FakeOS())
     with pytest.raises(OSError):
         extract_regular_file(io.BytesIO(b"payload"), root, "file", budget=ExtractionBudget())
     assert not (root / "file").exists()

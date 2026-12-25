@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from gofile_tool.errors import GofileError
-from gofile_tool.gateways import http_stream, range_util, s3, webdav
+from gofile_tool.gateways import http_ranges, http_stream, s3, webdav
 from tests.support.gateway import GatewayClient, dav_client, http_request, raiser, s3_client
 
 
@@ -45,7 +45,7 @@ def test_http_gateway_streams_get_in_bounded_windows(
     src.write_bytes(payload)
     client.upload(src, folder_id="root1")
     ranges = _range_recorder(client)
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 16)
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 16)
 
     server = http_stream.create_http_gateway(client, "root1", port=0)
     host, port = _serve(server)
@@ -79,7 +79,7 @@ def test_http_gateway_midstream_failure_truncates_the_body(
     src = tmp_path / "movie.mp4"
     src.write_bytes(payload)
     client.upload(src, folder_id="root1")
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 16)
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 16)
     calls = {"n": 0}
 
     def flaky(self: Any, offset: int, length: int) -> bytes:
@@ -88,7 +88,7 @@ def test_http_gateway_midstream_failure_truncates_the_body(
             return payload[offset : offset + length]
         raise GofileError("NETWORK_ERROR", "store vanished")
 
-    monkeypatch.setattr(range_util.RemoteVirtualFile, "read_range", flaky)
+    monkeypatch.setattr(http_ranges.RemoteVirtualFile, "read_range", flaky)
 
     server = http_stream.create_http_gateway(client, "root1", port=0)
     host, port = _serve(server)
@@ -105,7 +105,7 @@ def test_http_gateway_midstream_failure_truncates_the_body(
 def test_webdav_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     client = dav_client()
     ranges = _range_recorder(client)
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 4)
 
     server = webdav.create_webdav_gateway(client, "root1", port=0)
     host, port = _serve(server)
@@ -139,13 +139,13 @@ def test_webdav_first_window_failure_becomes_a_status_code(
     host, port = _serve(server)
     try:
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", raiser(GofileError("RATE_LIMIT", "slow"))
+            http_ranges, "fetch_remote_slice", raiser(GofileError("RATE_LIMIT", "slow"))
         )
         status, headers, _ = http_request(host, port, "GET", "/note.txt")
         assert status == 503 and headers.get("Retry-After") == "5"
 
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
+            http_ranges, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
         )
         assert http_request(host, port, "GET", "/note.txt")[0] == 502
         assert (
@@ -158,8 +158,8 @@ def test_webdav_first_window_failure_becomes_a_status_code(
 
 def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyPatch) -> None:
     client = dav_client()
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
-    real = range_util.fetch_remote_slice
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 4)
+    real = http_ranges.fetch_remote_slice
     calls = {"n": 0}
 
     def flaky(c: Any, link: str, offset: int, length: int) -> bytes:
@@ -168,7 +168,7 @@ def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyP
             return real(c, link, offset, length)
         raise GofileError("NETWORK_ERROR", "store vanished")
 
-    monkeypatch.setattr(range_util, "fetch_remote_slice", flaky)
+    monkeypatch.setattr(http_ranges, "fetch_remote_slice", flaky)
 
     server = webdav.create_webdav_gateway(client, "root1", port=0)
     host, port = _serve(server)
@@ -185,7 +185,7 @@ def test_webdav_midstream_failure_truncates_the_body(monkeypatch: pytest.MonkeyP
 def test_s3_streams_get_in_bounded_windows(monkeypatch: pytest.MonkeyPatch) -> None:
     client = s3_client()
     ranges = _range_recorder(client)
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 4)
 
     server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
     host, port = _serve(server)
@@ -211,14 +211,14 @@ def test_s3_first_window_failure_and_midstream_truncation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = s3_client()
-    monkeypatch.setattr(range_util, "STREAM_WINDOW_BYTES", 4)
-    real = range_util.fetch_remote_slice
+    monkeypatch.setattr(http_ranges, "STREAM_WINDOW_BYTES", 4)
+    real = http_ranges.fetch_remote_slice
 
     server = s3.create_s3_gateway(client, "root1", bucket_name="mybucket", port=0)
     host, port = _serve(server)
     try:
         monkeypatch.setattr(
-            range_util, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
+            http_ranges, "fetch_remote_slice", raiser(GofileError("NETWORK_ERROR", "boom"))
         )
         assert http_request(host, port, "GET", "/mybucket/obj.txt")[0] == 502
         assert (
@@ -226,7 +226,7 @@ def test_s3_first_window_failure_and_midstream_truncation(
             == 502
         )
 
-        monkeypatch.setattr(range_util, "fetch_remote_slice", raiser(RuntimeError("bug")))
+        monkeypatch.setattr(http_ranges, "fetch_remote_slice", raiser(RuntimeError("bug")))
         status, _, body = http_request(host, port, "GET", "/mybucket/obj.txt")
         assert status == 500 and b"Gateway request failed" in body
 
@@ -238,7 +238,7 @@ def test_s3_first_window_failure_and_midstream_truncation(
                 return real(c, link, offset, length)
             raise GofileError("NETWORK_ERROR", "store vanished")
 
-        monkeypatch.setattr(range_util, "fetch_remote_slice", flaky)
+        monkeypatch.setattr(http_ranges, "fetch_remote_slice", flaky)
         with pytest.raises(http.client.IncompleteRead) as err:
             http_request(host, port, "GET", "/mybucket/obj.txt")
         assert err.value.partial == b"s3 p"
@@ -254,30 +254,30 @@ def test_iter_remote_slices_and_iter_range_edge_cases(monkeypatch: pytest.Monkey
     url = "https://store1.gofile.io/download/x/blob.bin"
     client.http_blobs[url] = payload
 
-    assert list(range_util.iter_remote_slices(client, url, 0, 0)) == []
-    pieces = list(range_util.iter_remote_slices(client, url, 3, 10, window=4))
+    assert list(http_ranges.iter_remote_slices(client, url, 0, 0)) == []
+    pieces = list(http_ranges.iter_remote_slices(client, url, 3, 10, window=4))
     assert [len(p) for p in pieces] == [4, 4, 2]
     assert b"".join(pieces) == payload[3:13]
 
     # A window that is shorter than requested is resumed from the next byte.
-    real = range_util.fetch_remote_slice
+    real = http_ranges.fetch_remote_slice
     seen: list[tuple[int, int]] = []
 
     def short(c: Any, link: str, offset: int, length: int) -> bytes:
         seen.append((offset, length))
         return real(c, link, offset, min(length, 3))
 
-    monkeypatch.setattr(range_util, "fetch_remote_slice", short)
-    assert b"".join(range_util.iter_remote_slices(client, url, 0, 10)) == payload[:10]
+    monkeypatch.setattr(http_ranges, "fetch_remote_slice", short)
+    assert b"".join(http_ranges.iter_remote_slices(client, url, 0, 10)) == payload[:10]
     assert seen == [(0, 10), (3, 7), (6, 4), (9, 1)]
 
-    monkeypatch.setattr(range_util, "fetch_remote_slice", lambda *a, **k: b"")
+    monkeypatch.setattr(http_ranges, "fetch_remote_slice", lambda *a, **k: b"")
     with pytest.raises(GofileError, match="Remote slice ended early at offset 0") as err:
-        list(range_util.iter_remote_slices(client, url, 0, 4))
+        list(http_ranges.iter_remote_slices(client, url, 0, 4))
     assert err.value.code == "NETWORK_ERROR"
 
-    monkeypatch.setattr(range_util, "fetch_remote_slice", short)
-    vf = range_util.RemoteVirtualFile(
+    monkeypatch.setattr(http_ranges, "fetch_remote_slice", short)
+    vf = http_ranges.RemoteVirtualFile(
         client, name="blob.bin", size=len(payload), mode="raw", link=url
     )
     assert list(vf.iter_range(-1, 4)) == []
@@ -285,7 +285,7 @@ def test_iter_remote_slices_and_iter_range_edge_cases(monkeypatch: pytest.Monkey
     assert list(vf.iter_range(len(payload), 4)) == []
     assert b"".join(vf.iter_range(2, 8, window=3)) == payload[2:10]
 
-    monkeypatch.setattr(range_util.RemoteVirtualFile, "read_range", lambda self, o, n: b"")
+    monkeypatch.setattr(http_ranges.RemoteVirtualFile, "read_range", lambda self, o, n: b"")
     with pytest.raises(GofileError, match="Remote read ended early at offset 4") as err2:
         list(vf.iter_range(4, 4))
     assert err2.value.code == "NETWORK_ERROR"
@@ -303,5 +303,5 @@ def test_gateway_catalog_rejects_a_malformed_pack_manifest(tmp_path: Path) -> No
     msrc.write_bytes(b"{not json")
     client.upload(msrc, folder_id="packdir")
     with pytest.raises(GofileError) as err:
-        range_util.build_virtual_catalog(client, "packdir")
+        http_ranges.build_virtual_catalog(client, "packdir")
     assert err.value.code == "SCHEMA_ERROR"
