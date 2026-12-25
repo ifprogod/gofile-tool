@@ -111,6 +111,14 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   `gofile-api-compatibility` all ship a parallel `.md`.
 - **More "good first issues"** for small tasks with clear acceptance criteria; see
   [CONTRIBUTING](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
+- **Help wanted: platform and environment coverage.** These are open because they need hardware, an OS or a
+  network that CI does not have, and each one states exactly what a report or a patch should contain:
+  - [#158](https://github.com/ifprogod/gofile-tool/issues/158) — Windows QA reports (Windows 10/11, ARM64, Server, WSL2, OneDrive-redirected profiles, long paths). Phase 0 of #94; a fifteen-minute checklist per machine.
+  - [#159](https://github.com/ifprogod/gofile-tool/issues/159) — platform-correct user directories (`~/Library` on macOS, Known Folders on Windows) with a one-time migration.
+  - [#160](https://github.com/ifprogod/gofile-tool/issues/160) — filesystem conformance matrix (NFS, SMB, FUSE, exFAT, case-insensitive APFS, read-only HOME) driven by a stdlib capability probe.
+  - [#161](https://github.com/ifprogod/gofile-tool/issues/161) — multi-arch container images (`linux/amd64` + `linux/arm64`) with per-architecture offline verification.
+  - [#162](https://github.com/ifprogod/gofile-tool/issues/162) — `--proxy socks5://` is accepted by validation but no SOCKS extra ships, so the failure is opaque. Marked **good first issue**.
+  - [#163](https://github.com/ifprogod/gofile-tool/issues/163) — free-threaded CPython 3.14t, FreeBSD, and a runtime soak harness.
 - **Refresh the ecosystem snapshot** in the [Gofile project list](ecosystem/gofile-projects.md) when major changes land.
 
 ## Priority 3, Features
