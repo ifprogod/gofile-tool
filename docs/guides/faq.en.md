@@ -1,4 +1,4 @@
-# Frequently asked questions about `gofile-tool` (`0.2.5`)
+# Frequently asked questions about `gofile-tool` (`0.2.6`)
 
 Short answers first, links after.
 

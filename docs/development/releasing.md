@@ -1,13 +1,13 @@
-# Release procedure (`0.2.5`)
+# Release procedure (`0.2.6`)
 
 Follow this checklist to verify, build, canonicalize, and publish a `gofile-tool` release. Steps 1–3 verify and build; publication happens in step 4 through the `Release` workflow.
 
 ## 1. Freeze source, version, and synchronized artifacts
 
-1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.5`):
+1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.6`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - the first `CHANGELOG.md` heading (`## 0.2.5 — …`)
+   - the first `CHANGELOG.md` heading (`## 0.2.6 — …`)
    - `README.md` and `README.vi.md`
    - `docs/PYPI_OVERVIEW.md` (source of the generated `docs/PYPI_DESCRIPTION.md`)
    - `skills/gofile-tool/SKILL.md` and `src/gofile_tool/skill/SKILL.md` (`package_version`)

@@ -14,7 +14,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 - CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Bản `0.2.5` đã nâng mức tối thiểu toàn dự án lên `3.11+`.
-- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5`.
+- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
 
 ### Nâng cấp đã phát hành trong `0.2.5`
 
@@ -25,9 +25,9 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 - CLI/MCP có fast path cho lệnh `--version`; số đo startup chỉ mang tính cục bộ, không phải cam kết benchmark.
 - Các thay đổi trong `0.2.5` không thuộc `0.2.4`; đối chiếu tag `v0.2.5` và artifact để xác nhận nội dung đã phát hành.
 
-### Đã gộp vào `main` sau `0.2.5` (chưa phát hành)
+### Có trong `0.2.6` (2026-12-20)
 
-Các đợt nâng cấp theo phân tích đã merge vào `main`, chờ lần cắt bản kế tiếp:
+Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành trong bản này:
 
 - **#97–#99:** chỉ số nén wire cho pack-upload, spinner tiến trình cải thiện, telemetry tiến trình trực tiếp.
 - **Wave A (#100–#103):** nhãn thực nghiệm + bảng giới hạn cap, sửa nhịp limiter kèm chống đếm đôi retry,
@@ -38,6 +38,20 @@ Các đợt nâng cấp theo phân tích đã merge vào `main`, chờ lần c�
 - **Recipes, bench, daemon (#108–#110):** `gft schedule-recipe` (unit systemd/launchd/Windows cho `doctor`,
   `queue-drain`, `sync-mirror`), `tools.quality.bench_rate` (số đo `--limit-rate` publish được),
   `gft daemon` (vòng lệnh theo cấu hình kèm journal JSONL).
+- **Tài liệu & tài khoản (#111–#115):** làm mới tài liệu hậu `0.2.5` kèm siết wording
+  skill/Docker, làm mới số liệu landing docs-site, FAQ/CI-CD cho `sse` kế thừa, chẩn
+  đoán tier `gft account`/`gft quota`, và hướng dẫn Free vs Premium đã kiểm chứng.
+- **Tính năng dòng phát hành (#116–#119):** `gft reset-token`, bảng tóm tắt nén của
+  `pack-inspect`, nhật ký tiếp tục của `pack-upload`, và audit tham chiếu CLI tiếng Việt
+  kèm scanner.
+- **Hậu kiểm toán (#120):** báo cáo phân tích độ đầy đủ và mười issue theo dõi
+  (#127–#136: journal GC, khóa cùng nguồn, MCP search/links, live-smoke, snapshot
+  ecosystem, ma trận serve, Windows).
+- **Làm mới dependency (#121–#126):** mypy, coverage, zstandard, hypothesis,
+  cyclonedx-bom và action upload-pages-artifact, ghim SBOM phát hành lấy từ lock file.
+- **Cổng chất lượng & đồng bộ tài liệu (#137, #138):** scanner dòng help tiếng Anh và
+  scanner cặp EN/VI trong `tools/dev.py check`, journal chỉ-thuộc-chủ, dòng output
+  `resumed:`, và lần đồng bộ tài liệu đầy đủ.
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 
@@ -48,6 +62,7 @@ Các đợt nâng cấp theo phân tích đã merge vào `main`, chờ lần c�
 | Xác nhận hiển thị của issue forms khi đăng nhập | Đang chờ | Schema đã hợp lệ; cần kiểm tra trên trình duyệt |
 | Sửa lỗi upload dưới symlink hệ thống trên macOS | Đã sửa | Có trong `0.2.5` |
 | Bản phát hành `0.2.5` | Đã phát hành (2026-12-21) | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
+| Bản phát hành `0.2.6` | Đã phát hành (2026-12-20) | Nhật ký tiếp tục pack + tóm tắt nén wire, `gft reset-token`, `gft daemon` + `schedule-recipe`, chẩn đoán tier tài khoản, MCP bearer/progress/`sse`, cổng cặp tài liệu |
 | `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
 

@@ -1,8 +1,8 @@
-# gofile-tool documentation `0.2.5` (PyPI latest `0.2.5`)
+# gofile-tool documentation `0.2.6` (PyPI latest `0.2.6`)
 
 [README in English](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [Tiếng Việt README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
-Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI release): installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http` / legacy `sse`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), generated schedules (`gft schedule-recipe`), the config-driven daemon (`gft daemon`), and the security/verification standards.
+Documentation set for **`gofile-tool 0.2.6`** (`0.2.6` is the latest PyPI release): installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http` / legacy `sse`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), generated schedules (`gft schedule-recipe`), the config-driven daemon (`gft daemon`), and the security/verification standards.
 
 ## Start by need
 
@@ -36,10 +36,10 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 
 ## Full technical reference
 
-- [CLI Reference: every command, alias, permission and example (`0.2.5`)](reference/cli.md).
-- [CLI Options Catalog: generated from the full runtime parsers (`0.2.5`)](reference/cli-options.md).
+- [CLI Reference: every command, alias, permission and example (`0.2.6`)](reference/cli.md).
+- [CLI Options Catalog: generated from the full runtime parsers (`0.2.6`)](reference/cli-options.md).
 - [Automation Contract: JSON Schema v1, exit codes, EN/VI i18n and SDK errors](reference/automation_contract.md).
-- [Runtime limits: every numeric ceiling, flag scope and buffer size (`0.2.5`)](reference/limits.md).
+- [Runtime limits: every numeric ceiling, flag scope and buffer size (`0.2.6`)](reference/limits.md).
 - [Public Gofile endpoint inventory and client support level](reference/gofile_api_inventory.en.md).
 - [Docker, QuickJS/Chromium sandbox and container limits](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
@@ -47,7 +47,7 @@ Documentation set for **`gofile-tool 0.2.5`** (`0.2.5` is the latest PyPI releas
 
 - [Contribution guide and quality gates](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
 - [Developer workflow: setup, `tools/dev.py check` and CI](development/workflow.md).
-- [System architecture, `0.2.5` modules, state protocols and lazy imports](development/architecture.md).
+- [System architecture, `0.2.6` modules, state protocols and lazy imports](development/architecture.md).
 - [Testing strategy, fixtures, 100% coverage and the Python matrix](development/testing.md).
 - [Workspace layout and artifact hygiene](development/workspace.md).
 - [Path map of the `0.2.3 beta thử nghiệm 5` restructure (`131` paths changed)](development/layout-map.md).

@@ -1,4 +1,4 @@
-# Downloads from the command line (`0.2.5`)
+# Downloads from the command line (`0.2.6`)
 
 `gft download` (alias `dl`) pulls accessible files into a local destination
 **without silently overwriting**: an existing path with different content fails

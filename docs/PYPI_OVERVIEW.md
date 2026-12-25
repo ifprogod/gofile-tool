@@ -12,13 +12,21 @@
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-![Bản ghi thật của gft 0.2.5: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
+![Bản ghi thật của gft 0.2.6: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
 
-**Phiên bản tài liệu: `0.2.5` · Beta · Python ≥3.11 · Apache-2.0**
+**Phiên bản tài liệu: `0.2.6` · Beta · Python ≥3.11 · Apache-2.0**
 
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io. Công cụ phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**; không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
+
+## Điểm mới trong `0.2.6` (2026-12-20)
+
+- **Tiếp tục upload sau gián đoạn (`pack-upload` resume):** mỗi phần đã hoàn tất được ghi vào nhật ký theo từng nguồn; chạy lại cùng file chỉ tải phần thiếu (kiểm chứng lại kích thước, SHA-256 của nguồn và bản sống trên máy chủ), `--no-resume` ép làm lại từ đầu. Trên POSIX nhật ký chỉ thuộc chủ sở hữu (file `0600`, thư mục trạng thái `0700`).
+- **Nén wire thông minh cho `pack-upload`:** deflate/zstd tự động theo từng phần, `pack-inspect` báo codec cùng wire size thật, output plain/Rich in `compression: N/M parts` và `resumed: N/M parts skipped` (JSON giữ nguyên các khối `compression` và `resumed_parts`).
+- **`gft reset-token`:** gọi endpoint cuối cùng còn thiếu `POST /accounts/{accountId}/resettoken` để thu hồi owner token ngay lập tức (xác nhận `--yes`, cảnh báo sau thành công).
+- **Hiểu tier tài khoản:** `gft account` cảnh báo Guest/Standard (lưu tạm ~10 ngày, 100 GB / 30 ngày / IP, cap 10.000 nội dung), `gft quota` báo số dư PAYG trên premium, kèm hướng dẫn Free vs Premium đã kiểm chứng; lỗi `error-notPremium` / `error-limits` nêu rõ nguyên nhân.
+- **Vận hành theo lịch + MCP:** `gft daemon` (vòng lệnh theo cấu hình kèm journal JSONL) và `gft schedule-recipe` (systemd / launchd / schtasks đã kiểm chứng); MCP thêm bearer auth cho `streamable-http`, thông báo tiến trình opt-in và legacy `sse`.
 
 ## Điểm mới trong `0.2.5`
 

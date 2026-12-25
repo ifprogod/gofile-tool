@@ -1,4 +1,4 @@
-# Five-minute quickstart: upload and download your first file (`0.2.5`)
+# Five-minute quickstart: upload and download your first file (`0.2.6`)
 
 Install the CLI, send one file to Gofile, get it back — the whole path fits in
 five minutes. Everything heavier (journals at scale, sync, MCP, the SDK) waits

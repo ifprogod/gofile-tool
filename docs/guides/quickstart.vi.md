@@ -1,4 +1,4 @@
-# Bắt đầu trong 5 phút: upload và tải file đầu tiên (`0.2.5`)
+# Bắt đầu trong 5 phút: upload và tải file đầu tiên (`0.2.6`)
 
 Cài CLI, gửi một file lên Gofile, tải về — toàn bộ hành trình gói trong năm
 phút. Mức nặng hơn (journal quy mô lớn, sync, MCP, SDK) nằm ở

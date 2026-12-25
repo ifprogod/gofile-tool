@@ -1,9 +1,9 @@
-# Upload files to Gofile from the command line (`0.2.5`)
+# Upload files to Gofile from the command line (`0.2.6`)
 
 `gft upload` is the non-interactive way to push files and folders to [gofile.io](https://gofile.io) from a shell, a cron job, or a CI pipeline: stable JSON on stdout, documented exit codes, resumable journals, and no browser required.
 
 - Full flag catalogue: [CLI reference](../reference/cli.md) · [Generated option catalog](../reference/cli-options.md).
-- This guide covers version **`0.2.5`**. No example passes a raw token on the command line.
+- This guide covers version **`0.2.6`**. No example passes a raw token on the command line.
 
 ## 1. Install and authenticate in one minute
 

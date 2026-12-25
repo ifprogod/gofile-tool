@@ -415,7 +415,7 @@ Các kho mã ngoài GitHub cũng được tra cứu trong cùng ngày. Số phi�
 
 | Gói | Phiên bản | Phát hành | Giấy phép | Kho mã |
 |---|---|---|---|---|
-| [gofile-tool](https://pypi.org/project/gofile-tool/) | 0.2.5 | 2026-12-21 | Apache-2.0 | [ifprogod/gofile-tool](https://github.com/ifprogod/gofile-tool) |
+| [gofile-tool](https://pypi.org/project/gofile-tool/) | 0.2.6 | 2026-12-20 | Apache-2.0 | [ifprogod/gofile-tool](https://github.com/ifprogod/gofile-tool) |
 | [gofile](https://pypi.org/project/gofile/) | 0.2.0 | 2022-01-16 | MIT | — |
 | [gofile-dl](https://pypi.org/project/gofile-dl/) | 1.2.2 | 2022-04-08 | Apache-2.0 | [rdnkarchiver/gofile-dl](https://github.com/rdnkarchiver/gofile-dl) |
 | [gofile-client](https://pypi.org/project/gofile-client/) | 1.0.1 | 2022-04-08 | Apache-2.0 | [rdnkarchiver/gofile-client](https://github.com/rdnkarchiver/gofile-client) |

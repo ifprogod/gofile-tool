@@ -4,7 +4,7 @@ Work from the repository root (`gofile-tool`). The PyPI distribution is `gofile-
 
 By participating in this project you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
-## 1. Environment Setup & Quality Gate (`0.2.5` preparation)
+## 1. Environment Setup & Quality Gate (`0.2.6` preparation)
 
 1. Create an isolated Python virtual environment and install all development + optional extras:
    ```bash

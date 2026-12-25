@@ -1,4 +1,4 @@
-# CLI reference (`0.2.5`)
+# CLI reference (`0.2.6`)
 
 ![Actual Rich-rendered sample output](../assets/cli-preview.svg)
 
@@ -171,7 +171,7 @@ gft webui --once --json
 - `--timeout N` (`-t`): per-HTTP-request timeout (default `30s`).
 - `--deadline N`: hard process-tree supervisor budget (`7200s` for transfer commands; `300s` otherwise). On deadline expiry, the supervisor attempts to terminate the worker process tree; inspect remote state before re-running mutations.
 - `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests and to uploads rejected with HTTP `429`/`5xx` or never sent, with exponential backoff/jitter and `Retry-After` handling; an upload whose completion is unknown and other content mutations are not replayed, and guest-account creation is replayed only with `--retry-guest`.
-- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.5`.
+- See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.6`.
 
 - **Operational limits (hard caps):** `--workers` 1..1024 (default `4`) and `--upload-workers` 1..256 (default `1`); `--download-workers` 1..1024 with `--download-segments` 1..128; durable jobs and planning scan at most `10,000,000` files per job or link (`--max-files` default `10_000_000`, depth `1024`); MCP `--max-plan-files` 1..10,000,000 (default `1000`) and at most 10 advertised tools per run. While `--limit-rate` is active, streams read 64 KiB per pacing slot so bursts stay bounded to one slot.
 
