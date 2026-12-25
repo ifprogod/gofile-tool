@@ -13,6 +13,7 @@ By participating in this project you agree to abide by the [Code of Conduct](COD
    python -m pip install -e '.[quickjs,crypto,dev,mcp,browser]'
    ```
 2. Add focused unit/integration/security regression tests using local loopback fixtures — default tests must never require live network access or external credentials.
+   Live-service checks are opt-in only: `python tools/smoke/validate_live_cycle.py --plan` rehearses the upstream drift cycle without network access, and the `Opt-in live API smoke` workflow (`.github/workflows/smoke-live.yml`) runs the same harness against `GOFILE_SMOKE_TOKEN` on manual dispatch — see [testing §5.1](docs/development/testing.md).
 3. Keep transport, authentication, cryptography, filesystem guards, transfer engines, journals, CLI presentation, Agent Skill packaging, and MCP policy cleanly modularized. Every `.py` module under `src/` and `tools/` must carry a module docstring (`audit_project_structure.py`) and pass `mypy --strict`.
 4. Run the full contributor gate before submitting changes:
    ```bash

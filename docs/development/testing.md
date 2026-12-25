@@ -115,3 +115,20 @@ python tools/smoke/validate_live_upload_jobs.py --allow-remote-mutations
 ```
 
 Each harness writes a JSON report to its `--output` path (default under `reports/`). Live runs are never part of `tools/dev.py check`.
+
+### 5.1 Upstream drift detector (`validate_live_cycle.py`, issue #134)
+
+`tools/smoke/validate_live_cycle.py` is the periodic upstream check: it runs the shortest cycle that notices a moved route or renamed field — `account` → `upload` → `info` → `download` → `verify` (SHA-256 of the downloaded bytes) → `quota` → `delete` — against a throwaway guest fixture, touching only the file it created. Five API calls per run keep the per-IP rate limit out of reach, and the client still backs off on `error-rateLimit` before the run fails.
+
+```bash
+# Rehearse the sequence without any network access (prints the plan and exits):
+python tools/smoke/validate_live_cycle.py --plan
+
+# Full cycle with a guest-scoped token from the environment:
+GOFILE_SMOKE_TOKEN=... python tools/smoke/validate_live_cycle.py --allow-remote-mutations
+
+# Same cycle, but mint a throwaway guest account instead of using a stored token:
+python tools/smoke/validate_live_cycle.py --allow-remote-mutations --new-account
+```
+
+The JSON report records per-step status and latency, the upload/download/verify digests, and `website_script_sha256`, so two runs can be diffed to see which step moved. `.github/workflows/smoke-live.yml` runs the same command on `workflow_dispatch` with the `GOFILE_SMOKE_TOKEN` secret (never on `push` or `pull_request`), fails loudly on the first broken step, and uploads the report as an artifact; run it without a secret by ticking `new_account`, or restrict it to the account/quota endpoints with `skip_upload`.

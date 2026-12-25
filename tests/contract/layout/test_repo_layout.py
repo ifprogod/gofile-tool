@@ -87,6 +87,7 @@ QUALITY_TOOLS = (
     "streaming_fixture.py",
 )
 SMOKE_TOOLS = (
+    "validate_live_cycle.py",
     "validate_live_management.py",
     "validate_live_mcp.py",
     "validate_live_transfers.py",
