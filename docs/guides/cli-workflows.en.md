@@ -285,7 +285,7 @@ gft doctor --local --json
 | `gft profile` (`pf`, `config`) | `~/.config/gofile-tool/profiles.json` (or `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable is set to an absolute path; `--config` to change), `{"version": 1, "profiles": {name: {command, target?, options}}}`, regular non-symlink file up to `16 MiB`; never stores raw secrets or consent (`token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` are rejected) |
 | `-p NAME` / `--profile NAME` | Expands a profile for any command; explicit flags override profile options and the typed command must match the profile's `command` |
 | `gft skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` (default `./.agents/skills`) for AI coding agents |
-| `gft doctor --local` | Offline preflight: version, Python, platform, filesystem guard, installed extras, and the `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` checks; `--network-only` probes fixed HTTPS endpoints without creating an account and `--network-strict` exits `4` when one is unreachable |
+| `gft doctor --local` | Offline preflight: version, Python, platform, filesystem guard, installed extras, and the `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` checks; `--network-only` probes fixed HTTPS endpoints without creating an account and `--network-strict` exits `4` when one is unreachable |
 
 ## 10. Quick reference
 

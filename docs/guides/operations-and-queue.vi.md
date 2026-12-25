@@ -26,10 +26,12 @@ nghị, cùng các cờ `advisory`, `network_access: false`, `credential_access:
 `telemetry: false`. Chuỗi proxy, token, biến môi trường, hostname, đường dẫn người dùng thô
 và body exception không bao giờ được xuất.
 
-- Ba kiểm tra là `OUTPUT_DIRECTORY` (`--out` có phải thư mục tồn tại và ghi được không; không
-  probe ghi), `PROXY_CONFIGURATION` (`--proxy` parse thành `http`, `https`, `socks5` hoặc
+- Các kiểm tra gồm `PLATFORM_SUPPORT` (nền tảng này có được runtime hỗ trợ không — `ok` trên
+  Linux và macOS, cảnh báo ở nơi khác vì đường ghi vẫn cần descriptor POSIX, issue #94),
+  `OUTPUT_DIRECTORY` (thư mục `--out` có tồn tại và ghi được; không thử ghi),
+  `PROXY_CONFIGURATION` (chuỗi `--proxy` có phân tích thành `http`, `https`, `socks5` hoặc
   `socks5h` với host và port hợp lệ; không kết nối) và `BROWSER_SANDBOX` (cảnh báo khi truyền
-  `--browser-no-sandbox`). Chúng là nhãn, không phải mã lỗi.
+  `--browser-no-sandbox`). Đó là nhãn, không phải mã lỗi.
 - `--local` từ chối lệnh không phải `doctor`, một target, `--network-only`, `--export-token`,
   `--token-file`, `--token-stdin` và `--password-env` với `INVALID_INPUT`; credential môi
   trường bị bỏ qua. `--diagnostic-file` yêu cầu `--local`.

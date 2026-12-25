@@ -285,7 +285,7 @@ gft doctor --local --json
 - Profile **không bao giờ** lưu credential hay quyền thực thi: các khóa `token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` bị từ chối. `gft profile init` tạo file `0600` với hai profile mẫu `weekly` và `fast`.
 - Dùng profile bằng `-p NAME` / `--profile NAME` cho **mọi** lệnh; cờ gõ trực tiếp ghi đè cờ của profile, và lệnh gõ trực tiếp phải trùng với `command` của profile. `gft profile resolve NAME` in các tham số sau khi mở rộng cùng `execution_consent_saved: false`.
 - `gft skill` gồm `show`, `path`, `check`, `install -o DIR [--force]` (mặc định `./.agents/skills`) cho Agent Skill chính thức đi kèm gói.
-- `gft doctor --local` là preflight offline (không credential, không mạng): phiên bản, Python, nền tảng, chế trình bảo vệ filesystem, extras đã cài và ba kiểm tra `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`. `--network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; `--network-strict` thoát `4` nếu có endpoint không tới được.
+- `gft doctor --local` là preflight offline (không credential, không mạng): phiên bản, Python, nền tảng, chế trình bảo vệ filesystem, extras đã cài và các kiểm tra `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`. `--network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; `--network-strict` thoát `4` nếu có endpoint không tới được.
 
 ## 10. Tham chiếu nhanh
 

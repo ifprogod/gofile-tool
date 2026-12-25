@@ -26,7 +26,9 @@ strict allowlist of local facts rather than redacted logs: `diagnostic_version`,
 Proxy strings, tokens, environment variables, hostnames, raw user paths, and exception bodies
 are never exported.
 
-- The three checks are `OUTPUT_DIRECTORY` (is `--out` an existing writable directory; no write
+- The checks are `PLATFORM_SUPPORT` (is this platform one the runtime supports — `ok` on Linux
+  and macOS, a warning elsewhere because the write path still needs POSIX descriptors,
+  issue #94), `OUTPUT_DIRECTORY` (is `--out` an existing writable directory; no write
   probe), `PROXY_CONFIGURATION` (does `--proxy` parse as `http`, `https`, `socks5`, or `socks5h`
   with a valid host and port; no connection), and `BROWSER_SANDBOX` (warns when
   `--browser-no-sandbox` was passed). They are labels, not error codes.
