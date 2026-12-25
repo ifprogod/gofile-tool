@@ -125,7 +125,7 @@ private/password/Premium/frozen gates or account limits, access is
 | Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
 | i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 10 tools + 1 resource, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
-| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
+| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` (read-only journal dashboard), `history` |
 | Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 
 Known limits: MCP runs over local `stdio`, `streamable-http` or legacy `sse` (loopback by default, with DNS-rebinding protection and opt-in bearer auth) and never exposes delete or publish tools; `gft daemon run` executes an operator-supplied schedule loop but never auto-starts or manages a service (`sync`, `queue drain`, and `check` also run explicitly or via cron/systemd); `/contents/restore` and `/contents/recycle` remain experimental and are pinned by response-shape contract tests. See [testing scope](#20-testing) for platform validation.
@@ -214,7 +214,7 @@ unlicensed or unmaintained ones, for showing me how many ways there are to solve
 - Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
 - Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
 - Read access to upload sources; write access to output/job directories, on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
-- Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
+- Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `history`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
 
 ## 7. Installation
 
@@ -355,6 +355,7 @@ Owner scope required (except `servers`); Premium/feature gates are server-author
 | `direct-link` / `update-link` / `delete-link` | `--value '{}'`, `--link-id`; destructive needs `--yes` |
 | `reset-token` | `gft reset-token --token-file ./account.token --yes` (revokes the current token immediately; no replacement is issued) |
 | `clean-locks` | `gft clean-locks ./downloads --json` |
+| `history` | `gft history ./big.iso --root ~/.local/state/gofile-tool --json` (read-only join over every job journal) |
 | `restore` / `empty-recycle` | Experimental endpoints (carry compatibility warnings) |
 
 Management results omit `auth` fields that may contain credentials. Direct URLs

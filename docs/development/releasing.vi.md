@@ -7,7 +7,9 @@ Làm theo checklist này để xác minh, build, chuẩn hóa và xuất bản m
 1. Xác nhận mọi file mang phiên bản khớp phiên bản đích PEP 440 (`0.2.6`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - heading đầu `CHANGELOG.md` (`## 0.2.6 — …`)
+   - heading phát hành đầu tiên của `CHANGELOG.md` (`## 0.2.6 — …`); một mục
+     `## X.Y.Z — Unreleased` có thể nằm phía trên, và commit phát hành đổi nó thành
+     heading kèm ngày
    - `README.md` và `README.vi.md`
    - `docs/PYPI_OVERVIEW.md` (nguồn của `docs/PYPI_DESCRIPTION.md` sinh tự động)
    - `skills/gofile-tool/SKILL.md` và `src/gofile_tool/skill/SKILL.md` (`package_version`)

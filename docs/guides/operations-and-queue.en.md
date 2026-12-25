@@ -51,6 +51,9 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 gft job-status --job-dir ./upload.job --json
 gft job-status --job-dir ./upload.job --summary --json   # counts only, constant memory
 
+# Ask which job already uploaded a given file, and what its remote id is (read-only):
+gft history ./dataset/part-0001.parquet --root . --json
+
 # Reconcile uncertain inflight records after a crash/power loss before resuming:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
 gft upload ./dataset --recursive --folder-id FOLDER_ID \

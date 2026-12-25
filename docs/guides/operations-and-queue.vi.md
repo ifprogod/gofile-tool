@@ -51,6 +51,9 @@ gft upload ./dataset --recursive --folder-id FOLDER_ID \
 gft job-status --job-dir ./upload.job --json
 gft job-status --job-dir ./upload.job --summary --json   # chỉ đếm, bộ nhớ hằng
 
+# Hỏi job nào đã upload một file, và content id từ xa của nó (chỉ đọc):
+gft history ./dataset/part-0001.parquet --root . --json
+
 # Đối soát các record inflight không chắc sau crash/mất điện trước khi tiếp tục:
 gft job-reconcile --job-dir ./upload.job --apply --auth-mode quickjs --token-file ./owner.token --json
 gft upload ./dataset --recursive --folder-id FOLDER_ID \

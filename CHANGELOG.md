@@ -9,7 +9,10 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## 0.2.6 — 2026-12-20
+## 0.2.7 — Unreleased
+
+Work merged after `0.2.6` was published; no tag, PyPI upload, or container image exists
+for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
@@ -60,6 +63,20 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   that planning and `--dry-run` still work while transfers may fail with
   `FILESYSTEM_ERROR`. `filesystem_guard` keeps reporting the guard the process
   actually has.
+
+### Changed
+
+- **Manual-web error hints (PR #142):** `error-notFound` and a bare `HTTP 404` now
+  explain that one answer covers a mistyped id, a deleted id, and a folder the expiry
+  policy already emptied, then point at `https://gofile.io/d/CONTENT_ID` for a manual
+  check and `gft tree --json` for what the current token can still reach;
+  `error-field`/`error-contentsId`/`error-tags` name `gft schema` and offer the web UI
+  as the fallback while accepted values are unclear. Neither hint echoes the response
+  body, and both are translated into Vietnamese through the segment catalog.
+## 0.2.6 — 2026-12-20
+
+### Added
+
 - **Documentation sync (PR #138):** developer docs now list the complete
   `tools/quality` inventory and both language scanners of the `docs` gate
   (`scan_vi_cli_reference`, `scan_doc_pairs`); verification counts refreshed
@@ -207,13 +224,6 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Changed
 
-- **Manual-web error hints (PR #142):** `error-notFound` and a bare `HTTP 404` now
-  explain that one answer covers a mistyped id, a deleted id, and a folder the expiry
-  policy already emptied, then point at `https://gofile.io/d/CONTENT_ID` for a manual
-  check and `gft tree --json` for what the current token can still reach;
-  `error-field`/`error-contentsId`/`error-tags` name `gft schema` and offer the web UI
-  as the fallback while accepted values are unclear. Neither hint echoes the response
-  body, and both are translated into Vietnamese through the segment catalog.
 - **Dependency refresh (PRs #121–#126):** `mypy` 2.5.0, `coverage` 7.18.0,
   `zstandard` 0.26.0, `hypothesis` 6.177.1 and `cyclonedx-bom` 9.0.2 (the
   release SBOM pin is now derived from `constraints/release-py313-linux.in`),
