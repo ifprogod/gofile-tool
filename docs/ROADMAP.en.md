@@ -74,12 +74,16 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   chronology, index coverage, `gft webui` guide, VI spacing).
 - **#150 (issue #133):** read-only MCP `gofile_search` and `gofile_links` tools — the MCP surface
   is now 12 scoped tools + 1 resource.
-- **#152 (issue #129):** concurrent `pack-upload` runs on one source serialize on a
-  per-digest advisory lock and fail with `BUSY` instead of interleaving journal writes.
 - **#151 (issue #127):** `gft cleanup` also prunes stale `pack-upload` resume journals
   (`--resume-older-than`, default `30d`, preview unless `--apply`).
-- Still open from the #120 audit: #127, #129, #133, #135, #136, and the rest of #94 — the Windows
-  write paths need a real `windows-latest` CI job before they can honestly be claimed.
+- **#152 (issue #129):** concurrent `pack-upload` runs on one source serialize on a
+  per-digest advisory lock and fail with `BUSY` instead of interleaving journal writes.
+- Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
+  real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
+- New follow-ups filed 2026-12-20, none started: **#153** (Vietnamese coverage ratchet for runtime
+  messages: 297 of 443 static and all 184 templated messages have no entry yet), **#154**
+  (`gft state` read-only local-state inventory) and **#155** (`--stream-json` progress events for
+  every long-running transfer command).
 
 ## Priority 1, Releases and reliability
 
