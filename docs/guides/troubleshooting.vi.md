@@ -13,7 +13,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
 - `doctor --local` không tạo client mạng, không đọc token, không tạo guest, không mở trình duyệt, không gọi endpoint và không phát telemetry. Nó từ chối mọi lệnh không phải `doctor`, mọi target, `--network-only`, `--export-token`, `--token-file`, `--token-stdin`, `--password-env`.
-- Báo cáo chỉ gồm sự thật cục bộ trong allowlist: phiên bản, Python, nền tảng, `filesystem_guard`, bốn extra `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured` và ba kiểm tra `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
+- Báo cáo chỉ gồm sự thật cục bộ trong allowlist: phiên bản, Python, nền tảng, `filesystem_guard`, bốn extra `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured` và các kiểm tra `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
 - `--diagnostic-file` là create-only; file đã tồn tại là `COLLISION`. Tên tương đối được đặt trong `--out`.
 - `doctor --network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; thêm `--network-strict` để thoát `4` (`NETWORK_ERROR`) khi có endpoint không tới được.
 

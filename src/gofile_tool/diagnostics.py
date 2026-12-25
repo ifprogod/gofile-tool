@@ -12,6 +12,10 @@ from urllib.parse import urlsplit
 from gofile_tool import __version__
 from gofile_tool.filesystem.store import ANCHORED, SafeStore
 
+# Windows is issue #94's epic: the write path still leans on POSIX descriptors, so `gft` reports
+# the gap here instead of failing later inside a transfer.
+SUPPORTED_PLATFORMS = ("linux", "darwin")
+
 
 def _quickjs_selftest() -> bool:
     """Report whether the embedded QuickJS engine imports and evaluates (offline)."""
@@ -25,11 +29,33 @@ def _quickjs_selftest() -> bool:
         return False
 
 
+def _platform_check() -> dict[str, str]:
+    """Report whether this interpreter's platform is one the runtime supports today."""
+    if sys.platform in SUPPORTED_PLATFORMS:
+        return {
+            "code": "PLATFORM_SUPPORT",
+            "status": "ok",
+            "remediation": (
+                "Stay on Linux or macOS; keep the POSIX filesystem guard enabled and do not "
+                "disable it to work around a permission error."
+            ),
+        }
+    return {
+        "code": "PLATFORM_SUPPORT",
+        "status": "warning",
+        "remediation": (
+            f"{sys.platform} is not supported yet: the write path still relies on POSIX "
+            "descriptors (issue #94). Run gofile-tool inside WSL2 or a Linux container; "
+            "planning and --dry-run commands work, transfers may fail with FILESYSTEM_ERROR."
+        ),
+    }
+
+
 def local_report(
     output: str = ".", *, proxy: Optional[str] = None, sandbox: bool = True
 ) -> dict[str, Any]:
     """Run read-only advisory checks; do not claim network, ACL, or native-platform certification."""
-    checks = []
+    checks: list[dict[str, str]] = [_platform_check()]
     path = Path(output)
     ready = path.is_dir() and os.access(path, os.W_OK)
     checks.append(

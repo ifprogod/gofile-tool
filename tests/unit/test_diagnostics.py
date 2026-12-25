@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from gofile_tool.diagnostics import export_report
+from gofile_tool.diagnostics import export_report, local_report
 
 
 def test_export_report_relative_name_lands_in_output_directory(tmp_path: Path) -> None:
@@ -69,3 +69,25 @@ def test_token_provider_warning_when_engine_broken(monkeypatch: pytest.MonkeyPat
     report = diagnostics.local_report(".")
     check = next(c for c in report["checks"] if c["code"] == "TOKEN_PROVIDER")
     assert check["status"] == "warning"
+
+
+def test_platform_support_check_reports_linux_and_macos_as_supported(monkeypatch):
+    import sys as _sys
+
+    for platform in ("linux", "darwin"):
+        monkeypatch.setattr(_sys, "platform", platform)
+        check = next(c for c in local_report(".")["checks"] if c["code"] == "PLATFORM_SUPPORT")
+        assert check["status"] == "ok"
+        assert "Linux or macOS" in check["remediation"]
+
+
+def test_platform_support_check_warns_on_an_unsupported_platform(monkeypatch):
+    import sys as _sys
+
+    monkeypatch.setattr(_sys, "platform", "win32")
+    report = local_report(".")
+    check = next(c for c in report["checks"] if c["code"] == "PLATFORM_SUPPORT")
+    assert check["status"] == "warning"
+    assert "issue #94" in check["remediation"] and "WSL2" in check["remediation"]
+    # The guard string stays honest about the missing POSIX anchor on that platform.
+    assert report["filesystem_guard"] in ("posix-dirfd-nofollow", "portable-private-directory")

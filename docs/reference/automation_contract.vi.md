@@ -96,7 +96,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 
 `INTEGRITY_ERROR` là ngoại lệ duy nhất trong cột `retryable`: download worker trả lỗi này với `retryable: true` khi đặt lại một phần tải xuống cục bộ không hợp lệ (HTTP `416`), khi kiểm tra kích thước/checksum thất bại hoặc khi phương án tải toàn bộ thay thế không hoàn tất (`transfers/download_worker/`), vì có thể truyền lại từ đầu.
 
-`gft doctor --local` báo các mã kiểm tra khuyến nghị trong `data.checks[].code`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, với `status` `ok` hoặc `warning`. Đây là nhãn chẩn đoán, không phải mã `GofileError`, và không bao giờ đổi exit code.
+`gft doctor --local` báo các mã kiểm tra khuyến nghị trong `data.checks[].code`, `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX` và `TOKEN_PROVIDER`, với `status` `ok` hoặc `warning`. `PLATFORM_SUPPORT` là `ok` trên Linux và macOS và cảnh báo trên mọi nền tảng khác, nơi đường ghi POSIX (issue #94) chưa có. Đây là nhãn chẩn đoán, không phải mã `GofileError`, và không bao giờ đổi exit code.
 
 ### 3.1. Response của Gofile ánh xạ sang mã thế nào
 

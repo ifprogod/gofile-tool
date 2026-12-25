@@ -39,8 +39,9 @@ def test_bad_proxy_never_echoed(tmp_path, proxy):
     assert all(
         c["status"] == "warning"
         for c in report["checks"]
-        # Engine health is independent of the proxy under test (PR #101).
-        if c["code"] != "TOKEN_PROVIDER"
+        # Engine health and platform support are independent of the proxy under test
+        # (PR #101, then PLATFORM_SUPPORT in #94 phase 0).
+        if c["code"] not in ("TOKEN_PROVIDER", "PLATFORM_SUPPORT")
     )
     assert "SECRET" not in json.dumps(report)
 

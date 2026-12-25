@@ -96,7 +96,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 
 `INTEGRITY_ERROR` is the one exception to the `retryable` column: the download worker raises it with `retryable: true` when it reset an invalid local partial (HTTP `416`), when size or checksum verification failed, or when a full-body fallback was incomplete (`transfers/download_worker/`), because that transfer can be replayed from the start.
 
-`gft doctor --local` reports advisory check identifiers in `data.checks[].code`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, with `status` `ok` or `warning`. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
+`gft doctor --local` reports advisory check identifiers in `data.checks[].code`, `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, and `TOKEN_PROVIDER`, with `status` `ok` or `warning`. `PLATFORM_SUPPORT` is `ok` on Linux and macOS and warns on any other platform, where the POSIX write path (issue #94) is not available yet. These are diagnostic labels, not `GofileError` codes, and never change the exit code.
 
 ### 3.1. How Gofile Responses Map to Codes
 

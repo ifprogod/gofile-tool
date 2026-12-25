@@ -13,7 +13,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
 - `doctor --local` creates no network client, reads no token, creates no guest, opens no browser, calls no endpoint and emits no telemetry. It rejects every command other than `doctor`, any target, `--network-only`, `--export-token`, `--token-file`, `--token-stdin`, `--password-env`.
-- The report contains only local facts from an allowlist: version, Python, platform, `filesystem_guard`, the four extras `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured`, and the three checks `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
+- The report contains only local facts from an allowlist: version, Python, platform, `filesystem_guard`, the four extras `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured`, and and the checks `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
 - `--diagnostic-file` is create-only; an existing file is a `COLLISION`. Relative names are placed under `--out`.
 - `doctor --network-only` probes fixed HTTPS endpoints without creating an account; add `--network-strict` to exit `4` (`NETWORK_ERROR`) when an endpoint is unreachable.
 
