@@ -18,6 +18,8 @@ python tools/quality/check_docs.py
 python tools/quality/check_site_stats.py
 ```
 
+Bản thân site đã deploy được kiểm bằng một crawl bật chọn lọc riêng: `python tools/quality/check_links.py` đi theo sitemap đã publish và mọi liên kết trên đó (`.github/workflows/check-links.yml` chạy đúng lệnh này qua `workflow_dispatch`). Lệnh cần mạng, nên cố ý **không** nằm trong `tools/dev.py check`.
+
 Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test tại checkout `9971cb6` (2026-12-19) trên Python 3.13/Linux (`3.093` đạt; `2` bỏ qua vì không có `git-lfs`); chính tag `v0.2.4` (`8cfc719`, 2026-12-14) thu thập `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, không được trộn. Trên nhánh nâng cấp (đã phát hành trong `0.2.5`), full gate chạy trên Python 3.13 với coverage statement và branch `100%`; số test tăng theo từng commit — đo lại bằng `pytest --collect-only`. Full test suite cũng được ghi nhận pass trên Python 3.11, 3.12, 3.13 và 3.14. Số liệu phụ thuộc checkout, không phải cam kết cho bản phát hành. Suite không truy cập mạng và không cần tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test`; cổng coverage thất bại nếu dưới `100%` statement + branch.
 
 `typings/requests_toolbelt/` cung cấp stub cho upstream package không có metadata typing. Trên checkout nâng cấp hiện tại, `mypy --strict src/gofile_tool` kiểm tra `263` module runtime; `tools`, `examples` và `tests/fixtures/service.py` được kiểm tra riêng. Log console chi tiết của full gate mới nhất không được giữ trong repository; phần tóm tắt checkout-specific ở trên ghi lại phạm vi và kết quả.
@@ -27,10 +29,10 @@ Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test t�
 | Nhóm | Module | Phạm vi |
 |---|---|---|
 | `tests/unit/` | `274` | Gương `src/gofile_tool/` theo từng package |
-| `tests/contract/` | `29` | Hợp đồng kho: `docs` (6), `layout` (2), `release` (7), `security` (3), `tooling` (11) |
+| `tests/contract/` | `30` | Hợp đồng kho: `docs` (6), `layout` (2), `release` (7), `security` (3), `tooling` (12) |
 | `tests/security/` | `21` | Test đối kháng và theo property |
 | `tests/integration/` | `14` | Test tiến trình, wire, benchmark và phiên MCP |
-| **Tổng** | **`338`** | Cộng `tests/conftest.py`, `tests/fixtures/` và `tests/support/` |
+| **Tổng** | **`339`** | Cộng `tests/conftest.py`, `tests/fixtures/` và `tests/support/` |
 
 ### 2.1. `tests/unit/`
 

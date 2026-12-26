@@ -186,6 +186,18 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Fixed
 
+- **`tools/quality/check_links.py` — the docs-site crawl is now a tool:** the review that found
+  11 dead `/vi/go/<channel>/` URLs ran as throwaway code; it is now a stdlib-only script plus
+  `.github/workflows/check-links.yml` (`workflow_dispatch` only, never a PR gate). It reads the
+  published sitemap, then every page, every same-site target, and (with `--external`) every
+  off-site target, and names the page that links each failure. Failures are split by what they
+  need: a page that is not `200` (deploy), an internal `404` (content), and `403`/`429` from a
+  host that filters robots (counted as blocked, never fatal). A `404` is re-checked once with a
+  browser User-Agent, and hosts that answer `404` to every automated client (`crates.io`,
+  `npmjs.com`) are reported as unconfirmable unless `--strict-404` is passed. `--plan` rehearses
+  the sequence offline, `--json`/`--output` produce the artifact, and the exit codes are `0`
+  clean, `1` broken, `6` sitemap unreachable.
+
 - **Ecosystem snapshot carries its link rot:** re-checking every external link in the docs
   (`432` targets) found `6` GitHub projects in `docs/ecosystem/gofile-projects.{md,vi.md}`
   that no longer resolve; the snapshot was taken on `2026-12-15` and keeps its rows, so the

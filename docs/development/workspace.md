@@ -28,12 +28,12 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored byte-for-byte with `src/gofile_tool/skill/`.
-- `tests/`: `338` test modules in four groups, plus shared harnesses.
+- `tests/`: `339` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/
   ├── conftest.py                 # shared fixtures; every directory is a package
-  ├── contract/                   # 29 repository contracts
+  ├── contract/                   # 30 repository contracts
   │   ├── docs/                   #   6  documentation links, anchors, examples, limits, badges, type scope
   │   ├── layout/                 #   2  this layout and the skill mirror, enforced as tests
   │   ├── release/                #   7  artifacts, provenance, SBOM, version sync, reproducible sdist, pins
@@ -53,7 +53,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `examples/`: import-safe, strictly typed examples (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
-- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
+- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_links.py` (deployed-site crawl, run by `.github/workflows/check-links.yml`), `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py`, `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
 - `typings/requests_toolbelt/`: stubs for the upstream package that ships no typing metadata.
 - `docs/`: the bilingual pairs `README.md` / `README.vi.md` and `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (superseded on the site by the hand-written landing pages), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (including `operations-and-queue.md`), `reference/*`, `development/*` (including `layout-map.md`), `ecosystem/*`, plus the repo-only `blog/` and `tutorials/` (committed to the project docs but never published to the site).
 - `docker/` and `constraints/`: `seccomp-chromium.json`, `docker/README.md`, and hash-pinned Linux constraint files (`quality-py313-linux`, `release-py313-linux`).

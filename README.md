@@ -462,7 +462,7 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/`, `338` modules: unit (`274`), contract (`29`), security (`21`), integration (`14`),
+`tests/`, `339` modules: unit (`274`), contract (`30`), security (`21`), integration (`14`),
 plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
 provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
 `docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.
