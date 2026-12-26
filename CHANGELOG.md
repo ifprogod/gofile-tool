@@ -186,6 +186,12 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Fixed
 
+- **Ecosystem snapshot carries its link rot:** re-checking every external link in the docs
+  (`432` targets) found `6` GitHub projects in `docs/ecosystem/gofile-projects.{md,vi.md}`
+  that no longer resolve; the snapshot was taken on `2026-12-15` and keeps its rows, so the
+  page now lists the six dead `owner/name` links with the `2026-12-20` check date and reports
+  that the other `414` answered `200` (the rest were bot blocks, not missing pages).
+
 - **Vietnamese launch links no longer 404 (docs site):** every page outside the docs
   collection published an `hreflang="vi"` alternate and a "Tiếng Việt" switcher entry for
   `/vi/go/<channel>/`, which did not exist — 11 dead URLs (one per launch channel) handed to
