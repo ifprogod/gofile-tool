@@ -43,6 +43,14 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
         "--limit", type=int, default=50, help="history: stop after this many matches (default 50)"
     )
     transfer.add_argument(
+        "--export",
+        metavar="FILE",
+        help=(
+            "history: also write the matches as JSON Lines to FILE; the file is create-only "
+            "(an existing path is a COLLISION) and a symlink is refused"
+        ),
+    )
+    transfer.add_argument(
         "--resume", action="store_true", help="resume job after verifying completed files"
     )
     transfer.add_argument(

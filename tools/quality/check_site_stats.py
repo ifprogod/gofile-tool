@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3501
+TEST_BADGE_TOTAL = 3506
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).

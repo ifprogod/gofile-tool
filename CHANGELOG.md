@@ -146,6 +146,7 @@ for it yet. Nothing here has been promoted to a release.
   and tested against `0.2.10` vs `0.2.9`), never echoes the response body, and maps a redirect or
   transport failure to `NETWORK_ERROR`, a missing project to `NOT_FOUND`, and a malformed document
   to `SCHEMA_ERROR`.
+- **`gft mcp --list-tools` and `gft history --export FILE`:** `--list-tools` builds the server from the same flags and prints the tools, resources, resource templates, and prompts that the policy would publish — `2` tools and `3` prompts under the local-only policy, `10` tools, `3` resources, and the `gofile://content/{code}` template once the read-side grants are on — then exits without a transport. `history --export FILE` writes the joined matches as JSON Lines to a create-only file (existing path → `COLLISION`, symlink → `UNSAFE_PATH`, missing directory → `NOT_FOUND`) and reports the file, byte count, and line count in `data.export`.
 - **`gft mcp --bind-test`:** binds the HTTP host/port once, prints the outcome as JSON, and exits without starting a transport — the way to answer "is this address free?" before wiring a client; a busy port prints `ok: false` with the OS error and exits `2`.
 - **`gft skill list` and PowerShell completion:** `skill list` reports each bundled skill file with
   its size and SHA-256 (and any missing file) without touching a token; `gft completion powershell`

@@ -23,6 +23,8 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
+`gft mcp --list-tools` dựng server từ đúng các cờ đó rồi in JSON `{"tools": [...], "resources": [...], "resource_templates": [...], "prompts": [...]}` và thoát mà không mở transport — cách xem một chính sách thực sự cấp gì trước khi nối client.
+
 `gft mcp --bind-test [--host H] [--port P]` bind địa chỉ đó một lần, in `{"ok": true, "host": …, "port": …}` rồi thoát mà không mở transport; cổng đang bận in `{"ok": false, …, "error": "Address already in use"}` và thoát `2`.
 
 `gft-mcp` và `gft mcp` là cùng một server: lệnh con chuyển tiếp nguyên vẹn mọi tham số, nên `gft mcp --read-root ./data` tương đương `gft-mcp --read-root ./data`, và `gft help mcp` hiển thị bề mặt tùy chọn của server.

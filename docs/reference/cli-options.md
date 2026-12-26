@@ -207,6 +207,10 @@ history: stop after this many matches (default 50)
 
 Default: `50`.
 
+#### `--export`
+
+history: also write the matches as JSON Lines to FILE; the file is create-only (an existing path is a COLLISION) and a symlink is refused
+
 #### `--resume`
 
 resume job after verifying completed files

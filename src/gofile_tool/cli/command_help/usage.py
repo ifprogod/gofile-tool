@@ -67,9 +67,10 @@ def _configure_content_help(
                 "[--sha256 HEX]",
                 "[--md5 HEX]",
                 "[--limit N]",
+                "[--export FILE]",
             )
         )
-        allowed.update({"root", "size", "sha256", "md5", "limit"})
+        allowed.update({"root", "size", "sha256", "md5", "limit", "export"})
         return True, "FILE"
     elif canonical == "cleanup":
         usage_args.extend(

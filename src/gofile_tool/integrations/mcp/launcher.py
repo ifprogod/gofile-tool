@@ -167,6 +167,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"streamable-http TCP port 1..65535 (default {DEFAULT_HTTP_PORT})",
     )
     parser.add_argument(
+        "--list-tools",
+        action="store_true",
+        help="print the registered tools, resources, templates, and prompts as JSON, then exit",
+    )
+    parser.add_argument(
         "--bind-test",
         action="store_true",
         help="bind the HTTP host/port, print the result as JSON, and exit without serving",
@@ -266,6 +271,71 @@ def _bind_test(host: str, port: int) -> int:
     return 0
 
 
+def _build_server(args: argparse.Namespace) -> Any:
+    """Construct the MCP server from one parsed launcher namespace."""
+    from gofile_tool.integrations.mcp.server import create_server
+
+    max_bytes = None if args.max_file_bytes == 0 else args.max_file_bytes
+    scope_policy = None
+    if args.scope:
+        from gofile_tool.integrations.mcp.scopes import ScopePolicy
+
+        scope_policy = ScopePolicy(args.scope)
+    server = cast(Callable[..., _Server], create_server)(
+        args.read_root,
+        download_root=args.download_root,
+        allow_network=args.allow_network,
+        allow_account=args.allow_account,
+        allow_tree=args.allow_tree,
+        allow_pack=args.allow_pack,
+        allow_repo=args.allow_repo,
+        allow_resources=args.allow_resources,
+        allow_upload=args.allow_upload,
+        upload_folder_id=args.upload_folder_id,
+        token=os.environ.get("GOFILE_TOKEN"),
+        password=os.environ.get("GOFILE_PASSWORD"),
+        auth_mode=args.auth_mode,
+        max_plan_files=args.max_plan_files,
+        max_file_bytes=max_bytes,
+        download_workers=args.download_workers,
+        download_segments=args.download_segments,
+        download_rate=args.download_rate,
+        request_timeout=args.request_timeout,
+        operation_deadline=args.operation_deadline,
+        retries=args.retries,
+        max_concurrent=args.max_concurrent,
+        max_result_bytes=args.max_result_bytes,
+        scope_policy=scope_policy,
+        progress=args.progress,
+    )
+    return server
+
+
+def _list_tools(server: Any) -> int:
+    """Print the registrations this policy would publish, then exit."""
+    import asyncio
+
+    tools = asyncio.run(server.list_tools())
+    resources = asyncio.run(server.list_resources())
+    templates = asyncio.run(server.list_resource_templates())
+    prompts = asyncio.run(server.list_prompts())
+    print(
+        json.dumps(
+            {
+                "server": "gofile-tool",
+                "version": __version__,
+                "tools": [tool.name for tool in tools],
+                "resources": [resource.uri for resource in resources],
+                "resource_templates": [item.uri_template for item in templates],
+                "prompts": [prompt.name for prompt in prompts],
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
 def _policy(args: argparse.Namespace) -> tuple[str, tuple[Any, Any]]:
     """Return the first policy error (or "") and the resolved HTTP policy and bearer token."""
     http_error, http_policy = _http_policy(args)
@@ -290,49 +360,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Invalid MCP policy: {error}", file=sys.stderr)
         return 2
     try:
-        from gofile_tool.integrations.mcp.server import create_server
+        server = _build_server(args)
     except ImportError:
         print("MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.", file=sys.stderr)
         return 2
-    try:
-        max_bytes = None if args.max_file_bytes == 0 else args.max_file_bytes
-        scope_policy = None
-        if args.scope:
-            from gofile_tool.integrations.mcp.scopes import ScopePolicy
-
-            scope_policy = ScopePolicy(args.scope)
-        server = cast(Callable[..., _Server], create_server)(
-            args.read_root,
-            download_root=args.download_root,
-            allow_network=args.allow_network,
-            allow_account=args.allow_account,
-            allow_tree=args.allow_tree,
-            allow_pack=args.allow_pack,
-            allow_repo=args.allow_repo,
-            allow_resources=args.allow_resources,
-            allow_upload=args.allow_upload,
-            upload_folder_id=args.upload_folder_id,
-            token=os.environ.get("GOFILE_TOKEN"),
-            password=os.environ.get("GOFILE_PASSWORD"),
-            auth_mode=args.auth_mode,
-            max_plan_files=args.max_plan_files,
-            max_file_bytes=max_bytes,
-            download_workers=args.download_workers,
-            download_segments=args.download_segments,
-            download_rate=args.download_rate,
-            request_timeout=args.request_timeout,
-            operation_deadline=args.operation_deadline,
-            retries=args.retries,
-            max_concurrent=args.max_concurrent,
-            max_result_bytes=args.max_result_bytes,
-            scope_policy=scope_policy,
-            progress=args.progress,
-        )
     except (GofileError, OSError) as exc:
-        # Startup failures are operator configuration, never remote content: report the reason so
-        # missing scopes, roots, or tokens can be fixed.
+        # Startup failures are operator configuration, never remote content: report the
+        # reason so missing scopes, roots, or tokens can be fixed.
         print(f"Invalid MCP policy: {exc}", file=sys.stderr)
         return 2
+    if args.list_tools:
+        return _list_tools(server)
     if http_policy is None:
         server.run(transport=args.transport)
         return 0

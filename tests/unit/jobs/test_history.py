@@ -280,3 +280,89 @@ def test_journal_summary_reports_broken_and_foreign_journals(tmp_path: Path) -> 
 def test_journal_summary_validates_the_root(tmp_path: Path) -> None:
     with pytest.raises(GofileError, match="--root"):
         history.journal_summary(tmp_path / "missing")
+
+
+def _journal_with_match(root: Path, file: Path) -> None:
+    """Write one JSON-backend journal that records a completed upload for `file`."""
+    payload = file.read_bytes()
+    import hashlib
+
+    directory = root / "job-export"
+    directory.mkdir(parents=True)
+    (directory / "journal.jsonl").write_text(
+        json.dumps(
+            {
+                "event": "uploaded",
+                "path": str(file),
+                "size": len(payload),
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "md5": hashlib.md5(payload).hexdigest(),
+                "content_id": "AbCdEf12",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_history_export_writes_json_lines(tmp_path: Path) -> None:
+    file = tmp_path / "payload.bin"
+    file.write_bytes(b"abc")
+    _journal_with_match(tmp_path, file)
+    envelope, code, _ = run(
+        [
+            "history",
+            "--root",
+            str(tmp_path),
+            "--size",
+            "3",
+            "--export",
+            str(tmp_path / "out.jsonl"),
+            "--json",
+        ]
+    )
+    assert code == 0
+    export = envelope["data"]["export"]
+    lines = (tmp_path / "out.jsonl").read_text(encoding="utf-8").splitlines()
+    assert export["lines"] == len(lines) == envelope["data"]["count"]
+    for line in lines:
+        assert json.loads(line)["size"] == 3
+    assert export["bytes"] == (tmp_path / "out.jsonl").stat().st_size
+
+
+def test_history_export_is_create_only(tmp_path: Path) -> None:
+    existing = tmp_path / "out.jsonl"
+    existing.write_text("{}\n", encoding="utf-8")
+    envelope, code, _ = run(
+        ["history", "--root", str(tmp_path), "--size", "3", "--export", str(existing), "--json"]
+    )
+    assert code == 2
+    assert envelope["error"]["code"] == "COLLISION"
+    assert existing.read_text(encoding="utf-8") == "{}\n"
+
+
+def test_history_export_refuses_a_symlink_and_a_missing_directory(tmp_path: Path) -> None:
+    real = tmp_path / "real.jsonl"
+    real.write_text("", encoding="utf-8")
+    link = tmp_path / "link.jsonl"
+    link.symlink_to(real)
+    envelope, code, _ = run(
+        ["history", "--root", str(tmp_path), "--size", "3", "--export", str(link), "--json"]
+    )
+    assert code == 2
+    assert envelope["error"]["code"] == "UNSAFE_PATH"
+
+    envelope, code, _ = run(
+        [
+            "history",
+            "--root",
+            str(tmp_path),
+            "--size",
+            "3",
+            "--export",
+            str(tmp_path / "nope" / "out.jsonl"),
+            "--json",
+        ]
+    )
+    assert code == 3
+    assert envelope["error"]["code"] == "NOT_FOUND"
