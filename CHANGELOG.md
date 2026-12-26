@@ -137,6 +137,19 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
+- **`gft link-info` and `gft update-check` (catalog `72` → `74`):** `link-info` describes a share
+  URL or content code completely offline — kind, extracted code, canonical
+  `https://gofile.io/d/CODE`, host, trailing segments — and rejects another host, scheme, or
+  shape as `INVALID_INPUT`, so a caller validates its input before spending a request;
+  `update-check` makes one fixed HTTPS request to `https://pypi.org/pypi/gofile-tool/json` with
+  redirects refused, compares the published release with the installed package (pre-release aware
+  and tested against `0.2.10` vs `0.2.9`), never echoes the response body, and maps a redirect or
+  transport failure to `NETWORK_ERROR`, a missing project to `NOT_FOUND`, and a malformed document
+  to `SCHEMA_ERROR`.
+- **`gft mcp --bind-test`:** binds the HTTP host/port once, prints the outcome as JSON, and exits without starting a transport — the way to answer "is this address free?" before wiring a client; a busy port prints `ok: false` with the OS error and exits `2`.
+- **`gft skill list` and PowerShell completion:** `skill list` reports each bundled skill file with
+  its size and SHA-256 (and any missing file) without touching a token; `gft completion powershell`
+  emits a `Register-ArgumentCompleter -Native` script alongside the `bash`/`zsh`/`fish` ones.
 - **`gft mcp` (catalog `68` → `72`):** the bundled MCP server is reachable from the main
   executable — every argument is passed through unchanged, so `gft mcp --read-root ./data` is
   `gft-mcp --read-root ./data`, and `gft help mcp` renders the server's own option surface

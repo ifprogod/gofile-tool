@@ -6,7 +6,7 @@
 
 ## 1. Nhóm lệnh và khám phá
 
-`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `72` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `74` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
 
 | Nhóm | Lệnh (alias) |
 |---|---|
@@ -111,13 +111,15 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `git-lfs` | `--lfs-mode config\|transfer` transfer agent Git LFS tùy chỉnh độc lập |
 | `keygen` (`kg`) / `sign` / `verify-sig` | Sinh khóa `x25519` / `ed25519` (`--key-type`), ký manifest (`--sign-key-env`) và xác minh (`--verify-pubkey`) |
 | `tui` | Trình explorer Rich hai cửa sổ & bảng quota (`--once` hoặc TTY tương tác) |
-| `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
+| `skill` (`sk`) | `show`, `path`, `list` (kích thước + SHA-256 từng file đi kèm), `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
 | `plugin` | `install FILE` (ghim SHA-256 vào `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (plugin tích hợp, entry point và trạng thái ghim allowlist), `verify` (băm lại từng ghim; nếu thiếu hoặc sai hash thì từ chối nạp và không bao giờ chạy file đã bị sửa) |
-| `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish` |
+| `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish`/`powershell` |
 | `version` | Siêu dữ liệu bản dựng, không truy cập mạng: phiên bản package và distribution (kèm `distribution_metadata_stale` khi metadata đã cài lệch), phiên bản và implementation Python, nền tảng, executable, đường dẫn package, entry point, và extra tùy chọn (`quickjs`, `crypto`, `mcp`) có import được hay không |
 | `env` | Cấu hình đã phân giải cho một lần chạy: **nguồn** credential (không bao giờ in giá trị), đường dẫn policy/profiles/plugin-allowlist/cache kèm trạng thái tồn tại, các gốc XDG, proxy rút gọn về `scheme://host:port`, ngôn ngữ đang dùng, trạng thái policy-bypass và `NO_COLOR`, và những biến `GOFILE_*`/`GFT_*`/proxy đang được đặt |
 | `support-bundle` | `-o DIR` ghi `version.json`, `environment.json` và `manifest.json` chứa độ dài byte cùng SHA-256 của từng file; không gồm byte credential, nội dung file hay metadata từ xa; thư mục đích là symlink bị từ chối (`UNSAFE_PATH`), đích không phải thư mục là `COLLISION` |
 | `mcp` | Chạy MCP server đi kèm ngay từ executable chính; mọi tham số được chuyển tiếp nguyên vẹn nên `gft mcp --allow-network --read-root DIR` hoạt động đúng như `gft-mcp` với cùng cờ. `gft help mcp` hiển thị chính bề mặt tùy chọn của server |
+| `link-info` | Mô tả link chia sẻ hoặc mã nội dung hoàn toàn offline — loại, mã trích xuất, URL chuẩn `https://gofile.io/d/CODE`, host, segment thừa — để bên gọi kiểm tra đầu vào trước khi tốn một request; host, scheme hay định dạng khác là `INVALID_INPUT` |
+| `update-check` | Một request HTTPS cố định tới `https://pypi.org/pypi/gofile-tool/json` (từ chối redirect, không token, không bao giờ echo nội dung phản hồi) trả về `current`, `latest`, `update_available` và lệnh nâng cấp |
 
 ## 7. Job backup, plugin lưu trữ, envelope, Web Console & Control Plane
 

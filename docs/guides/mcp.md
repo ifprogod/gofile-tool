@@ -23,6 +23,8 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
+`gft mcp --bind-test [--host H] [--port P]` binds that address once, prints `{"ok": true, "host": …, "port": …}` and exits without starting a transport; a busy port prints `{"ok": false, …, "error": "Address already in use"}` and exits `2`.
+
 `gft-mcp` and `gft mcp` are the same server: the subcommand passes every argument through unchanged, so `gft mcp --read-root ./data` is equivalent to `gft-mcp --read-root ./data`, and `gft help mcp` renders the server's option surface.
 
 For `--auth-mode browser`, add the `[browser]` extra and run `python -m playwright install chromium`. If `[mcp]` is missing or Python is `<3.11`, the launcher prints `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` and exits with code `2`.

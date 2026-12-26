@@ -269,6 +269,10 @@ def run_dedup_against_cache(args: Namespace) -> dict[str, Any]:
 
 def dispatch_local(args: Namespace) -> dict[str, Any] | None:
     """Run commands that must not construct a Gofile API client."""
+    if args.cmd in ("link-info", "update-check"):
+        from gofile_tool.cli.link_and_update import run_link_and_update
+
+        return run_link_and_update(args)
     if args.cmd in ("version", "env", "support-bundle"):
         from gofile_tool.cli.introspection import run_introspection
 

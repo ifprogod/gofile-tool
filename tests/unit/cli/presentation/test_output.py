@@ -29,14 +29,16 @@ def test_output_formats(mode, capsys):
     assert "[red]untrusted[/red].bin" in text
 
 
-@pytest.mark.parametrize("shell", ["bash", "zsh", "fish"])
+@pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
 def test_completion(shell):
     envelope, code, _ = run(["completion", shell])
     assert code == 0 and "gft" in envelope["data"]["script"]
 
 
 def test_unknown_completion():
-    assert run(["completion", "powershell"])[1] == 2
+    envelope, code, _ = run(["completion", "tcsh"])
+    assert code == 2
+    assert "powershell" in envelope["error"]["message"]
 
 
 def test_removed_tor_is_explicit_error():
@@ -134,3 +136,13 @@ def test_output_mode_honors_argv_when_args_is_none(monkeypatch):
     assert output_mode(None, ["--format=unknown"]) == "rich"
     assert output_mode(None, ["--format"]) == "rich"
     assert output_mode(None, None) == "rich"
+
+
+def test_powershell_completion_registers_a_native_completer():
+    from gofile_tool.cli.completion import completion
+
+    script = completion("powershell")
+    assert script.count("Register-ArgumentCompleter -Native") == 1
+    assert "'gft'" in script and "'gf'" in script
+    assert "'--json'" in script
+    assert "CompletionResult" in script

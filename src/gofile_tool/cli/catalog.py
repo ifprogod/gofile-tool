@@ -69,6 +69,8 @@ GROUPS = {
         "env",
         "support-bundle",
         "mcp",
+        "link-info",
+        "update-check",
     ),
     "legacy": ("stop-tor",),
 }

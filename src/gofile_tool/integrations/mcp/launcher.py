@@ -1,10 +1,12 @@
 """Dedicated MCP v2 launcher supporting `stdio` and `streamable-http` transports."""
 
 import argparse
+import json
 import os
+import socket
 import sys
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Callable, Optional, cast
+from typing import TYPE_CHECKING, Any, Callable, Optional, cast
 
 from gofile_tool import __version__
 from gofile_tool.cli.units import byte_rate, byte_size, duration
@@ -165,6 +167,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"streamable-http TCP port 1..65535 (default {DEFAULT_HTTP_PORT})",
     )
     parser.add_argument(
+        "--bind-test",
+        action="store_true",
+        help="bind the HTTP host/port, print the result as JSON, and exit without serving",
+    )
+    parser.add_argument(
         "--path",
         help=(
             f"HTTP endpoint path (default {DEFAULT_HTTP_PATH} for streamable-http, /sse for sse)"
@@ -236,21 +243,51 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _bind_test(host: str, port: int) -> int:
+    """Bind `host:port` once, report the outcome as JSON, and release the port immediately."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind((host, port))
+            bound = probe.getsockname()[1]
+        except OSError as cause:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "host": host,
+                        "port": port,
+                        "error": cause.strerror or str(cause),
+                    },
+                    sort_keys=True,
+                )
+            )
+            return 2
+    print(json.dumps({"ok": True, "host": host, "port": bound}, sort_keys=True))
+    return 0
+
+
+def _policy(args: argparse.Namespace) -> tuple[str, tuple[Any, Any]]:
+    """Return the first policy error (or "") and the resolved HTTP policy and bearer token."""
+    http_error, http_policy = _http_policy(args)
+    bearer_error, http_bearer = _http_bearer(args)
+    error = _bounds_error(args) or http_error or bearer_error or ""
+    return error, (http_policy, http_bearer)
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Parse launcher options, start the MCP server, and return the exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
-    bounds_error = _bounds_error(args)
-    if bounds_error:
-        print(f"Invalid MCP policy: {bounds_error}", file=sys.stderr)
-        return 2
-    http_error, http_policy = _http_policy(args)
-    if http_error:
-        print(f"Invalid MCP policy: {http_error}", file=sys.stderr)
-        return 2
-    bearer_error, http_bearer = _http_bearer(args)
-    if bearer_error:
-        print(f"Invalid MCP policy: {bearer_error}", file=sys.stderr)
+    if args.bind_test:
+        # A bind test never serves, so it runs before the serving policy checks; it is the
+        # way to answer "is this host:port free?" without starting a transport.
+        return _bind_test(
+            args.host or DEFAULT_HTTP_HOST,
+            0 if args.port is None else args.port,
+        )
+    error, (http_policy, http_bearer) = _policy(args)
+    if error:
+        print(f"Invalid MCP policy: {error}", file=sys.stderr)
         return 2
     try:
         from gofile_tool.integrations.mcp.server import create_server

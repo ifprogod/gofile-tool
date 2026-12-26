@@ -171,7 +171,7 @@ def test_rejected_frontend_arguments_still_name_the_command(
     assert _known_command(["upload"]) == "upload"
     assert _known_command(["not-a-command"]) is None
 
-    monkeypatch.setattr(sys, "argv", ["gft", "skill", "list", "--json"])
+    monkeypatch.setattr(sys, "argv", ["gft", "skill", "bogus", "--json"])
     with pytest.raises(SystemExit) as rejected:
         supervisor.entrypoint()
     assert rejected.value.code == 2
@@ -185,3 +185,34 @@ def test_rejected_frontend_arguments_still_name_the_command(
     assert rejected_queue.value.code == 2
     queued = __import__("json").loads(capsys.readouterr().out)
     assert queued["command"] == "queue"
+
+
+def test_skill_list_reports_sizes_and_digests(capsys: pytest.CaptureFixture[str]) -> None:
+    """`gft skill list` describes the bundled files without a network call."""
+    import json
+
+    assert skill_cli.skill_main(["list", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["command"] == "skill"
+    files = payload["data"]["files"]
+    assert [entry["file"] for entry in files][0] == "SKILL.md"
+    assert all(entry["present"] and entry["bytes"] and entry["sha256"] for entry in files)
+    assert payload["data"]["missing"] == []
+
+
+def test_skill_list_reports_a_missing_bundled_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A truncated bundle is reported by name instead of raising mid-list."""
+    import json
+
+    root = tmp_path / "skill"
+    root.mkdir()
+    (root / "SKILL.md").write_text("---\n", encoding="utf-8")
+    monkeypatch.setattr(skill_cli, "_skill_root", lambda: root)
+    assert skill_cli.skill_main(["list", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    missing = payload["data"]["missing"]
+    assert "references/limits-and-contracts.md" in missing
+    entry = next(item for item in payload["data"]["files"] if item["file"] in missing)
+    assert entry["present"] is False and entry["sha256"] is None

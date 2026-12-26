@@ -127,6 +127,8 @@ def _help_example(command: str) -> str:
         "env": "gft env --json",
         "support-bundle": "gft support-bundle -o ./gft-support",
         "mcp": "gft mcp --read-root ./data",
+        "link-info": "gft link-info https://gofile.io/d/CODE --json",
+        "update-check": "gft update-check --json",
         "doctor": "gft doctor --local",
         "completion": "gft completion bash --json",
         "guest": "gft guest --export-token ./guest.token",
