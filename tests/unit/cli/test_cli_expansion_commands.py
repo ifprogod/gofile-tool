@@ -340,3 +340,34 @@ def test_plugin_list_command_registers_builtins_without_entry_points(
     data = handlers.run_plugin_list_command(_args(Path(".")))
     names = {item["name"] for item in data["plugins"]}
     assert {"local", "s3", "sftp", "webdav"} <= names
+
+
+def test_gft_mcp_runs_the_bundled_server(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`gft mcp` is a passthrough to the `gft-mcp` console entry point."""
+    from gofile_tool.cli import profiles
+    from gofile_tool.cli.mcp_cli import mcp_main
+
+    assert mcp_main(["--version"]) == 0
+    assert capsys.readouterr().out.strip().startswith("gft-mcp ")
+
+    seen: list[list[str]] = []
+
+    def fake_console(argv):
+        seen.append(list(argv))
+        return 7
+
+    monkeypatch.setattr("gofile_tool.integrations.mcp.console.main", fake_console)
+    assert mcp_main(["--read-root", "./data"]) == 7
+    assert seen == [["--read-root", "./data"]]
+    assert profiles.dispatch(["mcp", "--read-root", "./data"]) == 7
+
+
+def test_help_mcp_renders_the_server_parser() -> None:
+    """`gft help mcp` shows the MCP options instead of a second documentation copy."""
+    from gofile_tool.cli.command_help import command_help_text
+
+    text = command_help_text("mcp")
+    assert "--read-root" in text
+    assert "--allow-network" in text

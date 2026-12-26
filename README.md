@@ -457,12 +457,12 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 19. Project layout
 
-`src/gofile_tool/`, `275` runtime modules in `45` packages: `api/`, `authentication/`,
+`src/gofile_tool/`, `277` runtime modules in `45` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
 `observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/`, `336` modules: unit (`272`), contract (`29`), security (`21`), integration (`14`),
+`tests/`, `337` modules: unit (`273`), contract (`29`), security (`21`), integration (`14`),
 plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
 provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
 `docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.

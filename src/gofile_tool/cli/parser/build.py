@@ -74,7 +74,7 @@ def build_parser() -> Parser:
             "  Platform    plugin-list · controlplane-user-add · audit-verify · webui (ui)\n"
             "  Local       daemon (run|status) · doctor · job-status · job-reconcile (reconcile) · clean-locks\n"
             "              · cleanup · history · skill (sk) · schema · completion · profile · commands\n"
-            "              · examples\n"
+            "              · examples · version · env · support-bundle · mcp\n"
             "  Legacy      stop-tor (removed; reports an error)\n\n"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,

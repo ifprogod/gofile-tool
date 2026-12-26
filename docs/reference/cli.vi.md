@@ -6,7 +6,7 @@
 
 ## 1. Nhóm lệnh và khám phá
 
-`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `65` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `72` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
 
 | Nhóm | Lệnh (alias) |
 |---|---|
@@ -16,7 +16,7 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle` |
 | `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
 
 Parser còn nhận mười một **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
@@ -114,6 +114,10 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` cho Agent Skill chính thức đóng gói |
 | `plugin` | `install FILE` (ghim SHA-256 vào `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (plugin tích hợp, entry point và trạng thái ghim allowlist), `verify` (băm lại từng ghim; nếu thiếu hoặc sai hash thì từ chối nạp và không bao giờ chạy file đã bị sửa) |
 | `verify` / `schema` / `completion` | Kiểm SHA-256 cục bộ (`--sha256 HEX`), xuất JSON Schema v1 và completion `bash`/`zsh`/`fish` |
+| `version` | Siêu dữ liệu bản dựng, không truy cập mạng: phiên bản package và distribution (kèm `distribution_metadata_stale` khi metadata đã cài lệch), phiên bản và implementation Python, nền tảng, executable, đường dẫn package, entry point, và extra tùy chọn (`quickjs`, `crypto`, `mcp`) có import được hay không |
+| `env` | Cấu hình đã phân giải cho một lần chạy: **nguồn** credential (không bao giờ in giá trị), đường dẫn policy/profiles/plugin-allowlist/cache kèm trạng thái tồn tại, các gốc XDG, proxy rút gọn về `scheme://host:port`, ngôn ngữ đang dùng, trạng thái policy-bypass và `NO_COLOR`, và những biến `GOFILE_*`/`GFT_*`/proxy đang được đặt |
+| `support-bundle` | `-o DIR` ghi `version.json`, `environment.json` và `manifest.json` chứa độ dài byte cùng SHA-256 của từng file; không gồm byte credential, nội dung file hay metadata từ xa; thư mục đích là symlink bị từ chối (`UNSAFE_PATH`), đích không phải thư mục là `COLLISION` |
+| `mcp` | Chạy MCP server đi kèm ngay từ executable chính; mọi tham số được chuyển tiếp nguyên vẹn nên `gft mcp --allow-network --read-root DIR` hoạt động đúng như `gft-mcp` với cùng cờ. `gft help mcp` hiển thị chính bề mặt tùy chọn của server |
 
 ## 7. Job backup, plugin lưu trữ, envelope, Web Console & Control Plane
 

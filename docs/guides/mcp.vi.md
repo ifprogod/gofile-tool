@@ -23,6 +23,8 @@ python -m pip install --upgrade 'gofile-tool[mcp,quickjs]'
 python -m pip install -e '.[mcp,quickjs,dev]'
 ```
 
+`gft-mcp` và `gft mcp` là cùng một server: lệnh con chuyển tiếp nguyên vẹn mọi tham số, nên `gft mcp --read-root ./data` tương đương `gft-mcp --read-root ./data`, và `gft help mcp` hiển thị bề mặt tùy chọn của server.
+
 Nếu muốn dùng `--auth-mode browser`, cài thêm extra `[browser]` và chạy `python -m playwright install chromium`. Nếu thiếu extra `[mcp]` hoặc Python `<3.11`, launcher in `MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.` và thoát với mã `2`.
 
 ## 3. Cấu hình MCP host (`mcpServers`)

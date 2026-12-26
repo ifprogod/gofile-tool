@@ -269,6 +269,10 @@ def run_dedup_against_cache(args: Namespace) -> dict[str, Any]:
 
 def dispatch_local(args: Namespace) -> dict[str, Any] | None:
     """Run commands that must not construct a Gofile API client."""
+    if args.cmd in ("version", "env", "support-bundle"):
+        from gofile_tool.cli.introspection import run_introspection
+
+        return run_introspection(args)
     if args.cmd == "cache":
         return run_cache_command(args)
     if args.cmd == "dedup" and getattr(args, "against_cache", False):

@@ -6,12 +6,16 @@ Khi gặp lỗi, luôn bắt đầu từ `error.code`, exit code, phiên bản (
 
 ```bash
 gft --version
+gft version --json
+gft env --json
+gft support-bundle -o ./gft-support
 gft doctor --local --json
 gft doctor --local --out ./diagnostics --diagnostic-file diagnostic-new.json --json
 gft doctor --auth-mode quickjs --json
 gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
+- `gft version --json` báo phiên bản package, phiên bản distribution (kèm `distribution_metadata_stale: true` khi metadata đã cài lệch với package đang chạy), trình thông dịch, nền tảng, đường dẫn cài đặt, entry point và extra tùy chọn nào import được. `gft env --json` báo cấu hình đã phân giải — *nguồn* credential thay vì giá trị, đường dẫn policy/profiles/plugin-allowlist/cache kèm trạng thái tồn tại, các gốc XDG, proxy rút gọn về `scheme://host:port`, ngôn ngữ, và biến `GOFILE_*`/`GFT_*`/proxy nào đang được đặt. `gft support-bundle -o DIR` ghi `version.json`, `environment.json` và `manifest.json` chứa độ dài byte cùng SHA-256 của từng file; không bao giờ chứa byte credential, nội dung file hay metadata từ xa, nên thư mục này đính kèm issue được ngay. Cả hai lệnh chạy offline và không tạo client.
 - `doctor --local` không tạo client mạng, không đọc token, không tạo guest, không mở trình duyệt, không gọi endpoint và không phát telemetry. Nó từ chối mọi lệnh không phải `doctor`, mọi target, `--network-only`, `--export-token`, `--token-file`, `--token-stdin`, `--password-env`.
 - Báo cáo chỉ gồm sự thật cục bộ trong allowlist: phiên bản, Python, nền tảng, `filesystem_guard`, bốn extra `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured` và các kiểm tra `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
 - `--diagnostic-file` là create-only; file đã tồn tại là `COLLISION`. Tên tương đối được đặt trong `--out`.

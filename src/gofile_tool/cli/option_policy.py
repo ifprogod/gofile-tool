@@ -12,7 +12,7 @@ from gofile_tool.errors import GofileError
 
 # Commands routed to their own parsers before the shared parser is built.
 _OWN_PARSER_COMMANDS = frozenset(
-    {"check", "queue", "profile", "skill", "plugin", "commands", "examples"}
+    {"check", "queue", "profile", "skill", "plugin", "mcp", "commands", "examples"}
 )
 
 

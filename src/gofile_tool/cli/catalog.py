@@ -65,6 +65,10 @@ GROUPS = {
         "plugin",
         "commands",
         "examples",
+        "version",
+        "env",
+        "support-bundle",
+        "mcp",
     ),
     "legacy": ("stop-tor",),
 }
