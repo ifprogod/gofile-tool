@@ -527,6 +527,12 @@ serve: handle N requests then exit (0 continuous, -1 bind-test only)
 
 Default: `0`.
 
+#### `--bind-test`
+
+serve: bind the port, report the endpoint, and exit (same as --serve-requests -1)
+
+Default: `False`.
+
 ### automation (lifecycle, watch, git-lfs, tui)
 
 #### `--lifecycle-action`
@@ -736,6 +742,16 @@ exclusive proxy for both control and data
 #### `--local`
 
 doctor: offline preflight, no credentials or network
+
+Default: `False`.
+
+#### `--diff`
+
+env: compare the current configuration with a support-bundle environment.json (or the bundle directory that holds one)
+
+#### `--fix-plan`
+
+doctor --local: add the concrete commands that would resolve each failing check
 
 Default: `False`.
 

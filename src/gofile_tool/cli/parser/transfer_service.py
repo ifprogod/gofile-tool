@@ -76,6 +76,11 @@ def _add_service_options(parser: Parser) -> None:
         default=0,
         help="serve: handle N requests then exit (0 continuous, -1 bind-test only)",
     )
+    serve.add_argument(
+        "--bind-test",
+        action="store_true",
+        help="serve: bind the port, report the endpoint, and exit (same as --serve-requests -1)",
+    )
     automation = parser.add_argument_group("automation (lifecycle, watch, git-lfs, tui)")
     automation.add_argument(
         "--lifecycle-action",

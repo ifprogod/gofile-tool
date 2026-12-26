@@ -98,16 +98,21 @@ def _local_result(args: Namespace) -> Optional[dict[str, Any]]:
     if handled is not None:
         return handled
     if args.local:
-        from gofile_tool.diagnostics import export_report, local_report
+        from gofile_tool.diagnostics import export_report, fix_plan, local_report
 
         if args.diagnostic_file:
-            return export_report(
+            report = export_report(
                 args.diagnostic_file,
                 output=args.out,
                 proxy=args.proxy,
                 sandbox=not args.browser_no_sandbox,
             )
-        return local_report(args.out, proxy=args.proxy, sandbox=not args.browser_no_sandbox)
+        else:
+            report = local_report(args.out, proxy=args.proxy, sandbox=not args.browser_no_sandbox)
+        if getattr(args, "fix_plan", False):
+            # The plan is derived from the same checks, so an exported report carries it too.
+            report["fix_plan"] = fix_plan(report)
+        return report
     return None
 
 

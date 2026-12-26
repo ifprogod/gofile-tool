@@ -87,6 +87,19 @@ def _add_authentication_arguments(parser: Parser) -> None:
         "--local", action="store_true", help="doctor: offline preflight, no credentials or network"
     )
     auth.add_argument(
+        "--diff",
+        metavar="FILE",
+        help=(
+            "env: compare the current configuration with a support-bundle environment.json "
+            "(or the bundle directory that holds one)"
+        ),
+    )
+    auth.add_argument(
+        "--fix-plan",
+        action="store_true",
+        help="doctor --local: add the concrete commands that would resolve each failing check",
+    )
+    auth.add_argument(
         "--diagnostic-file", help="doctor --local: create-only private JSON diagnostic file"
     )
     auth.add_argument(

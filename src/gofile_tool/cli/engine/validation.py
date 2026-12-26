@@ -28,6 +28,8 @@ def _validate_local_options(args: Namespace) -> None:
 
 def _validate_request_options(args: Namespace) -> None:
     _validate_local_options(args)
+    if getattr(args, "fix_plan", False) and not args.local:
+        raise GofileError("INVALID_INPUT", "--fix-plan requires doctor --local")
     if args.dry_run and args.cmd not in ("upload", "download", "batch", "sync", "pack-heal"):
         raise GofileError(
             "INVALID_INPUT", "--dry-run requires upload, download, batch, sync, or pack-heal"

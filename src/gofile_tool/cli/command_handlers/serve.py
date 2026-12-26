@@ -63,6 +63,10 @@ def run_serve_command(client: Any, args: Namespace, password: Optional[str]) -> 
             access_key=access_key,
             secret_key=secret_key or None,
         )
+    if getattr(args, "bind_test", False):
+        # `--bind-test` is the readable spelling of `--serve-requests -1`; the gateway is already
+        # listening, so the branch below closes it after reporting the endpoint.
+        args.serve_requests = -1
     raw_host = srv.server_address[0]
     bound_host = raw_host.decode("ascii") if isinstance(raw_host, bytes) else str(raw_host)
     bound_port = int(srv.server_address[1])
