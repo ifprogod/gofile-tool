@@ -26,10 +26,13 @@ class GofileError(Exception):
         retryable: bool = False,
         http_status: Optional[int] = None,
         api_status: Optional[str] = None,
+        suggestion: Optional[str] = None,
     ) -> None:
         super().__init__(message)
         self.code, self.retryable = code, retryable
         self.http_status, self.api_status = http_status, api_status
+        # A precise next step beats the code-wide hint; keep it fixed text, never caller detail.
+        self.suggestion = suggestion
 
     def as_dict(self) -> GofileErrorData:
         """Return the JSON-serializable form of the error with a translated message."""
@@ -42,7 +45,7 @@ class GofileError(Exception):
             "retryable": self.retryable,
             "http_status": self.http_status,
             "api_status": self.api_status,
-            "suggestion": suggestion_for(self.code),
+            "suggestion": self.suggestion or suggestion_for(self.code),
         }
 
     @property

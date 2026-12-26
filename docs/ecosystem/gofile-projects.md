@@ -4,6 +4,25 @@
 
 This document is a **lookup list**, not a usage recommendation. Every project belongs to its authors and keeps its own licence. `gofile-tool` is an unofficial client, unaffiliated with Gofile and not endorsed by Gofile. See the [README comparison and credits](https://github.com/ifprogod/gofile-tool/blob/main/README.md) for which project suits which job.
 
+## Link rot after the snapshot
+
+Re-checked on `2026-12-20`: `6` of the GitHub project links below no longer resolve — the owner
+removed or renamed the repository since the snapshot. The rows stay as recorded; the link is
+the record, not a live pointer.
+
+| Recorded project | Checked 2026-12-20 |
+|---|---|
+| `Eksess1/gofile-downloader` | `404` |
+| `Eltigani-web/getit` | `404` |
+| `Micky014/gofile` | `404` |
+| `rdnkarchiver/gofile-client` | `404` |
+| `rdnkarchiver/gofile-dl` | `404` |
+| `steewbsd/gofilego` | `404` |
+
+Everything else on this page resolved when re-checked: `414` of `432` external links answered
+`200`, and the remaining `18` were bot blocks (`npmjs.com` `403`, `rate-limit` `429`,
+`crates.io` HTML `404` for automated clients) rather than missing pages.
+
 ## Collection method
 
 - **Sources:** GitHub Search API (14 queries by name, description, topics, README content and `api.gofile.io`), PyPI,

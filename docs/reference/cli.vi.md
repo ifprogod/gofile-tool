@@ -30,6 +30,8 @@ Parser còn nhận mười một **lệnh expansion** không nằm trong danh m�
 - `gft queue` và `gft plugin` nhận `--json` và in cùng envelope v1 như mọi lệnh khác. Payload của queue, gồm `queue_schema_version: 1`, nằm dưới `data.result`, còn `data.action` cho biết action; nếu không có `--json` trên terminal thì cả hai in bảng. Cả hai không nhận `--format`, cờ trình bày hay `--lang`.
 - Các lệnh frontend `check`, `queue`, `profile`, `skill`, `plugin`, `commands` và `examples` có parser riêng: chúng không nhận `--lang`, và truyền nó (hoặc cờ nào chúng không định nghĩa) thoát `2`. Nhãn cột giữ tiếng Anh.
 - Lỗi usage vẫn là envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
+- `gft` trần trên terminal tương tác in phần tổng quan lệnh — cùng các nhóm như `gft -h` cộng phần quick start, bỏ danh sách cờ dùng chung — và thoát `0`. Khi bị pipe/redirect, nó vẫn là lỗi usage, nên script mất lệnh sẽ không bao giờ báo thành công.
+- `error.suggestion` là bước tiếp theo cố định, không lặp lại message: gợi ý chung của mã lỗi với phần lớn trường hợp, và gợi ý riêng theo lệnh khi gợi ý chung dễ gây hiểu nhầm (ví dụ `gft check --execute` thiếu ngân sách byte sẽ chỉ tới `-b/--max-bytes` và `-U/--unlimited`).
 
 ## 3. Xác thực, Token Pool, mã hóa & định tuyến
 

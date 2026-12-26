@@ -4,6 +4,25 @@
 
 Tài liệu này là **danh sách tra cứu**, không phải khuyến nghị sử dụng. Mọi dự án thuộc về tác giả của chúng và giữ giấy phép riêng. `gofile-tool` là client không chính thức, không liên kết với Gofile và không được Gofile bảo trợ. Xem [so sánh và ghi công trong README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) để biết dự án nào nên dùng cho việc gì.
 
+## Link chết sau ảnh chụp
+
+Kiểm tra lại ngày `2026-12-20`: `6` link dự án GitHub bên dưới không còn phân giải — chủ dự án đã
+xoá hoặc đổi tên kho mã từ thời điểm ảnh chụp. Các dòng vẫn giữ nguyên như đã ghi; link là bản ghi
+chứ không phải con trỏ sống.
+
+| Dự án đã ghi | Kiểm tra 2026-12-20 |
+|---|---|
+| `Eksess1/gofile-downloader` | `404` |
+| `Eltigani-web/getit` | `404` |
+| `Micky014/gofile` | `404` |
+| `rdnkarchiver/gofile-client` | `404` |
+| `rdnkarchiver/gofile-dl` | `404` |
+| `steewbsd/gofilego` | `404` |
+
+Phần còn lại của trang đều phân giải khi kiểm tra lại: `414` trên `432` link ngoài trả `200`, `18`
+link còn lại là do chặn bot (`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404`
+trên HTML cho client tự động) chứ không phải trang đã mất.
+
 ## Cách thu thập
 
 - **Nguồn:** GitHub Search API (14 truy vấn theo tên, mô tả, chủ đề, nội dung README và `api.gofile.io`), PyPI,

@@ -30,6 +30,8 @@ The parser additionally accepts eleven **expansion commands** that are not part 
 - `gft queue` and `gft plugin` accept `--json` and print the same v1 envelope as every other command. The queue payload, including `queue_schema_version: 1`, sits under `data.result`, and `data.action` names the action; without `--json` on a terminal both print a table instead. Neither accepts `--format`, presentation flags, or `--lang`.
 - The frontend commands `check`, `queue`, `profile`, `skill`, `plugin`, `commands`, and `examples` have their own parsers: they do not accept `--lang`, and passing it (or any other flag they do not define) exits `2`. Column labels stay in English.
 - A usage error is still an envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`.
+- Bare `gft` on an interactive terminal prints the command overview — the same groups as `gft -h` plus the quick-start footer, without the shared flag dump — and exits `0`. Piped or redirected, it stays a usage error, so a script that loses its command never reports success.
+- `error.suggestion` is a fixed next step, not a repeat of the message: the code-wide hint for most failures, and a command-specific one where the generic hint would mislead (for example `gft check --execute` without a budget points at `-b/--max-bytes` and `-U/--unlimited`).
 
 ## 3. Authentication, Token Pool, Encryption & Routing
 

@@ -23,13 +23,14 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `ok` | boolean | `true` implies `error` is `null`; `false` implies `error` is an object. |
 | `command` | string or `null` | Canonical command name as listed by `gft commands` (`download`, `upload`, `check`, …). `null` when the argument parser rejected the invocation before a command was known. |
 | `data` | any | Command payload; `null` on early failures. |
-| `error` | object or `null` | `code`, `message`, `retryable` are required; `http_status` is an integer or `null`; `api_status` is an allowlisted string or `null`. No other keys. |
+| `error` | object or `null` | `code`, `message`, `retryable` are required; `http_status` is an integer or `null`; `api_status` is an allowlisted string or `null`; `suggestion` is a fixed next step or `null`. No other keys. |
+| `error.suggestion` | string or `null` | A fixed next step: the flag, command, or file to use. Most codes carry one code-wide hint from a closed table; a few failures carry a command-specific hint instead (for example `gft check --execute` without a budget names `-b/--max-bytes` and `-U/--unlimited`). It never embeds exception detail, caller paths, credentials, or URLs taken from the failure. |
 | `warnings` | `list[str]` | May be non-empty (e.g., withheld worker stderr notice, `--dry-run` token-export skip, size-only verification notice, experimental `restore`/`empty-recycle` endpoint warnings, skipped unsafe remote names). |
 
 - `info` preserves Gofile's `{status, data, metadata}` payload under `data.data`; `download` places per-file records under `data.files`; `batch` places per-target summaries under `data.jobs`.
 - `error.message` and `warnings` localize according to `--lang {en,vi}` / `GFT_LANG`, whereas `error.code`, `http_status`, `api_status`, exit codes, and `data` keys **never** change across languages. Always branch on `error.code`.
 - Presentation flags (`--theme`, `--width 40..1000`, `--rows 1..100000`, `--compact`, `--no-color`) affect Rich TTY rendering only and never truncate or alter JSON.
-- A usage error detected by the argument parser (unknown option, missing value, missing command) is still reported as a v1 envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`.
+- A usage error detected by the argument parser (unknown option, missing value, missing command) is still reported as a v1 envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`. The one exception is a bare `gft` on an interactive terminal, which prints the command overview and exits `0`; the same call with stdout piped or redirected is a usage error, so automation always sees the failure.
 - The hard CLI deadline (`--deadline`, default `7200 s` for transfer commands and `300 s` otherwise) is enforced by the supervisor. On expiry the envelope carries `DEADLINE` (exit `4`) and may add the warning that worker stderr was withheld; inspect remote state before re-running a mutation.
 
 ### 1.1. Separate Protocol Contracts
