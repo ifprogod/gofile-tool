@@ -299,3 +299,66 @@ def test_repository_never_points_the_checker_at_a_local_path():
     assert cl.DEFAULT_BASE.startswith("https://")
     assert "localhost" not in cl.DEFAULT_BASE and "127.0.0.1" not in cl.DEFAULT_BASE
     assert Path(__file__).exists()
+
+
+def _ignore_file(tmp_path, *lines):
+    path = tmp_path / "ignores.txt"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_load_ignores_skips_comments_and_blank_lines(tmp_path):
+    path = _ignore_file(
+        tmp_path,
+        "# documented dead",
+        "",
+        "https://dead.test/x",
+        "  https://dead.test/y  ",
+    )
+    assert cl.load_ignores([path]) == {"https://dead.test/x", "https://dead.test/y"}
+
+
+def test_load_ignores_rejects_a_relative_line(tmp_path):
+    path = _ignore_file(tmp_path, "not-a-url")
+    with pytest.raises(ValueError) as error:
+        cl.load_ignores([path])
+    assert "not an absolute URL" in str(error.value)
+
+
+def test_documented_dead_link_is_reported_but_not_fatal():
+    html = page("https://dead.test/x")
+    fetch = site({BASE + "/": (200, html), "https://dead.test/x": 404})
+    report = cl.crawl(BASE, fetch=fetch, external=True, retries=0, ignore={"https://dead.test/x"})
+    assert report["ok"] is True
+    assert [entry["url"] for entry in report["external"]["ignored"]] == ["https://dead.test/x"]
+    assert report["external"]["broken"] == []
+    assert report["external"]["stale_ignores"] == []
+
+
+def test_ignore_that_resolves_again_is_named_stale():
+    html = page("https://back.test/x")
+    fetch = site({BASE + "/": (200, html), "https://back.test/x": 200})
+    report = cl.crawl(BASE, fetch=fetch, external=True, retries=0, ignore={"https://back.test/x"})
+    assert report["external"]["stale_ignores"] == ["https://back.test/x"]
+    assert any("STALE ignore" in line for line in cl._summary_lines(report))
+
+
+def test_main_passes_an_ignore_file_through(tmp_path, monkeypatch, capsys):
+    ignores = _ignore_file(tmp_path, "https://dead.test/x")
+    fetch = site({BASE + "/": (200, page("https://dead.test/x")), "https://dead.test/x": 404})
+    monkeypatch.setattr(cl, "http_fetch", _kwargs_tolerant(fetch))
+    assert (
+        cl.main(["--base", BASE, "--external", "--retries", "0", "--ignore-file", str(ignores)])
+        == 0
+    )
+    assert "1 documented dead" in capsys.readouterr().out
+
+
+def test_main_rejects_a_bad_ignore_file(tmp_path):
+    bad = _ignore_file(tmp_path, "not-a-url")
+    with pytest.raises(SystemExit) as exit_info:
+        cl.main(["--ignore-file", str(bad)])
+    assert exit_info.value.code == 2
+    with pytest.raises(SystemExit) as missing:
+        cl.main(["--ignore-file", str(tmp_path / "absent.txt")])
+    assert missing.value.code == 2

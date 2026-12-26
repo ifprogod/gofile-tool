@@ -1,0 +1,17 @@
+# Documented-dead links: reported by tools/quality/check_links.py, never fatal.
+#
+# Each URL here is already recorded as gone in the docs, with the date it was checked, so a
+# failing crawl would only repeat a known fact. `docs/ecosystem/gofile-projects.md` keeps the
+# 2026-12-15 snapshot rows and lists what disappeared under "Link rot after the snapshot".
+#
+# An entry that starts resolving again is reported as `external.stale_ignores`, so this file
+# cannot rot silently: drop the line, then drop the matching row note in the snapshot page.
+#
+# Format: one absolute URL per line, `#` starts a comment, blank lines are ignored.
+
+https://github.com/Eksess1/gofile-downloader
+https://github.com/Eltigani-web/getit
+https://github.com/Micky014/gofile
+https://github.com/rdnkarchiver/gofile-client
+https://github.com/rdnkarchiver/gofile-dl
+https://github.com/steewbsd/gofilego

@@ -196,7 +196,10 @@ for it yet. Nothing here has been promoted to a release.
   browser User-Agent, and hosts that answer `404` to every automated client (`crates.io`,
   `npmjs.com`) are reported as unconfirmable unless `--strict-404` is passed. `--plan` rehearses
   the sequence offline, `--json`/`--output` produce the artifact, and the exit codes are `0`
-  clean, `1` broken, `6` sitemap unreachable.
+  clean, `1` broken, `6` sitemap unreachable. Links whose death the docs already record
+  (`tools/quality/link-ignore.txt`, seeded with the six deleted GitHub projects from the
+  ecosystem snapshot) are reported as documented dead rather than failing the run, and an entry
+  that resolves again is named as stale.
 
 - **Ecosystem snapshot carries its link rot:** re-checking every external link in the docs
   (`432` targets) found `6` GitHub projects in `docs/ecosystem/gofile-projects.{md,vi.md}`

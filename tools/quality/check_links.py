@@ -14,6 +14,11 @@ The report separates three failure kinds on purpose, because they need different
   User-Agent before it is called broken, because some hosts (`crates.io`) answer `404` to any
   robot and `200` to a browser.
 
+A link whose death is already documented — the ecosystem snapshot keeps its rows and records
+which projects disappeared — belongs in `--ignore-file` (`tools/quality/link-ignore.txt`): the
+crawl still fetches it, reports it as ignored, and flags an entry that resolves again so the
+list does not rot in the other direction.
+
 `.github/workflows/check-links.yml` runs this on `workflow_dispatch`; add it to a schedule only
 when a maintained site cadence exists.
 """
@@ -27,6 +32,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any, Optional
 
 DEFAULT_BASE = "https://ifprogod.github.io/gofile-tool"
@@ -177,6 +183,34 @@ def _status_map(
         return dict(zip(urls, pool.map(one, urls), strict=True))
 
 
+def load_ignores(paths: Sequence[Path]) -> set[str]:
+    """Read documented-dead URLs from `--ignore-file` inputs; blank lines and `#` are skipped."""
+    ignores: set[str] = set()
+    for path in paths:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            candidate = line.strip()
+            if not candidate or candidate.startswith("#"):
+                continue
+            if not candidate.startswith(("http://", "https://")):
+                raise ValueError(f"{path}:{number}: not an absolute URL: {candidate}")
+            ignores.add(candidate)
+    return ignores
+
+
+def _partition_ignored(
+    broken: list[dict[str, Any]], blocked: list[dict[str, Any]], ignore: set[str]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split documented-dead targets out of the failure lists."""
+    ignored: list[dict[str, Any]] = []
+    kept_broken: list[dict[str, Any]] = []
+    kept_blocked: list[dict[str, Any]] = []
+    for entry, kept in ((entry, kept_broken) for entry in broken):
+        (ignored if str(entry["url"]) in ignore else kept).append(entry)
+    for entry in blocked:
+        (ignored if str(entry["url"]) in ignore else kept_blocked).append(entry)
+    return ignored, kept_broken, kept_blocked
+
+
 def _is_robot_404(url: str) -> bool:
     """Report whether `url`'s host is known to answer `404` to automated clients."""
     host = urllib.parse.urlsplit(url).netloc.rpartition("@")[2].split(":")[0].lower()
@@ -223,6 +257,7 @@ def crawl(
     retries: int = 1,
     backoff: float = 1.0,
     strict_404: bool = False,
+    ignore: Optional[set[str]] = None,
 ) -> dict[str, Any]:
     """Crawl `base` from its sitemap and return the JSON-ready report."""
     sitemap_url = join_url(base, SITEMAP_PATH)
@@ -292,12 +327,15 @@ def crawl(
         )
         if not strict_404:
             external_broken, external_blocked = _park_robot_404s(external_broken, external_blocked)
+        ignored = _documented_dead(external_statuses, external_broken, external_blocked, ignore)
         report["external"] = {
             "checked": len(external_statuses),
             "ok": sum(1 for status in external_statuses.values() if status == 200),
             "blocked": external_blocked,
             "broken": external_broken,
             "rechecked": rechecked,
+            "ignored": ignored[0],
+            "stale_ignores": ignored[1],
         }
     report["ok"] = (
         sitemap_status == 200
@@ -306,6 +344,22 @@ def crawl(
         and (report["external"] is None or not report["external"]["broken"])
     )
     return report
+
+
+def _documented_dead(
+    statuses: dict[str, int],
+    broken: list[dict[str, Any]],
+    blocked: list[dict[str, Any]],
+    ignore: Optional[set[str]],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Split documented-dead targets out of the failures and find ignores that came back."""
+    if not ignore:
+        return [], []
+    ignored, kept_broken, kept_blocked = _partition_ignored(broken, blocked, ignore)
+    broken[:] = kept_broken
+    blocked[:] = kept_blocked
+    stale = sorted(url for url in ignore if statuses.get(url) == 200)
+    return ignored, stale
 
 
 def _park_robot_404s(
@@ -409,6 +463,8 @@ def _summary_lines(report: dict[str, Any]) -> list[str]:
         )
         if external["rechecked"]:
             line += f", {len(external['rechecked'])} confirmed by re-check"
+        if external["ignored"]:
+            line += f", {len(external['ignored'])} documented dead"
         lines.append(line)
     for section, label in (("pages", "page"), ("internal", "internal")):
         lines.extend(
@@ -420,6 +476,10 @@ def _summary_lines(report: dict[str, Any]) -> list[str]:
         f"FAILED external {failure['status']} {failure['url']} "
         f"<- {', '.join(failure['linked_from'])}"
         for failure in (external or {}).get("broken", [])
+    )
+    lines.extend(
+        f"STALE ignore resolves again, drop it: {url}"
+        for url in (external or {}).get("stale_ignores", [])
     )
     lines.append("ok" if report["ok"] else "broken links found")
     return lines
@@ -447,6 +507,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument("--output", help="also write the JSON report to this file")
+    parser.add_argument(
+        "--ignore-file",
+        action="append",
+        default=[],
+        type=Path,
+        help="file of documented-dead URLs, one per line, reported but never fatal",
+    )
     parser.add_argument("--plan", action="store_true", help="print the crawl plan only")
     args = parser.parse_args(argv)
     if args.plan:
@@ -460,6 +527,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         parser.error("--limit-external must be nonnegative")
     if not 0 <= args.retries <= 3:
         parser.error("--retries must be 0..3")
+    try:
+        ignore = load_ignores(args.ignore_file)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     report = crawl(
         args.base,
         fetch=lambda url: http_fetch(url, timeout=args.timeout),
@@ -474,6 +545,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ),
         retries=args.retries,
         strict_404=args.strict_404,
+        ignore=ignore,
     )
     if args.output:
         with open(args.output, "w", encoding="utf-8") as stream:

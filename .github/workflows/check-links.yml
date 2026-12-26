@@ -47,7 +47,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          args=(--base "${BASE}" --output links-report.json --retries 2)
+          args=(
+            --base "${BASE}"
+            --output links-report.json
+            --retries 2
+            --ignore-file tools/quality/link-ignore.txt
+          )
           if [ "${EXTERNAL}" = "true" ]; then args+=(--external); fi
           if [ "${LIMIT}" != "0" ]; then args+=(--limit-external "${LIMIT}"); fi
           python tools/quality/check_links.py "${args[@]}"
@@ -59,4 +64,6 @@ jobs:
           if-no-files-found: warn
 # Exit codes: 0 clean, 1 a page or link is broken, 6 the sitemap itself is unreachable (a deploy
 # problem, not a link problem). Read `pages.broken`, `internal.broken`, and `external.broken` in
-# the artifact; `external.blocked` and `external.rechecked` are informational, not failures.
+# the artifact; `external.blocked`, `external.rechecked`, and `external.ignored` are
+# informational, not failures. Links whose death is already documented live in
+# tools/quality/link-ignore.txt, and `external.stale_ignores` names the entries that came back.
