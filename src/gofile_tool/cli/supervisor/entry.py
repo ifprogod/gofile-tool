@@ -114,6 +114,20 @@ def _supervise_worker(
     return _process_worker_result(stdout, stderr, code, envelope)
 
 
+def _known_command(argv: Sequence[str]) -> Optional[str]:
+    """Return the canonical name of `argv[0]` when it names a command, else None."""
+    if not argv or argv[0].startswith("-"):
+        return None
+    from gofile_tool.cli.catalog import GROUPS
+    from gofile_tool.cli.vocabulary import FRONTEND_NAMES, frontend_command
+
+    if argv[0] in FRONTEND_NAMES:
+        return frontend_command(argv[0])
+    name = ALIASES.get(argv[0], argv[0])
+    names = {known for group in GROUPS.values() for known in group}
+    return name if name in names else None
+
+
 def entrypoint() -> NoReturn:
     """Supervise one `gft` invocation under its deadline and exit with its status."""
     argv = sys.argv[1:]
@@ -127,6 +141,10 @@ def entrypoint() -> NoReturn:
         # dispatch so `--lang` / `GFT_LANG` also apply to their errors.
         i18n.configure_from_argv(argv)
         argv = expand(argv)
+        # Name the command before any parser runs: a frontend parser rejects unknown
+        # arguments with a fixed message, and an unnamed envelope cannot say which
+        # command it came from.
+        envelope["command"] = _known_command(argv)
         routed = dispatch(argv)
         if routed is not None:
             sys.exit(routed)

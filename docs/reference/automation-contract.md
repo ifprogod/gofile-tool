@@ -70,7 +70,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 | `AUTH_REQUIRED` | 3 | false | No token is available, an owner token is required, an encrypted repository is missing `--key-env`, an MCP scope is not granted, or a control-plane token is invalid. |
 | `ACCESS_DENIED` | 3 | false | Gofile refused: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, or `error-notPremium` with `401`/`403`. |
 | `POLICY_DENIED` | 3 | false | The local `gft.policy.toml` refused the command (deny list, dry-run-only list, overwrite ban, or the per-run byte cap); set `GFT_POLICY_BYPASS=1` for an audited override. See [Policy & guardrails](../guides/policy-and-guardrails.md). |
-| `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`). |
+| `NOT_FOUND` | 3 | false | Content, folder, keyring secret, or backup does not exist (HTTP `404` or `error-notFound`), or a local path given to a command does not exist (`FileNotFoundError`). |
 | `PASSWORD_REQUIRED` | 3 | false | The folder needs a password; supply it through `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Unambiguous account-tier gate (`error-notPremium` without `401`/`403`). |
 | `CONTENT_EXPIRED` | 3 | false | The content metadata reports an expired item. |
@@ -83,7 +83,7 @@ Every `GofileError` code raised by the runtime, its exit code, and the usual `re
 | `INTEGRITY_ERROR` | 5 | false | Size, MD5, SHA-256, GCM tag, Merkle digest, or audit hash-chain mismatch, or a truncated stream. |
 | `SCHEMA_ERROR` | 6 | false | Malformed upstream payload, missing field, unreadable manifest, or a listing ceiling (`1,000,000` pages, depth `1024`) was reached. |
 | `API_ERROR` | 6 | false | An unclassified Gofile or webhook response. |
-| `FILESYSTEM_ERROR` | 6 | false | Local I/O failure: guarded store, keyring, journal, hash cache, skill install, or web console start. |
+| `FILESYSTEM_ERROR` | 6 | false | Local I/O failure: guarded store, keyring, journal, hash cache, skill install, web console start, or a path the process may not read (`PermissionError`). |
 | `WORKER_ERROR` | 6 | false | The supervisor could not start the worker, or the worker exited without a valid result. |
 | `INTERNAL_ERROR` | 6 | false | Unexpected internal failure, or a bundled Agent Skill mismatch. |
 | `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | No `X-Website-Token` provider is available (QuickJS or Chromium missing, sandbox failure, or timeout). |

@@ -137,6 +137,15 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Fixed
 
+- **Runtime audit of every command (68 commands driven end to end), second pass:** a
+  missing local path and an unreadable local path were reported as bad arguments.
+  `FileNotFoundError` now maps to `NOT_FOUND` (exit `3`) with the path named, and
+  `PermissionError` maps to `FILESYSTEM_ERROR` (exit `6`), so `gft verify nosuch.bin`
+  no longer tells an agent to fix its arguments. An envelope for a rejected argument
+  list now names the command it came from: `gft skill list --json` reported
+  `command: null`, now `skill`. Both changes are documented in
+  `docs/reference/automation-contract.md` (+ `.vi.md`) and the error-code catalog.
+
 - **Runtime audit of every command (68 commands driven end to end):**
   - `gft queue` now emits **envelope v1** and accepts `--json`, like every other command; the
     action payload moves under `data.result` with `data.action` and `data.queue_schema_version: 1`

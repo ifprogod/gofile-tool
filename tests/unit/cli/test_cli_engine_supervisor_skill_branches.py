@@ -156,3 +156,32 @@ def test_cli_commands_engine_supervisor_and_skill_branches(
         p.write_text("# ok\n", encoding="utf-8")
     with pytest.raises(GofileError):
         skill_cli.validate_bundled_skill()
+
+
+def test_rejected_frontend_arguments_still_name_the_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An envelope for a rejected argument set reports the command it came from."""
+    from gofile_tool.cli.supervisor.entry import _known_command
+
+    assert _known_command([]) is None
+    assert _known_command(["--json", "queue"]) is None
+    assert _known_command(["q"]) == "queue"
+    assert _known_command(["sk"]) == "skill"
+    assert _known_command(["upload"]) == "upload"
+    assert _known_command(["not-a-command"]) is None
+
+    monkeypatch.setattr(sys, "argv", ["gft", "skill", "list", "--json"])
+    with pytest.raises(SystemExit) as rejected:
+        supervisor.entrypoint()
+    assert rejected.value.code == 2
+    envelope = __import__("json").loads(capsys.readouterr().out)
+    assert envelope["command"] == "skill"
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+
+    monkeypatch.setattr(sys, "argv", ["gft", "q", "--poll-interval", "fast", "--json"])
+    with pytest.raises(SystemExit) as rejected_queue:
+        supervisor.entrypoint()
+    assert rejected_queue.value.code == 2
+    queued = __import__("json").loads(capsys.readouterr().out)
+    assert queued["command"] == "queue"

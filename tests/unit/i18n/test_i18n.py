@@ -99,7 +99,7 @@ def test_composed_oserror_translated(tmp_path):
     envelope, code, _ = engine.run(
         ["upload", "f", "--lang", "vi", "--export-token", str(tmp_path / "missing" / "t")]
     )
-    assert code == 2
+    assert code == 3
     assert envelope["error"]["message"].startswith("Không tìm thấy file hoặc thư mục: ")
 
 

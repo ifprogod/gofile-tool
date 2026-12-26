@@ -70,7 +70,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 | `AUTH_REQUIRED` | 3 | false | Không có token, cần owner token, kho mã hóa thiếu `--key-env`, scope MCP chưa được cấp, hoặc token control-plane không hợp lệ. |
 | `ACCESS_DENIED` | 3 | false | Gofile từ chối: `error-owner`, `error-notOwner`, `error-limits`, `error-rootFolder`, `error-protectedFolder`, `error-token`, `error-wrongToken`, `error-accountId`, HTTP `401`/`403`, hoặc `error-notPremium` kèm `401`/`403`. |
 | `POLICY_DENIED` | 3 | false | `gft.policy.toml` cục bộ từ chối lệnh (danh sách deny, danh sách chỉ-dry-run, cấm ghi đè, hoặc trần byte mỗi lượt); đặt `GFT_POLICY_BYPASS=1` để ghi đè có audit. |
-| `NOT_FOUND` | 3 | false | Nội dung, thư mục, secret keyring hoặc backup không tồn tại (HTTP `404` hoặc `error-notFound`). |
+| `NOT_FOUND` | 3 | false | Nội dung, thư mục, secret keyring hoặc backup không tồn tại (HTTP `404` hoặc `error-notFound`), hoặc đường dẫn cục bộ truyền cho lệnh không tồn tại (`FileNotFoundError`). |
 | `PASSWORD_REQUIRED` | 3 | false | Thư mục cần password; cung cấp qua `--password-env`. |
 | `PREMIUM_REQUIRED` | 3 | false | Cổng tier tài khoản không mơ hồ (`error-notPremium` không kèm `401`/`403`). |
 | `CONTENT_EXPIRED` | 3 | false | Metadata nội dung báo mục đã hết hạn. |
@@ -83,7 +83,7 @@ Mọi mã `GofileError` mà runtime ném, exit code của nó và cờ `retryabl
 | `INTEGRITY_ERROR` | 5 | false | Lệch size, MD5, SHA-256, tag GCM, digest Merkle hoặc hash-chain audit, hoặc stream bị cắt. |
 | `SCHEMA_ERROR` | 6 | false | Payload upstream sai cấu trúc, thiếu field, manifest không đọc được, hoặc chạm trần listing (`1.000.000` trang, độ sâu `1024`). |
 | `API_ERROR` | 6 | false | Response Gofile hoặc webhook không phân loại được. |
-| `FILESYSTEM_ERROR` | 6 | false | Lỗi I/O cục bộ: guarded store, keyring, journal, hash cache, cài skill hoặc khởi động web console. |
+| `FILESYSTEM_ERROR` | 6 | false | Lỗi I/O cục bộ: guarded store, keyring, journal, hash cache, cài skill, khởi động web console, hoặc đường dẫn mà tiến trình không được phép đọc (`PermissionError`). |
 | `WORKER_ERROR` | 6 | false | Supervisor không khởi động được worker, hoặc worker thoát không có kết quả hợp lệ. |
 | `INTERNAL_ERROR` | 6 | false | Lỗi nội bộ bất ngờ, hoặc Agent Skill đóng gói không khớp. |
 | `WEBSITE_TOKEN_UNAVAILABLE` | 6 | false | Không có provider `X-Website-Token` khả dụng (thiếu QuickJS hoặc Chromium, sandbox gặp lỗi hoặc hết thời gian chờ). |
