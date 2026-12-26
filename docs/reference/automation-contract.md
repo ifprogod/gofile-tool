@@ -21,7 +21,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 |---|---|---|
 | `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.6`). |
 | `ok` | boolean | `true` implies `error` is `null`; `false` implies `error` is an object. |
-| `command` | string or `null` | Canonical command name (`download`, `upload`, `check-downloads`, …). `null` when the argument parser rejected the invocation before a command was known. |
+| `command` | string or `null` | Canonical command name as listed by `gft commands` (`download`, `upload`, `check`, …). `null` when the argument parser rejected the invocation before a command was known. |
 | `data` | any | Command payload; `null` on early failures. |
 | `error` | object or `null` | `code`, `message`, `retryable` are required; `http_status` is an integer or `null`; `api_status` is an allowlisted string or `null`. No other keys. |
 | `warnings` | `list[str]` | May be non-empty (e.g., withheld worker stderr notice, `--dry-run` token-export skip, size-only verification notice, experimental `restore`/`empty-recycle` endpoint warnings, skipped unsafe remote names). |
@@ -37,8 +37,8 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | Surface | Document | Notes |
 |---|---|---|
 | `gft` CLI | v1 envelope (`schema_version: "1"`) | This page. |
-| `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Own parser; **always** prints JSON, does not accept `--json`, `--format`, or presentation flags. |
-| `gft check` / `gft ck` (`gft-check-downloads`) | v1 envelope with `command: "check-downloads"` | Own parser; `gft check --help` lists its flags. |
+| `gft queue` / `gft q` | v1 envelope; the queue payload sits under `data.result` with `data.action` and `data.queue_schema_version: 1` | Own parser that accepts `--json`; no `--format`, presentation flags, or `--lang`. Without `--json` on a terminal it prints a table. |
+| `gft check` / `gft ck` (`gft-check-downloads`) | v1 envelope with `command: "check"` | Own parser; `gft check --help` lists its flags. The standalone `gft-check-downloads` entry point runs the same program. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` is `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}`. `tools/list` publishes the separate `GofileToolMCPResultV1` output schema; read-only annotations are advisory, not permissions, and `data` remains tool-specific. See the [MCP guide](../guides/mcp.md). |
 | Control-plane audit log | JSON Lines, hash-chained, optionally Ed25519-signed per record | `gft audit-verify AUDIT_JSONL` fails with `INTEGRITY_ERROR` when the chain is broken; with `--verify-pubkey HEX` it also fails when a `sig` does not authenticate its record (`--strict` additionally rejects unsigned records). |
 
@@ -162,9 +162,9 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as clie
 - **SDK exceptions**: `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` exposes `code`, `retryable`, `http_status`, `api_status`, `exit_code`, and `as_dict()`. `str(error)` is always English; `as_dict()["message"]` honors `i18n.set_language(...)`.
 - **Durable state scrubbing**: `error_summary(exc, limit=200)` stores only the exception type, the `GofileError` code, and text with every URL reduced to scheme and host, so capability links and presigned query strings never reach a journal, queue record, or scheduler entry.
 - **Upload journals (`json` & `sqlite`)**: `upload --recursive` supports up to `10,000,000` files via `state.part.json` (`<=512 MiB`) or `state.sqlite3` (O(1) SQLite WAL). Interrupted `inflight` mutations are reconciled via `gft job-reconcile --job-dir DIR --apply`.
-- **Queue document**: `gft queue` prints `{"queue_schema_version": 1, "ok": true, "data": …}` or `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` on every action and never emits the v1 envelope.
+- **Queue payload**: `gft queue` emits envelope v1 on every action; the action's payload is `data.result` (`list` returns a job array, `add`/`status`/`cancel`/`run`/`drain`/`worker` return their state object) with `data.action` and `data.queue_schema_version: 1` alongside it.
 - **MCP results**: `gft-mcp` tool results carry `structured_content` `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}` with `is_error` set; messages are fixed remediation texts, never exception details.
-- **Frontend & presentation**: `commands`, `examples`, `profile`, and `skill` emit the v1 CLI envelope (`--theme`, `--width 40..1000`, `--rows 1..100000`, and `--compact` affect Rich TTY rendering only, never JSON output).
+- **Frontend & presentation**: `commands`, `examples`, `profile`, `skill`, `queue`, and `plugin` emit the v1 CLI envelope (`--theme`, `--width 40..1000`, `--rows 1..100000`, and `--compact` affect Rich TTY rendering only, never JSON output).
 
 ## 7. `gofile-tool` vs raw `curl`
 

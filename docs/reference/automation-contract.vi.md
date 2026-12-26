@@ -21,7 +21,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 |---|---|---|
 | `schema_version` | `"1"` (const) | Không đổi trong `0.2.x` (`0.2.6`). |
 | `ok` | boolean | `true` ngụ ý `error` là `null`; `false` ngụ ý `error` là object. |
-| `command` | string hoặc `null` | Tên lệnh chuẩn (`download`, `upload`, `check-downloads`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
+| `command` | string hoặc `null` | Tên lệnh chuẩn như `gft commands` liệt kê (`download`, `upload`, `check`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
 | `data` | any | Dữ liệu của lệnh; `null` nếu lỗi xảy ra trước khi tạo payload. |
 | `error` | object hoặc `null` | `code`, `message`, `retryable` là bắt buộc; `http_status` là integer hoặc `null`; `api_status` là string trong allowlist hoặc `null`. Không có khóa khác. |
 | `warnings` | `list[str]` | Có thể không rỗng (ví dụ: thông báo stderr của worker bị giữ lại, bỏ qua export token khi `--dry-run`, cảnh báo chỉ xác minh theo kích thước, cảnh báo endpoint thử nghiệm `restore`/`empty-recycle`, hoặc bỏ qua tên từ xa không an toàn). |
@@ -37,8 +37,8 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | Surface | Tài liệu | Ghi chú |
 |---|---|---|
 | CLI `gft` | envelope v1 (`schema_version: "1"`) | Trang này. |
-| `gft queue` / `gft q` | `{"queue_schema_version": 1, "ok": …, "data" \| "error": {"code", "message"}}` | Parser riêng; **luôn** in JSON, không nhận `--json`, `--format` hay cờ trình bày. |
-| `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check-downloads"` | Parser riêng; `gft check --help` liệt kê cờ của nó. |
+| `gft queue` / `gft q` | Envelope v1; payload của queue nằm dưới `data.result` cùng `data.action` và `data.queue_schema_version: 1` | Parser riêng có nhận `--json`; không nhận `--format`, cờ trình bày hay `--lang`. Không có `--json` trên terminal thì in bảng. |
+| `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check"` | Parser riêng; `gft check --help` liệt kê cờ của nó. Entry point độc lập `gft-check-downloads` chạy cùng chương trình. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`. `tools/list` công bố output schema riêng `GofileToolMCPResultV1`; annotations của tool chỉ đọc là gợi ý, không phải quyền truy cập, và `data` vẫn có cấu trúc riêng theo từng tool. Xem [hướng dẫn MCP](../guides/mcp.vi.md). |
 | Nhật ký kiểm toán control-plane | JSON Lines, chuỗi hash, tùy chọn ký Ed25519 từng bản ghi | `gft audit-verify AUDIT_JSONL` trả `INTEGRITY_ERROR` nếu chuỗi bị đứt; kèm `--verify-pubkey HEX` sẽ báo lỗi nếu `sig` không khớp bản ghi (`--strict` còn từ chối bản ghi chưa ký). |
 
@@ -162,9 +162,9 @@ with Gofile(token_pool=pool, auth_mode="auto", timeout=20, deadline=300) as clie
 - **Exception SDK**: `GofileError(code, message, *, retryable=False, http_status=None, api_status=None)` expose `code`, `retryable`, `http_status`, `api_status`, `exit_code` và `as_dict()`. `str(error)` luôn tiếng Anh; `as_dict()["message"]` tôn trọng `i18n.set_language(...)`.
 - **Làm sạch state bền vững**: `error_summary(exc, limit=200)` chỉ lưu kiểu exception, mã `GofileError` và văn bản với mọi URL bị rút về scheme và host, nên capability link và query string presigned không bao giờ chạm journal, record queue hay entry scheduler.
 - **Journal upload (`json` & `sqlite`)**: `upload --recursive` hỗ trợ tới `10.000.000` file qua `state.part.json` (`<=512 MiB`) hoặc `state.sqlite3` (SQLite WAL O(1)). Mutation `inflight` bị gián đoạn được đối soát qua `gft job-reconcile --job-dir DIR --apply`.
-- **Document queue**: `gft queue` in `{"queue_schema_version": 1, "ok": true, "data": …}` hoặc `{"queue_schema_version": 1, "ok": false, "error": {"code": …, "message": …}}` trên mọi action và không bao giờ phát envelope v1.
+- **Payload queue**: `gft queue` phát envelope v1 trên mọi action; payload của action là `data.result` (`list` trả mảng job, `add`/`status`/`cancel`/`run`/`drain`/`worker` trả object trạng thái) kèm `data.action` và `data.queue_schema_version: 1`.
 - **Kết quả MCP**: kết quả tool `gft-mcp` mang `structured_content` `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message}}` kèm `is_error`; thông điệp là văn bản khắc phục cố định, không bao giờ là chi tiết exception.
-- **Frontend & trình bày**: `commands`, `examples`, `profile` và `skill` phát envelope CLI v1 (`--theme`, `--width 40..1000`, `--rows 1..100000` và `--compact` chỉ ảnh hưởng render Rich TTY, không bao giờ đổi output JSON).
+- **Frontend & trình bày**: `commands`, `examples`, `profile`, `skill`, `queue` và `plugin` phát envelope CLI v1 (`--theme`, `--width 40..1000`, `--rows 1..100000` và `--compact` chỉ ảnh hưởng render Rich TTY, không bao giờ đổi output JSON).
 
 ## 7. `gofile-tool` so với `curl` thuần
 

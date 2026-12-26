@@ -119,6 +119,10 @@ def profile_main(argv: Sequence[str]) -> int:
 
 def dispatch(argv: Sequence[str]) -> Optional[int]:
     """Run a frontend command and return its exit code, or `None` when `gft` handles it."""
+    if len(argv) > 1 and argv[0] == "--json" and frontend_command(argv[1]):
+        # `gft --json queue list …` is a natural spelling of the global flag; frontend
+        # parsers accept it after the command name, so move it there.
+        return dispatch([argv[1], "--json", *argv[2:]])
     if argv and argv[0] in ("commands", "examples"):
         from gofile_tool.cli.catalog import catalog_main
 

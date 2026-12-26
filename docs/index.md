@@ -13,7 +13,7 @@ hide:
 [![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-5b21b6)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
-[![Tests](https://img.shields.io/badge/tests-3319%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
+[![Tests](https://img.shields.io/badge/tests-3427%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
 </p>
 
 ---
@@ -36,7 +36,7 @@ hide:
 
 - :material-server: **MCP server, `gft-mcp`**
 
-  Up to 12 scoped tools + 1 resource; v1 output schema and advisory tool hints for Claude, Cursor, any MCP host.
+  Up to 12 scoped tools, 4 resources and 3 prompts; v1 output schema and advisory tool hints for Claude, Cursor, any MCP host.
 
   [MCP guide](guides/mcp.md)
 
@@ -54,7 +54,7 @@ hide:
 
 - :material-database: **Scales to 10 M files**
 
-  Durable journals (JSON/SQLite WAL), `1..256` workers, FastCDC backup repos.
+  Durable journals (JSON/SQLite WAL), `1..1024` file workers, `1..256` upload workers, FastCDC backup repos.
 
   [Operations & queue](guides/operations-and-queue.md)
 

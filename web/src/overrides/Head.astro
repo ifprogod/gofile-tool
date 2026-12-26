@@ -272,16 +272,21 @@ const isVI = lang === 'vi';
           if (isNaN(target) || target <= 0) { return; }
           var dur = 1400;
           var start = null;
+          var node = entry.target;
           function fmt(v) { return Math.round(v).toLocaleString(loc) + suffix; }
+          function settle() { node.textContent = fmt(target); }
           function tick(ts) {
             if (start === null) { start = ts; }
             var t = Math.min(1, (ts - start) / dur);
             var eased = 1 - Math.pow(1 - t, 4);
-            entry.target.textContent = fmt(target * eased);
+            node.textContent = fmt(target * eased);
             if (t < 1) { requestAnimationFrame(tick); }
-            else { entry.target.textContent = fmt(target); }
+            else { settle(); }
           }
-          entry.target.textContent = fmt(0);
+          // Never leave the figure at 0: requestAnimationFrame is paused in background
+          // tabs and skipped by some renderers, so a timer settles the final value.
+          node.textContent = fmt(0);
+          window.setTimeout(settle, dur + 400);
           requestAnimationFrame(tick);
         });
       }, { threshold: 0.5 });

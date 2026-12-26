@@ -1119,6 +1119,7 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
                  [--poll-interval POLL_INTERVAL] [--limit-rate LIMIT_RATE]
                  [--deadline DEADLINE] [--token-file TOKEN_FILE]
                  [--auth-mode {browser,quickjs,auto,api}] [--proxy PROXY]
+                 [--json]
                  {add,list,status,cancel,run,drain,worker} [target]
 ```
 
@@ -1199,6 +1200,38 @@ Default: `'auto'`.
 #### `--proxy`
 
 Positional argument.
+
+#### `--json`
+
+print the stable JSON envelope
+
+Default: `False`.
+
+## Plugins: gft plugin
+
+```text
+usage: gft plugin [-h] [--json] {install,list,verify} ...
+```
+
+### positional arguments
+
+#### `action`
+
+Positional argument.
+
+Choices: `install`, `list`, `verify`.
+
+### options
+
+#### `-h / --help`
+
+show this help message and exit
+
+#### `--json`
+
+print the stable JSON envelope
+
+Default: `False`.
 
 ## Profiles: gft profile / pf / config
 

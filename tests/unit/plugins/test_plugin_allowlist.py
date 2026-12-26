@@ -39,10 +39,10 @@ def test_install_pins_sha256_and_verify_detects_tampering(tmp_path: Path) -> Non
     assert [row["status"] for row in store.verify_allowlist()] == ["mismatch"]
 
 
-def test_install_missing_file_is_invalid_input(tmp_path: Path) -> None:
+def test_install_missing_file_is_not_found(tmp_path: Path) -> None:
     with pytest.raises(GofileError) as caught:
         store.install_plugin(str(tmp_path / "ghost.py"))
-    assert caught.value.code == "INVALID_INPUT"
+    assert caught.value.code == "NOT_FOUND"
 
 
 def test_reinstall_replaces_the_pin_for_the_same_path(tmp_path: Path) -> None:

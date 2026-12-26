@@ -125,8 +125,9 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 
 ### 3.1. Giao thức và exit code
 
-- Output luôn là một JSON document: `{"queue_schema_version": 1, "ok": true, "data": …}` hoặc
-  `{"queue_schema_version": 1, "ok": false, "error": {"code", "message"}}` (khóa sắp xếp).
+- Output là envelope v1 (`--json`, hoặc khi stdout không phải terminal): payload của action nằm ở
+  `data.result`, kèm `data.action` và `data.queue_schema_version: 1`. Trên terminal không có
+  `--json`, lệnh in bảng job cho `list` và các dòng key/value cho action khác.
   Lệnh không nhận `--json`, `--format` hay cờ trình bày.
 - Exit code theo bản đồ dùng chung (`2` input không hợp lệ, `3` auth/không tìm thấy, `5` partial
   failure, …). `OSError` hệ thống file thành `FILESYSTEM_ERROR` với exit `6`. Action sai là
@@ -230,7 +231,7 @@ là `1..256` link đồng thời, `-w/--workers` là `1..1024` file song song m�
 `jobs * workers` phải `<= 4096`. `--continue-on-error` và `--fail-fast` chọn hành vi sau khi
 một đích bị lỗi, `--forward` giữ thứ tự đầu vào, `--offset N` bỏ qua N đích duy nhất đầu tiên, và
 `--take N` xử lý tối đa N đích duy nhất sau offset. Lệnh phát envelope JSON v1 với
-`command: "check-downloads"`; entry point độc lập `gft-check-downloads` là cùng chương trình.
+`command: "check"`; entry point độc lập `gft-check-downloads` là cùng chương trình.
 Không có bảo đảm giữ lại payload tạm nào sau lượt chạy.
 
 ## 7. Dashboard journal chỉ-đọc (`gft webui`)

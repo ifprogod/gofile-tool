@@ -1067,10 +1067,12 @@ báo cáo JSON riêng create-only; không bao giờ ghi đè
 
 ```text
 usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
-                 [--jobs JOBS] [--workers WORKERS] [--limit-rate LIMIT_RATE]
+                 [--jobs JOBS] [--workers WORKERS]
+                 [--poll-interval POLL_INTERVAL] [--limit-rate LIMIT_RATE]
                  [--deadline DEADLINE] [--token-file TOKEN_FILE]
                  [--auth-mode {browser,quickjs,auto,api}] [--proxy PROXY]
-                 {add,list,status,cancel,run,drain} [target]
+                 [--json]
+                 {add,list,status,cancel,run,drain,worker} [target]
 ```
 
 ### positional arguments
@@ -1079,7 +1081,7 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
 
 Tham số vị trí.
 
-Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`.
+Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`, `worker`.
 
 #### `target`
 
@@ -1146,6 +1148,42 @@ Default: `'auto'`.
 #### `--proxy`
 
 Tham số vị trí.
+
+#### `--poll-interval`
+
+khoảng thời gian worker chờ giữa hai lần kiểm tra, tính bằng giây (mặc định 5)
+
+#### `--json`
+
+in envelope JSON ổn định
+
+Default: `False`.
+
+## Plugins: gft plugin
+
+```text
+usage: gft plugin [-h] [--json] {install,list,verify} ...
+```
+
+### positional arguments
+
+#### `action`
+
+Tham số vị trí.
+
+Choices: `install`, `list`, `verify`.
+
+### options
+
+#### `-h / --help`
+
+in thông báo help này rồi thoát
+
+#### `--json`
+
+in envelope JSON ổn định
+
+Default: `False`.
 
 ## Profile: gft profile / pf / config
 

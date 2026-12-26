@@ -129,7 +129,7 @@ def test_worker_cli_options_and_client_close(
         cli, "_run_worker", lambda q, c, poll: {"status": "stopped", "interval": poll}
     )
     assert cli.main(["worker", "--queue-dir", root, "--poll-interval", "3"]) == 0
-    assert json.loads(capsys.readouterr().out)["data"]["interval"] == 3
+    assert json.loads(capsys.readouterr().out)["data"]["result"]["interval"] == 3
     assert closed == [True]
 
 

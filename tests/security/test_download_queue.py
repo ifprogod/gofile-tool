@@ -220,7 +220,7 @@ def test_cli_local_commands_and_runtime_auth(tmp_path, capsys, monkeypatch):
     directory = str(tmp_path / "queue")
     monkeypatch.delenv("GOFILE_TOKEN", raising=False)
     assert q.main(["add", "valid", "--queue-dir", directory]) == 0
-    identifier = json.loads(capsys.readouterr().out)["data"]["id"]
+    identifier = json.loads(capsys.readouterr().out)["data"]["result"]["id"]
     for action in ["list", "status", "cancel"]:
         assert (
             q.main([action, *([] if action == "list" else [identifier]), "--queue-dir", directory])
@@ -257,7 +257,7 @@ def test_cli_run_token_file_and_partial_failure(tmp_path, monkeypatch, capsys):
     token.chmod(0o600)
     command = ["run", identifier, "--queue-dir", str(queue.root), "--token-file", str(token)]
     assert q.main(command) == 0
-    assert json.loads(capsys.readouterr().out)["data"]["status"] == "done"
+    assert json.loads(capsys.readouterr().out)["data"]["result"]["status"] == "done"
     client.download.return_value = [{"ok": False}]
     assert q.main([*command, "--resume"]) != 0
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "PARTIAL_FAILURE"
@@ -277,7 +277,7 @@ def test_queue_module_entrypoint(tmp_path):
         text=True,
         timeout=15,
     )
-    assert result.returncode == 0 and json.loads(result.stdout)["data"] == []
+    assert result.returncode == 0 and json.loads(result.stdout)["data"]["result"] == []
 
 
 def test_real_process_death_releases_lock_and_verified_resume(tmp_path, monkeypatch, g, metadata):

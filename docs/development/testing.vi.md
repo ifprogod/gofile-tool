@@ -15,6 +15,7 @@ MYPYPATH=src:typings python -m mypy --strict --explicit-package-bases tools exam
 MYPYPATH=src:typings python -m mypy --strict tests/fixtures/service.py
 python -m bandit -r src/gofile_tool -q
 python tools/quality/check_docs.py
+python tools/quality/check_site_stats.py
 ```
 
 Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test tại checkout `9971cb6` (2026-12-19) trên Python 3.13/Linux (`3.093` đạt; `2` bỏ qua vì không có `git-lfs`); chính tag `v0.2.4` (`8cfc719`, 2026-12-14) thu thập `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, không được trộn. Trên nhánh nâng cấp (đã phát hành trong `0.2.5`), full gate chạy trên Python 3.13 với coverage statement và branch `100%`; số test tăng theo từng commit — đo lại bằng `pytest --collect-only`. Full test suite cũng được ghi nhận pass trên Python 3.11, 3.12, 3.13 và 3.14. Số liệu phụ thuộc checkout, không phải cam kết cho bản phát hành. Suite không truy cập mạng và không cần tài khoản Gofile live. `tools/dev.py check` chạy các cổng theo thứ tự `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test`; cổng coverage thất bại nếu dưới `100%` statement + branch.

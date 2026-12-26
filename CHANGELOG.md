@@ -135,6 +135,35 @@ for it yet. Nothing here has been promoted to a release.
   after numbers in `docs/reference/cli-options.vi.md`, `README.vi.md` and three more VI pages are
   gone.
 
+### Fixed
+
+- **Runtime audit of every command (68 commands driven end to end):**
+  - `gft queue` now emits **envelope v1** and accepts `--json`, like every other command; the
+    action payload moves under `data.result` with `data.action` and `data.queue_schema_version: 1`
+    beside it, and a terminal without `--json` prints a job table (`list`) or key/value lines
+    instead of one unwrapped JSON document. Queue errors carry the full error object
+    (`retryable`, `http_status`, `api_status`, `suggestion`) instead of `code`/`message` only.
+  - `gft plugin list|verify` accept `--json` (previously `unrecognized arguments: --json`), render
+    on a terminal, and `gft plugin install MISSING.py` reports `NOT_FOUND` (exit `3`) instead of a
+    generic `INVALID_INPUT`.
+  - `gft sign` and `gft verify-sig` name the real problem for a binary or malformed manifest:
+    `INVALID_INPUT` naming the UTF-8 JSON requirement instead of `'utf-8' codec can't decode byte
+    0xbc …`, and `SCHEMA_ERROR` with the JSON error's line/column instead of a bare parse failure.
+  - `gft check` reports `command: "check"` in its envelope (it said `"check-downloads"`, a name
+    that does not appear in `gft commands`).
+  - `gft clean-locks DIR` reports `NOT_FOUND` when `DIR` does not exist; a typo previously swept
+    the per-UID runtime lock directory and reported success.
+  - The `error-notFound` hint no longer prints the literal placeholder `https://gofile.io/d/CONTENT_ID`
+    in a live message, and the `NOT_FOUND` suggestion covers local paths as well as content IDs.
+- **Landing pages no longer show zero.** The stat counter wrote `0` and relied only on
+  `requestAnimationFrame`, which is paused in background tabs and skipped by non-rendering
+  renderers, so every published snapshot showed `0` for all four figures; a timer now settles the
+  final value. Published counts corrected: `68` documented commands (was `65`), `3,419` tests
+  (was `3,319`), `74` documentation files (was `75`), `1..1024` file workers (was `1..256`, which
+  is the upload-worker bound), and MCP `12 tools, 4 resources, 3 prompts` (was `10 tools + 1
+  resource`). `tools/quality/check_site_stats.py` now gates the derivable counts in `tools/dev.py
+  check`, so a stale figure fails the gate instead of shipping.
+
 ### Changed
 
 - **Manual-web error hints (PR #142):** `error-notFound` and a bare `HTTP 404` now

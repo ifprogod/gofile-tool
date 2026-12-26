@@ -8,13 +8,11 @@ _SEGMENTS = (
         "Phản hồi này không xác nhận mã nội dung có tồn tại hay nguyên nhân chính xác",
     ),
     (
-        "; the service has nothing at that ID. The same answer covers a mistyped or deleted "
-        "ID and a folder the expiry policy already emptied — open https://gofile.io/d/CONTENT_ID "
-        "to check it by hand, and `gft tree --json` to see what the current token can still reach",
-        "; dịch vụ không có nội dung nào ở mã đó. Phản hồi này cũng xuất hiện với mã gõ sai, "
-        "nội dung đã bị xóa và thư mục đã bị chính sách hết hạn dọn trống — mở "
-        "https://gofile.io/d/CONTENT_ID để kiểm tra thủ công, và dùng `gft tree --json` để xem "
-        "token hiện tại còn truy cập được gì",
+        "; the service has nothing at that ID — mistyped, deleted, or emptied by the expiry "
+        "policy; `gft tree --json` shows what the current token can still reach",
+        "; dịch vụ không có nội dung nào ở mã đó — mã gõ sai, đã bị xóa, hoặc thư mục đã bị "
+        "chính sách hết hạn dọn trống; `gft tree --json` cho biết token hiện tại còn truy cập "
+        "được gì",
     ),
     (
         "; the service rejected a value in the request. Compare the payload with `gft schema`, "

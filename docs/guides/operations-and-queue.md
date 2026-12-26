@@ -124,9 +124,10 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 
 ### 3.1. Protocol and exit codes
 
-- Output is always one JSON document: `{"queue_schema_version": 1, "ok": true, "data": …}` or
-  `{"queue_schema_version": 1, "ok": false, "error": {"code", "message"}}` (keys sorted). The
-  command does not accept `--json`, `--format`, or presentation flags.
+- Output is the v1 envelope (`--json`, or any non-terminal stdout): the action's payload is
+  `data.result`, with `data.action` and `data.queue_schema_version: 1` beside it. On a terminal
+  without `--json` the command prints a job table for `list` and key/value lines otherwise. It
+  does not accept `--format`, presentation flags, or `--lang`.
 - Exit codes follow the shared map (`2` invalid input, `3` auth/not found, `5` partial failure,
   …). A filesystem `OSError` becomes `FILESYSTEM_ERROR` with exit `6`. A bad action is
   `INVALID_INPUT` with exit `2`.
@@ -231,7 +232,7 @@ ceiling. `-j/--jobs` is `1..256` simultaneous links, `-w/--workers` is `1..1024`
 per link, and `jobs * workers` must stay `<= 4096`. `--continue-on-error` and `--fail-fast`
 choose the behaviour after a target fails, `--forward` keeps input order, `--offset N` skips the
 first N unique targets, and `--take N` processes at most N unique targets after the offset. The
-command emits the v1 JSON envelope with `command: "check-downloads"`; the standalone
+command emits the v1 JSON envelope with `command: "check"`; the standalone
 `gft-check-downloads` entry point is the same program. There is no retention guarantee for the
 temporary payloads beyond the run.
 

@@ -66,15 +66,17 @@ def clean_idle_locks(
     target: Optional[Union[str, os.PathLike[str]]] = None, *, apply: bool = True
 ) -> dict[str, Any]:
     """Preview or prune unheld runtime and legacy lock files under `target`."""
+    if target is not None and (Path(target).is_symlink() or not Path(target).is_dir()):
+        # A typo in the target would otherwise sweep only the runtime lock directory and
+        # report success, which reads as "the directory you named was cleaned".
+        raise GofileError("NOT_FOUND", f"Lock directory not found: {target}")
     candidates: list[Path] = []
     if ANCHORED:
         runtime_dir = Path(tempfile.gettempdir()) / f"gft-locks-{os.getuid()}"
         if runtime_dir.is_dir() and not runtime_dir.is_symlink():
             candidates.extend(sorted(runtime_dir.glob("*.lock")))
     if target is not None:
-        root = Path(target)
-        if root.is_dir() and not root.is_symlink():
-            candidates.extend(sorted(root.rglob(".gft-lock-*")))
+        candidates.extend(sorted(Path(target).rglob(".gft-lock-*")))
     removed: list[str] = []
     would_remove: list[str] = []
     busy = 0

@@ -3,6 +3,7 @@
 import argparse
 import json
 import signal
+import sys
 import threading
 from collections.abc import Sequence
 from typing import Any, NoReturn, Optional
@@ -49,7 +50,61 @@ def queue_parser() -> argparse.ArgumentParser:
         "--auth-mode", choices=["browser", "quickjs", "auto", "api"], default="auto"
     )
     parser.add_argument("--proxy")
+    # Global contract flags: every command accepts --json, and the queue parser is
+    # reached before the shared parser, so it declares the flag itself.
+    parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")
     return parser
+
+
+def _json_requested(argv: Optional[Sequence[str]]) -> bool:
+    """Report whether `--json` appears in argv before parsing has succeeded."""
+    return bool(argv) and "--json" in list(argv or ())
+
+
+def _render_job_table(jobs: Any, stream: Any) -> None:
+    """Print queued jobs as an ID/status/target table."""
+    rows = jobs if isinstance(jobs, list) else []
+    if not rows:
+        stream.write("No queued download jobs.\n")
+        return
+    stream.write(f"{'ID':32}  {'STATUS':16}  TARGET\n")
+    for job in rows:
+        state = job if isinstance(job, dict) else {}
+        stream.write(
+            f"{str(state.get('id', '')):32}  {str(state.get('status', '')):16}  "
+            f"{state.get('code', '')}\n"
+        )
+    noun = "job" if len(rows) == 1 else "jobs"
+    stream.write(f"{len(rows)} {noun}\n")
+
+
+def _render_key_values(data: Any, stream: Any) -> None:
+    """Print a mapping as one `key: value` line per key."""
+    if isinstance(data, dict):
+        for key in sorted(data):
+            stream.write(f"{key}: {data[key]}\n")
+        return
+    stream.write(f"{data}\n")
+
+
+def _render_human(action: str, data: Any, stream: Any) -> None:
+    """Print one queue action for a terminal: a job table, or key/value lines."""
+    if action == "list":
+        _render_job_table(data, stream)
+        return
+    _render_key_values(data, stream)
+
+
+def _emit(envelope: dict[str, Any], *, json_mode: bool, action: Optional[str]) -> None:
+    """Print the envelope as JSON, or a terminal-friendly rendering of its payload."""
+    if json_mode or not sys.stdout.isatty():
+        print(json.dumps(envelope, sort_keys=True))
+        return
+    if not envelope["ok"]:
+        error = envelope["error"] or {}
+        print(f"{error.get('code')}: {error.get('message')}", file=sys.stderr)
+        return
+    _render_human(action or "", envelope["data"].get("result"), sys.stdout)
 
 
 def _run_worker(queue: DownloadQueue, client: Any, poll_interval: float) -> dict[str, Any]:
@@ -72,76 +127,110 @@ def _run_worker(queue: DownloadQueue, client: Any, poll_interval: float) -> dict
         signal.signal(signal.SIGINT, previous_int)
 
 
+def _validate_execution_options(args: argparse.Namespace) -> None:
+    """Reject execution-only flags on actions that cannot use them."""
+    if (
+        args.token_file or args.resume or args.proxy or args.auth_mode != "auto"
+    ) and args.action not in ("run", "drain", "worker"):
+        raise GofileError(
+            "INVALID_INPUT", "Token import and execution options require run, drain, or worker"
+        )
+    if args.poll_interval is not None and args.action != "worker":
+        raise GofileError("INVALID_INPUT", "--poll-interval requires worker")
+    if args.action == "worker" and (args.resume or args.jobs != 1 or args.target is not None):
+        raise GofileError(
+            "INVALID_INPUT", "worker runs queued jobs serially; resume jobs explicitly"
+        )
+
+
+def _validate_action_target(args: argparse.Namespace) -> None:
+    """Reject a missing job id and out-of-range parallel job counts."""
+    if args.action in ("run", "drain"):
+        _validate_jobs(args.jobs, args.action)
+        if args.action == "run" and args.jobs != 1:
+            raise GofileError(
+                "INVALID_INPUT", "queue run executes exactly one job; --jobs applies to drain"
+            )
+    if args.action in ("run", "status", "cancel") and args.target is None:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"queue {args.action}: JOB_ID required (see gft queue list)",
+        )
+
+
+def _validate_queue_args(args: argparse.Namespace) -> None:
+    """Reject option/action combinations that cannot mean anything."""
+    _validate_execution_options(args)
+    _validate_action_target(args)
+
+
+def _run_queue_action(args: argparse.Namespace, queue: DownloadQueue) -> object:
+    """Run one action that needs no network client."""
+    if args.action == "add":
+        return queue.add(args.target, args.out, workers=args.workers)
+    if args.action == "list":
+        return queue.list()
+    if args.action == "status":
+        return queue.status(args.target)
+    return queue.cancel(args.target)
+
+
+def _run_queued_transfer(args: argparse.Namespace, queue: DownloadQueue) -> object:
+    """Run `run`, `drain`, or `worker` through one authenticated client."""
+    from gofile_tool import Gofile
+    from gofile_tool.authentication.token_file import read_token_file
+
+    token = read_token_file(args.token_file) if args.token_file else None
+    client = Gofile(
+        token=token,
+        limit_rate=args.limit_rate,
+        deadline=args.deadline,
+        auth_mode=args.auth_mode,
+        proxy=args.proxy,
+    )
+    try:
+        if args.action == "worker":
+            poll = args.poll_interval if args.poll_interval is not None else 5.0
+            return _run_worker(queue, client, poll)
+        if args.action == "drain":
+            drained = queue.drain(client, resume=args.resume, jobs=args.jobs)
+            if isinstance(drained, dict) and drained.get("failed", 0) > 0:
+                raise GofileError(
+                    "PARTIAL_FAILURE", "One or more queued download jobs did not complete"
+                )
+            return drained
+        ran = queue.run(args.target, client, resume=args.resume)
+        if ran["status"] != "done":
+            raise GofileError("PARTIAL_FAILURE", "Download job did not complete; inspect status")
+        return ran
+    finally:
+        close = getattr(client, "close", None)
+        if callable(close):
+            close()
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Run one queue action, print its JSON result, and return the exit code."""
+    """Run one queue action, print the envelope v1 result, and return the exit code."""
     parser = queue_parser()
+    action: Optional[str] = None
     try:
         args = parser.parse_args(argv)
-        if (
-            args.token_file or args.resume or args.proxy or args.auth_mode != "auto"
-        ) and args.action not in ("run", "drain", "worker"):
-            raise GofileError(
-                "INVALID_INPUT", "Token import and execution options require run, drain, or worker"
-            )
-        if args.poll_interval is not None and args.action != "worker":
-            raise GofileError("INVALID_INPUT", "--poll-interval requires worker")
-        if args.action == "worker" and (args.resume or args.jobs != 1 or args.target is not None):
-            raise GofileError(
-                "INVALID_INPUT", "worker runs queued jobs serially; resume jobs explicitly"
-            )
-        if args.action in ("run", "drain"):
-            _validate_jobs(args.jobs, args.action)
-            if args.action == "run" and args.jobs != 1:
-                raise GofileError(
-                    "INVALID_INPUT", "queue run executes exactly one job; --jobs applies to drain"
-                )
-        if args.action in ("run", "status", "cancel") and args.target is None:
-            raise GofileError(
-                "INVALID_INPUT",
-                f"queue {args.action}: JOB_ID required (see gft queue list)",
-            )
+        action = args.action
+        _validate_queue_args(args)
         queue = DownloadQueue(args.queue_dir)
-        data: object
-        if args.action == "add":
-            data = queue.add(args.target, args.out, workers=args.workers)
-        elif args.action == "list":
-            data = queue.list()
-        elif args.action == "status":
-            data = queue.status(args.target)
-        elif args.action == "cancel":
-            data = queue.cancel(args.target)
+        if args.action in ("run", "drain", "worker"):
+            data = _run_queued_transfer(args, queue)
         else:
-            from gofile_tool import Gofile
-            from gofile_tool.authentication.token_file import read_token_file
-
-            token = read_token_file(args.token_file) if args.token_file else None
-            client = Gofile(
-                token=token,
-                limit_rate=args.limit_rate,
-                deadline=args.deadline,
-                auth_mode=args.auth_mode,
-                proxy=args.proxy,
-            )
-            if args.action == "worker":
-                try:
-                    data = _run_worker(
-                        queue, client, args.poll_interval if args.poll_interval is not None else 5.0
-                    )
-                finally:
-                    client.close()
-            elif args.action == "drain":
-                data = queue.drain(client, resume=args.resume, jobs=args.jobs)
-                if isinstance(data, dict) and data.get("failed", 0) > 0:
-                    raise GofileError(
-                        "PARTIAL_FAILURE", "One or more queued download jobs did not complete"
-                    )
-            else:
-                data = queue.run(args.target, client, resume=args.resume)
-                if data["status"] != "done":
-                    raise GofileError(
-                        "PARTIAL_FAILURE", "Download job did not complete; inspect status"
-                    )
-        print(json.dumps({"queue_schema_version": 1, "ok": True, "data": data}, sort_keys=True))
+            data = _run_queue_action(args, queue)
+        envelope = {
+            "schema_version": "1",
+            "ok": True,
+            "command": "queue",
+            "data": {"queue_schema_version": 1, "action": action, "result": data},
+            "error": None,
+            "warnings": [],
+        }
+        _emit(envelope, json_mode=bool(args.json), action=action)
         return 0
     except (GofileError, OSError) as error:
         if isinstance(error, GofileError):
@@ -154,13 +243,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             code = "FILESYSTEM_ERROR"
             message = "Queue filesystem operation failed"
             rc = GofileError("FILESYSTEM_ERROR", message).exit_code
-        print(
-            json.dumps(
-                {
-                    "queue_schema_version": 1,
-                    "ok": False,
-                    "error": {"code": code, "message": message},
-                }
-            )
-        )
+        envelope = {
+            "schema_version": "1",
+            "ok": False,
+            "command": "queue",
+            "data": None,
+            "error": {
+                **(error.as_dict() if isinstance(error, GofileError) else {}),
+                "code": code,
+                "message": message,
+            },
+            "warnings": [],
+        }
+        _emit(envelope, json_mode=_json_requested(argv), action=action)
         return rc

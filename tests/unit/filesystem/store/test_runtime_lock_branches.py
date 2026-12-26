@@ -24,7 +24,9 @@ def test_runtime_lock_helpers_fall_back_when_anchoring_is_disabled(
     assert _runtime_lock_dir_fd() is None
     assert _open_runtime_lock(os.stat(tmp_path), "leaf") is None
     assert clean_idle_locks(None)["removed"] == 0
-    assert clean_idle_locks(tmp_path / "nonexistent")["removed"] == 0
+    with pytest.raises(GofileError) as missing:
+        clean_idle_locks(tmp_path / "nonexistent")
+    assert missing.value.code == "NOT_FOUND"
     monkeypatch.undo()
 
 
@@ -150,3 +152,16 @@ def test_clean_idle_locks_without_a_temp_directory(
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "nonexistent_tmp"))
     assert clean_idle_locks(None)["removed"] == 0
     monkeypatch.undo()
+
+
+def test_clean_idle_locks_rejects_a_symlinked_target(tmp_path: Path, monkeypatch) -> None:
+    """A symlinked target is refused instead of being silently skipped."""
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    monkeypatch.setattr(store_mod.locks, "ANCHORED", False)
+    monkeypatch.setattr(store_mod.store, "ANCHORED", False)
+    with pytest.raises(GofileError) as refused:
+        clean_idle_locks(link)
+    assert refused.value.code == "NOT_FOUND"

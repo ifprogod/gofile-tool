@@ -358,3 +358,15 @@ def test_show_without_name_lists_available(tmp_path, capsys):
     assert envelope["error"]["code"] == "INVALID_INPUT"
     assert "Profile name required" in envelope["error"]["message"]
     assert "(none)" in envelope["error"]["message"]
+
+
+def test_global_json_before_a_frontend_command_reaches_its_parser(tmp_path, capsys):
+    """`gft --json queue list` routes to the queue parser with the flag moved after it."""
+    rc = profiles.dispatch(["--json", "queue", "list", "--queue-dir", str(tmp_path / "q")])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["command"] == "queue"
+    assert payload["data"]["action"] == "list"
+    assert payload["data"]["result"] == []
+
+    assert profiles.dispatch(["--json", "doctor", "--local"]) is None
