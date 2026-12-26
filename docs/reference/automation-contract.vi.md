@@ -23,13 +23,14 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `ok` | boolean | `true` ngụ ý `error` là `null`; `false` ngụ ý `error` là object. |
 | `command` | string hoặc `null` | Tên lệnh chuẩn như `gft commands` liệt kê (`download`, `upload`, `check`, …). `null` khi parser từ chối lệnh gọi trước khi biết lệnh. |
 | `data` | any | Dữ liệu của lệnh; `null` nếu lỗi xảy ra trước khi tạo payload. |
-| `error` | object hoặc `null` | `code`, `message`, `retryable` là bắt buộc; `http_status` là integer hoặc `null`; `api_status` là string trong allowlist hoặc `null`. Không có khóa khác. |
+| `error` | object hoặc `null` | `code`, `message`, `retryable` là bắt buộc; `http_status` là integer hoặc `null`; `api_status` là string trong allowlist hoặc `null`; `suggestion` là bước tiếp theo cố định hoặc `null`. Không có khóa khác. |
+| `error.suggestion` | string hoặc `null` | Bước tiếp theo cố định: cờ, lệnh hoặc file cần dùng. Phần lớn mã lỗi dùng một gợi ý chung của mã; một số lỗi có gợi ý riêng theo lệnh (ví dụ `gft check --execute` mà không có ngân sách byte sẽ nêu `-b/--max-bytes` và `-U/--unlimited`). Trường này không bao giờ chứa chi tiết exception, đường dẫn của người gọi, credential hay URL lấy từ lỗi. |
 | `warnings` | `list[str]` | Có thể không rỗng (ví dụ: thông báo stderr của worker bị giữ lại, bỏ qua export token khi `--dry-run`, cảnh báo chỉ xác minh theo kích thước, cảnh báo endpoint thử nghiệm `restore`/`empty-recycle`, hoặc bỏ qua tên từ xa không an toàn). |
 
 - `info` giữ payload `{status, data, metadata}` của Gofile dưới `data.data`; `download` đặt record mỗi file dưới `data.files`; `batch` đặt tóm tắt mỗi đích dưới `data.jobs`.
 - `error.message` và `warnings` được bản địa hóa theo `--lang {en,vi}` / `GFT_LANG`, trong khi `error.code`, `http_status`, `api_status`, exit code và khóa `data` **không bao giờ** đổi theo ngôn ngữ. Luôn branch theo `error.code`.
 - Cờ trình bày (`--theme`, `--width 40..1000`, `--rows 1..100000`, `--compact`, `--no-color`) chỉ ảnh hưởng render Rich TTY và không bao giờ cắt hay đổi JSON.
-- Lỗi usage do parser phát hiện (option lạ, thiếu giá trị, thiếu lệnh) vẫn báo dưới dạng envelope v1: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
+- Lỗi usage do parser phát hiện (option lạ, thiếu giá trị, thiếu lệnh) vẫn báo dưới dạng envelope v1: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`. Ngoại lệ duy nhất là `gft` trần trên terminal tương tác: nó in phần tổng quan lệnh và thoát `0`; cùng lệnh đó khi stdout bị pipe/redirect vẫn là lỗi usage, nên automation luôn thấy thất bại.
 - Supervisor thực thi deadline cứng của CLI (`--deadline`, mặc định `7200 s` cho lệnh truyền tải và `300 s` cho lệnh khác). Khi hết hạn, envelope mang `DEADLINE` (exit `4`) và có thể kèm cảnh báo rằng stderr của worker đã bị giữ lại; hãy kiểm tra trạng thái từ xa trước khi chạy lại thao tác làm thay đổi dữ liệu.
 
 ### 1.1. Hợp đồng giao thức riêng

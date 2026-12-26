@@ -34,6 +34,16 @@ def test_error_envelope_carries_suggestion_field():
     assert "GOFILE_TOKEN" in data["suggestion"]
 
 
+def test_error_specific_suggestion_overrides_the_code_hint():
+    data = GofileError("INVALID_INPUT", "m", suggestion="Add -U/--unlimited.").as_dict()
+    assert data["suggestion"] == "Add -U/--unlimited."
+
+
+def test_error_without_an_override_keeps_the_code_hint():
+    data = GofileError("INVALID_INPUT", "m").as_dict()
+    assert data["suggestion"] == suggestion_for("INVALID_INPUT")
+
+
 def test_error_envelope_suggestion_is_null_for_unmapped_code():
     data = GofileError("MADE_UP_CODE", "mystery").as_dict()
     assert data["suggestion"] is None

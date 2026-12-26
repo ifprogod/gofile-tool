@@ -1,67 +1,13 @@
 ---
-// Launch-channel tracking links → redirect to the GitHub repo.
-//
-// Every shared URL is this site (ifprogod.github.io/gofile-tool/go/<channel>/),
-// so the docs site's analytics (Google tag when GTAG_ID is set, Plausible when
-// PLAUSIBLE_DOMAIN is set — both injected for all Starlight pages via
-// astro.config.mjs) records the visit, then the browser is sent to the repo.
-// That gives per-channel click counts: GA4 → Engagement → Pages (filter "/go/"),
-// Plausible → Behavior → Pages. Channels are whitelisted here (no free-form
-// paths). Fallback when no analytics env is set: watch for traffic/stars/clone
-// spikes in the 48h window after each post. Add a channel by adding a key below.
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+// English launch-channel tracking link; the channel whitelist lives in src/launch-channels.ts.
+import ChannelRedirect from '../../components/ChannelRedirect.astro';
+import { channelPaths } from '../../launch-channels';
 
-const TARGET = 'https://github.com/ifprogod/gofile-tool';
-
-export async function getStaticPaths() {
-  // NOTE: getStaticPaths runs in an isolated scope — keep the whitelist inside
-  // the function (Astro cannot see frontmatter variables from here).
-  const CHANNELS: Record<string, string> = {
-    'showhn': 'Show HN',
-    'reddit-python': 'Reddit · r/Python',
-    'reddit-commandline': 'Reddit · r/commandline',
-    'reddit-datahoarder': 'Reddit · r/DataHoarder',
-    'mcp': 'MCP communities',
-    'vn': 'Vietnamese communities',
-    'awesome': 'awesome lists',
-    'newsletter': 'Newsletters',
-    'linkedin': 'LinkedIn',
-    'x': 'X / Twitter',
-    'discord': 'Discord',
-  };
-  return Object.entries(CHANNELS).map(([channel, label]) => ({
-    params: { channel },
-    props: { label },
-  }));
+export function getStaticPaths() {
+  return channelPaths();
 }
 
 const { label } = Astro.props;
 ---
 
-<StarlightPage frontmatter={{ title: `Redirect · ${label}`, description: 'Launch-channel tracking link — forwarding to the gofile-tool repository.' }}>
-  <p>
-    Forwarding to the gofile-tool repository…
-    <span lang="vi">Đang chuyển tới kho lưu trữ gofile-tool…</span>
-  </p>
-  <p>
-    <a href={TARGET}>Continue to GitHub →</a>
-  </p>
-  <script is:inline define:vars={{ target: TARGET }}>
-    // Deferred analytics (gtag/plausible) only record the pageview while this
-    // page is still loaded, so wait for `load` (+ a short grace period) before
-    // navigating away; a hard fallback covers a load event that never fires.
-    let redirected = false;
-    const go = () => {
-      if (!redirected) {
-        redirected = true;
-        window.location.replace(target);
-      }
-    };
-    if (document.readyState === 'complete') {
-      setTimeout(go, 500);
-    } else {
-      window.addEventListener('load', () => setTimeout(go, 500));
-    }
-    setTimeout(go, 3000);
-  </script>
-</StarlightPage>
+<ChannelRedirect label={label} />

@@ -141,6 +141,11 @@ def entrypoint() -> NoReturn:
         # dispatch so `--lang` / `GFT_LANG` also apply to their errors.
         i18n.configure_from_argv(argv)
         argv = expand(argv)
+        from gofile_tool.cli.command_help import show_overview_if_bare
+
+        overview = show_overview_if_bare(argv)
+        if overview is not None:
+            sys.exit(overview)
         # Name the command before any parser runs: a frontend parser rejects unknown
         # arguments with a fixed message, and an unnamed envelope cannot say which
         # command it came from.

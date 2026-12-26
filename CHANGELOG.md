@@ -148,6 +148,21 @@ for it yet. Nothing here has been promoted to a release.
   to `SCHEMA_ERROR`.
 - **`doctor --fix-plan`, `serve --bind-test`, and `env --diff FILE`:** `doctor --local --fix-plan` adds `data.fix_plan` with one entry per failing advisory check and the commands that would resolve it (container/WSL2 for an unsupported platform, a writable `-o`, `gft env --json` for a bad proxy, dropping `--browser-no-sandbox`, installing the `quickjs` extra); it never runs them, and `--fix-plan` without `--local` is `INVALID_INPUT`. `serve --bind-test` is the readable spelling of `--serve-requests -1`. `env --diff FILE` (or a bundle directory) compares the current configuration with a previous `support-bundle` `environment.json` and reports `changed` / `added` / `removed` dotted keys with `identical` and `differences`; a missing report is `NOT_FOUND` and a file that is not an environment report is `SCHEMA_ERROR`.
 - **`gft mcp --list-tools` and `gft history --export FILE`:** `--list-tools` builds the server from the same flags and prints the tools, resources, resource templates, and prompts that the policy would publish — `2` tools and `3` prompts under the local-only policy, `10` tools, `3` resources, and the `gofile://content/{code}` template once the read-side grants are on — then exits without a transport. `history --export FILE` writes the joined matches as JSON Lines to a create-only file (existing path → `COLLISION`, symlink → `UNSAFE_PATH`, missing directory → `NOT_FOUND`) and reports the file, byte count, and line count in `data.export`.
+- **Bare `gft` on a terminal prints the overview:** the red `FAILED · gft` panel with
+  `COMMAND is required` is gone from interactive use — `gft` alone now prints the command
+  groups, a four-line `NEXT STEPS` block, and the quick-start footer, then exits `0`. The text
+  is sliced out of the generated parser help, so it cannot drift from `gft -h`, and only the
+  shared flag dump is dropped. Piped or redirected, a bare invocation is still
+  `INVALID_INPUT` (exit `2`) with the same envelope, so a script that loses its command keeps
+  failing loudly.
+- **`error.suggestion` now fits the failure:** `GofileError` accepts an optional per-error
+  suggestion that overrides the code-wide table entry, and two misleading hints use it.
+  `gft check --execute` without a byte ceiling said only "check the arguments … for example
+  --max-files"; it now says to add `-b/--max-bytes N` or `-U/--unlimited`, naming the offline
+  preview default. A missing `TARGET` no longer repeats the `--max-files` hint either: it names
+  the command form (`gft info TARGET`) and the accepted target shapes. Both are documented in
+  `docs/reference/automation-contract.{md,vi.md}`, whose `error` table also gained the
+  `error.suggestion` row it had been missing, and in `docs/reference/cli.{md,vi.md}`.
 - **`gft mcp --bind-test`:** binds the HTTP host/port once, prints the outcome as JSON, and exits without starting a transport — the way to answer "is this address free?" before wiring a client; a busy port prints `ok: false` with the OS error and exits `2`.
 - **`gft skill list` and PowerShell completion:** `skill list` reports each bundled skill file with
   its size and SHA-256 (and any missing file) without touching a token; `gft completion powershell`
@@ -170,6 +185,14 @@ for it yet. Nothing here has been promoted to a release.
   three run before any client is built, so they need no token and reach no endpoint.
 
 ### Fixed
+
+- **Vietnamese launch links no longer 404 (docs site):** every page outside the docs
+  collection published an `hreflang="vi"` alternate and a "Tiếng Việt" switcher entry for
+  `/vi/go/<channel>/`, which did not exist — 11 dead URLs (one per launch channel) handed to
+  search engines and to anyone using the language switch on a redirect page. The channel
+  whitelist now lives in `web/src/launch-channels.ts`, the redirect body in
+  `web/src/components/ChannelRedirect.astro`, and `/vi/go/<channel>/` renders the same
+  redirect as `/go/<channel>/`; `web/npm run build` emits both sets.
 
 - **Stale compatibility claims:** `docs/guides/gofile-api-compatibility.{md,vi.md}` said
   `POST /accounts/{accountId}/resettoken` had no calling code, while `gft reset-token` has called

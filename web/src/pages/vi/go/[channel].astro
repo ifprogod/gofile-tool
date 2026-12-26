@@ -1,0 +1,18 @@
+---
+// Vietnamese twin of /go/<channel>/.
+//
+// Starlight publishes an `hreflang="vi"` alternate and a "Tiếng Việt" switcher entry for every
+// page outside the docs collection, so /vi/go/<channel>/ must serve the same redirect instead
+// of a 404. The channel whitelist stays in src/launch-channels.ts, so both routes always offer
+// the same channels.
+import ChannelRedirect from '../../../components/ChannelRedirect.astro';
+import { channelPaths } from '../../../launch-channels';
+
+export function getStaticPaths() {
+  return channelPaths();
+}
+
+const { label } = Astro.props;
+---
+
+<ChannelRedirect label={label} />

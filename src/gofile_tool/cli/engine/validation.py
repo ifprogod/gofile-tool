@@ -65,7 +65,14 @@ def _validate_target(args: Namespace) -> None:
         args.cmd not in NO_TARGET | {"doctor", "job-status", "guest", "login", "register"}
         and not args.target
     ):
-        raise GofileError("INVALID_INPUT", "A target is required")
+        raise GofileError(
+            "INVALID_INPUT",
+            "A target is required",
+            suggestion=(
+                f"Pass the target for {args.cmd}: `gft {args.cmd} TARGET` — a content ID, "
+                "a gofile.io/d/CODE link, or a local path where the command accepts one."
+            ),
+        )
     if args.cmd in ("guest", "login"):
         if args.target:
             raise GofileError("INVALID_INPUT", "guest and login do not accept a target")

@@ -69,6 +69,16 @@ def test_reject_invalid_configuration(invocation, capsys, flags):
     assert output(capsys)["error"]["code"] == "INVALID_INPUT"
 
 
+def test_missing_budget_hint_names_the_budget_flags(invocation, capsys):
+    assert td.main(invocation + ["--execute"]) == 2
+    error = output(capsys)["error"]
+    assert error["message"] == "Execution requires --max-bytes or explicit --unlimited"
+    assert "-b/--max-bytes" in error["suggestion"]
+    assert "-U/--unlimited" in error["suggestion"]
+    # The code-wide INVALID_INPUT hint talks about --max-files; this failure is about budget.
+    assert "max-files" not in error["suggestion"]
+
+
 def test_invalid_paths_credentials_and_password(invocation, tmp_path, monkeypatch, capsys):
     assert td.main(invocation + ["--temp-root", str(tmp_path / "missing")]) == 2
     output(capsys)

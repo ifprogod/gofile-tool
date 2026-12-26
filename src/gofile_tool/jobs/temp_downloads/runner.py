@@ -59,7 +59,14 @@ def _validate_paths_and_execution(args: argparse.Namespace) -> None:
 
     select_files([], **selection_options(args))
     if args.execute and args.max_bytes is None and not args.unlimited:
-        raise GofileError("INVALID_INPUT", "Execution requires --max-bytes or explicit --unlimited")
+        raise GofileError(
+            "INVALID_INPUT",
+            "Execution requires --max-bytes or explicit --unlimited",
+            suggestion=(
+                "Add -b/--max-bytes N to cap this run, or -U/--unlimited to accept downloads "
+                "with no byte ceiling; the default check is an offline preview."
+            ),
+        )
 
 
 def _validate(args: argparse.Namespace) -> None:

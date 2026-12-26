@@ -1,6 +1,8 @@
 """Public help API: option introspection, help text, and examples."""
 
 import argparse
+from collections.abc import Sequence
+from typing import Optional
 
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS
 from gofile_tool.cli.extended_commands import NO_TARGET
@@ -187,3 +189,50 @@ def _help_example(command: str) -> str:
         "stop-tor": "gft stop-tor",
     }
     return examples.get(command, f"gft {command} --help")
+
+
+# A bare `gft` is a question ("what can I run?"), so answer it with the pointers a
+# first-time operator needs instead of an argument error.
+BARE_NEXT_STEPS = """  gft -h              every option, grouped by task
+  gft help COMMAND    focused help for one command
+  gft commands        full catalogue (add --json for machines)
+  gft tui             browse your account interactively"""
+
+
+def overview_text() -> str:
+    """Return the compact overview shown for a bare `gft` invocation.
+
+    The command groups, usage line, and quick-start footer are sliced out of the generated
+    parser help, so the overview can never drift from `gft -h`; only the shared global option
+    dump is dropped, because a first run needs commands, not every flag.
+    """
+    from gofile_tool.cli.parser import build_parser
+
+    help_text = build_parser().format_help()
+    head, _, remainder = help_text.partition("\npositional arguments:")
+    parts = [head.rstrip(), "", "NEXT STEPS", BARE_NEXT_STEPS]
+    marker = "\nQUICK START"
+    if marker in remainder:
+        parts.extend(["", remainder[remainder.index(marker) + 1 :].rstrip()])
+    return "\n".join(parts) + "\n"
+
+
+def show_overview_if_bare(argv: Sequence[str]) -> Optional[int]:
+    """Print the overview for a bare `gft` on a terminal; return None for any other call.
+
+    Machine callers keep the strict contract: with no terminal (a pipe, a CI job, an agent
+    capturing stdout) a missing COMMAND stays `INVALID_INPUT` with exit code 2, so a script
+    that drops the command fails loudly instead of reporting a silent success.
+    """
+    import sys
+
+    from gofile_tool.cli.output import write_help
+
+    if list(argv):
+        return None
+    stream = sys.stdout
+    isatty = getattr(stream, "isatty", None)
+    if not callable(isatty) or not isatty():
+        return None
+    write_help(overview_text(), stream)
+    return 0
