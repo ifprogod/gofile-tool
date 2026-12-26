@@ -52,6 +52,6 @@ Note: `error-notPremium` with `401`/`403` counts as a generic access denial, it 
 
 ## 4. Deliberately not implemented
 
-- `POST /accounts/{accountId}/resettoken` (invalidate the current token): no calling code in `src/gofile_tool`; avoids permanently losing access to a guest account.
+- `POST /accounts/{accountId}/resettoken` (invalidate the current token): reachable only through `gft reset-token`, which requires `--yes`; it is never called implicitly by another command because the old token stops working at once and no replacement is issued.
 - Automatic mutation replay after bytes were sent: off by default. GETs and uploads have their own retry-safe policies; the guest `POST /accounts` replays only with `--retry-guest`. Email registration `POST /accounts` never auto-replays, even with that flag, because the link may already have been sent if the response was lost.
 - Tor management: `stop-tor` is a compatibility notice only; the tool never starts or stops a Tor service.

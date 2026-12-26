@@ -135,7 +135,28 @@ for it yet. Nothing here has been promoted to a release.
   after numbers in `docs/reference/cli-options.vi.md`, `README.vi.md` and three more VI pages are
   gone.
 
+### Added
+
+- **Three offline introspection commands (catalog `68` → `71`):** `gft version` reports the
+  package version, the installed distribution version (with `distribution_metadata_stale` when
+  the metadata disagrees with the running package), interpreter, platform, executable, install
+  path, entry points, and which optional extras are importable; `gft env` reports the resolved
+  configuration a run would use — credential *source* rather than value, policy / profiles /
+  plugin-allowlist / cache paths with existence, XDG roots, the proxy reduced to
+  `scheme://host:port`, active language, policy-bypass and `NO_COLOR` state, and which
+  `GOFILE_*` / `GFT_*` / proxy variables are set; `gft support-bundle -o DIR` writes
+  `version.json`, `environment.json`, and a `manifest.json` carrying each file's byte length and
+  SHA-256, refusing a symlinked destination (`UNSAFE_PATH`) and a non-directory destination
+  (`COLLISION`) and never including credential bytes, file contents, or remote metadata. All
+  three run before any client is built, so they need no token and reach no endpoint.
+
 ### Fixed
+
+- **Stale compatibility claims:** `docs/guides/gofile-api-compatibility.{md,vi.md}` said
+  `POST /accounts/{accountId}/resettoken` had no calling code, while `gft reset-token` has called
+  it since `0.2.4`; both pages now describe the `--yes` gate. `docs/reference/cli.{md,vi.md}`
+  advertised `65` catalogued commands while the catalog held `68`, and the landing pages kept
+  `68` after three commands were added.
 
 - **Runtime audit of every command (68 commands driven end to end), second pass:** a
   missing local path and an unreadable local path were reported as bad arguments.

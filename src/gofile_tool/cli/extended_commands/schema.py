@@ -57,11 +57,16 @@ COMMANDS = [
     "envelope-encrypt",
     "envelope-decrypt",
     "webui",
+    "version",
+    "env",
+    "support-bundle",
     *OPERATIONS,
 ]
 
 
 NO_TARGET = {
+    "version",
+    "env",
     "schema",
     "account",
     "servers",

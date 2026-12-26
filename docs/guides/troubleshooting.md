@@ -6,12 +6,16 @@ When something fails, always start from `error.code`, the exit code, the version
 
 ```bash
 gft --version
+gft version --json
+gft env --json
+gft support-bundle -o ./gft-support
 gft doctor --local --json
 gft doctor --local --out ./diagnostics --diagnostic-file diagnostic-new.json --json
 gft doctor --auth-mode quickjs --json
 gft doctor --network-only --network-strict --timeout 10 --json
 ```
 
+- `gft version --json` reports the package version, the distribution version (with `distribution_metadata_stale: true` when the installed metadata disagrees with the running package), the interpreter, platform, install path, entry points, and which optional extras are importable. `gft env --json` reports the resolved configuration — credential *source* rather than value, policy/profiles/plugin-allowlist/cache paths with existence, XDG roots, the proxy reduced to `scheme://host:port`, language, and which `GOFILE_*`/`GFT_*`/proxy variables are set. `gft support-bundle -o DIR` writes `version.json`, `environment.json`, and a `manifest.json` with each file's byte length and SHA-256; it never contains credential bytes, file contents, or remote metadata, so the directory can be attached to an issue as-is. Both commands run offline and create no client.
 - `doctor --local` creates no network client, reads no token, creates no guest, opens no browser, calls no endpoint and emits no telemetry. It rejects every command other than `doctor`, any target, `--network-only`, `--export-token`, `--token-file`, `--token-stdin`, `--password-env`.
 - The report contains only local facts from an allowlist: version, Python, platform, `filesystem_guard`, the four extras `playwright` / `quickjs` / `cryptography` / `mcp`, `proxy_configured`, and and the checks `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`.
 - `--diagnostic-file` is create-only; an existing file is a `COLLISION`. Relative names are placed under `--out`.

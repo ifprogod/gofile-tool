@@ -52,6 +52,6 @@ Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy c
 
 ## 4. Những gì cố ý không triển khai
 
-- `POST /accounts/{accountId}/resettoken` (hủy token hiện tại): không có mã gọi trong `src/gofile_tool`; tránh làm mất vĩnh viễn quyền truy cập tài khoản guest.
+- `POST /accounts/{accountId}/resettoken` (hủy token hiện tại): chỉ đi tới được qua `gft reset-token` và lệnh này đòi `--yes`; không lệnh nào tự gọi ngầm vì token cũ mất hiệu lực ngay và không có token thay thế.
 - Tự động phát lại mutation sau khi đã gửi byte: mặc định không. GET và upload trong các điều kiện retry an toàn có chính sách riêng; guest `POST /accounts` chỉ replay nếu bật `--retry-guest`. Email registration `POST /accounts` không bao giờ auto-replay, kể cả khi bật cờ đó, vì link có thể đã được gửi dù response mất.
 - Quản lý Tor: `stop-tor` chỉ là thông báo tương thích; công cụ không bao giờ khởi động hay dừng dịch vụ Tor.

@@ -25,6 +25,10 @@ def _configure_content_help(
         allowed.add("sha256")
     elif canonical == "completion":
         usage_args.append("SHELL")
+    elif canonical == "support-bundle":
+        usage_args.extend(("BUNDLE_DIR",))
+        allowed.add("out")
+        return True, "BUNDLE_DIR"
     elif canonical == "doctor":
         allowed.update(
             _NETWORK_HELP_DESTS

@@ -20,6 +20,15 @@ _HELP_DESCRIPTIONS = {
     "batch": "Download a bounded list of content IDs from a UTF-8 file.",
     "verify": "Calculate a local file's SHA-256 and optionally compare --sha256.",
     "schema": "Print the versioned JSON response schema.",
+    "version": "Print the build, interpreter, install path, and optional extras; no network access.",
+    "env": (
+        "Print the resolved configuration a run would use: credential source, policy and profile "
+        "paths, proxy shape, and which GFT/GOFILE variables are set (values are never printed)."
+    ),
+    "support-bundle": (
+        "Write a redacted diagnostics bundle (version, environment, manifest with SHA-256) to a "
+        "directory for a bug report; credential bytes are never included."
+    ),
     "account": "Read account details using an owner token.",
     "servers": "List service servers; no owner token is required.",
     "register": "Request a passwordless sign-in link for a standard Gofile account.",
