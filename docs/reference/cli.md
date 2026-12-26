@@ -6,7 +6,7 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `71` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `72` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
 
 | Group | Commands (aliases) |
 |---|---|
@@ -118,6 +118,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `version` | Build metadata with no network access: package and distribution version (plus `distribution_metadata_stale` when the installed metadata disagrees), Python implementation and version, platform, executable, package path, entry points, and which optional extras (`quickjs`, `crypto`, `mcp`) are importable |
 | `env` | The resolved configuration a run would use: credential **source** (never the value), policy/profiles/plugin-allowlist/cache paths with existence, XDG roots, proxy reduced to `scheme://host:port`, active language, policy-bypass and `NO_COLOR` state, and which `GOFILE_*`/`GFT_*`/proxy variables are set |
 | `support-bundle` | `-o DIR` writes `version.json`, `environment.json`, and a `manifest.json` carrying each file's byte length and SHA-256; credential bytes, file contents and remote metadata are excluded, a symlinked destination is refused (`UNSAFE_PATH`), and a non-directory destination is a `COLLISION` |
+| `mcp` | Run the bundled MCP server from the main executable; every argument is passed to it unchanged, so `gft mcp --allow-network --read-root DIR` behaves exactly like `gft-mcp` with the same flags. `gft help mcp` renders the server's own option surface |
 
 ## 7. Backup Jobs, Storage Plugins, Envelopes, Web Console & Control Plane
 

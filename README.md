@@ -457,7 +457,7 @@ Read [SECURITY.md](SECURITY.md) before unattended runs.
 
 ## 19. Project layout
 
-`src/gofile_tool/`, `276` runtime modules in `45` packages: `api/`, `authentication/`,
+`src/gofile_tool/`, `277` runtime modules in `45` packages: `api/`, `authentication/`,
 `filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
 `sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
 `integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,

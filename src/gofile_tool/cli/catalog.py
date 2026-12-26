@@ -68,6 +68,7 @@ GROUPS = {
         "version",
         "env",
         "support-bundle",
+        "mcp",
     ),
     "legacy": ("stop-tor",),
 }

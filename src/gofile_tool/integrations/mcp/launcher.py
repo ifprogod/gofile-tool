@@ -75,9 +75,9 @@ def _serve_http(
     return 0
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
-    """Parse launcher options, start the MCP server, and return the exit code."""
-    parser = argparse.ArgumentParser(description=__doc__)
+def build_parser() -> argparse.ArgumentParser:
+    """Return the `gft-mcp` option parser shared by the launcher and `gft help mcp`."""
+    parser = argparse.ArgumentParser(prog="gft-mcp", description=__doc__)
     parser.add_argument("--version", action="version", version=f"gft-mcp {__version__}")
     parser.add_argument(
         "--read-root", required=True, help="dedicated existing local read directory"
@@ -233,6 +233,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         default=128 * 1024,
         help=f"serialized JSON response ceiling (default 128KiB, minimum {MIN_RESULT_BYTES})",
     )
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Parse launcher options, start the MCP server, and return the exit code."""
+    parser = build_parser()
     args = parser.parse_args(argv)
     bounds_error = _bounds_error(args)
     if bounds_error:

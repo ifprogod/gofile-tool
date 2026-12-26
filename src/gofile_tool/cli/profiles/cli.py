@@ -141,6 +141,10 @@ def dispatch(argv: Sequence[str]) -> Optional[int]:
         from gofile_tool.cli.skill_cli import skill_main
 
         return skill_main(argv[1:])
+    if argv and frontend_command(argv[0]) == "mcp":
+        from gofile_tool.cli.mcp_cli import mcp_main
+
+        return mcp_main(argv[1:])
     if argv and frontend_command(argv[0]) == "plugin":
         from gofile_tool.plugins.cli import main as plugin_main
 

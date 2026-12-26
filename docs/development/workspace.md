@@ -4,7 +4,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
 ## 1. Repository layout
 
-- `src/gofile_tool/`: `276` strictly typed runtime modules (`230` modules plus `45` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
+- `src/gofile_tool/`: `277` strictly typed runtime modules (`230` modules plus `45` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
 
   ```text
   src/gofile_tool/

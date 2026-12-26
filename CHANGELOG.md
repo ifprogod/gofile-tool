@@ -137,7 +137,11 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
-- **Three offline introspection commands (catalog `68` → `71`):** `gft version` reports the
+- **`gft mcp` (catalog `68` → `72`):** the bundled MCP server is reachable from the main
+  executable — every argument is passed through unchanged, so `gft mcp --read-root ./data` is
+  `gft-mcp --read-root ./data`, and `gft help mcp` renders the server's own option surface
+  (`launcher.build_parser`, extracted from `launcher.main` and pinned to `prog="gft-mcp"`).
+- **Three offline introspection commands:** `gft version` reports the
   package version, the installed distribution version (with `distribution_metadata_stale` when
   the metadata disagrees with the running package), interpreter, platform, executable, install
   path, entry points, and which optional extras are importable; `gft env` reports the resolved

@@ -67,6 +67,10 @@ def command_help_text(command: str) -> str:
         from gofile_tool.cli.skill_cli import skill_parser
 
         return skill_parser().format_help()
+    if command == "mcp":
+        from gofile_tool.integrations.mcp.launcher import build_parser as mcp_server_parser
+
+        return mcp_server_parser().format_help()
     if command == "plugin":
         from gofile_tool.plugins.cli import plugin_parser
 
@@ -122,6 +126,7 @@ def _help_example(command: str) -> str:
         "version": "gft version --json",
         "env": "gft env --json",
         "support-bundle": "gft support-bundle -o ./gft-support",
+        "mcp": "gft mcp --read-root ./data",
         "doctor": "gft doctor --local",
         "completion": "gft completion bash --json",
         "guest": "gft guest --export-token ./guest.token",

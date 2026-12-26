@@ -94,6 +94,7 @@ def test_fish_completion_covers_commands_and_flags_for_all_entrypoints():
             "skill",
             "sk",
             "plugin",
+            "mcp",
             "commands",
             "examples",
         ]
