@@ -164,3 +164,34 @@ def test_bind_test_reports_an_occupied_port(
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
     assert "in use" in payload["error"]
+
+
+def test_list_tools_reports_the_registrations(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """`--list-tools` prints what this policy would publish, without serving."""
+    import json
+
+    assert launcher.main(["--read-root", str(tmp_path), "--list-tools"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["server"] == "gofile-tool"
+    assert payload["tools"] == ["gofile_plan_upload", "gofile_job_status"]
+    assert payload["resources"] == []
+    assert payload["resource_templates"] == []
+    assert payload["prompts"] == ["pre-upload-checklist", "diagnose-failure", "safe-delete"]
+
+
+def test_list_tools_reflects_a_wider_grant(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A network grant adds the remote tools, resources, and the content template."""
+    import json
+
+    monkeypatch.setenv("GOFILE_TOKEN", "test-token")
+    flags = ["--allow-network", "--allow-account", "--allow-tree", "--allow-resources"]
+    assert launcher.main(["--read-root", str(tmp_path), "--list-tools", *flags]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert "gofile_info" in payload["tools"]
+    assert "gofile_repo_snapshots" not in payload["tools"]
+    assert payload["resources"] == ["gft://quota", "gft://config", "gft://last-run"]
+    assert payload["resource_templates"] == ["gofile://content/{code}"]
