@@ -161,3 +161,74 @@ def test_introspection_commands_reject_unused_options() -> None:
     envelope, code, _ = engine.run(["env", "--recursive", "--json"])
     assert code == 2
     assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+def _write_report(path: Path, *, language: str = "vi") -> Path:
+    """Write an environment report shaped like `support-bundle` produces."""
+    report = introspection.environment_report()
+    report["language"] = language
+    report["paths"]["policy"] = {"path": "/etc/policy.toml", "exists": True}
+    path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+    return path
+
+
+def test_environment_diff_reports_changed_added_and_removed(tmp_path: Path) -> None:
+    previous = _write_report(tmp_path / "environment.json")
+    diff = introspection.compare_environments(str(previous))
+    assert diff["identical"] is False
+    assert diff["changed"]["language"] == {"before": "vi", "after": "en"}
+    assert diff["changed"]["paths.policy.exists"] == {"before": True, "after": False}
+    assert diff["removed"] == {}
+
+
+def test_environment_diff_of_an_identical_report(tmp_path: Path) -> None:
+    path = tmp_path / "environment.json"
+    path.write_text(
+        json.dumps(introspection.environment_report(), indent=2, sort_keys=True), encoding="utf-8"
+    )
+    diff = introspection.compare_environments(str(path))
+    assert diff["identical"] is True
+    assert diff["differences"] == 0
+
+
+def test_environment_diff_accepts_a_bundle_directory(tmp_path: Path) -> None:
+    bundle = tmp_path / "bundle"
+    introspection.support_bundle(str(bundle))
+    diff = introspection.compare_environments(str(bundle))
+    assert diff["compared_with"].endswith("environment.json")
+    assert diff["identical"] is True
+
+
+def test_environment_diff_rejects_unusable_inputs(tmp_path: Path) -> None:
+    with pytest.raises(GofileError) as missing:
+        introspection.compare_environments(str(tmp_path / "nope"))
+    assert missing.value.code == "NOT_FOUND"
+
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    with pytest.raises(GofileError) as unparsable:
+        introspection.compare_environments(str(broken))
+    assert unparsable.value.code == "SCHEMA_ERROR"
+
+    wrong = tmp_path / "wrong.json"
+    wrong.write_text(json.dumps({"a": 1}), encoding="utf-8")
+    with pytest.raises(GofileError) as shape:
+        introspection.compare_environments(str(wrong))
+    assert shape.value.code == "SCHEMA_ERROR"
+    assert "environment.json" in str(shape.value)
+
+
+def test_env_diff_command_reports_the_comparison(tmp_path: Path) -> None:
+    previous = _write_report(tmp_path / "environment.json")
+    envelope, code, _ = engine.run(["env", "--diff", str(previous), "--json"])
+    assert code == 0
+    assert envelope["data"]["diff"]["changed"]["language"]["before"] == "vi"
+
+
+def test_diff_is_rejected_for_another_introspection_command() -> None:
+    from argparse import Namespace
+
+    with pytest.raises(GofileError) as wrong_command:
+        introspection.run_introspection(Namespace(cmd="version", diff="x"))
+    assert wrong_command.value.code == "INVALID_INPUT"
+    assert "only available for `gft env`" in str(wrong_command.value)

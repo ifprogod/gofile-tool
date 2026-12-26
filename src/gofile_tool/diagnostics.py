@@ -51,6 +51,44 @@ def _platform_check() -> dict[str, str]:
     }
 
 
+# Concrete next steps per advisory check code; a check that is already `ok` never appears in a plan.
+FIX_COMMANDS: dict[str, tuple[str, ...]] = {
+    "PLATFORM_SUPPORT": (
+        "docker run --rm --network none --read-only --tmpfs /tmp "
+        "ghcr.io/ifprogod/gofile-tool:latest doctor --local",
+        "wsl --install -d Ubuntu",
+    ),
+    "OUTPUT_DIRECTORY": ("gft doctor --local -o <an existing directory you own>",),
+    "PROXY_CONFIGURATION": (
+        "gft env --json",
+        "gft doctor --local",
+    ),
+    "BROWSER_SANDBOX": ("gft doctor --local",),
+    "TOKEN_PROVIDER": (
+        "python -m pip install --upgrade 'gofile-tool[quickjs]'",
+        "gft env --json",
+    ),
+}
+
+
+def fix_plan(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return one entry per check that is not `ok`, with the commands that would resolve it."""
+    plan: list[dict[str, Any]] = []
+    for check in report.get("checks", []):
+        if check.get("status") == "ok":
+            continue
+        code = str(check.get("code", ""))
+        plan.append(
+            {
+                "code": code,
+                "status": check.get("status"),
+                "commands": list(FIX_COMMANDS.get(code, ())),
+                "note": check.get("remediation", ""),
+            }
+        )
+    return plan
+
+
 def local_report(
     output: str = ".", *, proxy: Optional[str] = None, sandbox: bool = True
 ) -> dict[str, Any]:

@@ -25,6 +25,10 @@ def _configure_content_help(
         allowed.add("sha256")
     elif canonical == "completion":
         usage_args.append("SHELL")
+    elif canonical == "env":
+        usage_args.extend(("[--diff FILE]",))
+        allowed.add("diff")
+        return True, "TARGET"
     elif canonical == "support-bundle":
         usage_args.extend(("BUNDLE_DIR",))
         allowed.add("out")
@@ -34,6 +38,7 @@ def _configure_content_help(
             _NETWORK_HELP_DESTS
             | {
                 "local",
+                "fix_plan",
                 "diagnostic_file",
                 "network_only",
                 "network_strict",

@@ -193,11 +193,68 @@ def support_bundle(destination: str) -> dict[str, Any]:
     return manifest
 
 
+def _flatten(value: Any, prefix: str = "") -> dict[str, Any]:
+    """Flatten nested mappings into dotted keys so two reports can be compared key by key."""
+    if not isinstance(value, dict):
+        return {prefix: value}
+    flat: dict[str, Any] = {}
+    for key in value:
+        joined = f"{prefix}.{key}" if prefix else str(key)
+        flat.update(_flatten(value[key], joined))
+    return flat
+
+
+def _comparison_target(target: str) -> Path:
+    """Resolve a bundle directory or a report file to the environment document it holds."""
+    path = Path(target).expanduser()
+    if path.is_dir():
+        path = path / "environment.json"
+    if not path.is_file():
+        raise GofileError("NOT_FOUND", f"Environment report not found: {path}")
+    return path
+
+
+def compare_environments(target: str) -> dict[str, Any]:
+    """Compare the current environment report with a previous one, key by key."""
+    path = _comparison_target(target)
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        raise GofileError("SCHEMA_ERROR", f"Not a JSON document: {path}") from None
+    if not isinstance(previous, dict) or "paths" not in previous:
+        raise GofileError(
+            "SCHEMA_ERROR",
+            f"{path} is not an environment report; expected the environment.json from "
+            "`gft support-bundle`",
+        )
+    current = _flatten(environment_report())
+    before = _flatten(previous)
+    changed = {
+        key: {"before": before[key], "after": current[key]}
+        for key in sorted(set(before) & set(current))
+        if before[key] != current[key]
+    }
+    return {
+        "compared_with": str(path),
+        "added": {key: current[key] for key in sorted(set(current) - set(before))},
+        "removed": {key: before[key] for key in sorted(set(before) - set(current))},
+        "changed": changed,
+        "differences": len(changed) + len(set(current) ^ set(before)),
+        "identical": not changed and set(current) == set(before),
+    }
+
+
 def run_introspection(args: Namespace) -> dict[str, Any]:
     """Run one introspection command and return its payload."""
+    diff = getattr(args, "diff", None)
+    if diff and args.cmd != "env":
+        raise GofileError("INVALID_INPUT", "--diff is only available for `gft env`")
     if args.cmd == "version":
         return version_report()
     if args.cmd == "env":
-        return environment_report()
+        report = environment_report()
+        if diff:
+            report["diff"] = compare_environments(str(diff))
+        return report
     out = getattr(args, "out", None)
     return support_bundle(str(out) if out and out != "." else "")

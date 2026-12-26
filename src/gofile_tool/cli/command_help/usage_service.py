@@ -45,6 +45,7 @@ def _configure_service_help(
                 "bucket",
                 "gateway_auth_env",
                 "serve_requests",
+                "bind_test",
                 "password_env",
                 "key_env",
                 "identity_key_env",

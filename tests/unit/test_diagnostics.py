@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from gofile_tool import diagnostics
+from gofile_tool.cli.engine import run
 from gofile_tool.diagnostics import export_report, local_report
 
 
@@ -91,3 +93,42 @@ def test_platform_support_check_warns_on_an_unsupported_platform(monkeypatch):
     assert "issue #94" in check["remediation"] and "WSL2" in check["remediation"]
     # The guard string stays honest about the missing POSIX anchor on that platform.
     assert report["filesystem_guard"] in ("posix-dirfd-nofollow", "portable-private-directory")
+
+
+def test_fix_plan_maps_every_failing_check_to_commands(tmp_path: Path) -> None:
+    """A plan lists only the checks that are not ok, each with concrete commands."""
+    report = diagnostics.local_report(str(tmp_path / "missing"), proxy="ftp://bad host")
+    plan = diagnostics.fix_plan(report)
+    codes = [entry["code"] for entry in plan]
+    assert "OUTPUT_DIRECTORY" in codes
+    assert "PROXY_CONFIGURATION" in codes
+    for entry in plan:
+        assert entry["commands"], entry["code"]
+        assert entry["note"]
+    healthy = diagnostics.fix_plan({"checks": [{"code": "X", "status": "ok", "remediation": ""}]})
+    assert healthy == []
+
+
+def test_fix_plan_covers_every_documented_code() -> None:
+    """Each mapping names at least one command, and unknown codes degrade to none."""
+    for code, commands in diagnostics.FIX_COMMANDS.items():
+        assert commands, code
+    assert diagnostics.fix_plan(
+        {"checks": [{"code": "UNKNOWN", "status": "warning", "remediation": "why"}]}
+    ) == [{"code": "UNKNOWN", "status": "warning", "commands": [], "note": "why"}]
+
+
+def test_doctor_fix_plan_requires_local() -> None:
+    envelope, code, _ = run(["doctor", "--fix-plan", "--json"])
+    assert code == 2
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert "--fix-plan requires doctor --local" in envelope["error"]["message"]
+
+
+def test_doctor_local_fix_plan_reports_the_plan(tmp_path: Path) -> None:
+    envelope, code, _ = run(["doctor", "--local", "--fix-plan", "-o", str(tmp_path), "--json"])
+    assert code == 0
+    plan = envelope["data"]["fix_plan"]
+    assert isinstance(plan, list)
+    for entry in plan:
+        assert entry["code"] and isinstance(entry["commands"], list)

@@ -257,6 +257,26 @@ def test_command_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None
     )
     assert res_bind["ok"] is True
 
+    # `--bind-test` is the readable spelling of `--serve-requests -1`.
+    res_alias = command_handlers.run_serve_command(
+        client,
+        Namespace(
+            protocol="webdav",
+            target="f1",
+            host="127.0.0.1",
+            port=0,
+            serve_requests=0,
+            bind_test=True,
+            serve_user=None,
+            serve_password_env=None,
+            s3_bucket="b",
+            s3_access_key=None,
+            s3_secret_key_env=None,
+        ),
+        None,
+    )
+    assert res_alias["ok"] is True and res_alias["dry_run"] is True
+
     res_n = command_handlers.run_serve_command(
         client,
         Namespace(
