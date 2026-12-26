@@ -803,7 +803,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 338 module: unit (274) · contract (29) · security (21) · integration (14) + fixtures/support
+├── tests/                       # 339 module: unit (274) · contract (30) · security (21) · integration (14) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION

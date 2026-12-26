@@ -18,6 +18,8 @@ python tools/quality/check_docs.py
 python tools/quality/check_site_stats.py
 ```
 
+The deployed site itself is checked by a separate, opt-in crawl: `python tools/quality/check_links.py` walks the published sitemap and every link on it (`.github/workflows/check-links.yml` runs the same command on `workflow_dispatch`). It needs network access, so it is deliberately **not** part of `tools/dev.py check`.
+
 The `0.2.4` baseline run collected `3,095` tests in `318` test modules at checkout `9971cb6` (2026-12-19) in the verified Python 3.13 Linux environment (`3,093` passed; `2` skipped because `git-lfs` was unavailable); the `v0.2.4` tag itself (`8cfc719`, 2026-12-14) collected `2,612` tests in `292` modules — the two counts come from different checkouts and must not be mixed. On the upgrade working tree (now released as `0.2.5`), the full gate passed with statement and branch coverage both `100%` on Python 3.13; test counts grow per commit, so re-measure with `pytest --collect-only`. Full test runs also passed on Python 3.11, 3.12, 3.13, and 3.14. These counts are checkout-specific, not a release guarantee. The suite requires **zero** network access and **zero** live Gofile accounts. `tools/dev.py check` runs the gates in the order `lint`, `format-check`, `types`, `security`, `complexity`, `docs`, `test`; coverage fails below `100%` statement + branch coverage, and the `complexity` gate fails when the cyclomatic-complexity ratchet in `tools/quality/complexity_gate.py` rises above its recorded baseline.
 
 `typings/requests_toolbelt/` supplies stubs for the upstream package that ships no typing metadata. `mypy --strict src/gofile_tool` covers all `263` runtime modules in the current upgrade checkout; `tools`, `examples`, and `tests/fixtures/service.py` are checked separately. The detailed console log for the latest upgrade gate was not retained in the repository; the checkout-specific summary above records its scope and result.
@@ -27,10 +29,10 @@ The `0.2.4` baseline run collected `3,095` tests in `318` test modules at checko
 | Group | Modules | What it covers |
 |---|---|---|
 | `tests/unit/` | `274` | Mirrors `src/gofile_tool/` package by package |
-| `tests/contract/` | `29` | Repository contracts: `docs` (6), `layout` (2), `release` (7), `security` (3), `tooling` (11) |
+| `tests/contract/` | `30` | Repository contracts: `docs` (6), `layout` (2), `release` (7), `security` (3), `tooling` (12) |
 | `tests/security/` | `21` | Adversarial and property-based tests |
 | `tests/integration/` | `14` | Process, wire, benchmark, and MCP session tests |
-| **Total** | **`338`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
+| **Total** | **`339`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
 
 ### 2.1. `tests/unit/`
 
