@@ -25,6 +25,14 @@ _HELP_DESCRIPTIONS = {
         "Print the resolved configuration a run would use: credential source, policy and profile "
         "paths, proxy shape, and which GFT/GOFILE variables are set (values are never printed)."
     ),
+    "link-info": (
+        "Describe a Gofile share URL or content code offline: kind, extracted code, canonical URL, "
+        "and whether the string is even usable; no request is made."
+    ),
+    "update-check": (
+        "Compare the installed version with the latest release published on PyPI: one fixed HTTPS "
+        "request, redirects refused, no token, and the response body is never echoed."
+    ),
     "support-bundle": (
         "Write a redacted diagnostics bundle (version, environment, manifest with SHA-256) to a "
         "directory for a bug report; credential bytes are never included."

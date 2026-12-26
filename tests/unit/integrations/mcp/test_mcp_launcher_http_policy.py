@@ -132,3 +132,35 @@ def test_sse_transport_uses_the_http_policy_with_legacy_defaults(
     for flag in ("--port=0", "--path=mcp"):
         assert launcher.main([*base, flag]) == 2
         assert "Invalid MCP policy" in capsys.readouterr().err
+
+
+def test_bind_test_reports_the_bound_port(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """`--bind-test` binds once, prints JSON, and never starts a transport."""
+    import json
+
+    assert launcher.main(["--read-root", str(tmp_path), "--bind-test", "--port", "0"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+    assert payload["host"] == "127.0.0.1"
+    assert payload["port"] > 0
+
+
+def test_bind_test_reports_an_occupied_port(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """A busy port is reported as JSON, not raised."""
+    import json
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen(1)
+        port = busy.getsockname()[1]
+        assert (
+            launcher.main(["--read-root", str(tmp_path), "--bind-test", "--port", str(port)]) == 2
+        )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert "in use" in payload["error"]

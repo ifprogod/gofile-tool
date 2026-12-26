@@ -73,7 +73,9 @@ CATALOG = {
     "Upload completed, but publishing failed": "Upload xong nhưng publish thất bại",
     "Delete requires --yes; only delete content you own": "Xóa cần --yes; chỉ xóa nội dung thuộc quyền của bạn",
     "Unsupported command": "Lệnh không được hỗ trợ",
-    "Choose completion shell: bash, zsh, fish": "Chọn shell cho completion: bash, zsh, fish",
+    "Choose completion shell: bash, zsh, fish, powershell": (
+        "Chọn shell cho completion: bash, zsh, fish, powershell"
+    ),
     "GFT does not manage external Tor processes": "GFT không quản lý tiến trình Tor bên ngoài",
     "A target is required": "Cần một target",
     "workers must be 1..32": "workers phải trong 1..32",

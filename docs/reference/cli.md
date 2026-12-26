@@ -6,7 +6,7 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `72` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `74` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
 
 | Group | Commands (aliases) |
 |---|---|
@@ -112,13 +112,15 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 | `git-lfs` | `--lfs-mode config\|transfer` standalone Git LFS custom transfer agent |
 | `keygen` (`kg`) / `sign` / `verify-sig` | Generate `x25519` / `ed25519` keys (`--key-type`), sign manifests (`--sign-key-env`), and verify (`--verify-pubkey`) |
 | `tui` | Dual-pane Rich terminal explorer & quota dashboard (`--once` or interactive TTY) |
-| `skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` for the bundled official Agent Skill |
+| `skill` (`sk`) | `show`, `path`, `list` (size + SHA-256 per bundled file), `check`, `install -o DIR [--force]` for the bundled official Agent Skill |
 | `plugin` | `install FILE` (pin SHA-256 into `$XDG_CONFIG_HOME/gofile-tool/gft.plugins.allow.json`), `list` (built-ins, entry points, allowlist pin status), `verify` (re-hash every pin; `missing`/`mismatch` fail closed and tampered files never load) |
-| `verify` / `schema` / `completion` | Local SHA-256 check (`--sha256 HEX`), JSON Schema v1 output, and `bash`/`zsh`/`fish` completions |
+| `verify` / `schema` / `completion` | Local SHA-256 check (`--sha256 HEX`), JSON Schema v1 output, and `bash`/`zsh`/`fish`/`powershell` completions |
 | `version` | Build metadata with no network access: package and distribution version (plus `distribution_metadata_stale` when the installed metadata disagrees), Python implementation and version, platform, executable, package path, entry points, and which optional extras (`quickjs`, `crypto`, `mcp`) are importable |
 | `env` | The resolved configuration a run would use: credential **source** (never the value), policy/profiles/plugin-allowlist/cache paths with existence, XDG roots, proxy reduced to `scheme://host:port`, active language, policy-bypass and `NO_COLOR` state, and which `GOFILE_*`/`GFT_*`/proxy variables are set |
 | `support-bundle` | `-o DIR` writes `version.json`, `environment.json`, and a `manifest.json` carrying each file's byte length and SHA-256; credential bytes, file contents and remote metadata are excluded, a symlinked destination is refused (`UNSAFE_PATH`), and a non-directory destination is a `COLLISION` |
 | `mcp` | Run the bundled MCP server from the main executable; every argument is passed to it unchanged, so `gft mcp --allow-network --read-root DIR` behaves exactly like `gft-mcp` with the same flags. `gft help mcp` renders the server's own option surface |
+| `link-info` | Describe a share URL or content code offline — kind, extracted code, canonical `https://gofile.io/d/CODE`, host, trailing segments — so a caller validates the input before spending a request; any other host, scheme, or shape is `INVALID_INPUT` |
+| `update-check` | One fixed HTTPS request to `https://pypi.org/pypi/gofile-tool/json` (redirects refused, no token, response body never echoed) reporting `current`, `latest`, `update_available`, and the upgrade command |
 
 ## 7. Backup Jobs, Storage Plugins, Envelopes, Web Console & Control Plane
 

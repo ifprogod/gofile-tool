@@ -19,7 +19,7 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 operation; see command groups above
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `history`, `cleanup`, `daemon`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `version`, `env`, `support-bundle`, `account`, `reset-token`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `mcp`, `commands`, `examples`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `history`, `cleanup`, `daemon`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `version`, `env`, `support-bundle`, `link-info`, `update-check`, `account`, `reset-token`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `mcp`, `commands`, `examples`.
 
 #### `target`
 
@@ -1318,7 +1318,7 @@ Default: `False`.
 usage: gft skill [-h] [-o OUT] [--force] [--format {auto,json,plain,rich}]
                  [--json] [--no-color] [--theme {cyan,violet,ocean,mono}]
                  [--width WIDTH] [--rows ROWS] [--compact]
-                 {show,path,check,install}
+                 {show,path,list,check,install}
 ```
 
 ### positional arguments
@@ -1327,7 +1327,7 @@ usage: gft skill [-h] [-o OUT] [--force] [--format {auto,json,plain,rich}]
 
 Positional argument.
 
-Choices: `show`, `path`, `check`, `install`.
+Choices: `show`, `path`, `list`, `check`, `install`.
 
 ### options
 

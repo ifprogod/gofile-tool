@@ -60,6 +60,8 @@ COMMANDS = [
     "version",
     "env",
     "support-bundle",
+    "link-info",
+    "update-check",
     *OPERATIONS,
 ]
 
@@ -67,6 +69,7 @@ COMMANDS = [
 NO_TARGET = {
     "version",
     "env",
+    "update-check",
     "schema",
     "account",
     "servers",

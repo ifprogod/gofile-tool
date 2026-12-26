@@ -46,4 +46,18 @@ def completion(shell: str) -> str:
                 else:
                     lines.append(f"complete -c {executable} -s {flag[1:]}")
         return "\n".join(lines) + "\n"
-    raise GofileError("INVALID_INPUT", "Choose completion shell: bash, zsh, fish")
+    if shell == "powershell":
+        quoted = ",".join(f"'{name}'" for name in ("gft", "gofile-tool", "gf"))
+        items = "\n".join(f"    '{word}'" for word in sorted(set(words.split())))
+        return (
+            f"$gftCommands = @(\n{items}\n)\n"
+            f"Register-ArgumentCompleter -Native -CommandName {quoted} "
+            "-ScriptBlock {\n"
+            "    param($wordToComplete, $commandAst, $cursorPosition)\n"
+            '    $gftCommands | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {\n'
+            "        [System.Management.Automation.CompletionResult]::new("
+            "$_, $_, 'ParameterValue', $_)\n"
+            "    }\n"
+            "}\n"
+        )
+    raise GofileError("INVALID_INPUT", "Choose completion shell: bash, zsh, fish, powershell")

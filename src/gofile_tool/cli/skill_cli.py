@@ -2,6 +2,7 @@
 
 import argparse
 import ast
+import hashlib
 import os
 import shutil
 from collections.abc import Sequence
@@ -26,6 +27,33 @@ _SKILL_FILES = (
 
 def _skill_root() -> Path:
     return Path(str(files("gofile_tool.skill"))).resolve()
+
+
+def list_skill_files() -> dict[str, Any]:
+    """List the bundled skill files with their size and SHA-256, without reading a token."""
+    root = _skill_root()
+    entries: list[dict[str, Any]] = []
+    for rel in _SKILL_FILES:
+        path = root / rel
+        if not path.is_file():
+            entries.append({"file": rel, "bytes": None, "sha256": None, "present": False})
+            continue
+        payload = path.read_bytes()
+        entries.append(
+            {
+                "file": rel,
+                "bytes": len(payload),
+                "sha256": hashlib.sha256(payload).hexdigest(),
+                "present": True,
+            }
+        )
+    return {
+        "skill_name": "gofile-tool",
+        "version": __version__,
+        "root": str(root),
+        "files": entries,
+        "missing": [entry["file"] for entry in entries if not entry["present"]],
+    }
 
 
 def validate_bundled_skill() -> dict[str, Any]:
@@ -94,7 +122,7 @@ def skill_parser() -> argparse.ArgumentParser:
         description="Inspect, validate, or install the official bundled gofile-tool Agent Skill.",
         epilog="Examples: gft skill check; gft skill install -o ~/.claude/skills",
     )
-    parser.add_argument("action", choices=("show", "path", "check", "install"))
+    parser.add_argument("action", choices=("show", "path", "list", "check", "install"))
     parser.add_argument(
         "-o",
         "--out",
@@ -131,6 +159,8 @@ def skill_main(argv: Sequence[str]) -> int:
                 "version": __version__,
                 "content": (root / "SKILL.md").read_text(encoding="utf-8"),
             }
+        elif args.action == "list":
+            data = list_skill_files()
         elif args.action == "check":
             data = validate_bundled_skill()
         else:

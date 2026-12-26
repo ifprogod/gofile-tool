@@ -1,6 +1,6 @@
 # Kiến trúc (`0.2.6`)
 
-## 1. Bản đồ module theo lớp (`277` module runtime)
+## 1. Bản đồ module theo lớp (`278` module runtime)
 
 Mọi đường dẫn tương đối so với `src/gofile_tool/`. Các package thay cho một module đơn cũ giữ façade `__init__.py` để re-export những tên mà module cũ từng expose.
 
