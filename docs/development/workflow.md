@@ -42,7 +42,7 @@ python tools/dev.py check --dry-run
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | None |
 | `complexity` | `python tools/quality/complexity_gate.py` (cyclomatic-complexity ratchet vs recorded baseline) | None |
-| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/audit_project_structure.py` | None |
+| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/check_site_stats.py`; `tools/quality/audit_project_structure.py` | None |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Coverage/pytest cache |
 | `test-fast` | `python -m pytest -q` | Pytest cache |

@@ -18,9 +18,8 @@ from gofile_tool.api import transport
 # (action, http_status, upstream_body, expected_code, expected_retryable, expected_api_status,
 #  expected_message) — None code means a success payload the caller receives verbatim.
 _NOT_FOUND_HINT = (
-    "; the service has nothing at that ID. The same answer covers a mistyped or deleted "
-    "ID and a folder the expiry policy already emptied — open https://gofile.io/d/CONTENT_ID "
-    "to check it by hand, and `gft tree --json` to see what the current token can still reach"
+    "; the service has nothing at that ID — mistyped, deleted, or emptied by the expiry "
+    "policy; `gft tree --json` shows what the current token can still reach"
 )
 
 CASES = [

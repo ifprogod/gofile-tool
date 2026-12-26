@@ -208,8 +208,7 @@ def test_notfound_hint_offers_the_manual_web_fallback(monkeypatch, g):
     assert e.value.code == "NOT_FOUND"
     assert e.value.api_status == "error-notFound"
     message = str(e.value)
-    # Match with a regex: CodeQL reads a bare literal `in` test as URL sanitization.
-    assert re.search(r"https://gofile\.io/d/CONTENT_ID", message)
+    assert "mistyped, deleted" in message
     assert "gft tree --json" in message
     assert s.request.call_count == 1
 

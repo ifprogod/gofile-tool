@@ -14,6 +14,7 @@ from gofile_tool.cli.profiles import profile_parser
 from gofile_tool.cli.skill_cli import skill_parser
 from gofile_tool.jobs.download_queue import queue_parser
 from gofile_tool.jobs.temp_downloads import _parser
+from gofile_tool.plugins.cli import plugin_parser
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,6 +51,7 @@ def render() -> str:
             ("Shared transfer, inspect and management CLI", build_parser()),
             ("Disposable checks: gft check / ck", _parser()),
             ("Persistent download queue: gft queue / q", queue_parser()),
+            ("Plugins: gft plugin", plugin_parser()),
             ("Profiles: gft profile / pf / config", profile_parser()),
             ("Bundled Agent Skill: gft skill / sk", skill_parser()),
             ("Discovery: gft commands / examples", catalog_parser("commands")),

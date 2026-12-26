@@ -198,3 +198,55 @@ def test_job_status_summary_counts_and_stays_command_specific(tmp_path: Path) ->
     assert "--summary" in command_help_text("job-status")
     with pytest.raises(GofileError, match="not used by 'gft clean-locks'"):
         reject_unused_options(build_parser(), ["clean-locks", "--summary"], "clean-locks")
+
+
+def test_sign_and_verify_sig_explain_non_manifest_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Binary or malformed input names the real problem instead of a codec error."""
+    keypair = generate_ed25519_keypair()
+    monkeypatch.setenv("GFT_AUDIT_SIGN_KEY", keypair["private_key"])
+    binary = tmp_path / "blob.bin"
+    binary.write_bytes(b"\xbc\x00\xff not text")
+    broken = tmp_path / "broken.json"
+    broken.write_text('{"pack_version": 2,,}', encoding="utf-8")
+    scalar = tmp_path / "scalar.json"
+    scalar.write_text("[1, 2, 3]", encoding="utf-8")
+
+    for target in (binary,):
+        with pytest.raises(GofileError) as not_text:
+            run_sign_command(
+                SimpleNamespace(
+                    target=str(target), out=".", sign_key_env="GFT_AUDIT_SIGN_KEY", force=False
+                )
+            )
+        assert not_text.value.code == "INVALID_INPUT"
+        assert "UTF-8 JSON manifest" in str(not_text.value)
+        assert "codec" not in str(not_text.value)
+
+    with pytest.raises(GofileError) as malformed:
+        run_sign_command(
+            SimpleNamespace(
+                target=str(broken), out=".", sign_key_env="GFT_AUDIT_SIGN_KEY", force=False
+            )
+        )
+    assert malformed.value.code == "SCHEMA_ERROR"
+    assert "not valid JSON" in str(malformed.value)
+
+    with pytest.raises(GofileError) as not_object:
+        run_sign_command(
+            SimpleNamespace(
+                target=str(scalar), out=".", sign_key_env="GFT_AUDIT_SIGN_KEY", force=False
+            )
+        )
+    assert not_object.value.code == "SCHEMA_ERROR"
+    assert "root must be a JSON object" in str(not_object.value)
+
+    from gofile_tool.cli.command_handlers import run_verify_sig_command
+
+    with pytest.raises(GofileError) as verify_binary:
+        run_verify_sig_command(
+            SimpleNamespace(target=str(binary), verify_pubkey=keypair["public_key"])
+        )
+    assert verify_binary.value.code == "INVALID_INPUT"
+    assert "UTF-8 JSON manifest" in str(verify_binary.value)

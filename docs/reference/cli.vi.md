@@ -27,7 +27,7 @@ Parser còn nhận mười một **lệnh expansion** không nằm trong danh m�
 - `--json`: envelope JSON Schema v1 một document, zero ANSI hay spinner. Luôn ghi đè `--format`.
 - `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (mặc định `50` trong bảng Rich; `--json` không bao giờ cắt), `--compact`, `--no-color` / `NO_COLOR`.
 - `--lang {en,vi}` (hoặc `GFT_LANG`): bản địa hóa `error.message` và `warnings`; `error.code`, exit code và khóa dữ liệu không bao giờ đổi.
-- `gft queue` luôn in document JSON riêng (`queue_schema_version: 1`) và không nhận `--json`, `--format` hay cờ trình bày.
+- `gft queue` và `gft plugin` nhận `--json` và in cùng envelope v1 như mọi lệnh khác. Payload của queue, gồm `queue_schema_version: 1`, nằm dưới `data.result`, còn `data.action` cho biết action; nếu không có `--json` trên terminal thì cả hai in bảng. Cả hai không nhận `--format`, cờ trình bày hay `--lang`.
 - Các lệnh frontend `check`, `queue`, `profile`, `skill`, `plugin`, `commands` và `examples` có parser riêng: chúng không nhận `--lang`, và truyền nó (hoặc cờ nào chúng không định nghĩa) thoát `2`. Nhãn cột giữ tiếng Anh.
 - Lỗi usage vẫn là envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, thoát `2`.
 

@@ -27,7 +27,7 @@ The parser additionally accepts eleven **expansion commands** that are not part 
 - `--json`: single-document JSON Schema v1 envelope, zero ANSI or spinner output. Always overrides `--format`.
 - `--format plain|rich|json|auto`, `--theme cyan|violet|ocean|mono`, `--width 40..1000`, `--rows 1..100000` (default `50` in Rich tables; `--json` never truncates), `--compact`, `--no-color` / `NO_COLOR`.
 - `--lang {en,vi}` (or `GFT_LANG`): localizes `error.message` and `warnings`; `error.code`, exit codes, and data keys never change.
-- `gft queue` always prints its own JSON document (`queue_schema_version: 1`) and does not accept `--json`, `--format`, or presentation flags.
+- `gft queue` and `gft plugin` accept `--json` and print the same v1 envelope as every other command. The queue payload, including `queue_schema_version: 1`, sits under `data.result`, and `data.action` names the action; without `--json` on a terminal both print a table instead. Neither accepts `--format`, presentation flags, or `--lang`.
 - The frontend commands `check`, `queue`, `profile`, `skill`, `plugin`, `commands`, and `examples` have their own parsers: they do not accept `--lang`, and passing it (or any other flag they do not define) exits `2`. Column labels stay in English.
 - A usage error is still an envelope: `ok: false`, `command: null`, `data: null`, `error.code: "INVALID_INPUT"`, exit `2`.
 

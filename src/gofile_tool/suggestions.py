@@ -32,7 +32,9 @@ SUGGESTIONS: dict[str, str] = {
         "Check the account token, permissions, and content ID; an HTTP 401 does not "
         "confirm whether the content ID exists."
     ),
-    "NOT_FOUND": "Verify the content ID; it may have been deleted or never existed.",
+    "NOT_FOUND": (
+        "Confirm the ID or path exists; it may have been deleted, mistyped, or never created."
+    ),
     "PREMIUM_REQUIRED": (
         "Gofile gates this operation by account tier; use an account with the required "
         "entitlement or choose a supported operation."

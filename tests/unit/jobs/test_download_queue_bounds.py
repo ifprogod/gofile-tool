@@ -37,7 +37,7 @@ def test_queue_jobs_bound_is_shared_by_run_and_drain(tmp_path: Path, capsys: Any
     # Non-execution actions never reach the validator.
     code, payload = call(["list", "--queue-dir", str(tmp_path), "--jobs", "0"])
     assert code == 0
-    assert payload["data"] == []
+    assert payload["data"] == {"queue_schema_version": 1, "action": "list", "result": []}
 
     dq._validate_jobs(1)
     dq._validate_jobs(dq.MAX_DRAIN_JOBS)
@@ -88,3 +88,71 @@ def test_job_status_is_lockless_while_writer_holds_journal(tmp_path):
         snap = job_status(real)
         assert snap["version"] == 1
         assert snap["files"]["a.bin"]["state"] == "pending"
+
+
+def test_queue_emits_envelope_v1_and_renders_a_terminal_table(tmp_path, capsys, monkeypatch):
+    """`gft queue` honours `--json`, keeps envelope v1, and prints a table on a terminal."""
+    envelope = {
+        "schema_version",
+        "ok",
+        "command",
+        "data",
+        "error",
+        "warnings",
+    }
+    rc = dq.main(["list", "--queue-dir", str(tmp_path / "q"), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert set(payload) == envelope
+    assert payload["command"] == "queue"
+    assert payload["schema_version"] == "1"
+
+    rc = dq.main(["add", "abc12345", "--queue-dir", str(tmp_path / "q"), "--json"])
+    added = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert added["data"]["action"] == "add"
+    assert added["data"]["result"]["status"] == "queued"
+
+    # Human modes: a table for `list`, key/value lines for other actions, and a
+    # one-line diagnostic on stderr for failures.
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    rc = dq.main(["list", "--queue-dir", str(tmp_path / "q")])
+    out = capsys.readouterr()
+    assert rc == 0
+    assert "abc12345" in out.out and "1 job" in out.out
+
+    rc = dq.main(["add", "def67890", "--queue-dir", str(tmp_path / "q")])
+    out = capsys.readouterr()
+    assert rc == 0
+    assert "status: queued" in out.out
+
+    rc = dq.main(["status", "zzz", "--queue-dir", str(tmp_path / "q")])
+    out = capsys.readouterr()
+    assert rc == 2
+    assert out.err.startswith("INVALID_INPUT: ")
+    assert out.out == ""
+
+    empty = tmp_path / "empty"
+    rc = dq.main(["list", "--queue-dir", str(empty)])
+    assert rc == 0
+    assert "No queued download jobs." in capsys.readouterr().out
+
+
+def test_queue_human_renderers_cover_scalar_payloads(tmp_path, capsys, monkeypatch):
+    """A non-mapping payload and a job list are both printable without JSON."""
+    import io
+
+    from gofile_tool.jobs.download_queue import cli as queue_cli
+
+    stream = io.StringIO()
+    queue_cli._render_key_values("queued", stream)
+    assert stream.getvalue() == "queued\n"
+
+    stream = io.StringIO()
+    queue_cli._render_job_table({"not": "a list"}, stream)
+    assert "No queued download jobs." in stream.getvalue()
+
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    rc = dq.main(["list", "--queue-dir", str(tmp_path / "absent")])
+    assert rc == 0
+    assert "No queued download jobs." in capsys.readouterr().out

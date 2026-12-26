@@ -170,6 +170,28 @@ def _keygen_audit_signing_key(args: Namespace) -> dict[str, Any]:
     }
 
 
+def _read_manifest(path: Path, command: str) -> dict[str, Any]:
+    """Load a UTF-8 JSON manifest, naming the real problem instead of a codec error."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"{command} expects a UTF-8 JSON manifest; {path} is not UTF-8 text "
+            "(sign `gft pack`/`gft archive` manifests, or wrap the file in one)",
+        ) from None
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as cause:
+        raise GofileError(
+            "SCHEMA_ERROR",
+            f"Manifest is not valid JSON ({cause.msg} at line {cause.lineno} column {cause.colno})",
+        ) from None
+    if not isinstance(payload, dict):
+        raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
+    return payload
+
+
 def run_sign_command(args: Namespace) -> dict[str, Any]:
     """Sign a JSON manifest file in place (or to `-o`) with an Ed25519 private key."""
     from gofile_tool.transfers.signing import sign_manifest
@@ -180,9 +202,7 @@ def run_sign_command(args: Namespace) -> dict[str, Any]:
     src = Path(args.target).resolve()
     if not src.is_file():
         raise GofileError("NOT_FOUND", f"Manifest file not found: {src}")
-    payload = json.loads(src.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
+    payload = _read_manifest(src, "sign")
     signed = sign_manifest(payload, priv)
     dst = Path(args.out).resolve() if args.out and args.out != "." else src
     # In-place signing is the default; a separate -o target needs --force to replace an existing
@@ -209,8 +229,6 @@ def run_verify_sig_command(args: Namespace) -> dict[str, Any]:
     src = Path(args.target).resolve()
     if not src.is_file():
         raise GofileError("NOT_FOUND", f"Manifest file not found: {src}")
-    payload = json.loads(src.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
-        raise GofileError("SCHEMA_ERROR", "Manifest root must be a JSON object")
+    payload = _read_manifest(src, "verify-sig")
     res = verify_manifest(payload, pub)
     return {"ok": True, "path": str(src), **res}

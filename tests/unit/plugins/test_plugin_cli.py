@@ -56,13 +56,13 @@ def test_plugin_install_then_verify_roundtrip(
     assert not any(item["name"] == "demo" for item in payload["data"]["plugins"])
 
 
-def test_plugin_install_missing_file_exits_with_invalid_input(
+def test_plugin_install_missing_file_reports_not_found(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     code, payload = _run(capsys, "install", str(tmp_path / "ghost.py"))
-    assert code == 2
+    assert code == 3
     assert payload["ok"] is False
-    assert payload["error"]["code"] == "INVALID_INPUT"
+    assert payload["error"]["code"] == "NOT_FOUND"
 
 
 def test_plugin_unknown_subcommand_is_invalid_input(
@@ -107,3 +107,53 @@ def test_plugin_invalid_arguments_do_not_echo_secrets(
     dump = json.dumps(payload)
     assert secret not in dump
     assert "--help" in payload["error"]["message"]
+
+
+def test_plugin_accepts_json_flag_and_renders_lists_on_a_terminal(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`--json` is part of the global contract; a terminal gets a table instead."""
+    code, payload = _run(capsys, "list", "--json")
+    assert code == 0 and payload["command"] == "plugin"
+
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    code = plugin_cli.main(["list"])
+    out = capsys.readouterr()
+    assert code == 0
+    assert "NAME" in out.out and "plugin(s)" in out.out
+
+    code = plugin_cli.main(["install", str(tmp_path / "missing.py")])
+    out = capsys.readouterr()
+    assert code == 3
+    assert out.err.startswith("NOT_FOUND: Plugin file not found:")
+    assert out.out == ""
+
+
+def test_plugin_install_reports_a_missing_file_as_not_found(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code, payload = _run(capsys, "install", str(tmp_path / "absent.py"))
+    assert code == 3
+    assert payload["error"]["code"] == "NOT_FOUND"
+    assert "absent.py" in payload["error"]["message"]
+
+
+def test_plugin_human_renderers_cover_install_and_scalar_payloads(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`verify` and `install` print key/value lines; a scalar payload still prints."""
+    plugin = tmp_path / "demo.py"
+    plugin.write_text("# plugin\n", encoding="utf-8")
+    plugin_cli.main(["install", str(plugin), "--json"])
+    capsys.readouterr()
+
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    assert plugin_cli.main(["verify"]) == 0
+    verified = capsys.readouterr().out
+    assert "ok: True" in verified and "results:" in verified
+
+    import io
+
+    stream = io.StringIO()
+    plugin_cli._render_human("verify", "done", stream)
+    assert stream.getvalue() == "done\n"

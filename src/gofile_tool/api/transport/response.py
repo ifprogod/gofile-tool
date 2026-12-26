@@ -146,9 +146,8 @@ def _error_hint(r: Any, status: Optional[str]) -> str:
         )
     if status == "error-notFound" or (status is None and r.status_code == 404):
         return (
-            "; the service has nothing at that ID. The same answer covers a mistyped or deleted "
-            "ID and a folder the expiry policy already emptied — open https://gofile.io/d/CONTENT_ID "
-            "to check it by hand, and `gft tree --json` to see what the current token can still reach"
+            "; the service has nothing at that ID — mistyped, deleted, or emptied by the expiry "
+            "policy; `gft tree --json` shows what the current token can still reach"
         )
     if status in ("error-field", "error-contentsId", "error-tags"):
         return (

@@ -95,7 +95,7 @@ def install_plugin(source: str) -> dict[str, Any]:
     """Pin `source` into the allowlist; re-installing refreshes the pin for that path."""
     src = Path(source).expanduser()
     if not src.is_file():
-        raise GofileError("INVALID_INPUT", f"Plugin file not found: {source}")
+        raise GofileError("NOT_FOUND", f"Plugin file not found: {source}")
     resolved = str(src.resolve())
     digest = sha256_file(src)
     entries = [item for item in load_allowlist() if item["path"] != resolved]

@@ -213,7 +213,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     envelope: dict[str, Any] = {
         "schema_version": "1",
         "ok": False,
-        "command": "check-downloads",
+        "command": "check",
         "data": None,
         "error": None,
         "warnings": [],
