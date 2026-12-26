@@ -53,8 +53,8 @@ def test_export_token_missing_directory(tmp_path):
     envelope, code, _ = engine.run(
         ["upload", "fixture", "--export-token", str(tmp_path / "missing" / "token")]
     )
-    assert code == 2
-    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert code == 3
+    assert envelope["error"]["code"] == "NOT_FOUND"
     assert "not found" in envelope["error"]["message"].lower()
     assert str(tmp_path / "missing" / "token") in envelope["error"]["message"]
 
@@ -62,8 +62,8 @@ def test_export_token_missing_directory(tmp_path):
 def test_permission_denied_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "open", Mock(side_effect=PermissionError(13, "Permission denied")))
     envelope, code, _ = engine.run(["upload", "fixture", "--export-token", str(tmp_path / "t")])
-    assert code == 2
-    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert code == 6
+    assert envelope["error"]["code"] == "FILESYSTEM_ERROR"
     assert envelope["error"]["message"].startswith("Permission denied")
 
 

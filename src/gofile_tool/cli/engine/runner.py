@@ -130,12 +130,12 @@ def _map_exception(cause: Exception) -> GofileError:
         )
     if isinstance(cause, FileNotFoundError):
         return GofileError(
-            "INVALID_INPUT",
+            "NOT_FOUND",
             "File or directory not found: " + str(cause.filename or cause),
         )
     if isinstance(cause, PermissionError):
         return GofileError(
-            "INVALID_INPUT",
+            "FILESYSTEM_ERROR",
             "Permission denied: " + str(cause.filename or cause),
         )
     if isinstance(cause, NotADirectoryError):

@@ -126,7 +126,7 @@ def test_token_file_rejects_symlink_and_public_permissions(tmp_path, monkeypatch
 def test_token_sources_conflict_before_side_effect(tmp_path):
     output = tmp_path / "out"
     env, code, _ = engine.run(["login", "--token-file", "unused", "--export-token", str(output)])
-    assert code == 2 and not output.exists()
+    assert code == 3 and not output.exists()
 
 
 def test_supervisor_hidden_prompt_sends_token_only_via_worker_stdin(monkeypatch, capsys, tmp_path):
