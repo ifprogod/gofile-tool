@@ -12,6 +12,7 @@ pytest.importorskip("mcp")
 
 from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
 
+from gofile_tool.errors import GofileError  # noqa: E402
 from gofile_tool.integrations.mcp import launcher, launcher_policy, server  # noqa: E402
 
 # --------------------------------------------------------------------------------------
@@ -263,3 +264,47 @@ def test_launcher_enables_dns_rebinding_protection_for_every_loopback_bind(
     assert isinstance(security, TransportSecuritySettings)
     assert security.enable_dns_rebinding_protection is True
     assert capsys.readouterr().err == ""
+
+
+def test_launcher_policy_redacts_credentials_from_startup_errors() -> None:
+    """A startup error must never echo a bearer token, a token= pair, or proxy userinfo."""
+    assert launcher_policy.redact("Bearer abcdef1234567890") == "Bearer <redacted>"
+    assert launcher_policy.redact("token=SECRETVALUE rejected") == "token=<redacted> rejected"
+    assert launcher_policy.redact("password: hunter2 rejected") == "password=<redacted> rejected"
+    assert launcher_policy.redact("http://user:pass@proxy:8080 refused") == (
+        "http://<redacted>@proxy:8080 refused"
+    )
+    # Diagnostics that merely mention the word stay readable: no separator, no secret.
+    for plain in (
+        "--http-token-file: token file must not be a symlink",
+        "GFT_MCP_HTTP_TOKEN must be 1..8192 printable ASCII characters",
+        "Invalid MCP policy: --port must be between 1 and 65535",
+    ):
+        assert launcher_policy.redact(plain) == plain
+
+
+def test_launcher_startup_failure_prints_redacted_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The `_build_server` failure path reports the reason without the resolved secret."""
+    secret = "ghp_" + "s" * 32
+    monkeypatch.setenv("GFT_MCP_HTTP_TOKEN", secret)
+
+    def _refuse(*args: Any, **kwargs: Any) -> Any:
+        raise GofileError("AUTH_REQUIRED", f"client refused token={secret}")
+
+    monkeypatch.setattr(launcher, "_build_server", _refuse)
+    code = launcher.main(
+        [
+            "--transport",
+            "streamable-http",
+            "--read-root",
+            str(tmp_path),
+            "--max-plan-files",
+            "10",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert secret not in captured.err
+    assert "token=<redacted>" in captured.err

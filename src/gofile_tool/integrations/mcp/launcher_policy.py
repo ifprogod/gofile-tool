@@ -34,6 +34,27 @@ _SDK_LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 _HOST_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 
+# Credential-shaped fragments that must never reach stderr: a bearer header echoed by an
+# exception, a `token=`/`password=` pair, or proxy userinfo. Ordinary prose such as
+# "token file must not be a symlink" has no separator, so it survives unchanged.
+_SECRET_TEXT = (
+    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}"), "Bearer <redacted>"),
+    (re.compile(r"(?i)\b(token|password|passphrase|secret)\s*[=:]\s*\S+"), r"\1=<redacted>"),
+    (re.compile(r"://[^/\s:@]+:[^/\s@]+@"), "://<redacted>@"),
+)
+
+
+def redact(message: str) -> str:
+    """Return `message` with credential-shaped fragments replaced by ``<redacted>``.
+
+    Startup failures are printed so an operator can fix scopes, roots, or tokens, but
+    the resolved secret must never be echoed: the policy layer is the only place that
+    reads it, and the same text is what a bug report would paste.
+    """
+    for pattern, replacement in _SECRET_TEXT:
+        message = pattern.sub(replacement, message)
+    return message
+
 
 # (flag, low, high, low_is_inclusive)
 _BOUNDS: tuple[tuple[str, float, float, bool], ...] = (

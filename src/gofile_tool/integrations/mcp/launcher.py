@@ -24,6 +24,7 @@ from .launcher_policy import (
     _preflight_bind,
     _Server,
     _transport_security,
+    redact,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
@@ -357,7 +358,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
     error, (http_policy, http_bearer) = _policy(args)
     if error:
-        print(f"Invalid MCP policy: {error}", file=sys.stderr)
+        print(f"Invalid MCP policy: {redact(error)}", file=sys.stderr)
         return 2
     try:
         server = _build_server(args)
@@ -367,7 +368,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except (GofileError, OSError) as exc:
         # Startup failures are operator configuration, never remote content: report the
         # reason so missing scopes, roots, or tokens can be fixed.
-        print(f"Invalid MCP policy: {exc}", file=sys.stderr)
+        print(f"Invalid MCP policy: {redact(str(exc))}", file=sys.stderr)
         return 2
     if args.list_tools:
         return _list_tools(server)

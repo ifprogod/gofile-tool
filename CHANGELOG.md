@@ -296,6 +296,28 @@ for it yet. Nothing here has been promoted to a release.
   `support-bundle` and drops a duplicated "and"; the landing counters and `docs/index.{md,vi.md}`
   badge move to `3569`.
 
+### Fixed
+
+- **`--proxy socks5://` reported as broken is stale (PR #176):** issue #162 is closed as already
+  implemented. `PySocks>=1.7.1,<2` ships as a core runtime dependency, `tests/fixtures/proxy.py`
+  serves a real SOCKS5 fixture that `tests/integration/test_simulator.py` drives end to end, and a
+  dead proxy port now surfaces as `NETWORK_ERROR` (connection error) rather than an opaque failure.
+  `docs/ROADMAP.{md,vi.md}` lists it under closed items instead of the help-wanted list.
+
+### Security
+
+- **docutils security pin (PR #176):** the release toolchain lock
+  (`constraints/release-py313-linux.{in,txt}`) moves `docutils` from `0.23` to `0.23.1`, the first
+  release that fixes GHSA-c3cf-rq9c-2hg9 (CVE-2026-144963, high) and GHSA-v94f-35v7-v735
+  (CVE-2026-144966); the pin is stated in the input file because Dependabot tracks it there, and
+  `pip install --require-hashes -r constraints/release-py313-linux.txt` still resolves.
+- **MCP startup diagnostics redact credentials (PR #176):** the launcher prints why a policy or
+  server startup failed, which is how an operator finds a missing scope, root, or token. That text
+  now passes through `launcher_policy.redact`, so a bearer value, a `token=`/`password=` pair, or
+  proxy userinfo is replaced with `<redacted>` before it reaches stderr, while ordinary prose such as
+  "token file must not be a symlink" stays readable. `SECURITY.md` records how both open CodeQL
+  `high` alerts were triaged.
+
 ## 0.2.6 — 2026-12-25
 
 ### Added

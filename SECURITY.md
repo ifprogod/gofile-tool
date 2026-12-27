@@ -9,6 +9,16 @@ Never post live tokens, passphrases, private keys, or private content URLs in a 
 Please allow up to 7 days for an initial reply; the advisory thread is the channel for follow-up.
 Only the latest released version receives security fixes.
 
+## Static-analysis triage (CodeQL, `2026-12-20`)
+
+Two `high` alerts are open on the default branch; both are resolved here rather than left
+unexplained. Every other CodeQL finding is closed.
+
+| Alert | Location | Resolution |
+|---|---|---|
+| `py/clear-text-logging-sensitive-data` | `integrations/mcp/launcher.py` startup errors | Startup diagnostics are printed so an operator can fix scopes, roots, or tokens, but the text now passes through `launcher_policy.redact`, which replaces bearer values, `token=`/`password=` pairs, and proxy userinfo with `<redacted>` before anything reaches stderr (`tests/unit/integrations/mcp/test_mcp_launcher_preflight.py`). |
+| `py/path-injection` | `transfers/upload.py` (upload source sizing) | Not a defect in this tool: reading the path the operator names on the command line *is* the upload, exactly as `scp` or `curl -T` do. Upload sources are read through the anchored descriptor + `O_NOFOLLOW` layer, and the MCP surface only accepts paths inside `--read-root` (`integrations/mcp/policy.py: allowed_path`). |
+
 ## 1. Core security protections implemented and tested
 
 - **POSIX descriptor anchoring and `O_NOFOLLOW`**: upload sources and download destinations use anchored directory file descriptors and `O_NOFOLLOW` (`filesystem/store/store.py`) so a concurrent parent-prefix replacement cannot redirect reads or writes outside the target root. Leaf symlinks, hardlinks, FIFOs, and device nodes are rejected before truncation. The destination directory must be owned by the current user and not group/world writable (`UNSAFE_PATH`).

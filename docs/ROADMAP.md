@@ -134,9 +134,14 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   - [#159](https://github.com/ifprogod/gofile-tool/issues/159) — platform-correct user directories (`~/Library` on macOS, Known Folders on Windows) with a one-time migration.
   - [#160](https://github.com/ifprogod/gofile-tool/issues/160) — filesystem conformance matrix (NFS, SMB, FUSE, exFAT, case-insensitive APFS, read-only HOME) driven by a stdlib capability probe.
   - [#161](https://github.com/ifprogod/gofile-tool/issues/161) — multi-arch container images (`linux/amd64` + `linux/arm64`) with per-architecture offline verification.
-  - [#162](https://github.com/ifprogod/gofile-tool/issues/162) — `--proxy socks5://` is accepted by validation but no SOCKS extra ships, so the failure is opaque. Marked **good first issue**.
   - [#163](https://github.com/ifprogod/gofile-tool/issues/163) — free-threaded CPython 3.14t, FreeBSD, and a runtime soak harness.
 - **Refresh the ecosystem snapshot** in the [Gofile project list](ecosystem/gofile-projects.md) when major changes land.
+- **Closed as already implemented ([#162](https://github.com/ifprogod/gofile-tool/issues/162)):** the SOCKS
+  concern no longer applies. `PySocks>=1.7.1,<2` is a core runtime dependency (`pyproject.toml`), so
+  `--proxy socks5://` / `socks5h://` reaches the network through urllib3's SOCKS transport;
+  `tests/fixtures/proxy.py` serves a real SOCKS5 fixture and
+  `tests/integration/test_simulator.py` exercises it end to end. A dead proxy port now fails as
+  `NETWORK_ERROR` (connection error), not as a missing-dependency error.
 
 ## Priority 3, Features
 

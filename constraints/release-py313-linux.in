@@ -9,3 +9,7 @@
 -r quality-py313-linux.in
 twine==7.0.0
 cyclonedx-bom==9.0.2
+# Transitive pin, stated here because Dependabot tracks this input: readme-renderer (via
+# twine) allows docutils>=0.21.2, and 0.23.1 is the first release that fixes
+# GHSA-c3cf-rq9c-2hg9 (CVE-2026-144963, high) and GHSA-v94f-35v7-v735 (CVE-2026-144966).
+docutils==0.23.1
