@@ -57,6 +57,10 @@ _HELP_DESCRIPTIONS = {
     "job-reconcile": "Reconcile uncertain inflight upload records against remote metadata.",
     "clean-locks": "Preview idle GFT lockfiles; remove them only when --apply is specified.",
     "history": "Look up which job uploaded a file and what its remote content id is.",
+    "state": (
+        "Inventory the local state gft keeps (journals, queue, locks, cache, profiles, policy) "
+        "without opening a client, reading a token, or creating anything."
+    ),
     "daemon": "Run a long-lived loop of scheduled commands from a config file with a JSONL journal; stops cleanly on SIGTERM.",
     "cleanup": (
         "Preview or remove orphaned gft-download-check-* temporary directories left by a "

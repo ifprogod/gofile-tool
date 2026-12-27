@@ -99,6 +99,7 @@ def test_fish_completion_covers_commands_and_flags_for_all_entrypoints():
             "mcp",
             "commands",
             "examples",
+            "state",
         ]
     )
     expected_flags = {flag for action in build_parser()._actions for flag in action.option_strings}

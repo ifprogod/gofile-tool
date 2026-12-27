@@ -100,12 +100,15 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   giờ chặn pull request hay deploy.
 - **#174:** `tools/quality/link-ignore.txt` giữ những link mà tài liệu đã ghi nhận là chết ra khỏi
   danh sách lỗi của crawl, báo chúng là documented, và nêu tên mục nào phân giải lại được.
+- **#154:** `gft state` — kiểm kê chỉ-đọc trạng thái cục bộ mà một lần bảo trì sẽ chạm tới
+  (journal job, hàng đợi, khóa, cache blob, profiles, allowlist plugin, policy) kèm số mục, số byte,
+  thời điểm sửa mới nhất, số symlink bị bỏ qua và cờ cắt bớt; lệnh không mở client, không đọc token,
+  báo lần duyệt bị chặn là truncated và dừng ở `MAX_ENTRIES` mỗi root.
 - Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
-- Việc mới mở ngày 2026-12-20, chưa bắt đầu: **#153** (ratchet độ phủ tiếng Việt cho message runtime:
-  297/443 message tĩnh và toàn bộ 184 message dạng template chưa có bản dịch), **#154** (`gft state`
-  kiểm kê trạng thái cục bộ chỉ-đọc) và **#155** (sự kiện tiến trình `--stream-json` cho mọi lệnh
-  truyền tải dài).
+- Việc mới mở ngày 2026-12-20: **#153** (ratchet độ phủ tiếng Việt cho message runtime: 297/443
+  message tĩnh và toàn bộ 184 message dạng template chưa có bản dịch) và **#155** (sự kiện tiến trình
+  `--stream-json` cho mọi lệnh truyền tải dài) chưa bắt đầu; **#154** đã xong.
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 

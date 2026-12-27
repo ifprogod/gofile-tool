@@ -156,6 +156,10 @@ def dispatch(argv: Sequence[str]) -> Optional[int]:
         from gofile_tool.cli.mcp_cli import mcp_main
 
         return mcp_main(argv[1:])
+    if argv and frontend_command(argv[0]) == "state":
+        from gofile_tool.cli.local_state import state_main
+
+        return state_main(argv[1:])
     if argv and frontend_command(argv[0]) == "plugin":
         from gofile_tool.plugins.cli import main as plugin_main
 

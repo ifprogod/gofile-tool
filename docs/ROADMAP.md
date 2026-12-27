@@ -100,12 +100,15 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   that never gates a pull request or a deploy.
 - **#174:** `tools/quality/link-ignore.txt` keeps links the docs already record as dead out of the
   crawl's failure list, reports them as documented, and names any that resolve again.
+- **#154:** `gft state` — read-only inventory of the local state a maintenance run would touch
+  (job journals, queue, locks, blob cache, profiles, plugin allowlist, policy) with entry, byte,
+  newest-mtime, skipped-symlink, and truncation counts; it opens no client, reads no token, files a
+  truncated walk as truncated, and stops at `MAX_ENTRIES` per root.
 - Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
-- New follow-ups filed 2026-12-20, none started: **#153** (Vietnamese coverage ratchet for runtime
-  messages: 297 of 443 static and all 184 templated messages have no entry yet), **#154**
-  (`gft state` read-only local-state inventory) and **#155** (`--stream-json` progress events for
-  every long-running transfer command).
+- New follow-ups filed 2026-12-20: **#153** (Vietnamese coverage ratchet for runtime messages:
+  297 of 443 static and all 184 templated messages have no entry yet) and **#155** (`--stream-json`
+  progress events for every long-running transfer command) are not started; **#154** is shipped.
 
 ## Priority 1, Releases and reliability
 

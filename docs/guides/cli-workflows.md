@@ -24,7 +24,7 @@ Discovery is 100% offline (`data.network_access` is `false`) and never creates n
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `state`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (compatibility notice only; Tor is never managed) |
 
 The parser also accepts eleven expansion commands that the catalogue does not list: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). See [section 8](#8-backup-jobs-storage-plugins-control-plane-envelopes-and-web-console).
@@ -237,6 +237,20 @@ gft history --root /srv/gft/jobs --size 4718592 --sha256 HEX --limit 5 --json
 - SQLite journals are opened `mode=ro`, JSON snapshots are only decoded; the command never takes a writer lock, never repairs, and never deletes.
 - The walk stops at depth `4`, skips vendor directories (`node_modules`, `.venv`, `__pycache__`, ...) and refuses symlinked journals; corrupt, locked, or foreign journals are listed under `journals_skipped` with a reason instead of failing the query.
 - Matches carry the journal path, backend, job-relative `path`, `state`, `file_id`, both digests, `size`, and the journal modification time, newest journal first.
+
+### What is on this machine before I run anything? (`gft state`)
+
+`gft state` is the read-only answer to "what would `cleanup`, `queue drain`, `cache`, or `clean-locks` touch?" It opens no client, reads no token, and creates nothing — a fresh machine reads all-missing instead of failing:
+
+```bash
+gft state --format plain                            # table: kind, entries, bytes, path
+gft state --queue-dir ./queue --job-dir ./jobs --json
+```
+
+- Roots: upload job journals (`--job-dir`, default `$XDG_STATE_HOME/gofile-tool/jobs`), the persistent download queue (`--queue-dir`, listed only when you name it), lock directories (`--lock-dir`, default the cache `download-checks` directory), the blob cache (`--cache-dir`, default `$XDG_CACHE_HOME/gofile-tool/blobs`), the profiles file, the plugin allowlist, and the policy file.
+- Each root reports `exists`, `entries`, `bytes`, `newest` (epoch seconds of the newest file), `symlinks` (counted, never followed), and `truncated`. `totals` adds `roots`, `missing`, `entries`, `bytes`, and `truncated`.
+- The walk stops at `MAX_ENTRIES` (`200,000`) per root, so a mistaken `--job-dir $HOME` cannot turn an inspection into a filesystem scan; a capped walk says `truncated: true` instead of reporting a short count as if it were complete.
+- A root that is a symlink is reported as `symlink: true` with zero entries: `gft state` never follows a link out of the directory you named.
 
 ### One process, many schedules (`gft daemon`)
 

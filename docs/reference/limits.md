@@ -41,6 +41,7 @@ listing that large are still collected.
 | `MAX_BATCH_TARGETS` | 1,000,000 | `cli/extended_commands/schema.py` | Targets accepted by one `gft batch` invocation. |
 | `MAX_DISPLAY_FILES` | 50 | `cli/output.py` | Default rows of a Rich table (`--rows`); `--json` output is never truncated. |
 | `MAX_CONFIG` | 16 MiB | `cli/profiles/model.py` | Size ceiling of the profiles configuration file. |
+| `MAX_ENTRIES` | 200,000 | `cli/local_state.py` | Directory entries `gft state` walks per root before it reports the walk as truncated. |
 | `_SUMMARY_LIMIT` | 200 | `errors.py` | Default character limit of `error_summary`. |
 
 ## 4. Control plane and filesystem

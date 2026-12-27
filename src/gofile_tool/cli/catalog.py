@@ -71,6 +71,7 @@ GROUPS = {
         "mcp",
         "link-info",
         "update-check",
+        "state",
     ),
     "legacy": ("stop-tor",),
 }

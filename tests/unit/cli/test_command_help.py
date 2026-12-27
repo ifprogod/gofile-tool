@@ -40,6 +40,16 @@ def test_help_alias_and_both_entry_forms():
     assert help_text_for_argv(["info", "CODE"]) is None
 
 
+def test_state_help_lists_its_roots_options_and_nothing_else():
+    text = help_text_for_argv(["help", "state"])
+    assert text is not None
+    assert "usage: gft state" in text
+    for flag in ("--job-dir", "--queue-dir", "--lock-dir", "--cache-dir", "--json"):
+        assert flag in text, flag
+    assert "--folder-id" not in text
+    assert "--token-file" not in text
+
+
 @pytest.mark.parametrize("command", sorted(set(COMMANDS + EXTENDED_COMMANDS)))
 def test_every_command_has_focused_help(command):
     text = command_help_text(command)

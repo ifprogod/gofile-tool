@@ -105,6 +105,10 @@ def _shell(snippet: str, bash_syntax: bool) -> list[str]:
                         from gofile_tool.jobs.download_queue import queue_parser
 
                         queue_parser().parse_args(arguments[1:])
+                    elif arguments and arguments[0] in ("state",):
+                        from gofile_tool.cli.local_state import state_parser
+
+                        state_parser().parse_args(arguments[1:])
                     elif arguments and arguments[0] in ("skill", "sk"):
                         from gofile_tool.cli.skill_cli import skill_parser
 

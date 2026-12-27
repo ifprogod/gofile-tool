@@ -25,7 +25,7 @@ gft help skill
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `state`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (chỉ trả thông báo tương thích, không quản lý Tor) |
 
 Parser còn nhận mười một lệnh mở rộng không có trong bảng trên: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
@@ -242,6 +242,20 @@ gft history --root /srv/gft/jobs --size 4718592 --sha256 HEX --limit 5 --json
 - Journal SQLite được mở `mode=ro`, snapshot JSON chỉ được giải mã; lệnh không bao giờ lấy writer lock, không sửa và không xóa gì.
 - Bước quét dừng ở độ sâu `4`, bỏ qua thư mục vendor (`node_modules`, `.venv`, `__pycache__`, ...) và từ chối journal là symlink; journal hỏng, bị khóa hoặc lạ được liệt kê trong `journals_skipped` kèm lý do thay vì làm hỏng truy vấn.
 - Mỗi kết quả mang đường dẫn journal, backend, `path` tương đối trong job, `state`, `file_id`, cả hai digest, `size` và thời điểm sửa journal, journal mới nhất trước.
+
+### Máy này đang giữ gì trước khi tôi chạy lệnh? (`gft state`)
+
+`gft state` là câu trả lời chỉ-đọc cho câu hỏi "`cleanup`, `queue drain`, `cache` hay `clean-locks` sẽ chạm vào cái gì?". Lệnh không mở client, không đọc token và không tạo gì — trên máy mới mọi root đều hiện `missing` thay vì lỗi:
+
+```bash
+gft state --format plain                            # bảng: kind, entries, bytes, path
+gft state --queue-dir ./queue --job-dir ./jobs --json
+```
+
+- Các root: journal job upload (`--job-dir`, mặc định `$XDG_STATE_HOME/gofile-tool/jobs`), hàng đợi download bền (`--queue-dir`, chỉ liệt kê khi được nêu), thư mục khóa (`--lock-dir`, mặc định là thư mục `download-checks` trong cache), cache blob (`--cache-dir`, mặc định `$XDG_CACHE_HOME/gofile-tool/blobs`), file profiles, allowlist plugin và file policy.
+- Mỗi root báo `exists`, `entries`, `bytes`, `newest` (epoch của file mới nhất), `symlinks` (đếm nhưng không đi theo) và `truncated`. Khối `totals` cộng thêm `roots`, `missing`, `entries`, `bytes` và `truncated`.
+- Lần duyệt dừng ở `MAX_ENTRIES` (`200.000`) mỗi root, nên một `--job-dir $HOME` nhầm không thể biến việc kiểm kê thành quét cả ổ đĩa; lần duyệt bị chặn ghi `truncated: true` thay vì báo số thiếu như thể đã đủ.
+- Root là symlink được báo `symlink: true` với 0 mục: `gft state` không bao giờ đi theo link ra khỏi thư mục bạn chỉ định.
 
 ### Một tiến trình, nhiều lịch (`gft daemon`)
 

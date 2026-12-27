@@ -28,6 +28,7 @@ FRONTEND_NAMES = (
     "mcp",
     "commands",
     "examples",
+    "state",
 )
 
 

@@ -16,6 +16,16 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
+- **`gft state` — read-only local-state inventory (PR #177, issue #154):**
+  `gft state` reports every root a maintenance command would touch — upload job
+  journals (`--job-dir`), the persistent download queue (`--queue-dir`, listed only
+  when named), lock directories (`--lock-dir`), the blob cache (`--cache-dir`), the
+  profiles file, the plugin allowlist, and the policy file — with `exists`, `entries`,
+  `bytes`, `newest`, skipped `symlinks`, and `truncated` per root plus a `totals`
+  block. It opens no client, reads no token, and creates nothing, so a machine that
+  has never logged in reports all-missing instead of failing; symlinked roots are
+  never followed, and the walk stops at `MAX_ENTRIES` (`200,000`) per root and says
+  `truncated: true` rather than reporting a short count as complete.
 - **Container image publishing (PR #142):** `.github/workflows/docker-publish.yml`
   builds the root `Dockerfile` from the tag commit on every `v*` tag, refuses a tag that
   disagrees with `pyproject.toml`, smoke-tests the image offline

@@ -77,6 +77,10 @@ def command_help_text(command: str) -> str:
         from gofile_tool.plugins.cli import plugin_parser
 
         return plugin_parser().format_help()
+    if command == "state":
+        from gofile_tool.cli.local_state import state_parser
+
+        return state_parser().format_help()
     canonical = ALIASES.get(command, command)
     all_commands = set(COMMANDS + EXTENDED_COMMANDS + list(ALIASES))
     if canonical not in all_commands:
@@ -161,6 +165,7 @@ def _help_example(command: str) -> str:
         "clean-locks": "gft clean-locks ./downloads --apply --json",
         "history": "gft history ./big.iso --root ~/.local/state/gofile-tool --json",
         "webui": "gft webui --root ~/.local/state/gofile-tool",
+        "state": "gft state --queue-dir ./queue --json",
         "cleanup": "gft cleanup --apply --json",
         "sync": "gft sync ./dataset --folder-id FOLDER_ID --token-file ./account.token",
         "pack-upload": "gft pack-upload ./huge.iso --chunk-size 64MiB --token-file ./account.token",

@@ -39,6 +39,7 @@ lớn như vậy vẫn bị thu thập.
 | `MAX_BATCH_TARGETS` | 1.000.000 | `cli/extended_commands/schema.py` | Số đích một lần gọi `gft batch` chấp nhận. |
 | `MAX_DISPLAY_FILES` | 50 | `cli/output.py` | Số dòng mặc định của bảng Rich (`--rows`); output `--json` không bao giờ bị cắt. |
 | `MAX_CONFIG` | 16 MiB | `cli/profiles/model.py` | Trần kích thước file cấu hình profile. |
+| `MAX_ENTRIES` | 200.000 | `cli/local_state.py` | Số mục thư mục `gft state` duyệt cho mỗi root trước khi báo kết quả bị cắt. |
 | `_SUMMARY_LIMIT` | 200 | `errors.py` | Giới hạn ký tự mặc định của `error_summary`. |
 
 ## 4. Control plane và hệ thống file
