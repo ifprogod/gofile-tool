@@ -85,7 +85,7 @@
   "drain: parallel jobs, 1..128; run executes exactly one job": "drain: job song song, 1..128; run thực thi đúng một job",
   "dry-run: sign the plan and include plan_token for a later --plan-token run": "dry-run: ký kế hoạch và thêm plan_token cho lượt chạy `--plan-token` về sau",
   "durable upload journal backend: json (default) or sqlite (O(1) WAL)": "backend journal upload bền vững: json (mặc định) hoặc sqlite (WAL O(1))",
-  "emit JSON Lines progress events (upload_start/file_done/upload_done) before the final envelope": "phát event JSON Lines (upload_start/file_done/upload_done) trước envelope cuối",
+  "emit JSON Lines progress events (command_start/item_done/command_done, plus upload_start/file_done/upload_done) before the final envelope": "phát event JSON Lines (command_start/item_done/command_done, cộng upload_start/file_done/upload_done) trước envelope cuối",
   "emit signed JSON completion event to HTTPS/HTTP webhook endpoint": "phát event JSON hoàn tất có chữ ký tới endpoint HTTPS/HTTP webhook",
   "enable AIMD congestion-aware worker/request pacing": "bật pacing worker/request nhận biết tắc nghẽn AIMD",
   "enable hash verification (override a profile)": "bật kiểm hash (ghi đè profile)",

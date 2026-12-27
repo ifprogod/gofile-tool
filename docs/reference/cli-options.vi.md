@@ -329,7 +329,7 @@ kiểm plan token đã ký với cây hiện tại trước bất kỳ call mạ
 
 #### `--stream-json`
 
-phát event JSON Lines (upload_start/file_done/upload_done) trước envelope cuối
+phát event JSON Lines (command_start/item_done/command_done, cộng upload_start/file_done/upload_done) trước envelope cuối
 
 Default: `False`.
 

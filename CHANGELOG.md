@@ -16,6 +16,13 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
+- **`--stream-json` for every long-running command (PR #178, issue #155):** `sync`, `pack-upload`,
+  `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`,
+  `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, and `verify` now accept
+  `--stream-json`, advertise it in `gft help COMMAND`, and emit `command_start` before the first
+  network call, one `item_done` per item the result reports, and `command_done` with `ok` and
+  `elapsed_ms`; a failed run still emits its `command_done` with `ok: false` before the error
+  envelope, so no stream ends without a terminal event.
 - **`gft state` — read-only local-state inventory (PR #177, issue #154):**
   `gft state` reports every root a maintenance command would touch — upload job
   journals (`--job-dir`), the persistent download queue (`--queue-dir`, listed only

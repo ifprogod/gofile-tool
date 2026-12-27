@@ -104,11 +104,15 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   (journal job, hàng đợi, khóa, cache blob, profiles, allowlist plugin, policy) kèm số mục, số byte,
   thời điểm sửa mới nhất, số symlink bị bỏ qua và cờ cắt bớt; lệnh không mở client, không đọc token,
   báo lần duyệt bị chặn là truncated và dừng ở `MAX_ENTRIES` mỗi root.
+- **#155:** event tiến trình `--stream-json` cho mọi lệnh chạy lâu: `sync`, `pack-*`, `archive-*`,
+  `stream-*`, `dedup`, `repo`, `backup-*`, `lifecycle`, `batch`, `pack-heal` và `verify` nhận cờ này,
+  quảng bá nó trong `gft help COMMAND`, phát `command_start` trước lời gọi mạng đầu tiên, một
+  `item_done` cho mỗi mục được báo, và `command_done` kèm `ok`/`elapsed_ms` (lượt chạy lỗi vẫn đóng
+  luồng event trước envelope lỗi).
 - Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
-- Việc mới mở ngày 2026-12-20: **#153** (ratchet độ phủ tiếng Việt cho message runtime: 297/443
-  message tĩnh và toàn bộ 184 message dạng template chưa có bản dịch) và **#155** (sự kiện tiến trình
-  `--stream-json` cho mọi lệnh truyền tải dài) chưa bắt đầu; **#154** đã xong.
+- Việc mới mở ngày 2026-12-20: **#153** (ratchet độ phủ tiếng Việt cho message runtime) chưa bắt
+  đầu; **#154** và **#155** đã xong.
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 

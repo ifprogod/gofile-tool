@@ -14,7 +14,7 @@ from gofile_tool.cli.extended_commands import (
     execute_extended,
     selection_options,
 )
-from gofile_tool.cli.stream_events import emit_event
+from gofile_tool.cli.stream_events import command_events, emit_event, emit_item_events
 from gofile_tool.errors import GofileError
 from gofile_tool.filesystem.store import ANCHORED
 from gofile_tool.process_hardening import hardening_report as _hardening_report
@@ -665,7 +665,10 @@ def execute(
 
         return job_status(args.job_dir, summary=bool(getattr(args, "summary", False)))
     if command in COMMANDS:
-        data = execute_extended(client, args, password)
+        with command_events(args, command):
+            data = execute_extended(client, args, password)
+            # Items land before `command_done` so a consumer sees progress inside the run.
+            emit_item_events(args, command, data)
         if command == "account":
             _record_tier_warnings(data, envelope)
         if command == "batch" and data["failed"]:

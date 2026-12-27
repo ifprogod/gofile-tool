@@ -156,7 +156,7 @@ def _add_upload_options(transfer: argparse._ActionsContainer) -> None:
     transfer.add_argument(
         "--stream-json",
         action="store_true",
-        help="emit JSON Lines progress events (upload_start/file_done/upload_done) before the final envelope",
+        help="emit JSON Lines progress events (command_start/item_done/command_done, plus upload_start/file_done/upload_done) before the final envelope",
     )
     transfer.add_argument(
         "--verify-sample",

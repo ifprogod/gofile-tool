@@ -26,8 +26,12 @@ def reject_unused_options(
         return
     from gofile_tool.cli.command_help import allowed_option_dests
     from gofile_tool.cli.parser import supplied_option_dests
+    from gofile_tool.cli.stream_events import LONG_COMMANDS
 
     allowed = allowed_option_dests(canonical)
+    if canonical in LONG_COMMANDS:
+        # Long commands accept --stream-json even though the flag lives in the transfer block.
+        allowed = allowed | {"stream_json"}
     unused = supplied_option_dests(parser, argv) - allowed - {"help", "version"}
     if not unused:
         return

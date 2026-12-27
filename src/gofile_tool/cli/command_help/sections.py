@@ -3,6 +3,7 @@
 from typing import Optional
 
 from gofile_tool.api.management import OPERATIONS
+from gofile_tool.cli.stream_events import LONG_COMMANDS
 
 from .tables import _NETWORK_HELP_DESTS
 from .usage import _configure_simple_help
@@ -182,10 +183,18 @@ def _configure_command_help(
     canonical: str, allowed: set[str], usage_args: list[str]
 ) -> Optional[str]:
     """Choose the argument vocabulary for one canonical command."""
+    target: Optional[str]
     if canonical in {"info", "download", "upload"}:
-        return _configure_transfer_help(canonical, allowed, usage_args)
-    if canonical in {"tree", "links", "batch"}:
-        return _configure_list_help(canonical, allowed, usage_args)
-    if canonical in OPERATIONS:
-        return _configure_management_help(canonical, allowed, usage_args)
-    return _configure_simple_help(canonical, allowed, usage_args)
+        target = _configure_transfer_help(canonical, allowed, usage_args)
+    elif canonical in {"tree", "links", "batch"}:
+        target = _configure_list_help(canonical, allowed, usage_args)
+    elif canonical in OPERATIONS:
+        target = _configure_management_help(canonical, allowed, usage_args)
+    else:
+        target = _configure_simple_help(canonical, allowed, usage_args)
+    if canonical in LONG_COMMANDS:
+        # Long runs stream command_start/item_done/command_done, so the flag is part of
+        # this command's vocabulary instead of a transfer-only option.
+        allowed.add("stream_json")
+        usage_args.append("[--stream-json]")
+    return target

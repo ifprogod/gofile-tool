@@ -329,7 +329,7 @@ verify the signed plan token against the current tree before any network call
 
 #### `--stream-json`
 
-emit JSON Lines progress events (upload_start/file_done/upload_done) before the final envelope
+emit JSON Lines progress events (command_start/item_done/command_done, plus upload_start/file_done/upload_done) before the final envelope
 
 Default: `False`.
 

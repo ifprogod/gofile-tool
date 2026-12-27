@@ -268,3 +268,146 @@ def test_stream_json_stat_failure_is_survivable(tmp_path, monkeypatch, capsys, f
     ]
     start = [e for e in events if e.get("event") == "upload_start"]
     assert start and start[0]["total_bytes"] is None
+
+
+# --- long-command progress (issue #155) -----------------------------------
+
+
+def _streaming_args(flag: bool = True):
+    from argparse import Namespace
+
+    return Namespace(stream_json=flag)
+
+
+def test_streamed_gates_on_the_command_list():
+    from gofile_tool.cli import stream_events
+
+    assert stream_events.streamed(_streaming_args(), "sync") is True
+    assert stream_events.streamed(_streaming_args(False), "sync") is False
+    assert stream_events.streamed(None, "sync") is False
+    assert stream_events.streamed(_streaming_args(), "info") is False
+    assert stream_events.streamed(_streaming_args(), None) is False
+
+
+def test_command_events_emit_start_and_matching_done(capsys):
+    from gofile_tool.cli.stream_events import command_events
+
+    with command_events(_streaming_args(), "sync"):
+        pass
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e["event"] for e in events] == ["command_start", "command_done"]
+    assert events[1] == {
+        "schema_version": "1",
+        "event": "command_done",
+        "command": "sync",
+        "ok": True,
+        "elapsed_ms": events[1]["elapsed_ms"],
+    }
+    assert isinstance(events[1]["elapsed_ms"], int)
+
+
+def test_command_events_report_failure_then_propagate(capsys):
+    from gofile_tool.cli.stream_events import command_events
+
+    with pytest.raises(RuntimeError):
+        with command_events(_streaming_args(), "pack-upload"):
+            raise RuntimeError("boom")
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e["event"] for e in events] == ["command_start", "command_done"]
+    assert events[1]["ok"] is False
+
+
+def test_command_events_are_silent_without_the_flag(capsys):
+    from gofile_tool.cli.stream_events import command_events
+
+    with command_events(_streaming_args(False), "sync"):
+        pass
+    with command_events(_streaming_args(), "info"):
+        pass
+    assert capsys.readouterr().out == ""
+
+
+def test_emit_item_events_streams_the_first_per_item_list(capsys):
+    from gofile_tool.cli.stream_events import emit_item_events
+
+    result = {
+        "pushed": [{"path": "a.bin", "ok": True, "size": 3}, {"path": "b.bin", "skipped": True}],
+        "files": [{"path": "ignored.bin"}],
+        "count": 2,
+    }
+    emit_item_events(_streaming_args(), "sync", result)
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e["event"] for e in events] == ["item_done", "item_done"]
+    assert events[0] == {
+        "schema_version": "1",
+        "event": "item_done",
+        "command": "sync",
+        "kind": "pushed",
+        "path": "a.bin",
+        "ok": True,
+        "size": 3,
+    }
+    assert events[1]["skipped"] is True
+
+
+@pytest.mark.parametrize(
+    "result",
+    [None, {}, {"pushed": []}, {"pushed": ["not-a-mapping"]}, {"pushed": None}, {"count": 1}],
+)
+def test_emit_item_events_ignores_results_without_rows(result, capsys):
+    from gofile_tool.cli.stream_events import emit_item_events
+
+    emit_item_events(_streaming_args(), "sync", result)
+    assert capsys.readouterr().out == ""
+
+
+def test_emit_item_events_is_silent_without_the_flag(capsys):
+    from gofile_tool.cli.stream_events import emit_item_events
+
+    emit_item_events(_streaming_args(False), "sync", {"pushed": [{"path": "a"}]})
+    emit_item_events(_streaming_args(), "info", {"pushed": [{"path": "a"}]})
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("command", ["sync", "pack-upload", "dedup", "batch", "verify"])
+def test_long_commands_accept_stream_json_in_help_and_option_policy(command):
+
+    from gofile_tool.cli.command_help.api import command_help_text
+    from gofile_tool.cli.option_policy import reject_unused_options
+    from gofile_tool.cli.parser import build_parser
+
+    text = command_help_text(command)
+    assert "[--stream-json]" in text
+    assert "--stream-json" in text
+    reject_unused_options(build_parser(), ["--stream-json"], command)
+    reject_unused_options(build_parser(), [], command)
+
+
+def test_short_commands_still_reject_stream_json():
+    from gofile_tool.cli.option_policy import reject_unused_options
+    from gofile_tool.cli.parser import build_parser
+    from gofile_tool.errors import GofileError
+
+    with pytest.raises(GofileError) as error:
+        reject_unused_options(build_parser(), ["--stream-json"], "info")
+    assert error.value.code == "INVALID_INPUT"
+    assert "--stream-json" in error.value.as_dict()["message"]
+
+
+def test_long_command_emits_start_done_and_item_events(capsys):
+    """A wrapped long command produces start, per-item, then done in that order."""
+    from gofile_tool.cli.stream_events import command_events, emit_item_events
+
+    args = _streaming_args()
+    with command_events(args, "dedup"):
+        result = {"groups": [{"path": "x", "size": 1}, {"path": "y", "size": 2}]}
+        emit_item_events(args, "dedup", result)
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e["event"] for e in events] == [
+        "command_start",
+        "item_done",
+        "item_done",
+        "command_done",
+    ]
+    assert events[1]["kind"] == "groups" and events[1]["path"] == "x"
+    assert events[-1]["ok"] is True

@@ -104,11 +104,15 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   (job journals, queue, locks, blob cache, profiles, plugin allowlist, policy) with entry, byte,
   newest-mtime, skipped-symlink, and truncation counts; it opens no client, reads no token, files a
   truncated walk as truncated, and stops at `MAX_ENTRIES` per root.
+- **#155:** `--stream-json` progress events for every long-running command: `sync`, `pack-*`,
+  `archive-*`, `stream-*`, `dedup`, `repo`, `backup-*`, `lifecycle`, `batch`, `pack-heal`, and
+  `verify` accept the flag, advertise it in `gft help COMMAND`, emit `command_start` before the
+  first network call, one `item_done` per reported item, and `command_done` with `ok`/`elapsed_ms`
+  (a failed run still closes its stream before the error envelope).
 - Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
-- New follow-ups filed 2026-12-20: **#153** (Vietnamese coverage ratchet for runtime messages:
-  297 of 443 static and all 184 templated messages have no entry yet) and **#155** (`--stream-json`
-  progress events for every long-running transfer command) are not started; **#154** is shipped.
+- New follow-ups filed 2026-12-20: **#153** (Vietnamese coverage ratchet for runtime messages) is
+  not started; **#154** and **#155** are shipped.
 
 ## Priority 1, Releases and reliability
 
