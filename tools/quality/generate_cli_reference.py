@@ -118,19 +118,34 @@ def load_wording(locale: str) -> Wording:
     return Wording(locale, tables)
 
 
-@contextmanager
-def _stable_xdg_env() -> Iterator[None]:
-    """Render docs independent of the operator's ``XDG_*`` settings.
+#: Fixed wrap width for the generated usage blocks. ``argparse`` wraps
+#: ``format_usage()`` to the terminal width, so an unpinned value makes the
+#: committed reference depend on the shell that generated it.
+RENDER_COLUMNS = "80"
 
-    Parser defaults honor ``XDG_CONFIG_HOME`` / ``XDG_CACHE_HOME`` (F110);
-    the committed reference must not drift when the generator runs in an
-    environment that sets them.
+_CLEARED_ENV = ("XDG_CONFIG_HOME", "XDG_CACHE_HOME")
+
+
+@contextmanager
+def _stable_render_env() -> Iterator[None]:
+    """Render docs independent of the caller's terminal and ``XDG_*`` settings.
+
+    Parser defaults honor ``XDG_CONFIG_HOME`` / ``XDG_CACHE_HOME`` (F110), and
+    argparse wraps usage text to ``COLUMNS`` (falling back to the real terminal
+    size). The committed reference must not drift with either, so both are
+    pinned for the duration of a render and restored afterwards.
     """
-    saved = {k: os.environ.pop(k) for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME") if k in os.environ}
+    saved = {k: os.environ.pop(k) for k in _CLEARED_ENV if k in os.environ}
+    previous_columns = os.environ.get("COLUMNS")
+    os.environ["COLUMNS"] = RENDER_COLUMNS
     try:
         yield
     finally:
         os.environ.update(saved)
+        if previous_columns is None:
+            os.environ.pop("COLUMNS", None)
+        else:
+            os.environ["COLUMNS"] = previous_columns
 
 
 def _render_action(lines: list[str], action: argparse.Action, wording: Wording) -> None:
@@ -163,7 +178,7 @@ def render(locale: str = ENGLISH) -> str:
         raise SystemExit(f"unsupported locale {locale!r}: choose from {', '.join(LOCALES)}")
     wording = load_wording(locale)
     lines = [f"# {TITLES[locale]}, {__version__}", "", *INTROS[locale], ""]
-    with _stable_xdg_env():
+    with _stable_render_env():
         parsers = (
             build_parser(),
             _parser(),

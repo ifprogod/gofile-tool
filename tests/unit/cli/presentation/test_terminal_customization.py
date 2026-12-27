@@ -243,3 +243,13 @@ def test_reference_main_writes_and_checks_every_locale(monkeypatch, tmp_path):
     assert gen.main(["--check", "--locale", "vi"]) == 0
     outputs["vi"].write_text("stale\n", encoding="utf-8")
     assert gen.main(["--check", "--locale", "vi"]) == 1
+
+
+def test_reference_generation_ignores_terminal_width(monkeypatch):
+    from tools.quality import generate_cli_reference as gen
+
+    baseline = gen.render("en")
+    monkeypatch.setenv("COLUMNS", "37")
+    assert gen.render("en") == baseline
+    monkeypatch.delenv("COLUMNS", raising=False)
+    assert gen.render("en") == baseline
