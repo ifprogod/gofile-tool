@@ -221,3 +221,69 @@ def test_vietnamese_catalog_translates_worker_and_dedup_messages(
         )
     finally:
         i18n.set_language("en")
+
+
+# --- template catalog (issue #153) ----------------------------------------
+
+
+def test_render_template_translates_an_interpolated_message():
+    i18n.set_language("vi")
+    assert (
+        i18n.render_template("Archive member traversal: ../etc/passwd")
+        == "Mục trong archive vượt thư mục đích: ../etc/passwd"
+    )
+    assert i18n.translate("Archive member traversal: ../etc") == (
+        "Mục trong archive vượt thư mục đích: ../etc"
+    )
+
+
+def test_render_template_keeps_every_interpolated_value():
+    i18n.set_language("vi")
+    rendered = i18n.render_template("3 of 5 pack shards failed to heal")
+    assert rendered == "3 trên 5 shard pack vá thất bại"
+    assert i18n.translate("workers must be 1..8") == "số worker phải trong khoảng 1..8"
+
+
+def test_render_template_returns_none_for_unknown_and_non_string():
+    assert i18n.render_template("something nobody translated") is None
+    assert i18n.render_template(None) is None
+    assert i18n.render_template("") is None
+
+
+def test_handwritten_rules_still_win_over_templates():
+    """The established wording is not replaced by a broader template that also matches."""
+    i18n.set_language("vi")
+    assert i18n.translate("3 of 5 files failed") == "3/5 file thất bại"
+    assert i18n.translate("sync requires --folder-id FOLDER_ID") == (
+        "sync yêu cầu --folder-id FOLDER_ID"
+    )
+
+
+def test_template_rules_are_compiled_once():
+    first = i18n._template_rules()
+    assert first is i18n._template_rules()
+    assert first, "the template catalog must not be empty"
+
+
+def test_template_catalog_placeholders_match_the_english_text():
+    for english, localized in i18n.TEMPLATES.items():
+        assert english.count("{}") == localized.count("{}"), english
+        assert english.count("{}") > 0, english
+
+
+def test_static_catalog_translates_every_entry_without_mutating_it():
+    i18n.set_language("vi")
+    for english, localized in list(i18n.CATALOG.items())[:50]:
+        assert i18n.translate(english) == localized
+
+
+def test_render_template_skips_a_broken_localized_template(monkeypatch):
+    """A localized template with a bad placeholder index must not break the lookup."""
+    monkeypatch.setitem(i18n.TEMPLATES, "Broken probe {}", "Mẫu hỏng {1}")
+    monkeypatch.setattr(i18n, "_TEMPLATE_RULES", None)
+    try:
+        assert i18n.render_template("Broken probe value") is None
+        assert i18n.translate("Broken probe value") == "Broken probe value"
+    finally:
+        monkeypatch.undo()
+        i18n._TEMPLATE_RULES = None

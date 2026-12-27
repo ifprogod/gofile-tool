@@ -28,7 +28,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored byte-for-byte with `src/gofile_tool/skill/`.
-- `tests/`: `340` test modules in four groups, plus shared harnesses.
+- `tests/`: `341` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/

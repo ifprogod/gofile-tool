@@ -109,10 +109,15 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   quảng bá nó trong `gft help COMMAND`, phát `command_start` trước lời gọi mạng đầu tiên, một
   `item_done` cho mỗi mục được báo, và `command_done` kèm `ok`/`elapsed_ms` (lượt chạy lỗi vẫn đóng
   luồng event trước envelope lỗi).
+- **#153:** ratchet độ phủ tiếng Việt cho message runtime. `gft` có thêm catalog template
+  (`i18n/catalog.TEMPLATES`): message có nội suy được khớp ngược về template `{}` của nó và render
+  sang tiếng Việt, nên không phải sửa bất kỳ chỗ gọi nào. `tools/quality/check_i18n_coverage.py`
+  quét mọi message được truyền cho constructor lỗi và báo lỗi khi độ phủ tụt dưới mức đã ghi —
+  đo được `602/602` message tĩnh và `272/272` message template (`100%` cả hai).
 - Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
-- Việc mới mở ngày 2026-12-20: **#153** (ratchet độ phủ tiếng Việt cho message runtime) chưa bắt
-  đầu; **#154** và **#155** đã xong.
+- Việc mới mở ngày 2026-12-20 — **#153**, **#154** và **#155** đều đã xong; **#158**, **#159**,
+  **#160**, **#161** và **#163** vẫn mở cùng #94, #135 và #136.
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 

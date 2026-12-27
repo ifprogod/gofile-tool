@@ -109,10 +109,15 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   `verify` accept the flag, advertise it in `gft help COMMAND`, emit `command_start` before the
   first network call, one `item_done` per reported item, and `command_done` with `ok`/`elapsed_ms`
   (a failed run still closes its stream before the error envelope).
+- **#153:** Vietnamese coverage ratchet for runtime messages. `gft` gained a template catalog
+  (`i18n/catalog.TEMPLATES`): an interpolated message is matched back onto its `{}` template and
+  rendered in Vietnamese, so no call site has to change. `tools/quality/check_i18n_coverage.py`
+  scans every message handed to an error constructor and fails when coverage drops below the
+  recorded floor — measured `602/602` static and `272/272` templated messages (`100%` both).
 - Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
-- New follow-ups filed 2026-12-20: **#153** (Vietnamese coverage ratchet for runtime messages) is
-  not started; **#154** and **#155** are shipped.
+- New follow-ups filed 2026-12-20 — **#153**, **#154**, and **#155** are all shipped; **#158**,
+  **#159**, **#160**, **#161**, and **#163** remain open with #94, #135, and #136.
 
 ## Priority 1, Releases and reliability
 

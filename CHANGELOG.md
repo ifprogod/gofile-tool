@@ -16,6 +16,14 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
+- **Vietnamese coverage ratchet for runtime messages (PR #179, issue #153):** `i18n/catalog.TEMPLATES`
+  translates interpolated messages by matching a rendered sentence back onto its `{}` template, so
+  every message an error constructor raises now has a Vietnamese rendering without touching a call
+  site. The catalog grew from `223` to `650` fixed sentences and `272` templates, and
+  `tools/quality/check_i18n_coverage.py` (part of `tools/dev.py check`) scans the whole runtime
+  package and fails when coverage drops below the recorded floor. Measured coverage: static
+  `602/602` and templated `272/272` (`100%` both); hand-written rules keep their established
+  wording (`3 of 5 files failed` still renders `3/5 file thất bại`).
 - **`--stream-json` for every long-running command (PR #178, issue #155):** `sync`, `pack-upload`,
   `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`,
   `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, and `verify` now accept

@@ -295,7 +295,7 @@ gft doctor --local --json
 | `--width 40..1000` | Rich output width, default terminal auto-detection |
 | `--rows 1..100000` | Rich table row ceiling (default 50); never truncates `--json` or `plain` |
 | `--compact` | One-line status header instead of a panel |
-| `--lang en/vi` or `GFT_LANG` | Localizes `error.message` and `warnings` only |
+| `--lang en/vi` or `GFT_LANG` | Localizes `error.message` and `warnings` only — every runtime message raised by an error constructor has a Vietnamese rendering, fixed sentences from the catalog and interpolated ones from the template catalog (`tools/quality/check_i18n_coverage.py` fails when a new message lands untranslated) |
 | `gft profile` (`pf`, `config`) | `~/.config/gofile-tool/profiles.json` (or `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable is set to an absolute path; `--config` to change), `{"version": 1, "profiles": {name: {command, target?, options}}}`, regular non-symlink file up to `16 MiB`; never stores raw secrets or consent (`token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` are rejected) |
 | `-p NAME` / `--profile NAME` | Expands a profile for any command; explicit flags override profile options and the typed command must match the profile's `command` |
 | `gft skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` (default `./.agents/skills`) for AI coding agents |

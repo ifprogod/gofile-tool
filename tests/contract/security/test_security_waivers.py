@@ -64,6 +64,13 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
             'statement = f"SELECT {_COLUMNS} FROM files WHERE {predicate} ORDER BY path LIMIT ?"'
             "  # nosec B608",
         ),
+        (
+            "i18n/catalog.py",
+            '"Use only one of --token-stdin, --token-file, --token-pool, --token-keyring, or'
+            ' GOFILE_TOKEN": "Chỉ dùng một trong --token-stdin, --token-file, --token-pool,'
+            ' --token-keyring hoặc GOFILE_TOKEN",  # nosec B105  # translated help text, not a'
+            " credential",
+        ),
     }
     actual = []
     for path in ROOT.rglob("*.py"):
