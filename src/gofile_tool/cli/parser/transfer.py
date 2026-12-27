@@ -124,7 +124,12 @@ def _add_selection_options(transfer: argparse._ActionsContainer) -> None:
     transfer.add_argument("--exclude", help="relative-path glob to exclude")
     transfer.add_argument("--min-size", type=byte_size, default=0, help="minimum bytes")
     transfer.add_argument("--max-size", type=byte_size, help="maximum bytes")
-    transfer.add_argument("--max-files", type=int, default=10_000_000)
+    transfer.add_argument(
+        "--max-files",
+        type=int,
+        default=10_000_000,
+        help="selection limit per link (default 10000000)",
+    )
     transfer.add_argument(
         "-n",
         "--dry-run",

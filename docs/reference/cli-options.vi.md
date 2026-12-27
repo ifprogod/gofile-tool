@@ -4,7 +4,7 @@ Sinh bởi `python tools/quality/generate_cli_reference.py`. Không sửa tay.
 
 Parser runtime là quyết định cuối. Tính áp dụng, credential và quyền server vẫn được áp dụng.
 Cờ trình bày không bao giờ cắt JSON. `-p NAME` / `--profile NAME` và `--config FILE`
-d được frontend expand trước khi parse lệnh; option CLI tường minh ghi đè profile.
+được frontend expand trước khi parse lệnh; option CLI tường minh ghi đè profile.
 MCP dùng parser riêng `gft-mcp` được tài liệu hóa trong hướng dẫn MCP.
 
 ## CLI truyền tải, kiểm tra và quản lý dùng chung
@@ -19,13 +19,13 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 thao tác; xem nhóm lệnh ở trên
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `cleanup`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `account`, `reset-token`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `history`, `cleanup`, `daemon`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `version`, `env`, `support-bundle`, `link-info`, `update-check`, `account`, `reset-token`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `mcp`, `commands`, `examples`.
 
 #### `target`
 
-content ID, đường dẫn hoặc target lệnh
+Tham số vị trí.
 
-### option
+### tùy chọn
 
 #### `-h / --help`
 
@@ -39,13 +39,13 @@ hiện số phiên bản của chương trình rồi thoát
 
 #### `-o / --out`
 
-thư mục hoặc file đích
+thư mục cha của skills cho `install` (mặc định: ./.agents/skills)
 
 Default: `'.'`.
 
 #### `-w / --workers`
 
-file song song, 1..1024 (mặc định 4)
+file song song mỗi link, 1..1024; jobs*workers <=4096
 
 Default: `4`.
 
@@ -125,31 +125,31 @@ Default: `False`.
 
 #### `--include`
 
-glob đường dẫn tương đối để bao gồm
+Tham số vị trí.
 
 #### `--exclude`
 
-glob đường dẫn tương đối để loại
+Tham số vị trí.
 
 #### `--min-size`
 
-số byte tối thiểu
+Tham số vị trí.
 
 Default: `0`.
 
 #### `--max-size`
 
-số byte tối đa
+Tham số vị trí.
 
 #### `--max-files`
 
-Tham số vị trí.
+giới hạn chọn mỗi link (mặc định 10000000)
 
 Default: `10000000`.
 
 #### `-n / --dry-run`
 
-lập kế hoạch truyền tải; kế hoạch upload chỉ đọc metadata cục bộ
+xem trước offline; ghi đè c_execute đã truyền trước
 
 Default: `False`.
 
@@ -163,11 +163,11 @@ Default: `1`.
 
 #### `--verify`
 
-bật kiểm hash; ghi đè profile
+bật kiểm hash (ghi đè profile)
 
 #### `--no-verify`
 
-kiểm theo size tường minh
+kiểm chứng chỉ theo size tường minh
 
 Default: `False`.
 
@@ -187,9 +187,33 @@ Default: `0`.
 
 thư mục job upload riêng tư ngoài nguồn
 
+#### `--root`
+
+history/webui: thư mục được quét để tìm journal của job (mặc định là thư mục làm việc)
+
+Default: `'.'`.
+
+#### `--size`
+
+history: kích thước file chính xác theo byte
+
+#### `--md5`
+
+history: digest MD5 cần tra
+
+#### `--limit`
+
+history: dừng sau số kết quả khớp này (mặc định 50)
+
+Default: `50`.
+
+#### `--export`
+
+history: ghi thêm các kết quả khớp dưới dạng JSON Lines vào FILE; file chỉ được tạo mới (đường dẫn đã tồn tại là COLLISION) và symlink bị từ chối
+
 #### `--resume`
 
-tiếp tục job sau khi kiểm các file hoàn tất
+Tham số vị trí.
 
 Default: `False`.
 
@@ -289,7 +313,7 @@ encrypt/decrypt/archive/repo: biến môi trường chứa passphrase
 
 #### `--refresh-links`
 
-làm mới link tải bị từ chối một lần với kiểm tra định danh
+Tham số vị trí.
 
 Default: `False`.
 
@@ -503,6 +527,12 @@ serve: xử lý N request rồi thoát (0 liên tục, -1 chỉ kiểm bind)
 
 Default: `0`.
 
+#### `--bind-test`
+
+serve: bind cổng, báo endpoint rồi thoát (tương đương --serve-requests -1)
+
+Default: `False`.
+
 ### tự động hóa (lifecycle, watch, git-lfs, tui)
 
 #### `--lifecycle-action`
@@ -544,6 +574,34 @@ git-lfs: in đoạn config git hoặc chạy transfer agent JSONL tùy chỉnh
 Choices: `config`, `transfer`.
 
 Default: `'config'`.
+
+#### `--config-file`
+
+daemon run/schedule-recipe daemon: đường dẫn tới cấu hình daemon .json/.toml
+
+#### `--platform`
+
+schedule-recipe: định dạng unit cần sinh (mặc định systemd)
+
+Choices: `systemd`, `launchd`, `windows`.
+
+Default: `'systemd'`.
+
+#### `--every`
+
+schedule-recipe: chạy mỗi DURATION (ví dụ 15m, 2h); ghi đè mặc định của recipe
+
+#### `--at`
+
+schedule-recipe: chạy hằng ngày lúc HH:MM theo 24h (loại trừ lẫn nhau với --every)
+
+#### `--unit-name`
+
+schedule-recipe: tên unit/task được sinh (mặc định gft-RECIPE)
+
+#### `--local-dir`
+
+schedule-recipe sync-mirror: thư mục cục bộ mà sync theo lịch theo dõi
 
 #### `--once`
 
@@ -625,7 +683,7 @@ search: thời điểm tạo Unix muộn nhất
 
 #### `--recursive`
 
-Tham số vị trí.
+duyệt thư mục con đệ quy (các lệnh kiểu tree, links, delete và sync)
 
 Default: `False`.
 
@@ -661,7 +719,7 @@ Default: `False`.
 
 #### `--token-file`
 
-đọc file token tài khoản riêng tư
+Tham số vị trí.
 
 #### `--token-pool`
 
@@ -679,11 +737,21 @@ Default: `False`.
 
 #### `--proxy`
 
-proxy độc quyền cho cả điều khiển và dữ liệu
+Tham số vị trí.
 
 #### `--local`
 
 doctor: preflight offline, không credential hay mạng
+
+Default: `False`.
+
+#### `--diff`
+
+env: so cấu hình hiện tại với environment.json của support-bundle (hoặc thư mục bundle chứa file đó)
+
+#### `--fix-plan`
+
+doctor --local: thêm các lệnh cụ thể để xử lý từng check đang fail
 
 Default: `False`.
 
@@ -705,7 +773,7 @@ Default: `False`.
 
 #### `--auth-mode`
 
-provider website-token cho đọc nội dung (mặc định: auto = QuickJS, rồi Chromium)
+Tham số vị trí.
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -713,7 +781,7 @@ Default: `'auto'`.
 
 #### `--password-env`
 
-biến môi trường chứa password thư mục
+tên biến môi trường cho password nội dung dùng chung
 
 #### `--export-token`
 
@@ -721,7 +789,7 @@ file credential riêng tư, create-only trừ khi --force
 
 #### `--force`
 
-cho phép --export-token ghi đè file đã có (vẫn giữ 0600)
+ghi đè thư mục kỹ năng gofile-tool đã có sẵn
 
 Default: `False`.
 
@@ -735,17 +803,17 @@ Default: `False`.
 
 #### `-t / --timeout`
 
-mỗi call HTTP, giây
+Tham số vị trí.
 
 Default: `30`.
 
 #### `--deadline`
 
-deadline cứng CLI tính bằng giây (mặc định: 7200 cho truyền tải, 300 lệnh khác)
+Tham số vị trí.
 
 #### `-r / --retries`
 
-số retry, 0..100: GET, upload bị từ chối 429/5xx hoặc chưa gửi, và tạo guest với --retry-guest; mutation mơ hồ không bị replay
+Tham số vị trí.
 
 Default: `2`.
 
@@ -765,13 +833,13 @@ guardrail policy TOML (mặc định: $XDG_CONFIG_HOME/gofile-tool/gft.policy.to
 
 #### `--json`
 
-một JSON document có version; không spinner
+Tham số vị trí.
 
 Default: `False`.
 
 #### `--format`
 
-Tham số vị trí.
+trình bày terminal; auto chọn rich khi có TTY, còn lại JSON
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -779,7 +847,7 @@ Default: `'auto'`.
 
 #### `--no-color`
 
-tắt màu ANSI
+Tham số vị trí.
 
 Default: `False`.
 
@@ -829,19 +897,19 @@ Default: `False`.
 usage: gft check [LIST_FILE] [-p PROFILE] [OPTIONS]
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `list_file`
 
 code/URL UTF-8, mỗi dòng một cái; tối đa 1.000.000 entry
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
 in thông báo help này rồi thoát
 
-### terminal presentation (JSON is unchanged)
+### trình bày terminal (JSON không đổi)
 
 #### `--theme`
 
@@ -977,7 +1045,7 @@ Default: `67108864`.
 
 #### `--refresh-links`
 
-Tham số vị trí.
+bỏ qua direct link đã cache và yêu cầu link mới
 
 Default: `False`.
 
@@ -1001,25 +1069,25 @@ Default: `0`.
 
 #### `--deadline`
 
-giây hợp tác toàn lượt chạy, mặc định 7200
+Tham số vị trí.
 
 Default: `7200`.
 
 #### `-t / --timeout`
 
-Tham số vị trí.
+số giây mỗi request, mặc định 30
 
 Default: `30`.
 
 #### `-r / --retries`
 
-Tham số vị trí.
+số lần thử lại mỗi target, mặc định 2
 
 Default: `2`.
 
 #### `--token-file`
 
-token tài khoản riêng tư đã có; nếu không thì GOFILE_TOKEN
+Tham số vị trí.
 
 #### `--password-env`
 
@@ -1027,7 +1095,7 @@ tên biến môi trường cho password nội dung dùng chung
 
 #### `--auth-mode`
 
-Tham số vị trí.
+nguồn credential: cookie trình duyệt, replay quickjs, tự dò (auto) hoặc api
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -1035,13 +1103,13 @@ Default: `'auto'`.
 
 #### `--proxy`
 
-Tham số vị trí.
+địa chỉ proxy HTTP(S)
 
 ### báo cáo
 
 #### `--format`
 
-Tham số vị trí.
+trình bày terminal; auto chọn rich khi có TTY, còn lại JSON
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1049,7 +1117,7 @@ Default: `'json'`.
 
 #### `--json`
 
-JSON máy đọc được, ghi đè --format
+Tham số vị trí.
 
 Default: `False`.
 
@@ -1075,19 +1143,19 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
                  {add,list,status,cancel,run,drain,worker} [target]
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `action`
 
-Tham số vị trí.
+thao tác queue cần chạy
 
 Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`, `worker`.
 
 #### `target`
 
-Tham số vị trí.
+content ID, URL trực tiếp hoặc ID job trong queue, tùy theo action
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
@@ -1095,17 +1163,17 @@ in thông báo help này rồi thoát
 
 #### `--queue-dir`
 
-Tham số vị trí.
+thư mục riêng tư lưu trạng thái queue
 
 #### `--out`
 
-Tham số vị trí.
+thư mục hoặc file đích
 
 Default: `'.'`.
 
 #### `--resume`
 
-Tham số vị trí.
+tiếp tục phần đã tải thay vì tải lại từ đầu
 
 Default: `False`.
 
@@ -1117,13 +1185,17 @@ Default: `1`.
 
 #### `--workers`
 
-Tham số vị trí.
+file song song mỗi job, 1..1024 (mặc định 4)
 
 Default: `4`.
 
+#### `--poll-interval`
+
+khoảng thời gian worker chờ giữa hai lần kiểm tra, tính bằng giây (mặc định 5)
+
 #### `--limit-rate`
 
-Tham số vị trí.
+payload bytes/giây dùng chung, 0 không giới hạn
 
 Default: `0`.
 
@@ -1139,7 +1211,7 @@ Tham số vị trí.
 
 #### `--auth-mode`
 
-Tham số vị trí.
+nguồn credential: cookie trình duyệt, replay quickjs, tự dò (auto) hoặc api
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -1147,15 +1219,11 @@ Default: `'auto'`.
 
 #### `--proxy`
 
-Tham số vị trí.
-
-#### `--poll-interval`
-
-khoảng thời gian worker chờ giữa hai lần kiểm tra, tính bằng giây (mặc định 5)
+địa chỉ proxy HTTP(S)
 
 #### `--json`
 
-in envelope JSON ổn định
+Tham số vị trí.
 
 Default: `False`.
 
@@ -1165,15 +1233,15 @@ Default: `False`.
 usage: gft plugin [-h] [--json] {install,list,verify} ...
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `action`
 
-Tham số vị trí.
+thao tác plugin cần chạy
 
 Choices: `install`, `list`, `verify`.
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
@@ -1181,7 +1249,7 @@ in thông báo help này rồi thoát
 
 #### `--json`
 
-in envelope JSON ổn định
+Tham số vị trí.
 
 Default: `False`.
 
@@ -1194,19 +1262,19 @@ usage: gft profile [-h] [--config CONFIG] [--format {auto,json,plain,rich}]
                    {init,list,show,validate,path,resolve} [name]
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `action`
 
-Tham số vị trí.
+thao tác profile cần chạy
 
 Choices: `init`, `list`, `show`, `validate`, `path`, `resolve`.
 
 #### `name`
 
-Tham số vị trí.
+tên profile dùng cho show và resolve
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
@@ -1214,13 +1282,13 @@ in thông báo help này rồi thoát
 
 #### `--config`
 
-Tham số vị trí.
+file JSON profile cần đọc hoặc ghi
 
 Default: `'~/.config/gofile-tool/profiles.json'`.
 
 #### `--format`
 
-Tham số vị trí.
+trình bày terminal; auto chọn rich khi có TTY, còn lại JSON
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1238,7 +1306,7 @@ Tham số vị trí.
 
 Default: `False`.
 
-### terminal presentation (JSON is unchanged)
+### trình bày terminal (JSON không đổi)
 
 #### `--theme`
 
@@ -1270,18 +1338,18 @@ Default: `False`.
 usage: gft skill [-h] [-o OUT] [--force] [--format {auto,json,plain,rich}]
                  [--json] [--no-color] [--theme {cyan,violet,ocean,mono}]
                  [--width WIDTH] [--rows ROWS] [--compact]
-                 {show,path,check,install}
+                 {show,path,list,check,install}
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `action`
 
-Tham số vị trí.
+thao tác skill cần chạy
 
-Choices: `show`, `path`, `check`, `install`.
+Choices: `show`, `path`, `list`, `check`, `install`.
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
@@ -1301,7 +1369,7 @@ Default: `False`.
 
 #### `--format`
 
-Tham số vị trí.
+trình bày terminal; auto chọn rich khi có TTY, còn lại JSON
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1319,7 +1387,7 @@ Tham số vị trí.
 
 Default: `False`.
 
-### terminal presentation (JSON is unchanged)
+### trình bày terminal (JSON không đổi)
 
 #### `--theme`
 
@@ -1350,19 +1418,20 @@ Default: `False`.
 ```text
 usage: gft commands [-h]
                     [--group {transfer,inspect,account,manage,links,crypto,local,legacy}]
-                    [--search SEARCH] [--format {auto,json,plain,rich}]
-                    [--json] [--no-color] [--theme {cyan,violet,ocean,mono}]
-                    [--width WIDTH] [--rows ROWS] [--compact]
+                    [--search SEARCH] [--count]
+                    [--format {auto,json,plain,rich}] [--json] [--no-color]
+                    [--theme {cyan,violet,ocean,mono}] [--width WIDTH]
+                    [--rows ROWS] [--compact]
                     [command]
 ```
 
-### positional arguments
+### tham số vị trí
 
 #### `command`
 
 lệnh canonical hoặc alias tùy chọn
 
-### options
+### tùy chọn
 
 #### `-h / --help`
 
@@ -1380,9 +1449,15 @@ chuỗi con lệnh/ví dụ không phân biệt hoa thường
 
 Default: `''`.
 
+#### `--count`
+
+in số lệnh khớp và thoát
+
+Default: `False`.
+
 #### `--format`
 
-Tham số vị trí.
+trình bày terminal; auto chọn rich khi có TTY, còn lại JSON
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1400,7 +1475,7 @@ Tham số vị trí.
 
 Default: `False`.
 
-### terminal presentation (JSON is unchanged)
+### trình bày terminal (JSON không đổi)
 
 #### `--theme`
 

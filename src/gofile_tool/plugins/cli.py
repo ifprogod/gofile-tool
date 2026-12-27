@@ -34,7 +34,7 @@ def plugin_parser() -> argparse.ArgumentParser:
     output = _PluginParser(add_help=False)
     output.add_argument("--json", action="store_true", help="print the stable JSON envelope")
     parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")
-    sub = parser.add_subparsers(dest="action", required=True)
+    sub = parser.add_subparsers(dest="action", required=True, help="plugin operation to run")
     install = sub.add_parser("install", parents=[output], help="pin a local plugin file by SHA-256")
     install.add_argument("file", help="path to the plugin Python file")
     sub.add_parser(

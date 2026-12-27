@@ -162,3 +162,84 @@ def test_disposable_error_envelope_matches_bundled_schema(tmp_path, capsys):
     envelope = json.loads(capsys.readouterr().out)
     schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text())
     jsonschema.validate(envelope, schema)
+
+
+def test_reference_is_generated_from_current_parsers_in_every_locale():
+    from tools.quality.generate_cli_reference import OUTPUTS, render
+
+    for locale, path in OUTPUTS.items():
+        assert path.read_text() == render(locale), locale
+
+
+def test_vietnamese_reference_covers_every_flag_in_english_order():
+    from tools.quality.generate_cli_reference import OUTPUTS
+
+    def blocks(path):
+        return [
+            line[5:].strip().strip("`")
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.startswith("#### ")
+        ]
+
+    english = blocks(OUTPUTS["en"])
+    assert english == blocks(OUTPUTS["vi"])
+    # Repeated flag names (--json, --format) appear once per parser section, never lost.
+    assert len(english) > len(set(english))
+
+
+def test_reference_generation_refuses_untranslated_wording(monkeypatch, tmp_path):
+    import json
+
+    from tools.quality import generate_cli_reference as gen
+
+    payload = json.loads(gen.TRANSLATIONS.read_text(encoding="utf-8"))
+    payload["help"].pop(next(iter(payload["help"])))
+    path = tmp_path / "wording.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(gen, "TRANSLATIONS", path)
+    try:
+        gen.render("vi")
+    except SystemExit as exc:
+        assert "missing vi wording for help sentence" in str(exc)
+    else:  # pragma: no cover - a silent miss would ship English prose
+        raise AssertionError("render() accepted an untranslated help sentence")
+
+
+def test_reference_generation_refuses_malformed_wording(monkeypatch, tmp_path):
+    import json
+
+    from tools.quality import generate_cli_reference as gen
+
+    payload = json.loads(gen.TRANSLATIONS.read_text(encoding="utf-8"))
+    payload.pop("groups")
+    path = tmp_path / "wording.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(gen, "TRANSLATIONS", path)
+    try:
+        gen.render("vi")
+    except SystemExit as exc:
+        assert "'groups' table" in str(exc)
+    else:  # pragma: no cover - a malformed file must fail loudly
+        raise AssertionError("render() accepted a wording file without groups")
+
+
+def test_reference_generation_rejects_unknown_locale():
+    import pytest
+
+    from tools.quality.generate_cli_reference import render
+
+    with pytest.raises(SystemExit, match="unsupported locale 'fr'"):
+        render("fr")
+
+
+def test_reference_main_writes_and_checks_every_locale(monkeypatch, tmp_path):
+    from tools.quality import generate_cli_reference as gen
+
+    outputs = {locale: tmp_path / f"cli-options.{locale}.md" for locale in gen.LOCALES}
+    monkeypatch.setattr(gen, "OUTPUTS", outputs)
+    assert gen.main([]) == 0
+    assert all(path.exists() for path in outputs.values())
+    assert gen.main(["--check"]) == 0
+    assert gen.main(["--check", "--locale", "vi"]) == 0
+    outputs["vi"].write_text("stale\n", encoding="utf-8")
+    assert gen.main(["--check", "--locale", "vi"]) == 1

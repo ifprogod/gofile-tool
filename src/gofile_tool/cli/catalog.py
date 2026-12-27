@@ -96,9 +96,14 @@ def catalog_parser(command: str) -> argparse.ArgumentParser:
     parser.add_argument(
         "--count", action="store_true", help="print how many matching commands exist and exit"
     )
-    parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="auto")
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-color", action="store_true")
+    parser.add_argument(
+        "--format",
+        choices=("auto", "json", "plain", "rich"),
+        default="auto",
+        help="terminal presentation; auto picks rich on a TTY and JSON otherwise",
+    )
+    parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI color")
     add_display_arguments(parser)
     return parser
 

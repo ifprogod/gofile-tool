@@ -24,10 +24,10 @@ Discovery is 100% offline (`data.network_access` is `false`) and never creates n
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (compatibility notice only; Tor is never managed) |
 
-The parser also accepts nine expansion commands that the catalogue does not list: `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`), `webui` (`ui`). See [section 8](#8-backup-jobs-storage-plugins-control-plane-envelopes-and-web-console).
+The parser also accepts eleven expansion commands that the catalogue does not list: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). See [section 8](#8-backup-jobs-storage-plugins-control-plane-envelopes-and-web-console).
 
 ## 2. Browser-free QuickJS auth & Multi-Account TokenPool
 

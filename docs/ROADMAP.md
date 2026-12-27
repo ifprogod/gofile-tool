@@ -57,7 +57,7 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
 ### Merged after `0.2.6` (unreleased, tracked as `0.2.7 — Unreleased`)
 
 These commits are on `main` only: no tag, PyPI upload or container image exists for them yet, and
-nothing here has been promoted to a release. The `gft commands` catalogue reports `68` commands and
+nothing here has been promoted to a release. The `gft commands` catalogue reports `74` commands and
 the parser accepts `11` further expansion commands on top of it (measured on `main`, 2026-12-20).
 
 - **#142:** container image publishing to GHCR on `v*` tags, hint-only manual-web errors, supervised
@@ -83,6 +83,23 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   describe the domain role (`pack/upload.py`, `gateways/http_ranges.py`, `xml_codec.py`,
   `extraction_hardening.py`, `cli/command_help/usage*.py`, `benchmark_rate.py`). The rules now live
   in `docs/development/layout-map.md` §0.
+- **#164 (issues #158–#163):** the roadmap carries the help-wanted platform issues.
+- **#165:** documentation register pass — the naming and local-state rules are stated in maintainer
+  register in `layout-map.md` and the upload/operations guides. No rule, path, or default changed.
+- **#166:** CLI contract breaks and landing-page counters found by a real end-to-end run.
+- **#167:** a missing local path now maps to `NOT_FOUND`, and argument errors name the command.
+- **#168:** four local frontends — `gft version`, `gft env`, `gft support-bundle`, and `gft mcp`
+  (catalogue `68` → `72`).
+- **#169:** `gft link-info`, `gft update-check`, `gft skill list`, PowerShell completion, and the MCP
+  bind test (catalogue `72` → `74`).
+- **#170:** `gft mcp --list-tools` and `gft history --export FILE` (create-only JSON Lines export).
+- **#171:** `gft doctor --fix-plan`, `gft serve --bind-test`, and `gft env --diff FILE`.
+- **#172:** a bare `gft` prints the command overview, and failure hints fit the failure they explain.
+- **#173:** `tools/quality/check_links.py` plus `.github/workflows/check-links.yml` — an on-demand
+  crawl of the deployed documentation site (sitemap, pages, internal, and optional external targets)
+  that never gates a pull request or a deploy.
+- **#174:** `tools/quality/link-ignore.txt` keeps links the docs already record as dead out of the
+  crawl's failure list, reports them as documented, and names any that resolve again.
 - Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
 - New follow-ups filed 2026-12-20, none started: **#153** (Vietnamese coverage ratchet for runtime

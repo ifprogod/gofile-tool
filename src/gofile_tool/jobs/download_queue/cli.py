@@ -24,32 +24,51 @@ def queue_parser() -> argparse.ArgumentParser:
     """Build the `gft queue` parser for the persistent download queue."""
     parser = _QueueParser(prog="gft queue", description=__doc__)
     parser.add_argument(
-        "action", choices=["add", "list", "status", "cancel", "run", "drain", "worker"]
+        "action",
+        choices=["add", "list", "status", "cancel", "run", "drain", "worker"],
+        help="queue operation to run",
     )
-    parser.add_argument("target", nargs="?")
-    parser.add_argument("--queue-dir", required=True)
-    parser.add_argument("--out", default=".")
-    parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "target", nargs="?", help="content ID, direct URL, or queue job ID, depending on the action"
+    )
+    parser.add_argument(
+        "--queue-dir", required=True, help="private directory that holds the queue state"
+    )
+    parser.add_argument("--out", default=".", help="destination directory or file")
+    parser.add_argument(
+        "--resume", action="store_true", help="resume partial downloads instead of restarting"
+    )
     parser.add_argument(
         "--jobs",
         type=int,
         default=1,
         help=f"drain: parallel jobs, 1..{MAX_DRAIN_JOBS}; run executes exactly one job",
     )
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument(
+        "--workers", type=int, default=4, help="parallel files per job, 1..1024 (default 4)"
+    )
     parser.add_argument(
         "--poll-interval",
         type=float,
         default=None,
         help="worker polling interval in seconds (default 5)",
     )
-    parser.add_argument("--limit-rate", type=float, default=0)
-    parser.add_argument("--deadline", type=float, default=7200)
-    parser.add_argument("--token-file")
     parser.add_argument(
-        "--auth-mode", choices=["browser", "quickjs", "auto", "api"], default="auto"
+        "--limit-rate", type=float, default=0, help="shared payload bytes/sec, 0 unlimited"
     )
-    parser.add_argument("--proxy")
+    parser.add_argument(
+        "--deadline", type=float, default=7200, help="cooperative whole-run seconds, default 7200"
+    )
+    parser.add_argument(
+        "--token-file", help="private existing account token; otherwise GOFILE_TOKEN"
+    )
+    parser.add_argument(
+        "--auth-mode",
+        choices=["browser", "quickjs", "auto", "api"],
+        default="auto",
+        help="credential source: browser cookie, quickjs replay, auto probe, or api",
+    )
+    parser.add_argument("--proxy", help="HTTP(S) proxy URL")
     # Global contract flags: every command accepts --json, and the queue parser is
     # reached before the shared parser, so it declares the flag itself.
     parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")

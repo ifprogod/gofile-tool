@@ -143,7 +143,7 @@ maximum bytes
 
 #### `--max-files`
 
-Positional argument.
+selection limit per link (default 10000000)
 
 Default: `10000000`.
 
@@ -683,7 +683,7 @@ search: latest Unix creation time
 
 #### `--recursive`
 
-Positional argument.
+walk subfolders recursively (tree, links, delete and sync-style commands)
 
 Default: `False`.
 
@@ -839,7 +839,7 @@ Default: `False`.
 
 #### `--format`
 
-Positional argument.
+terminal presentation; auto picks rich on a TTY and JSON otherwise
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -987,21 +987,21 @@ use input order (override a profile)
 
 #### `--include`
 
-Positional argument.
+relative-path glob to include
 
 #### `--exclude`
 
-Positional argument.
+relative-path glob to exclude
 
 #### `--min-size`
 
-Positional argument.
+minimum bytes
 
 Default: `0`.
 
 #### `--max-size`
 
-Positional argument.
+maximum bytes
 
 #### `--max-files`
 
@@ -1045,7 +1045,7 @@ Default: `67108864`.
 
 #### `--refresh-links`
 
-Positional argument.
+ignore cached direct links and request fresh ones
 
 Default: `False`.
 
@@ -1075,13 +1075,13 @@ Default: `7200`.
 
 #### `-t / --timeout`
 
-Positional argument.
+per-request seconds, default 30
 
 Default: `30`.
 
 #### `-r / --retries`
 
-Positional argument.
+retry attempts per target, default 2
 
 Default: `2`.
 
@@ -1095,7 +1095,7 @@ name of environment variable for a shared content password
 
 #### `--auth-mode`
 
-Positional argument.
+credential source: browser cookie, quickjs replay, auto probe, or api
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -1103,13 +1103,13 @@ Default: `'auto'`.
 
 #### `--proxy`
 
-Positional argument.
+HTTP(S) proxy URL
 
 ### reports
 
 #### `--format`
 
-Positional argument.
+terminal presentation; auto picks rich on a TTY and JSON otherwise
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1123,7 +1123,7 @@ Default: `False`.
 
 #### `--no-color`
 
-Positional argument.
+disable ANSI color
 
 Default: `False`.
 
@@ -1147,13 +1147,13 @@ usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
 
 #### `action`
 
-Positional argument.
+queue operation to run
 
 Choices: `add`, `list`, `status`, `cancel`, `run`, `drain`, `worker`.
 
 #### `target`
 
-Positional argument.
+content ID, direct URL, or queue job ID, depending on the action
 
 ### options
 
@@ -1163,17 +1163,17 @@ show this help message and exit
 
 #### `--queue-dir`
 
-Positional argument.
+private directory that holds the queue state
 
 #### `--out`
 
-Positional argument.
+destination directory or file
 
 Default: `'.'`.
 
 #### `--resume`
 
-Positional argument.
+resume partial downloads instead of restarting
 
 Default: `False`.
 
@@ -1185,7 +1185,7 @@ Default: `1`.
 
 #### `--workers`
 
-Positional argument.
+parallel files per job, 1..1024 (default 4)
 
 Default: `4`.
 
@@ -1195,23 +1195,23 @@ worker polling interval in seconds (default 5)
 
 #### `--limit-rate`
 
-Positional argument.
+shared payload bytes/sec, 0 unlimited
 
 Default: `0`.
 
 #### `--deadline`
 
-Positional argument.
+cooperative whole-run seconds, default 7200
 
 Default: `7200`.
 
 #### `--token-file`
 
-Positional argument.
+private existing account token; otherwise GOFILE_TOKEN
 
 #### `--auth-mode`
 
-Positional argument.
+credential source: browser cookie, quickjs replay, auto probe, or api
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -1219,7 +1219,7 @@ Default: `'auto'`.
 
 #### `--proxy`
 
-Positional argument.
+HTTP(S) proxy URL
 
 #### `--json`
 
@@ -1237,7 +1237,7 @@ usage: gft plugin [-h] [--json] {install,list,verify} ...
 
 #### `action`
 
-Positional argument.
+plugin operation to run
 
 Choices: `install`, `list`, `verify`.
 
@@ -1266,13 +1266,13 @@ usage: gft profile [-h] [--config CONFIG] [--format {auto,json,plain,rich}]
 
 #### `action`
 
-Positional argument.
+profile operation to run
 
 Choices: `init`, `list`, `show`, `validate`, `path`, `resolve`.
 
 #### `name`
 
-Positional argument.
+profile name used by show and resolve
 
 ### options
 
@@ -1282,13 +1282,13 @@ show this help message and exit
 
 #### `--config`
 
-Positional argument.
+profiles JSON file to read or write
 
 Default: `'~/.config/gofile-tool/profiles.json'`.
 
 #### `--format`
 
-Positional argument.
+terminal presentation; auto picks rich on a TTY and JSON otherwise
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1296,13 +1296,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Positional argument.
+print the stable JSON envelope
 
 Default: `False`.
 
 #### `--no-color`
 
-Positional argument.
+disable ANSI color
 
 Default: `False`.
 
@@ -1345,7 +1345,7 @@ usage: gft skill [-h] [-o OUT] [--force] [--format {auto,json,plain,rich}]
 
 #### `action`
 
-Positional argument.
+skill operation to run
 
 Choices: `show`, `path`, `list`, `check`, `install`.
 
@@ -1369,7 +1369,7 @@ Default: `False`.
 
 #### `--format`
 
-Positional argument.
+terminal presentation; auto picks rich on a TTY and JSON otherwise
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1377,13 +1377,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Positional argument.
+print the stable JSON envelope
 
 Default: `False`.
 
 #### `--no-color`
 
-Positional argument.
+disable ANSI color
 
 Default: `False`.
 
@@ -1457,7 +1457,7 @@ Default: `False`.
 
 #### `--format`
 
-Positional argument.
+terminal presentation; auto picks rich on a TTY and JSON otherwise
 
 Choices: `auto`, `json`, `plain`, `rich`.
 
@@ -1465,13 +1465,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Positional argument.
+print the stable JSON envelope
 
 Default: `False`.
 
 #### `--no-color`
 
-Positional argument.
+disable ANSI color
 
 Default: `False`.
 

@@ -25,12 +25,23 @@ def profile_parser() -> argparse.ArgumentParser:
             "(or $XDG_CONFIG_HOME/gofile-tool/profiles.json when set)"
         ),
     )
-    parser.add_argument("action", choices=("init", "list", "show", "validate", "path", "resolve"))
-    parser.add_argument("name", nargs="?")
-    parser.add_argument("--config", type=Path, default=default_path())
-    parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="auto")
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-color", action="store_true")
+    parser.add_argument(
+        "action",
+        choices=("init", "list", "show", "validate", "path", "resolve"),
+        help="profile operation to run",
+    )
+    parser.add_argument("name", nargs="?", help="profile name used by show and resolve")
+    parser.add_argument(
+        "--config", type=Path, default=default_path(), help="profiles JSON file to read or write"
+    )
+    parser.add_argument(
+        "--format",
+        choices=("auto", "json", "plain", "rich"),
+        default="auto",
+        help="terminal presentation; auto picks rich on a TTY and JSON otherwise",
+    )
+    parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI color")
     from gofile_tool.cli.presentation import add_display_arguments
 
     add_display_arguments(parser)

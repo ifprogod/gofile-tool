@@ -56,7 +56,7 @@ Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành tron
 ### Đã merge sau `0.2.6` (chưa phát hành, ghi nhận dưới `0.2.7 — Unreleased`)
 
 Các commit này chỉ có trên `main`: chưa có tag, chưa upload PyPI, chưa có image container, và không
-mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `68` lệnh và parser nhận thêm
+mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `74` lệnh và parser nhận thêm
 `11` lệnh mở rộng ngoài catalogue (đo trên `main`, 2026-12-20).
 
 - **#142:** phát hành image container lên GHCR khi có tag `v*`, lỗi manual-web chỉ gợi ý, recipe
@@ -81,6 +81,25 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
   Việt; bỏ `.en.md`), tên tài liệu kebab-case, và đổi tên module/test/script theo vai trò miền
   (`pack/upload.py`, `gateways/http_ranges.py`, `xml_codec.py`, `extraction_hardening.py`,
   `cli/command_help/usage*.py`, `benchmark_rate.py`). Quy tắc nằm ở `docs/development/layout-map.md` §0.
+- **#164 (issue #158–#163):** roadmap ghi nhận các issue nền tảng đang cần người nhận.
+- **#165:** đợt chuẩn hóa văn phong tài liệu — quy tắc đặt tên và trạng thái cục bộ được phát biểu
+  theo văn phong maintainer trong `layout-map.md` và các guide upload/operations. Không đổi quy tắc,
+  đường dẫn hay mặc định nào.
+- **#166:** sửa các điểm gãy hợp đồng CLI và bộ đếm trên landing page do một lượt chạy end-to-end
+  thật phát hiện.
+- **#167:** đường dẫn cục bộ không tồn tại giờ trả `NOT_FOUND`, và lỗi tham số nêu rõ tên lệnh.
+- **#168:** bốn frontend cục bộ — `gft version`, `gft env`, `gft support-bundle` và `gft mcp`
+  (catalogue `68` → `72`).
+- **#169:** `gft link-info`, `gft update-check`, `gft skill list`, completion PowerShell và kiểm tra
+  bind của MCP (catalogue `72` → `74`).
+- **#170:** `gft mcp --list-tools` và `gft history --export FILE` (export JSON Lines chỉ-tạo-mới).
+- **#171:** `gft doctor --fix-plan`, `gft serve --bind-test` và `gft env --diff FILE`.
+- **#172:** `gft` trần in bản tổng quan lệnh, và gợi ý khi lỗi khớp với chính lỗi đang giải thích.
+- **#173:** `tools/quality/check_links.py` cùng `.github/workflows/check-links.yml` — crawl theo yêu
+  cầu cho site tài liệu đã deploy (sitemap, các trang, đích nội bộ và đích ngoài tùy chọn), không bao
+  giờ chặn pull request hay deploy.
+- **#174:** `tools/quality/link-ignore.txt` giữ những link mà tài liệu đã ghi nhận là chết ra khỏi
+  danh sách lỗi của crawl, báo chúng là documented, và nêu tên mục nào phân giải lại được.
 - Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
 - Việc mới mở ngày 2026-12-20, chưa bắt đầu: **#153** (ratchet độ phủ tiếng Việt cho message runtime:

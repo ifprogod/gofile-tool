@@ -92,8 +92,12 @@ def _parser() -> FrontendParser:
         default=7200,
         help="cooperative whole-run seconds, default 7200",
     )
-    parser.add_argument("-t", "--timeout", type=duration, default=30)
-    parser.add_argument("-r", "--retries", type=int, default=2)
+    parser.add_argument(
+        "-t", "--timeout", type=duration, default=30, help="per-request seconds, default 30"
+    )
+    parser.add_argument(
+        "-r", "--retries", type=int, default=2, help="retry attempts per target, default 2"
+    )
     parser.add_argument(
         "--token-file", help="private existing account token; otherwise GOFILE_TOKEN"
     )
@@ -101,10 +105,17 @@ def _parser() -> FrontendParser:
         "--password-env", help="name of environment variable for a shared content password"
     )
     parser.add_argument(
-        "--auth-mode", choices=("browser", "quickjs", "auto", "api"), default="auto"
+        "--auth-mode",
+        choices=("browser", "quickjs", "auto", "api"),
+        default="auto",
+        help="credential source: browser cookie, quickjs replay, auto probe, or api",
     )
-    parser.add_argument("--proxy")
-    parser.add_argument("--refresh-links", action="store_true")
+    parser.add_argument("--proxy", help="HTTP(S) proxy URL")
+    parser.add_argument(
+        "--refresh-links",
+        action="store_true",
+        help="ignore cached direct links and request fresh ones",
+    )
     parser.add_argument("--no-verify", action="store_true", help="explicit size-only verification")
     parser.add_argument(
         "--verify",
@@ -127,18 +138,23 @@ def _parser() -> FrontendParser:
         default=argparse.SUPPRESS,
         help="use input order (override a profile)",
     )
-    parser.add_argument("--include")
-    parser.add_argument("--exclude")
-    parser.add_argument("--min-size", type=byte_size, default=0)
-    parser.add_argument("--max-size", type=byte_size)
+    parser.add_argument("--include", help="relative-path glob to include")
+    parser.add_argument("--exclude", help="relative-path glob to exclude")
+    parser.add_argument("--min-size", type=byte_size, default=0, help="minimum bytes")
+    parser.add_argument("--max-size", type=byte_size, help="maximum bytes")
     parser.add_argument(
         "--max-files", type=int, default=10_000_000, help="selection limit per link"
     )
-    parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="json")
+    parser.add_argument(
+        "--format",
+        choices=("auto", "json", "plain", "rich"),
+        default="json",
+        help="terminal presentation; auto picks rich on a TTY and JSON otherwise",
+    )
     parser.add_argument(
         "--json", action="store_true", help="machine-readable JSON, overrides --format"
     )
-    parser.add_argument("--no-color", action="store_true")
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI color")
     parser.add_argument(
         "--offset", type=int, default=0, help="skip N unique targets before selection"
     )

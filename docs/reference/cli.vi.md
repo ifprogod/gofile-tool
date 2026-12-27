@@ -16,10 +16,10 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (endpoint upstream thực nghiệm), `empty-recycle` (endpoint upstream thực nghiệm, phá hủy) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (chỉ thông báo tương thích; Tor không bao giờ được quản lý) |
 
-Parser còn nhận mười một **lệnh expansion** không nằm trong danh mục `gft commands`; xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
+Parser còn nhận mười một **lệnh expansion** không nằm trong danh mục `gft commands` — `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`) và `envelope-decrypt` (`decm`); xem [mục 7](#7-job-backup-plugin-lưu-trữ-envelope-web-console--control-plane). `gft help COMMAND` hoạt động với mọi lệnh, có trong danh mục hay không.
 
 ## 2. Output & bản địa hóa
 

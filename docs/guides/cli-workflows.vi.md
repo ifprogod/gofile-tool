@@ -25,10 +25,10 @@ gft help skill
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore`, `empty-recycle` |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `skill` (`sk`), `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`pf`, `config`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (chỉ trả thông báo tương thích, không quản lý Tor) |
 
-Parser còn nhận chín lệnh mở rộng không có trong bảng trên: `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`), `webui` (`ui`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
+Parser còn nhận mười một lệnh mở rộng không có trong bảng trên: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
 
 ## 2. Xác thực QuickJS không cần trình duyệt & Multi-Account Token Pool
 

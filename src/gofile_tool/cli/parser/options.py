@@ -38,7 +38,11 @@ def _add_management_arguments(parser: Parser) -> None:
     management.add_argument("--max-depth", type=int, help="info: nested metadata depth (1..16)")
     management.add_argument("--created-after", type=int, help="search: earliest Unix creation time")
     management.add_argument("--created-before", type=int, help="search: latest Unix creation time")
-    management.add_argument("--recursive", action="store_true")
+    management.add_argument(
+        "--recursive",
+        action="store_true",
+        help="walk subfolders recursively (tree, links, delete and sync-style commands)",
+    )
     management.add_argument(
         "--private",
         action="store_true",
@@ -168,7 +172,12 @@ def _add_output_arguments(parser: Parser) -> None:
     output.add_argument(
         "--json", action="store_true", help="one versioned JSON document; no spinner"
     )
-    output.add_argument("--format", choices=["auto", "json", "plain", "rich"], default="auto")
+    output.add_argument(
+        "--format",
+        choices=["auto", "json", "plain", "rich"],
+        default="auto",
+        help="terminal presentation; auto picks rich on a TTY and JSON otherwise",
+    )
     output.add_argument("--no-color", action="store_true", help="disable ANSI color")
     output.add_argument(
         "--lang", choices=["en", "vi"], help="message language (default: GFT_LANG or en)"

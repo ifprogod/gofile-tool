@@ -272,6 +272,30 @@ for it yet. Nothing here has been promoted to a release.
   source digest", "completes the same local-state hygiene" — instead of the colloquial phrasing
   used when the rules were first written. No rule, path, or default changed.
 
+### Fixed
+
+- **Generated CLI reference in both locales (PR #175):** `docs/reference/cli-options.vi.md` is now
+  rendered by `tools/quality/generate_cli_reference.py --locale vi` from the same runtime parsers as
+  the English catalog, with the Vietnamese wording in `tools/quality/cli_help_vi.json`. The
+  hand-maintained file had fallen `15` flags behind (`--root`, `--size`, `--md5`, `--limit`,
+  `--export`, `--bind-test`, `--config-file`, `--platform`, `--every`, `--at`, `--unit-name`,
+  `--local-dir`, `--diff`, `--fix-plan`, `--count`), still listed the pre-`history`/`daemon`/
+  `schedule-recipe` command set, and repeated English group headings (`positional arguments`,
+  `options`, `terminal presentation (JSON is unchanged)`) in six parser sections; both catalogs now
+  carry the same `249` option blocks in the same order, and a missing translation fails generation
+  and the `docs-generate` check instead of shipping English prose.
+- **Options with no help sentence (PR #175):** `39` catalog entries rendered the `Positional
+  argument.` placeholder — including `--max-files`, `--recursive`, `--refresh-links`, `--queue-dir`,
+  `--auth-mode` and every `gft queue` limit — because the secondary parsers registered those flags
+  without `help=`. They now state what they do, so the never-generated `gft queue`, `gft plugin`,
+  `gft profile` and `gft skill` catalogs stop being silent placeholders.
+- **Documentation currency pass (PR #175):** `docs/development/verification.{md,vi.md}` reports the
+  measured `3569 passed, 5 skipped` gate, the `#66–#174` PR range, the on-demand deployed-site crawl
+  totals, and the both-locale reference check; `docs/development/testing.{md,vi.md}` no longer stops
+  at `#97–#138`; `docs/guides/troubleshooting.{md,vi.md}` documents `gft env --diff` next to
+  `support-bundle` and drops a duplicated "and"; the landing counters and `docs/index.{md,vi.md}`
+  badge move to `3569`.
+
 ## 0.2.6 — 2026-12-25
 
 ### Added

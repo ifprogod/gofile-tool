@@ -16,10 +16,10 @@
 | `manage` | `mkdir`, `rename`, `set`, `copy`, `clone` (`cl`), `move`, `import`, `search`, `dedup` (`dd`), `lifecycle` (`lc`), `public`, `delete` (`rm`), `restore` (experimental upstream endpoint), `empty-recycle` (experimental upstream endpoint, destructive) |
 | `links` | `direct-link`, `update-link`, `delete-link`, `serve` (`sv`) |
 | `crypto` | `encrypt` (`enc`), `decrypt` (`dec`), `keygen` (`kg`), `sign`, `verify-sig` |
-| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle` |
+| `local` | `doctor`, `job-status`, `job-reconcile` (`reconcile`), `clean-locks`, `history`, `webui` (`ui`), `cleanup`, `skill` (`sk`), `plugin`, `schema`, `completion`, `profile` (`config`, `pf`, `profiles`), `commands`, `examples`, `version`, `env`, `support-bundle`, `mcp`, `link-info`, `update-check` |
 | `legacy` | `stop-tor` (compatibility notice only; Tor is never managed) |
 
-The parser additionally accepts eleven **expansion commands** that are not part of the `gft commands` catalogue; see [section 7](#7-backup-jobs-storage-plugins-envelopes-web-console--control-plane). `gft help COMMAND` works for every command, catalogued or not.
+The parser additionally accepts eleven **expansion commands** that are not part of the `gft commands` catalogue — `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), and `envelope-decrypt` (`decm`); see [section 7](#7-backup-jobs-storage-plugins-envelopes-web-console--control-plane). `gft help COMMAND` works for every command, catalogued or not.
 
 ## 2. Output & Localization
 

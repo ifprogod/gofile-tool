@@ -122,7 +122,11 @@ def skill_parser() -> argparse.ArgumentParser:
         description="Inspect, validate, or install the official bundled gofile-tool Agent Skill.",
         epilog="Examples: gft skill check; gft skill install -o ~/.claude/skills",
     )
-    parser.add_argument("action", choices=("show", "path", "list", "check", "install"))
+    parser.add_argument(
+        "action",
+        choices=("show", "path", "list", "check", "install"),
+        help="skill operation to run",
+    )
     parser.add_argument(
         "-o",
         "--out",
@@ -132,9 +136,14 @@ def skill_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--force", action="store_true", help="overwrite an existing gofile-tool skill directory"
     )
-    parser.add_argument("--format", choices=("auto", "json", "plain", "rich"), default="auto")
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--no-color", action="store_true")
+    parser.add_argument(
+        "--format",
+        choices=("auto", "json", "plain", "rich"),
+        default="auto",
+        help="terminal presentation; auto picks rich on a TTY and JSON otherwise",
+    )
+    parser.add_argument("--json", action="store_true", help="print the stable JSON envelope")
+    parser.add_argument("--no-color", action="store_true", help="disable ANSI color")
     add_display_arguments(parser)
     return parser
 
