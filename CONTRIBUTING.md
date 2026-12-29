@@ -57,6 +57,19 @@ git commit -S -m "Describe the change"
 
 Register the public key on GitHub under Settings → SSH and GPG keys with key type **Signing Key**. Commits that were pushed before signing was enabled stay unsigned; history is never rewritten to add signatures.
 
+### Commit identity
+
+Commit authorship is resolved by email, so the address matters as much as the name:
+
+```bash
+# id comes from https://api.github.com/users/<your-login>
+git config user.name  "Your Name"
+git config user.email "<id>+<login>@users.noreply.github.com"
+git config core.hooksPath .githooks   # enables the repository's commit-msg guard
+```
+
+The bare `<login>@users.noreply.github.com` form is the legacy noreply address: GitHub matches it against whoever owns that login, which credits a stranger. `.githooks/commit-msg` rejects it locally. The display name is free-form and stays whatever you set in `user.name`.
+
 ## 5. Issue Triage and Response Time
 
 - **Every new issue gets a first maintainer response within 24 hours of being opened.** A triage note counts: a label, a

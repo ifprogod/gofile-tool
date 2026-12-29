@@ -82,4 +82,6 @@ Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/go
 | `.github/workflows/release.yml` | Build đôi, diff parity, kiểm artifact, `twine check --strict`, SBOM, provenance và `SHA256SUMS`; khi GitHub Release được xuất bản nó cũng đính kèm các file vào Release và publish wheel/sdist lên PyPI qua Trusted Publishing |
 | `.github/workflows/docker-publish.yml` | Image container: khi có tag `v*` nó build `Dockerfile` của repo từ chính commit của tag, kiểm tag khớp version package, chạy image offline (`--network none --read-only`) như smoke test, rồi push `ghcr.io/<owner>/<repo>:<tag>` cùng `:latest` bằng token của workflow |
 
+Repo có hai họ tag. `v<major>.<minor>.<patch>` phải bằng `v` + `version` trong `pyproject.toml` và là tag phát hành: `release.yml` chỉ publish lên PyPI khi tag của Release khớp chính xác (job `version_gate`), và `docker-publish.yml` chỉ build image cho tag khớp (job `gate`). Tag động `v1` của action mang `action.yml` cho `uses: ifprogod/gofile-tool@v1` và cho listing GitHub Marketplace; cả hai pipeline đều bỏ qua nó, nên không bao giờ đăng lại một phiên bản PyPI đã tồn tại.
+
 `tools/quality/run_python_matrix.py` chạy toàn bộ suite offline trên các interpreter CPython đã cài qua `uv`; đây là chạy interpreter thật, không phải mô phỏng.

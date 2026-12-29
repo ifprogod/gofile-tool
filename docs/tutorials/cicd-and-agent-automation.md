@@ -111,6 +111,37 @@ jobs:
         run: gft job-status --job-dir "$RUNNER_TEMP/upload.job" --summary --json
 ```
 
+### The bundled GitHub Action
+
+The repository also ships a composite action (`action.yml`, listed on the GitHub Marketplace), so a workflow does not have to repeat the install steps:
+
+```yaml
+      - id: upload
+        uses: ifprogod/gofile-tool@v1
+        with:
+          command: upload ./dist --folder-id ${{ vars.GOFILE_FOLDER }}
+          token: ${{ secrets.GOFILE_TOKEN }}
+          extras: crypto,zstd
+      - run: echo '${{ steps.upload.outputs.result }}'
+```
+
+| Input | Default | Meaning |
+|---|---:|---|
+| `command` | — | Arguments after `gft`, quoted as one string |
+| `token` | empty | Exported as `GOFILE_TOKEN`; never placed on `argv` |
+| `version` | `0.2.7` | Package version the action installs |
+| `extras` | empty | Comma-separated extras, e.g. `crypto,zstd` or `quickjs` |
+| `json` | `true` | Append `--json` and fill the `result` output |
+| `working-directory` | `.` | Where the command runs |
+
+| Output | Meaning |
+|---|---|
+| `result` | Standard output: the `schema_version` `"1"` envelope when `json` is true |
+| `ok` | `true` when `gft` exited `0` |
+| `exit-code` | The numeric exit code |
+
+The `@v1` tag tracks the action interface while `version:` chooses the `gft` release it installs, so a workflow can stay on the action contract and still move the tool deliberately. Anonymous uploads still need the command's own `--export-token FILE`; the action never adds flags you did not pass.
+
 ## Part 2 — AI-agent uploads with `gft-mcp`
 
 `gft-mcp` is a dedicated entrypoint (there is no `gft mcp` subcommand)

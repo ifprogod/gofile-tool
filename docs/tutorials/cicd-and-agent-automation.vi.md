@@ -111,6 +111,37 @@ jobs:
         run: gft job-status --job-dir "$RUNNER_TEMP/upload.job" --summary --json
 ```
 
+### Action GitHub có sẵn trong repo
+
+Repo cũng phát hành một composite action (`action.yml`, có trên GitHub Marketplace), nên workflow không phải lặp lại các bước cài đặt:
+
+```yaml
+      - id: upload
+        uses: ifprogod/gofile-tool@v1
+        with:
+          command: upload ./dist --folder-id ${{ vars.GOFILE_FOLDER }}
+          token: ${{ secrets.GOFILE_TOKEN }}
+          extras: crypto,zstd
+      - run: echo '${{ steps.upload.outputs.result }}'
+```
+
+| Input | Mặc định | Ý nghĩa |
+|---|---:|---|
+| `command` | — | Tham số sau `gft`, gói trong một chuỗi |
+| `token` | rỗng | Xuất thành `GOFILE_TOKEN`; không bao giờ đặt trên `argv` |
+| `version` | `0.2.7` | Phiên bản package mà action cài |
+| `extras` | rỗng | Extra phân tách bằng dấu phẩy, ví dụ `crypto,zstd` hoặc `quickjs` |
+| `json` | `true` | Thêm `--json` và điền output `result` |
+| `working-directory` | `.` | Thư mục chạy lệnh |
+
+| Output | Ý nghĩa |
+|---|---|
+| `result` | Stdout: envelope `schema_version` `"1"` khi `json` bật |
+| `ok` | `true` khi `gft` thoát với mã `0` |
+| `exit-code` | Mã thoát dạng số |
+
+Tag `@v1` đi theo hợp đồng của action, còn `version:` chọn bản `gft` được cài, nên workflow giữ nguyên interface mà vẫn nâng tool có chủ ý. Upload ẩn danh vẫn cần `--export-token FILE` do chính lệnh của bạn truyền; action không tự thêm cờ nào.
+
 ## Phần 2 — Upload cho AI agent với `gft-mcp`
 
 `gft-mcp` là entrypoint riêng (không có lệnh `gft mcp`), nói chuẩn MCP qua

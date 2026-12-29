@@ -9,6 +9,29 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
+## 0.2.8 — Unreleased
+
+### Added
+
+- **GitHub Action (`action.yml`, PR #184):** a composite action at the repository root installs the pinned
+  `gofile-tool` release and runs `gft` with the arguments you pass, so a workflow no longer repeats the setup
+  steps. Inputs: `command`, `token` (exported as `GOFILE_TOKEN`, never on `argv`), `version`, `extras`, `json`,
+  `working-directory`; outputs: `result` (the `schema_version` `"1"` envelope), `ok`, `exit-code`. The action's
+  `version` default is checked against `__version__` by `tests/contract/release/test_release_version.py`, and
+  every third-party `uses:` in it is pinned to a commit SHA. Documented in the CI/CD tutorial and listed on the
+  GitHub Marketplace from the moving `v1` tag.
+
+### Changed
+
+- **Two tag families are now enforced in CI:** `release.yml` gained a `version_gate` job and
+  `docker-publish.yml` a `gate` job, so a release or tag whose name is not exactly `v<project.version>` packages
+  and verifies but never publishes to PyPI or pushes an image. This is what lets the action carry a moving `v1`
+  tag without risking a republish of an existing PyPI version.
+- **`.githooks/commit-msg`:** a repository-shipped local hook rejects the legacy
+  `<login>@users.noreply.github.com` author address, which GitHub resolves to whoever owns that login, and
+  `CONTRIBUTING.md` documents the `<id>+<login>@users.noreply.github.com` form plus `git config core.hooksPath
+  .githooks`.
+
 ## 0.2.7 — 2026-12-29
 
 Published `2026-12-29`: tag `v0.2.7`, the PyPI artifact (Trusted Publishing) and the container

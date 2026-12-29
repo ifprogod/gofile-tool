@@ -1,0 +1,35 @@
+#!/bin/sh
+# Refuse commit identities that GitHub would attribute to the wrong account.
+#
+# GitHub resolves a commit author by email. For noreply addresses the safe form
+# is "<id>+<login>@users.noreply.github.com" (the id is the account's numeric
+# id); the legacy "<login>@users.noreply.github.com" form is matched against
+# whoever owns that login, so it can credit a stranger.
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+#
+# Set the identity with the id from https://api.github.com/users/<login>:
+#   git config user.name  "Your Name"
+#   git config user.email "<id>+<login>@users.noreply.github.com"
+ident="$(git var GIT_AUTHOR_IDENT)"
+email="$(printf '%s' "$ident" | sed -n 's/.*<\(.*\)>.*/\1/p')"
+
+case "$email" in
+  *@users.noreply.github.com)
+    case "$email" in
+      *+*@users.noreply.github.com) ;;
+      *)
+        cat >&2 <<EOF
+commit-msg: refusing author email '$email'.
+The bare "<login>@users.noreply.github.com" form is attributed to whoever owns
+that login. Use "<id>+<login>@users.noreply.github.com" instead, e.g.
+  git config user.email 132788589+ifprogod@users.noreply.github.com
+EOF
+        exit 1
+        ;;
+    esac
+    ;;
+esac
+
+exit 0

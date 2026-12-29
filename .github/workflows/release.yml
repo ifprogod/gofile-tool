@@ -74,9 +74,32 @@ jobs:
         with:
           name: release-packages
           path: release/
-  publish:
-    needs: package
+  # Only a `v<project.version>` release is a package release. Action-only
+  # releases (the GitHub Marketplace listing is published from its own tag) run
+  # the packaging checks but must never reach PyPI, where versions are immutable.
+  version_gate:
     if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: check
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          if [ "v${version}" = "${RELEASE_TAG}" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Tag ${RELEASE_TAG} is not v${version}: this run publishes no package."
+          fi
+  publish:
+    needs: [package, version_gate]
+    if: github.event_name == 'release' && needs.version_gate.outputs.publish == 'true'
     runs-on: ubuntu-latest
     environment:
       name: pypi

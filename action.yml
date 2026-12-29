@@ -1,0 +1,107 @@
+name: 'gft — Verified Gofile Transfer'
+description: 'Upload and download gofile.io content from a workflow with verified size/MD5, resumable pack uploads and a JSON envelope for later steps.'
+author: 'hieu'
+branding:
+  icon: 'upload-cloud'
+  color: 'blue'
+
+# Composite action: no build step, no bundled binary. It installs the same
+# gofile-tool release that PyPI serves (pinned by `version`) and runs `gft`
+# with the arguments you pass. The token is handed over through the
+# environment, never on argv, matching the tool's own rule.
+inputs:
+  command:
+    description: >-
+      Arguments after `gft`, quoted as one string, for example
+      `upload ./dist --folder-id FOLDER_ID` or
+      `download CONTENT_ID -o ./downloads --workers 8`.
+    required: true
+  token:
+    description: >-
+      Gofile API token. Pass a repository secret, e.g.
+      `${{ secrets.GOFILE_TOKEN }}`; it is exported as `GOFILE_TOKEN`, never
+      placed on the command line. Without it `gft` can still run read-only
+      commands and anonymous uploads that follow the guest limits.
+    required: false
+    default: ''
+  version:
+    description: 'gofile-tool version to install (PEP 440).'
+    required: false
+    default: '0.2.7'
+  extras:
+    description: >-
+      Comma-separated extras, e.g. `crypto,zstd` for AES-256-GCM file
+      encryption and zstd wire compression (`quickjs` adds the embedded token
+      engine). Empty installs the core package only.
+    required: false
+    default: ''
+  json:
+    description: 'Append `--json` and expose the envelope through the `result` output.'
+    required: false
+    default: 'true'
+  working-directory:
+    description: 'Directory the command runs in, relative to the workspace.'
+    required: false
+    default: '.'
+
+outputs:
+  result:
+    description: 'Standard output of the run: the `schema_version` "1" envelope when `json` is true.'
+    value: ${{ steps.run.outputs.result }}
+  ok:
+    description: '"true" when `gft` exited 0, "false" otherwise.'
+    value: ${{ steps.run.outputs.ok }}
+  exit-code:
+    description: 'Numeric exit code reported by `gft`.'
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.13'
+
+    - name: Install gft
+      shell: bash
+      env:
+        GFT_VERSION: ${{ inputs.version }}
+        GFT_EXTRAS: ${{ inputs.extras }}
+      run: |
+        set -euo pipefail
+        spec="gofile-tool==${GFT_VERSION}"
+        if [ -n "${GFT_EXTRAS}" ]; then
+          spec="gofile-tool[${GFT_EXTRAS}]==${GFT_VERSION}"
+        fi
+        python -m pip install --disable-pip-version-check --no-input "${spec}"
+
+    - name: Run gft
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GOFILE_TOKEN: ${{ inputs.token }}
+        GFT_COMMAND: ${{ inputs.command }}
+        GFT_JSON: ${{ inputs.json }}
+      run: |
+        set -uo pipefail
+        json_flag=""
+        if [ "${GFT_JSON}" = "true" ]; then
+          json_flag="--json"
+        fi
+        out="$(mktemp)"
+        err="$(mktemp)"
+        # `command` is authored by the workflow owner, exactly like a `run:` block.
+        gft ${GFT_COMMAND} ${json_flag} >"${out}" 2>"${err}"
+        code=$?
+        cat "${out}"
+        cat "${err}" >&2
+        {
+          printf 'exit-code=%s\n' "${code}"
+          if [ "${code}" -eq 0 ]; then printf 'ok=true\n'; else printf 'ok=false\n'; fi
+          printf 'result<<GFT_ACTION_EOF\n'
+          cat "${out}"
+          printf '\nGFT_ACTION_EOF\n'
+        } >> "${GITHUB_OUTPUT}"
+        exit "${code}"

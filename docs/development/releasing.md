@@ -81,4 +81,6 @@ The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogo
 | `.github/workflows/release.yml` | Double build, parity diff, artifact checks, `twine check --strict`, SBOM, provenance, and `SHA256SUMS`; on a published GitHub Release it also attaches those files to the release and publishes the wheel and sdist to PyPI through Trusted Publishing |
 | `.github/workflows/docker-publish.yml` | Container image: on a `v*` tag it builds the repository `Dockerfile` from the tag commit, checks the tag against the package version, runs the image offline (`--network none --read-only`) as a smoke test, and pushes `ghcr.io/<owner>/<repo>:<tag>` plus `:latest` with the workflow token |
 
+Two tag families live in this repository. `v<major>.<minor>.<patch>` must equal `v` + `pyproject.toml` `version` and is what publishes: `release.yml` publishes to PyPI only when the release tag matches exactly (`version_gate`), and `docker-publish.yml` builds an image only for the matching tag (`gate`). The action's moving `v1` tag carries `action.yml` for `uses: ifprogod/gofile-tool@v1` and the GitHub Marketplace listing; both pipelines skip it, so it can never republish an existing PyPI version.
+
 `tools/quality/run_python_matrix.py` runs the full offline suite on installed CPython interpreters through `uv`; it is a real interpreter run, not emulation.
