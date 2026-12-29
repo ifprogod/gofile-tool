@@ -69,7 +69,7 @@ Việc xuất bản được tự động hóa bởi `.github/workflows/release.
 
 Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; mang fix như phiên mới và chỉ yank bản bị thay khi maintainer đồng ý.
 
-Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:0.2.7` và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
+Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:v0.2.7` (đúng tên tag phát hành, gồm cả `v`) và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
 
 ## 5. Workflow tích hợp liên tục
 

@@ -68,7 +68,7 @@ Publication is automated by `.github/workflows/release.yml` and needs no API tok
 
 PyPI versions are immutable: never attempt to overwrite an existing version; ship fixes as a new version and yank superseded releases only with maintainer approval.
 
-The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:0.2.7` and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
+The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:v0.2.7` (the release tag, `v` included) and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
 
 ## 5. Continuous integration workflows
 
