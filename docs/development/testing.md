@@ -1,6 +1,6 @@
-# Testing, coverage, static analysis, and benchmarks (`0.2.6` release line + main-line PRs)
+# Testing, coverage, static analysis, and benchmarks (`0.2.7` release line + main-line PRs)
 
-Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). `0.2.6` is the latest release; `main` has since absorbed the upgrade-analysis and documentation PRs (#97–#174, see the CHANGELOG `0.2.6` section). Historical `0.2.4` figures quoted elsewhere are baseline records, not current gate results — re-measure on this checkout.
+Run the full contributor quality gate with `python tools/dev.py check` (see [developer workflow](workflow.md)). `0.2.7` is the latest release; `main` has since absorbed the accuracy, i18n-coverage and streaming PRs (#142–#180, see the CHANGELOG `0.2.7` section). Historical `0.2.4` figures quoted elsewhere are baseline records, not current gate results — re-measure on this checkout.
 
 ## 1. Offline test suite and static gates
 

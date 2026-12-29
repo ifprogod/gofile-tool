@@ -14,7 +14,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 - CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Bản `0.2.5` đã nâng mức tối thiểu toàn dự án lên `3.11+`.
-- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
+- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7`.
 
 ### Nâng cấp đã phát hành trong `0.2.5`
 
@@ -53,10 +53,10 @@ Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành tron
   scanner cặp EN/VI trong `tools/dev.py check`, journal chỉ-thuộc-chủ, dòng output
   `resumed:`, và lần đồng bộ tài liệu đầy đủ.
 
-### Đã merge sau `0.2.6` (chưa phát hành, ghi nhận dưới `0.2.7 — Unreleased`)
+### Có trong `0.2.7` (2026-12-29)
 
-Các commit này chỉ có trên `main`: chưa có tag, chưa upload PyPI, chưa có image container, và không
-mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `75` lệnh và parser nhận thêm
+Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, artifact PyPI và image container
+đều dựng từ đúng cây mã này. Catalogue `gft commands` báo `75` lệnh và parser nhận thêm
 `11` lệnh mở rộng ngoài catalogue (đo trên `main`, 2026-12-20).
 
 - **#142:** phát hành image container lên GHCR khi có tag `v*`, lỗi manual-web chỉ gợi ý, recipe
@@ -129,6 +129,7 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
 | Sửa lỗi upload dưới symlink hệ thống trên macOS | Đã sửa | Có trong `0.2.5` |
 | Bản phát hành `0.2.5` | Đã phát hành (2026-12-21) | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
 | Bản phát hành `0.2.6` | Đã phát hành (2026-12-25) | Nhật ký tiếp tục pack + tóm tắt nén wire, `gft reset-token`, `gft daemon` + `schedule-recipe`, chẩn đoán tier tài khoản, MCP bearer/progress/`sse`, cổng cặp tài liệu |
+| Bản phát hành `0.2.7` | Đã phát hành (2026-12-29) | `--stream-json` cho mọi lệnh chạy lâu, catalog message runtime tiếng Việt đầy đủ (602 tĩnh + 272 template), `gft state`/`gft history`/`gft webui`, MCP chỉ-đọc `gofile_search`/`gofile_links`, check `PLATFORM_SUPPORT`, `cleanup` dọn journal resume, lock `pack-upload` theo digest, phát hành image GHCR, đợt rà độ chính xác tài liệu thứ hai |
 | `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
 

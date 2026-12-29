@@ -1,13 +1,13 @@
-# Quy trình phát hành (`0.2.6`)
+# Quy trình phát hành (`0.2.7`)
 
 Làm theo checklist này để xác minh, build, chuẩn hóa và xuất bản một bản phát hành `gofile-tool`. Bước 1–3 xác minh và build; việc xuất bản diễn ra ở bước 4 qua workflow `Release`.
 
 ## 1. Đóng băng nguồn, phiên bản và artifact đồng bộ
 
-1. Xác nhận mọi file mang phiên bản khớp phiên bản đích PEP 440 (`0.2.6`):
+1. Xác nhận mọi file mang phiên bản khớp phiên bản đích PEP 440 (`0.2.7`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - heading phát hành đầu tiên của `CHANGELOG.md` (`## 0.2.6 — …`); một mục
+   - heading phát hành đầu tiên của `CHANGELOG.md` (`## 0.2.7 — …`); một mục
      `## X.Y.Z — Unreleased` có thể nằm phía trên, và commit phát hành đổi nó thành
      heading kèm ngày
    - `README.md` và `README.vi.md`
@@ -69,7 +69,7 @@ Việc xuất bản được tự động hóa bởi `.github/workflows/release.
 
 Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; mang fix như phiên mới và chỉ yank bản bị thay khi maintainer đồng ý.
 
-Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:0.2.6` và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
+Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:0.2.7` và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
 
 ## 5. Workflow tích hợp liên tục
 

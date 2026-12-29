@@ -12,15 +12,23 @@
 [![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
 [![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
 
-![Bản ghi thật của gft 0.2.6: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
+![Bản ghi thật của gft 0.2.7: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
 
-**Phiên bản tài liệu: `0.2.6` · Beta · Python ≥3.11 · Apache-2.0**
+**Phiên bản tài liệu: `0.2.7` · Beta · Python ≥3.11 · Apache-2.0**
 
 **English summary.** Unofficial high-throughput CLI, Python SDK and MCP server for Gofile.io: verified downloads and uploads (size and MD5), resumable journals, AES-256-GCM encrypted archives, deduplicated FastCDC backups, and a local HTTP 206 / WebDAV / S3 gateway. Install with `python -m pip install 'gofile-tool[quickjs,crypto,mcp]'`, then run `gft --help`. The documentation below is in Vietnamese; the source distribution also ships an English README, the CLI reference, the changelog, and the security policy.
 
 CLI tốc độ cao, Python SDK v3 (`Gofile` & `AsyncGofile` HTTP/2), cổng giao thức cục bộ (`gft serve` HTTP 206 / WebDAV / S3), kho sao lưu chống trùng FastCDC (`gft repo`), MCP v2 server (`gft-mcp`) và Agent Skill tích hợp sẵn (`gft skill`) không chính thức cho Gofile.io. Công cụ phục vụ tải xuống, upload, đồng bộ, đóng gói mã hóa, truyền qua UNIX pipe, chống trùng và quản lý nội dung **bạn sở hữu hoặc được phép truy cập**; không vượt quyền private, password, Premium hoặc hạn mức dịch vụ.
 
-## Điểm mới trong `0.2.6` (2026-12-20)
+## Điểm mới trong `0.2.7` (2026-12-29)
+
+- **`--stream-json` cho mọi lệnh chạy lâu:** `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal` và `verify` in event JSON Lines (`command_start` → một `item_done` cho mỗi mục trong kết quả → `command_done` kèm `ok`/`elapsed_ms`) trước envelope cuối, và quảng bá cờ trong `gft help COMMAND`. Lượt chạy lỗi vẫn đóng luồng event trước envelope lỗi, nên consumer không bao giờ treo.
+- **Message runtime tiếng Việt đầy đủ:** catalog dịch tăng từ `223` lên `650` câu và thêm `272` template nội suy, nên mọi message lỗi runtime render được tiếng Việt (`--lang vi` / `GFT_LANG`) mà không sửa chỗ gọi nào; `tools/quality/check_i18n_coverage.py` đo `602/602` tĩnh và `272/272` template và chặn mọi message mới chưa dịch.
+- **`gft state`:** bản kiểm kê chỉ-đọc mọi thư mục trạng thái mà lệnh bảo trì sẽ chạm (journal upload, download queue, lock, blob cache, profile, plugin allowlist, policy) kèm `exists`/`entries`/`bytes`/`newest`/`truncated`; không mở client, không đọc token, không tạo gì.
+- **Vận hành & MCP:** `gft history`, `gft webui --root DIR`, check `PLATFORM_SUPPORT` trong `gft doctor`, hai tool MCP chỉ-đọc `gofile_search` và `gofile_links` (bề mặt 12 tool, 4 resource, 3 prompt), `gft cleanup` dọn journal resume cũ, `pack-upload` tuần tự hoá lượt chạy đồng thời trên cùng nguồn, `gft schedule-recipe daemon`, image container phát hành lên GHCR theo tag `v*`, và bộ dò lệch live dạng opt-in.
+- **Tài liệu hai ngôn ngữ được đo, không chỉ viết:** số lệnh, số module runtime/test, bề mặt MCP, bảng redirect và độ phủ i18n trong câu văn giờ bị `tools/quality/check_site_stats.py` đối chiếu với kho mã, nên một con số lệch sẽ làm đỏ CI thay vì lên site.
+
+## Điểm mới trong `0.2.6` (2026-12-25)
 
 - **Tiếp tục upload sau gián đoạn (`pack-upload` resume):** mỗi phần đã hoàn tất được ghi vào nhật ký theo từng nguồn; chạy lại cùng file chỉ tải phần thiếu (kiểm chứng lại kích thước, SHA-256 của nguồn và bản sống trên máy chủ), `--no-resume` ép làm lại từ đầu. Trên POSIX nhật ký chỉ thuộc chủ sở hữu (file `0600`, thư mục trạng thái `0700`).
 - **Nén wire thông minh cho `pack-upload`:** deflate/zstd tự động theo từng phần, `pack-inspect` báo codec cùng wire size thật, output plain/Rich in `compression: N/M parts` và `resumed: N/M parts skipped` (JSON giữ nguyên các khối `compression` và `resumed_parts`).

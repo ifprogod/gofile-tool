@@ -1,4 +1,4 @@
-# Gofile API cross-reference and compatibility (`0.2.6`, from the `0.2.4` audit snapshot of 2026-12-04)
+# Gofile API cross-reference and compatibility (`0.2.7`, from the `0.2.4` audit snapshot of 2026-12-04)
 
 Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit shipped in `0.2.5`; the audit itself is based on source `0.2.4`.
 

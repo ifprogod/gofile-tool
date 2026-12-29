@@ -1,10 +1,29 @@
-# Migration guide (`0.1.0` → `0.2.6`)
+# Migration guide (`0.1.0` → `0.2.7`)
 
 ## Compatibility change in `0.2.5`
 
 Version `0.2.5` raises the project-wide minimum from Python 3.9 to Python 3.11 and moves the optional MCP integration from SDK 2.3.x to 2.4.x. Python 3.9 and 3.10 environments must stay on the previous compatible release; this is a breaking support-policy change, not a transparent dependency-only update. The complete MCP suite passed against SDK 2.4.0; the full test suite also passed on Linux/Python 3.11, 3.12, 3.13, and 3.14, and `tools/dev.py check` passed on Python 3.13 with 100% statement/branch coverage. Local wheel/sdist builds, archive hygiene, `twine check`, two-build normalized parity, clean-wheel smoke tests, CycloneDX SBOM generation, and checksum verification passed. Provenance, SBOM, and SHA-256 checksums ship with the `v0.2.5` GitHub Release, and publication goes through PyPI Trusted Publishing.
 
 ---
+
+## `0.2.6` → `0.2.7`
+
+No compatibility change for existing scripts: `0.2.7` adds features, documentation, and fixes only.
+New surface: `--stream-json` on `sync`, `pack-upload`, `pack-download`, `archive-upload`,
+`archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`,
+`backup-drill`, `lifecycle`, `batch`, `pack-heal` and `verify`; `gft state` (read-only inventory of
+every state directory), `gft history`, `gft webui`, and `gft cleanup` pruning stale `pack-upload`
+resume journals by default (`--resume-older-than`, default `30d`, preview unless `--apply`); two
+read-only MCP tools (`gofile_search`, `gofile_links`), taking the MCP surface to 12 tools, 4
+resources and 3 prompts; a `PLATFORM_SUPPORT` check in `gft doctor`; and the complete Vietnamese
+runtime-message catalogue. Flags, defaults, exit codes, envelope `schema_version: "1"`,
+`GFTENC01`/`GFTENC02` files, `.gftpack.json` manifests, SQLite/JSON upload journals,
+`download_queue` directories, and default `gft-mcp` startup configurations are unchanged — the new
+`--stream-json` events are written *before* the unchanged final envelope.
+
+Two behaviour changes to know about: concurrent `pack-upload` runs on one source now fail fast with
+`BUSY` instead of interleaving journal writes (serialize the runs, or let the first one finish), and
+`gft history`/`gft state` treat an unknown local path as `NOT_FOUND` rather than a generic error.
 
 ## `0.2.5` → `0.2.6`
 
@@ -15,10 +34,8 @@ uploads only the missing ones), `gft reset-token`, `gft daemon`, `gft schedule-r
 `gft account` diagnostics for free vs Premium accounts, and a main help output grouped by area.
 Flags, defaults, exit codes, envelope `schema_version: "1"`, `GFTENC01`/`GFTENC02` files,
 `.gftpack.json` manifests, SQLite/JSON upload journals, `download_queue` directories, and default
-`gft-mcp` startup configurations are unchanged, so an existing script needs no edit. The work
-merged on `main` after the release (Vietnamese runtime messages, `--stream-json` on every
-long-running command, `gft state`) is additive in the same way and is tracked as
-`0.2.7 — Unreleased` in the [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md).
+`gft-mcp` startup configurations are unchanged, so an existing script needs no edit. Work merged on `main` after that release is additive in the same way and ships as `0.2.7` —
+see the [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md).
 
 ## `0.2.3` → `0.2.4`
 

@@ -1,4 +1,4 @@
-# Đối chiếu Gofile API và tương thích (`0.2.6`, từ snapshot audit `0.2.4` ngày 2026-12-04)
+# Đối chiếu Gofile API và tương thích (`0.2.7`, từ snapshot audit `0.2.4` ngày 2026-12-04)
 
 Tham chiếu [tài liệu Gofile API chính thức](https://gofile.io/api) và mã trong `src/gofile_tool/`. Các thay đổi đang audit đã phát hành trong `0.2.5`; chính audit này dựa trên nền source `0.2.4`.
 

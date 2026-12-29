@@ -1,4 +1,4 @@
-# Security model (`0.2.6`)
+# Security model (`0.2.7`)
 
 ## Reporting a vulnerability
 

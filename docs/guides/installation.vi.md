@@ -1,6 +1,6 @@
-# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.2.6`)
+# Cài đặt, extras, nâng cấp và gỡ bỏ (`0.2.7`)
 
-Đối chiếu mã nguồn phiên bản **`0.2.6`**. Distribution trên PyPI: `gofile-tool`; namespace Python: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; chương trình kiểm tra tải xuống: `gft-check-downloads`; Agent Skill tích hợp sẵn: `gft skill` (`sk`).
+Đối chiếu mã nguồn phiên bản **`0.2.7`**. Distribution trên PyPI: `gofile-tool`; namespace Python: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; chương trình kiểm tra tải xuống: `gft-check-downloads`; Agent Skill tích hợp sẵn: `gft skill` (`sk`).
 
 ## 1. Yêu cầu nền tảng và nhóm extras
 
@@ -119,10 +119,10 @@ gft skill install -o ~/.claude/skills --json
 Image chính thức chạy bằng user không đặc quyền `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]` và `HEALTHCHECK` chạy `gft --version` mỗi 60 giây. Mỗi tag phiên bản cũng publish image lên GitHub Container Registry (nếu muốn, tự build bằng `docker build -t gft-local .`):
 
 ```bash
-docker pull ghcr.io/ifprogod/gofile-tool:0.2.6      # hoặc :latest, đi theo tag mới nhất
-docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.6 --version
+docker pull ghcr.io/ifprogod/gofile-tool:0.2.7      # hoặc :latest, đi theo tag mới nhất
+docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.7 --version
 docker run --rm -v "$PWD/downloads:/downloads" -v "$PWD/gft.token:/run/gft.token:ro" \
-  ghcr.io/ifprogod/gofile-tool:0.2.6 quota --token-file /run/gft.token --json
+  ghcr.io/ifprogod/gofile-tool:0.2.7 quota --token-file /run/gft.token --json
 ```
 
 Xem [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) về hồ sơ seccomp cho Chromium và cách mount token.

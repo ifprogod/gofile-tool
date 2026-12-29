@@ -1,6 +1,6 @@
-# Kiểm thử, coverage, phân tích static và benchmark (dòng phát hành `0.2.6` + các PR trên `main`)
+# Kiểm thử, coverage, phân tích static và benchmark (dòng phát hành `0.2.7` + các PR trên `main`)
 
-Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). `0.2.6` là bản phát hành gần nhất; `main` đã gộp các PR phân tích nâng cấp và tài liệu (#97–#174, xem phần `0.2.6` của CHANGELOG). Các con số `0.2.4` trích ở nơi khác chỉ là baseline lịch sử, không phải kết quả gate hiện tại — hãy đo lại trên checkout này.
+Chạy quality gate đóng góp đầy đủ bằng `python tools/dev.py check` (xem [quy trình phát triển](workflow.md)). `0.2.7` là bản phát hành gần nhất; `main` đã gộp các PR độ chính xác tài liệu, độ phủ i18n và streaming (#142–#180, xem phần `0.2.7` của CHANGELOG). Các con số `0.2.4` trích ở nơi khác chỉ là baseline lịch sử, không phải kết quả gate hiện tại — hãy đo lại trên checkout này.
 
 ## 1. Suite test offline và các cổng static
 

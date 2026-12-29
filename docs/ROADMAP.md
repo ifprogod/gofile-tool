@@ -14,7 +14,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 - The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
 - At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
-- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6`.
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7`.
 
 ### Upgrades released in `0.2.5`
 
@@ -54,10 +54,10 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
   scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
   output line, and the full documentation sync.
 
-### Merged after `0.2.6` (unreleased, tracked as `0.2.7 — Unreleased`)
+### Shipped in `0.2.7` (2026-12-29)
 
-These commits are on `main` only: no tag, PyPI upload or container image exists for them yet, and
-nothing here has been promoted to a release. The `gft commands` catalogue reports `75` commands and
+These commits were promoted to a release on `2026-12-29`: tag `v0.2.7`, the PyPI artifact and the
+container image all build from this tree. The `gft commands` catalogue reports `75` commands and
 the parser accepts `11` further expansion commands on top of it (measured on `main`, 2026-12-20).
 
 - **#142:** container image publishing to GHCR on `v*` tags, hint-only manual-web errors, supervised
@@ -129,6 +129,7 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 | Fix upload under macOS system symlinks | Fixed | Shipped in `0.2.5` |
 | Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
 | Release `0.2.6` | Released (2026-12-25) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
+| Release `0.2.7` | Released (2026-12-29) | `--stream-json` for every long-running command, full Vietnamese runtime-message catalogue (602 static + 272 templated), `gft state`/`gft history`/`gft webui`, read-only MCP `gofile_search`/`gofile_links`, `PLATFORM_SUPPORT` doctor check, `cleanup` resume-journal pruning, per-digest `pack-upload` lock, GHCR image publishing, second docs accuracy pass |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

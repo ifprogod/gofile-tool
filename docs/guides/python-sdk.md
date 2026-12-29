@@ -1,4 +1,4 @@
-# Python SDK (`0.2.6`): `Gofile`, `AsyncGofile`, `TokenPool`, and `GofileError`
+# Python SDK (`0.2.7`): `Gofile`, `AsyncGofile`, `TokenPool`, and `GofileError`
 
 The public facade is `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (exactly `gofile_tool.__all__`); `AsyncGofile` is exported from the same group. The core supports **Python 3.11+**; `import gofile_tool` is fully lazy and performs no network call or subprocess. The package ships the PEP 561 marker (`py.typed`) so type checkers pick up the annotations.
 

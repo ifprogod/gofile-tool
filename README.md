@@ -33,7 +33,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD
 
 For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
 
-**Latest PyPI release: `0.2.6` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
+**Latest PyPI release: `0.2.7` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -90,7 +90,7 @@ I got frustrated enough to write my own, and I wrote it **for agents first, for 
 - **Verify, never guess.** Downloads check size and MD5; uploads hash SHA-256/MD5; `gft verify` checks the SHA-256 of a downloaded file.
 - **No bypassing.** The tool only does what your account is allowed to do: it does not circumvent private, password, Premium or quota restrictions.
 
-The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
+The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
 
 ## 2. Project name and scope
 
@@ -114,7 +114,7 @@ private/password/Premium/frozen gates or account limits, access is
 
 > **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
 
-| Area | Capability (`0.2.6`) |
+| Area | Capability (`0.2.7`) |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
@@ -327,7 +327,7 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 13. Bandwidth, retries, timeouts, cancellation
 
-| Flag | Default | Scope (`0.2.6`) |
+| Flag | Default | Scope (`0.2.7`) |
 |---|---:|---|
 | `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |

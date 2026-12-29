@@ -1,13 +1,13 @@
-# Release procedure (`0.2.6`)
+# Release procedure (`0.2.7`)
 
 Follow this checklist to verify, build, canonicalize, and publish a `gofile-tool` release. Steps 1–3 verify and build; publication happens in step 4 through the `Release` workflow.
 
 ## 1. Freeze source, version, and synchronized artifacts
 
-1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.6`):
+1. Confirm every version-bearing file agrees on the target PEP 440 version (`0.2.7`):
    - `pyproject.toml` (`version`)
    - `src/gofile_tool/__init__.py` (`__version__`)
-   - the first released `CHANGELOG.md` heading (`## 0.2.6 — …`) — a `## X.Y.Z — Unreleased`
+   - the first released `CHANGELOG.md` heading (`## 0.2.7 — …`) — a `## X.Y.Z — Unreleased`
      section may sit above it, and is what the release commit rewrites into a dated heading
    - `README.md` and `README.vi.md`
    - `docs/PYPI_OVERVIEW.md` (source of the generated `docs/PYPI_DESCRIPTION.md`)
@@ -68,7 +68,7 @@ Publication is automated by `.github/workflows/release.yml` and needs no API tok
 
 PyPI versions are immutable: never attempt to overwrite an existing version; ship fixes as a new version and yank superseded releases only with maintainer approval.
 
-The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:0.2.6` and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
+The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:0.2.7` and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
 
 ## 5. Continuous integration workflows
 

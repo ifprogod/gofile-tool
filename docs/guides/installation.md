@@ -1,6 +1,6 @@
-# Installation, extras, upgrading and uninstalling (`0.2.6`)
+# Installation, extras, upgrading and uninstalling (`0.2.7`)
 
-Match the source revision **`0.2.6`**. PyPI distribution: `gofile-tool`; Python namespace: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; download checker: `gft-check-downloads`; bundled Agent Skill: `gft skill` (`sk`).
+Match the source revision **`0.2.7`**. PyPI distribution: `gofile-tool`; Python namespace: `gofile_tool`; CLI: `gft` / `gofile-tool` / `gf`; MCP server: `gft-mcp`; download checker: `gft-check-downloads`; bundled Agent Skill: `gft skill` (`sk`).
 
 ## 1. Platform requirements and extras groups
 
@@ -119,10 +119,10 @@ gft skill install -o ~/.claude/skills --json
 The official image runs as the unprivileged user `10001:10001`, `WORKDIR /downloads`, `ENTRYPOINT ["gft"]`, `CMD ["--help"]`, with a `HEALTHCHECK` running `gft --version` every 60 seconds. Every version tag also publishes it to the GitHub Container Registry (build it yourself with `docker build -t gft-local .` if you prefer):
 
 ```bash
-docker pull ghcr.io/ifprogod/gofile-tool:0.2.6      # or :latest, which follows the newest tag
-docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.6 --version
+docker pull ghcr.io/ifprogod/gofile-tool:0.2.7      # or :latest, which follows the newest tag
+docker run --rm --network none ghcr.io/ifprogod/gofile-tool:0.2.7 --version
 docker run --rm -v "$PWD/downloads:/downloads" -v "$PWD/gft.token:/run/gft.token:ro" \
-  ghcr.io/ifprogod/gofile-tool:0.2.6 quota --token-file /run/gft.token --json
+  ghcr.io/ifprogod/gofile-tool:0.2.7 quota --token-file /run/gft.token --json
 ```
 
 See [docker/README.md](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md) for the Chromium seccomp profile and token mounting.

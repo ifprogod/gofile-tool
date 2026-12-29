@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "gofile-tool"
-version: "0.2.6"
+version: "0.2.7"
 date-released: "2026-12-25"
 url: "https://github.com/ifprogod/gofile-tool"
 repository-code: "https://github.com/ifprogod/gofile-tool"

@@ -1,10 +1,29 @@
-# Hướng dẫn di chuyển (`0.1.0` → `0.2.6`)
+# Hướng dẫn di chuyển (`0.1.0` → `0.2.7`)
 
 ## Thay đổi tương thích trong `0.2.5`
 
 Phiên bản `0.2.5` nâng mức Python tối thiểu toàn dự án từ 3.9 lên 3.11 và chuyển MCP SDK tùy chọn từ 2.3.x sang 2.4.x. Môi trường Python 3.9/3.10 cần tiếp tục dùng bản tương thích trước đó; đây là thay đổi breaking về chính sách hỗ trợ, không chỉ là cập nhật dependency trong suốt. Toàn bộ bộ test MCP đã pass với SDK 2.4.0; full test suite cũng pass trên Linux/Python 3.11, 3.12, 3.13 và 3.14; `tools/dev.py check` pass trên Python 3.13 với coverage statement/branch 100%. Build wheel/sdist, kiểm vệ sinh archive, `twine check`, parity hai build đã chuẩn hóa, smoke-test wheel cài sạch, tạo SBOM CycloneDX và xác minh checksum đều pass local. Provenance, SBOM và checksum SHA-256 đi cùng GitHub Release `v0.2.5`; việc publish qua PyPI Trusted Publishing.
 
 ---
+
+## `0.2.6` → `0.2.7`
+
+Không có thay đổi tương thích với script đang chạy: `0.2.7` chỉ thêm tính năng, tài liệu và bản sửa
+lỗi. Bề mặt mới: `--stream-json` cho `sync`, `pack-upload`, `pack-download`, `archive-upload`,
+`archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`,
+`backup-drill`, `lifecycle`, `batch`, `pack-heal` và `verify`; `gft state` (kiểm kê chỉ-đọc mọi thư
+mục trạng thái), `gft history`, `gft webui`, và `gft cleanup` mặc định dọn journal resume
+`pack-upload` cũ (`--resume-older-than`, mặc định `30d`, chỉ xem trước nếu không có `--apply`);
+hai tool MCP chỉ-đọc (`gofile_search`, `gofile_links`) đưa bề mặt MCP lên 12 tool, 4 resource và 3
+prompt; check `PLATFORM_SUPPORT` trong `gft doctor`; và catalog message runtime tiếng Việt đầy đủ.
+Cờ, mặc định, mã thoát, envelope `schema_version: "1"`, file `GFTENC01`/`GFTENC02`, manifest
+`.gftpack.json`, journal upload SQLite/JSON, thư mục `download_queue` và cấu hình khởi động
+`gft-mcp` mặc định đều không đổi — event `--stream-json` mới được ghi *trước* envelope cuối không
+đổi.
+
+Hai thay đổi hành vi cần biết: các lượt `pack-upload` đồng thời trên cùng một nguồn giờ fail nhanh
+với `BUSY` thay vì ghi journal xen kẽ (hãy tuần tự hoá hoặc để lượt đầu chạy xong), và
+`gft history`/`gft state` coi đường dẫn cục bộ không tồn tại là `NOT_FOUND` thay vì lỗi chung.
 
 ## `0.2.5` → `0.2.6`
 
@@ -15,10 +34,8 @@ và chỉ tải phần còn thiếu), `gft reset-token`, `gft daemon`, `gft sche
 `gft account` theo hạng tài khoản free/Premium, và output help chính được nhóm theo khu vực. Cờ,
 mặc định, mã thoát, envelope `schema_version: "1"`, file `GFTENC01`/`GFTENC02`, manifest
 `.gftpack.json`, journal upload SQLite/JSON, thư mục `download_queue` và cấu hình khởi động
-`gft-mcp` mặc định đều không đổi, nên script đang chạy không cần sửa. Phần việc đã merge vào `main`
-sau bản phát hành (message runtime tiếng Việt, `--stream-json` cho mọi lệnh chạy lâu, `gft state`)
-cũng chỉ bổ sung theo cùng cách và đang được ghi nhận là `0.2.7 — Unreleased` trong
-[CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md).
+`gft-mcp` mặc định đều không đổi, nên script đang chạy không cần sửa. Phần việc merged vào `main` sau bản đó cũng chỉ bổ sung theo cùng cách và phát hành trong `0.2.7`
+— xem [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md).
 
 ## `0.2.3` → `0.2.4`
 

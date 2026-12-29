@@ -9,10 +9,10 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
-## 0.2.7 — Unreleased
+## 0.2.7 — 2026-12-29
 
-Work merged after `0.2.6` was published; no tag, PyPI upload, or container image exists
-for it yet. Nothing here has been promoted to a release.
+Published `2026-12-29`: tag `v0.2.7`, the PyPI artifact (Trusted Publishing) and the container
+image on GHCR all build from this tree.
 
 ### Added
 

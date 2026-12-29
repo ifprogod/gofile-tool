@@ -1,4 +1,4 @@
-# Automation contract v1 (`0.2.6`)
+# Automation contract v1 (`0.2.7`)
 
 Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. `--stream-json` additionally prints JSON Lines progress events, each with `"schema_version": "1"`, before the envelope: `upload` emits `upload_start`, one `file_done` per file, and `upload_done` (a `download` rejects the flag with `INVALID_INPUT`, so read `data.files` from the envelope instead), and every long-running command (`sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, `verify`) emits `command_start` before its first network call, one `item_done` per finished item the result reports (`pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), and `command_done` with `ok` and `elapsed_ms` — a failed run still emits its `command_done` with `ok: false` before the error envelope, which stays the last stdout line — parse events until the final line, then parse that line as the usual envelope. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
 
@@ -19,7 +19,7 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 
 | Field | Type | Contract |
 |---|---|---|
-| `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.6`). |
+| `schema_version` | `"1"` (const) | Unchanged across `0.2.x` (`0.2.7`). |
 | `ok` | boolean | `true` implies `error` is `null`; `false` implies `error` is an object. |
 | `command` | string or `null` | Canonical command name as listed by `gft commands` (`download`, `upload`, `check`, …). `null` when the argument parser rejected the invocation before a command was known. |
 | `data` | any | Command payload; `null` on early failures. |
