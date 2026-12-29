@@ -57,7 +57,7 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
 ### Merged after `0.2.6` (unreleased, tracked as `0.2.7 — Unreleased`)
 
 These commits are on `main` only: no tag, PyPI upload or container image exists for them yet, and
-nothing here has been promoted to a release. The `gft commands` catalogue reports `74` commands and
+nothing here has been promoted to a release. The `gft commands` catalogue reports `75` commands and
 the parser accepts `11` further expansion commands on top of it (measured on `main`, 2026-12-20).
 
 - **#142:** container image publishing to GHCR on `v*` tags, hint-only manual-web errors, supervised
@@ -73,7 +73,7 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 - **#149:** full documentation audit (measured module/test counts with a drift guard, `0.2.6`
   chronology, index coverage, `gft webui` guide, VI spacing).
 - **#150 (issue #133):** read-only MCP `gofile_search` and `gofile_links` tools — the MCP surface
-  is now 12 scoped tools + 1 resource.
+  is now 12 scoped tools, 4 resources, and 3 prompts.
 - **#151 (issue #127):** `gft cleanup` also prunes stale `pack-upload` resume journals
   (`--resume-older-than`, default `30d`, preview unless `--apply`).
 - **#152 (issue #129):** concurrent `pack-upload` runs on one source serialize on a

@@ -1,4 +1,4 @@
-# Gofile API cross-reference and compatibility (`0.2.4` + audit worktree 2026-12-04)
+# Gofile API cross-reference and compatibility (`0.2.6`, from the `0.2.4` audit snapshot of 2026-12-04)
 
 Reference: the [official Gofile API documentation](https://gofile.io/api) and the code in `src/gofile_tool/`. The changes under audit shipped in `0.2.5`; the audit itself is based on source `0.2.4`.
 
@@ -47,7 +47,7 @@ Note: `error-notPremium` with `401`/`403` counts as a generic access denial, it 
 ## 3. Dependency & Python matrix
 
 - **Python**: `>=3.11` for the entire project and all extras. The source is checked with `mypy --strict`; Ruff retains a conservative `py39` syntax target to avoid unnecessary syntax-only churn.
-- **Static & security checks**: `mypy --strict` clean across all `244` runtime modules; `ruff` clean; `bandit` 0 warnings. See [testing](../development/testing.md).
+- **Static & security checks**: `mypy --strict` clean across all `279` runtime modules; `ruff` clean; `bandit` 0 warnings. See [testing](../development/testing.md).
 - **Runtime dependencies**: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`. Full extras list: [installation](installation.md).
 
 ## 4. Deliberately not implemented

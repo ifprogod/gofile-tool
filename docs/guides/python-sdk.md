@@ -1,4 +1,4 @@
-# Python SDK (`0.2.4` baseline + audit worktree): `Gofile`, `AsyncGofile`, `TokenPool`, and `GofileError`
+# Python SDK (`0.2.6`): `Gofile`, `AsyncGofile`, `TokenPool`, and `GofileError`
 
 The public facade is `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (exactly `gofile_tool.__all__`); `AsyncGofile` is exported from the same group. The core supports **Python 3.11+**; `import gofile_tool` is fully lazy and performs no network call or subprocess. The package ships the PEP 561 marker (`py.typed`) so type checkers pick up the annotations.
 
@@ -287,6 +287,6 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 ## 10. Type checking, examples, and related documents
 
-- The release ships `py.typed`; `mypy --strict src/gofile_tool` is clean across all `244` runtime modules.
+- The release ships `py.typed`; `mypy --strict src/gofile_tool` is clean across all `279` runtime modules.
 - Examples under strict type checking: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
 - Related documents: [Automation Contract](../reference/automation-contract.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md) · [MCP guide](mcp.md) · [Troubleshooting](troubleshooting.md).

@@ -6,7 +6,7 @@
 
 ## 1. Nhóm lệnh và khám phá
 
-`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `74` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
+`gft commands` và `gft examples` chạy hoàn toàn offline (`data.network_access` là `false`): chúng không bao giờ tạo client, tài khoản hay credential. `gft commands --json` liệt kê `75` lệnh trong danh mục; `gft commands --group GROUP` và `gft commands --search TEXT` lọc danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc (cho automation cần con số, không cần bảng).
 
 | Nhóm | Lệnh (alias) |
 |---|---|
@@ -184,7 +184,7 @@ gft webui --once --json
 - `--retries N` (`-r`): `0..100` (mặc định `2`), áp cho GET tất định và upload bị từ chối HTTP `429`/`5xx` hoặc chưa từng gửi, với backoff/jitter lũy thừa và xử lý `Retry-After`; upload không rõ kết quả và các mutation nội dung khác không bị replay, và tạo tài khoản khách chỉ replay với `--retry-guest`.
 - Xem [danh mục option CLI sinh tự động](cli-options.md) cho mọi cờ, lựa chọn và mặc định trong `0.2.6`.
 
-- **Giới hạn vận hành (caps cứng):** `--workers` 1..1024 (mặc định `4`) và `--upload-workers` 1..256 (mặc định `1`); `--download-workers` 1..1024 cùng `--download-segments` 1..128; job bền vững và planning quét tối đa `10.000.000` file mỗi job/link (`--max-files` mặc định `10_000_000`, độ sâu `1024`); MCP `--max-plan-files` 1..10.000.000 (mặc định `1000`) và tối đa 10 tool mỗi phiên. Khi bật `--limit-rate`, stream đọc 64 KiB mỗi slot định độ để burst bị giới hạn theo một slot.
+- **Giới hạn vận hành (caps cứng):** `--workers` 1..1024 (mặc định `4`) và `--upload-workers` 1..256 (mặc định `1`); `--download-workers` 1..1024 cùng `--download-segments` 1..128; job bền vững và planning quét tối đa `10.000.000` file mỗi job/link (`--max-files` mặc định `10_000_000`, độ sâu `1024`); MCP `--max-plan-files` 1..10.000.000 (mặc định `1000`) và tối đa 12 tool mỗi phiên. Khi bật `--limit-rate`, stream đọc 64 KiB mỗi slot định độ để burst bị giới hạn theo một slot.
 
 ## 9. Biến môi trường & đầu vào bí mật
 

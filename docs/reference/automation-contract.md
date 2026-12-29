@@ -1,6 +1,6 @@
 # Automation contract v1 (`0.2.6`)
 
-Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. `--stream-json` additionally prints JSON Lines progress events, each with `"schema_version": "1"`, before the envelope: `upload`/`download` emit `upload_start`, `file_done`, and `upload_done`, and every long-running command (`sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, `verify`) emits `command_start` before its first network call, one `item_done` per finished item the result reports (`pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), and `command_done` with `ok` and `elapsed_ms` — a failed run still emits its `command_done` with `ok: false` before the error envelope, which stays the last stdout line — parse events until the final line, then parse that line as the usual envelope. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
+Always request `--json` in scripts and agents, and inspect **both** the process exit code and `ok`. `--stream-json` additionally prints JSON Lines progress events, each with `"schema_version": "1"`, before the envelope: `upload` emits `upload_start`, one `file_done` per file, and `upload_done` (a `download` rejects the flag with `INVALID_INPUT`, so read `data.files` from the envelope instead), and every long-running command (`sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, `verify`) emits `command_start` before its first network call, one `item_done` per finished item the result reports (`pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), and `command_done` with `ok` and `elapsed_ms` — a failed run still emits its `command_done` with `ok: false` before the error envelope, which stays the last stdout line — parse events until the final line, then parse that line as the usual envelope. Two commands intentionally bypass the envelope on `stdout`: `stream-download` to `stdout` streams raw binary file payload bytes, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol (a failure envelope goes to `stderr`).
 
 ```json
 {"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}
@@ -42,6 +42,41 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `gft check` / `gft ck` (`gft-check-downloads`) | v1 envelope with `command: "check"` | Own parser; `gft check --help` lists its flags. The standalone `gft-check-downloads` entry point runs the same program. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` is `{"ok": true, "data": …}` or `{"ok": false, "error": {"code", "message"}}`. `tools/list` publishes the separate `GofileToolMCPResultV1` output schema; read-only annotations are advisory, not permissions, and `data` remains tool-specific. See the [MCP guide](../guides/mcp.md). |
 | Control-plane audit log | JSON Lines, hash-chained, optionally Ed25519-signed per record | `gft audit-verify AUDIT_JSONL` fails with `INTEGRITY_ERROR` when the chain is broken; with `--verify-pubkey HEX` it also fails when a `sig` does not authenticate its record (`--strict` additionally rejects unsigned records). |
+
+### 1.2. `--stream-json` progress events
+
+Every event is one JSON object on its own stdout line, carries `"schema_version": "1"` plus
+`event`, and is additive: the final envelope keeps its documented shape and stays the last line.
+
+| Event | Emitted by | Fields |
+|---|---|---|
+| `command_start` | every long-running command, before its first network call | `event`, `command` |
+| `item_done` | the same commands, one per finished item the result reports | `event`, `command`, `kind` (the result key the row came from: `pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), plus `path`, `file`, `name`, `ok`, `skipped`, `size`, `bytes`, `state` when that row carries them |
+| `command_done` | the same commands, also when they fail | `event`, `command`, `ok`, `elapsed_ms` |
+| `upload_start` | `upload` — a single file, a recursive tree, or an idempotency replay — before the first byte | `event`, `total_files`, `total_bytes` |
+| `file_done` | `upload`: one per finished file, including files skipped by a journal or idempotency replay | `event`, `file`, `ok`, `skipped`, `file_id`, `size`, `sha256` |
+| `upload_done` | `upload`: after the last file | `event`, `uploaded`, `skipped`, `failed` |
+
+```text
+{"schema_version": "1", "event": "command_start", "command": "sync"}
+{"schema_version": "1", "event": "item_done", "command": "sync", "kind": "pushed", "path": "docs/guide.md", "ok": true, "size": 4212}
+{"schema_version": "1", "event": "command_done", "command": "sync", "ok": true, "elapsed_ms": 1834}
+{"schema_version": "1", "ok": true, "command": "sync", "data": {...}, "error": null, "warnings": []}
+```
+
+- Only identity and progress fields are copied from the result row, so an event never invents a
+  value the envelope does not also contain. A row that carries none of those keys still produces
+  `item_done` with `event`, `command`, and `kind`.
+- Events are written line by line and flushed; the envelope is still printed once, at the end, so
+  a consumer can pipe stdout into `jq -c` and keep the last line as the summary.
+- The flag is an option, not a global switch: every command that streams advertises it in `gft help
+  COMMAND`, and any other command rejects it as `INVALID_INPUT` (`Option(s) not used by 'gft
+  version': --stream-json`) instead of silently ignoring it. `download` is the notable non-streaming
+  transfer: its per-file progress reaches only the Rich progress bar, so automation reads
+  `data.files` from the envelope instead of waiting for `file_done`.
+- Two commands never put the envelope on stdout while streaming: `stream-download` writes raw
+  payload bytes there, and `git-lfs --lfs-mode transfer` speaks the Git LFS JSON-Lines protocol,
+  where a failure envelope goes to `stderr`.
 
 ## 2. Deterministic Exit Codes
 

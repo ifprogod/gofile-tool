@@ -14,7 +14,7 @@ gft help stream-upload
 gft help skill
 ```
 
-Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `65` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
+Discovery is 100% offline (`data.network_access` is `false`) and never creates network clients, accounts, or credentials. `gft commands --json` lists the `75` catalogued commands; `gft commands --count` prints only how many match the active filters; `gft examples` prints one runnable example per command.
 
 | Group | Commands in `0.2.6` |
 |---|---|
@@ -53,7 +53,7 @@ gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 ## 3. Segmented downloads, UNIX pipes, encrypted archives & zero-disk pack
 
 ```bash
-# 1024-worker / 128-segment parallel Range download with a resumable segment bitmap:
+# 32-worker / 16-segment parallel Range download with a resumable segment bitmap:
 gft dl CONTENT_ID -o ./downloads -w 32 --segments 16 --resume-segments --auth-mode quickjs --token-pool ./pool.tokens --json
 
 # Zero-disk UNIX pipe streaming (stdin -> Gofile -> stdout) with SHA-256 + MD5 check:

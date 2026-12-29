@@ -56,7 +56,7 @@ Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành tron
 ### Đã merge sau `0.2.6` (chưa phát hành, ghi nhận dưới `0.2.7 — Unreleased`)
 
 Các commit này chỉ có trên `main`: chưa có tag, chưa upload PyPI, chưa có image container, và không
-mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `74` lệnh và parser nhận thêm
+mục nào ở đây được coi là đã phát hành. Catalogue `gft commands` báo `75` lệnh và parser nhận thêm
 `11` lệnh mở rộng ngoài catalogue (đo trên `main`, 2026-12-20).
 
 - **#142:** phát hành image container lên GHCR khi có tag `v*`, lỗi manual-web chỉ gợi ý, recipe
@@ -72,7 +72,7 @@ mục nào ở đây được coi là đã phát hành. Catalogue `gft commands`
 - **#149:** audit toàn bộ tài liệu (đo lại số module/test kèm guard, niên biểu `0.2.6`, độ phủ
   index, guide `gft webui`, dấu cách tiếng Việt).
 - **#150 (issue #133):** hai công cụ MCP chỉ-đọc `gofile_search` và `gofile_links` — bề mặt MCP giờ
-  là 12 công cụ theo phạm vi + 1 resource.
+  là 12 công cụ theo phạm vi, 4 resource và 3 prompt.
 - **#151 (issue #127):** `gft cleanup` dọn thêm journal resume `pack-upload` cũ
   (`--resume-older-than`, mặc định `30d`, chỉ xem trước nếu thiếu `--apply`).
 - **#152 (issue #129):** các lần `pack-upload` đồng thời trên cùng một nguồn được tuần tự hóa

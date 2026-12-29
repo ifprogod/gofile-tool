@@ -29,7 +29,7 @@ Follow this checklist to verify, build, canonicalize, and publish a `gofile-tool
 python tools/dev.py check
 ```
 
-`check` runs, in order: `ruff check`, `ruff format --check`, `mypy --strict` (runtime, `tools`, `examples`, `tests/fixtures/service.py`), `bandit -r src/gofile_tool -q`, the four documentation checks, and `pytest` with the `100%` statement + branch coverage gate. The individual commands are listed in [workflow](workflow.md) and [testing](testing.md).
+`check` runs, in order: `ruff check`, `ruff format --check`, `mypy --strict` (runtime, `tools`, `examples`, `tests/fixtures/service.py`), `bandit -r src/gofile_tool -q`, the eight documentation checks, and `pytest` with the `100%` statement + branch coverage gate. The individual commands are listed in [workflow](workflow.md) and [testing](testing.md).
 
 ## 3. Clean archive build, reproducible sdist, and artifact hygiene
 

@@ -31,6 +31,18 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Public Gofile endpoint inventory](https://ifprogod.github.io/gofile-tool/reference/gofile-api-inventory/)
 - Vietnamese translations: https://ifprogod.github.io/gofile-tool/vi/
 
+## Project
+
+- [Roadmap: the direction after 0.2.4, and what is deliberately out of scope](https://ifprogod.github.io/gofile-tool/roadmap/)
+- [Architecture: layered module map and the boundaries between subsystems](https://ifprogod.github.io/gofile-tool/development/architecture/)
+- [Development workflow and the quality gates behind every commit](https://ifprogod.github.io/gofile-tool/development/workflow/)
+- [Testing strategy, fixtures, coverage gate and the Python matrix](https://ifprogod.github.io/gofile-tool/development/testing/)
+- [Verification scope: what each gate proves, and the recorded evidence](https://ifprogod.github.io/gofile-tool/development/verification/)
+- [Workspace layout and artifact hygiene](https://ifprogod.github.io/gofile-tool/development/workspace/)
+- [Path map for renamed modules and documentation pages](https://ifprogod.github.io/gofile-tool/development/layout-map/)
+- [Releasing: versioning, reproducible builds, signing and publication](https://ifprogod.github.io/gofile-tool/development/releasing/)
+- [Ecosystem: Gofile clients, projects and integrations seen in the wild](https://ifprogod.github.io/gofile-tool/ecosystem/gofile-projects/)
+
 ## Machine-readable
 
 - Full documentation as one file: https://ifprogod.github.io/gofile-tool/llms-full.txt

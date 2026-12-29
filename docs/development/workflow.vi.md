@@ -42,7 +42,7 @@ python tools/dev.py check --dry-run
 | `types` | `python -m mypy --strict src/gofile_tool`; `python -m mypy --strict --explicit-package-bases tools examples`; `python -m mypy --strict tests/fixtures/service.py` | Mypy cache |
 | `security` | `python -m bandit -r src/gofile_tool -q` | Không |
 | `complexity` | `python tools/quality/complexity_gate.py` (ratchet độ phức tạp vòng so với baseline đã ghi) | Không |
-| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/check_site_stats.py`; `tools/quality/audit_project_structure.py` | Không |
+| `docs` | `tools/quality/build_pypi_description.py --check`; `tools/quality/generate_cli_reference.py --check`; `tools/quality/scan_vi_cli_reference.py`; `tools/quality/scan_doc_pairs.py`; `tools/quality/check_docs.py`; `tools/quality/check_i18n_coverage.py`; `tools/quality/check_site_stats.py`; `tools/quality/audit_project_structure.py` | Không |
 | `docs-generate` | `tools/quality/build_pypi_description.py`; `tools/quality/generate_cli_reference.py` | `docs/PYPI_DESCRIPTION.md`, `docs/reference/cli-options.md`, `docs/reference/cli-options.vi.md` |
 | `test` | `python -m pytest -q --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term` | Cache coverage/pytest |
 | `test-fast` | `python -m pytest -q` | Pytest cache |
@@ -55,7 +55,15 @@ python tools/dev.py check --dry-run
 
 - `docs/PYPI_DESCRIPTION.md` và `docs/reference/cli-options.md` là file sinh tự động; không bao giờ sửa tay. Hãy sửa `docs/PYPI_OVERVIEW.md` hoặc bảng parser/help của CLI rồi chạy `python tools/dev.py docs-generate`.
 - `tools/quality/check_docs.py` xác minh liên kết nội bộ tồn tại và nằm trong kho, fragment Markdown khớp heading, fence `python`/`json` parse được, fence `bash`/`sh`/`shell` qua `bash -n`, và mọi dòng `gft …` qua ngữ pháp CLI.
-- `tools/quality/scan_vi_cli_reference.py` fail khi một dòng help tiếng Anh lọt vào `docs/reference/cli-options.vi.md`, và `tools/quality/scan_doc_pairs.py` fail khi một file docs mất đôi ngôn ngữ của nó (`.md`+`.vi.md`, hoặc quy ước gốc `.md`+`.md`; input PyPI chỉ-English được allowlist), để hai ngôn ngữ luôn đầy đủ và song song.
+- `tools/quality/check_i18n_coverage.py` đo tỉ lệ message lỗi runtime có bản tiếng Việt theo từng
+  loại (tĩnh và template) và fail khi một trong hai tỉ lệ tụt dưới mức sàn đã ghi (`1.0` hiện nay),
+  nên message tiếng Anh mới không thể vào kho mà thiếu bản dịch.
+- `tools/quality/check_site_stats.py` so mọi con số đã công bố với kho mã: bốn bộ đếm và badge
+  trên landing page, cộng chính những con số ấy khi được viết trong câu văn ở cả hai ngôn ngữ
+  (số lệnh trong danh mục, số module runtime và module test, bề mặt MCP, bảng redirect, và độ
+  phủ message tiếng Việt). Những dòng dẫn một bản phát hành đã có ngày hoặc một checkout nền
+  được bỏ qua, vì chúng ghi lại số đo của lúc đó.
+- `tools/quality/scan_vi_cli_reference.py` fail khi một dòng help tiếng Anh lọt vào `docs/reference/cli-options.vi.md`, hoặc khi một hàng option vẫn còn câu giữ chỗ của tham số vị trí (`Tham số vị trí.`), và `tools/quality/scan_doc_pairs.py` fail khi một file docs mất đôi ngôn ngữ của nó (`.md`+`.vi.md`, hoặc quy ước gốc `.md`+`.md`; input PyPI chỉ-English được allowlist), để hai ngôn ngữ luôn đầy đủ và song song.
 - Các hợp đồng tài liệu trong `tests/contract/docs/` ghim chuỗi cụ thể: mọi giá trị `_SAFE_API_STATUSES` trong `automation-contract.md`, cụm từ lỗi thời bị cấm trong `cli.md`, `mcp.md` và `migration.md`, cùng cách diễn đạt phạm vi kiểu trong `testing.md`.
 - Mục lục README phải khớp các heading đánh số `## N. ` trong cả hai README.
 

@@ -30,7 +30,7 @@ Làm theo checklist này để xác minh, build, chuẩn hóa và xuất bản m
 python tools/dev.py check
 ```
 
-`check` chạy theo thứ tự: `ruff check`, `ruff format --check`, `mypy --strict` (runtime, `tools`, `examples`, `tests/fixtures/service.py`), `bandit -r src/gofile_tool -q`, bốn kiểm tra tài liệu, và `pytest` với cổng coverage statement + branch `100%`. Các lệnh riêng lẻ được liệt kê trong [workflow](workflow.md) và [testing](testing.md).
+`check` chạy theo thứ tự: `ruff check`, `ruff format --check`, `mypy --strict` (runtime, `tools`, `examples`, `tests/fixtures/service.py`), `bandit -r src/gofile_tool -q`, tám kiểm tra tài liệu, và `pytest` với cổng coverage statement + branch `100%`. Các lệnh riêng lẻ được liệt kê trong [workflow](workflow.md) và [testing](testing.md).
 
 ## 3. Build archive sạch, sdist reproducible và vệ sinh artifact
 

@@ -124,7 +124,7 @@ private/password/Premium/frozen gates or account limits, access is
 | Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
-| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 12 tools + 1 resource, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
+| i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 12 tools, 4 resources, 3 prompts, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
 | Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` (read-only journal dashboard), `history` |
 | Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 
@@ -426,7 +426,7 @@ with Gofile(
 
 ## 17. MCP stdio server
 
-Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default), `streamable-http`, or legacy `sse` transport (HTTP transports accept opt-in bearer auth and can report transfer progress), and up to **10 operator-gated tools** plus one preview resource:
+Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default), `streamable-http`, or legacy `sse` transport (HTTP transports accept opt-in bearer auth and can report transfer progress), and up to **12 operator-gated tools**, four resources (one of them the content-preview template) and three prompts:
 - Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
 - With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
 - With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).

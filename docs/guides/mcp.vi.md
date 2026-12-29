@@ -7,7 +7,7 @@
 Tối đa **12 công cụ**, **4 resource** và **3 prompt** được đăng ký, tùy thuộc hoàn toàn vào chính sách khởi động của operator:
 
 - Hai công cụ cục bộ luôn bật: `gofile_plan_upload`, `gofile_job_status` (không mạng, không credential).
-- Tám công cụ từ xa và cả bốn resource (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
+- Mười công cụ từ xa và cả bốn resource (`gofile_content_preview`, `gft://quota`, `gft://config`, `gft://last-run`) chỉ được đăng ký khi có cờ `--allow-*` tương ứng **và** `GOFILE_TOKEN`.
 - Ba prompt (`pre-upload-checklist`, `diagnose-failure`, `safe-delete`) là văn quy trình tĩnh, không truy cập dữ liệu nên luôn được đăng ký.
 - Server đọc được cả journal JSON (`state.part.json`) lẫn **SQLite WAL** (`state.sqlite3`), lập kế hoạch tới `10.000.000` entries ở độ sâu `1024`, và tải song song `1..1024` workers × `1..128` HTTP `Range` segments.
 

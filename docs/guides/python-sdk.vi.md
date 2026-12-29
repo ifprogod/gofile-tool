@@ -1,4 +1,4 @@
-# Python SDK (`0.2.4` baseline + audit worktree): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
+# Python SDK (`0.2.6`): `Gofile`, `AsyncGofile`, `TokenPool` và `GofileError`
 
 Facade công khai là `from gofile_tool import Gofile, GofileError, TokenPool, __version__` (đúng `gofile_tool.__all__`); `AsyncGofile` được export cùng nhóm. Core hỗ trợ **Python 3.11+**; việc `import gofile_tool` hoàn toàn lazy, không thực hiện bất kỳ lời gọi mạng hay tạo tiến trình con nào. Gói có marker PEP 561 (`py.typed`) nên type checker nhận diện annotation.
 
@@ -287,6 +287,6 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 ## 10. Kiểm tra kiểu, ví dụ và tài liệu liên quan
 
-- Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `244` module runtime.
+- Gói phát hành kèm `py.typed`; `mypy --strict src/gofile_tool` sạch trên toàn bộ `279` module runtime.
 - Ví dụ có kiểm tra kiểu nghiêm ngặt: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
 - Tài liệu liên quan: [Automation Contract](../reference/automation-contract.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md) · [Hướng dẫn MCP](../guides/mcp.md) · [Xử lý sự cố](troubleshooting.md).

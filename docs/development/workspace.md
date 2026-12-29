@@ -4,7 +4,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 
 ## 1. Repository layout
 
-- `src/gofile_tool/`: `279` strictly typed runtime modules (`231` modules plus `45` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
+- `src/gofile_tool/`: `279` strictly typed runtime modules (`234` modules plus `45` package `__init__.py` files), `schema.json`, `py.typed`, and the `skill/` bundled Agent Skill assets.
 
   ```text
   src/gofile_tool/
@@ -33,13 +33,13 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```text
   tests/
   ├── conftest.py                 # shared fixtures; every directory is a package
-  ├── contract/                   # 30 repository contracts
+  ├── contract/                   # 31 repository contracts
   │   ├── docs/                   #   6  documentation links, anchors, examples, limits, badges, type scope
   │   ├── layout/                 #   2  this layout and the skill mirror, enforced as tests
   │   ├── release/                #   7  artifacts, provenance, SBOM, version sync, reproducible sdist, pins
   │   ├── security/               #   3  container, Docker context, Bandit waivers
-  │   └── tooling/                #  11  task runner, CI actions, locks, type gate, optional-extra guards, reports
-  ├── unit/                       # 272 modules mirroring src/gofile_tool/
+  │   └── tooling/                #  13  task runner, CI actions, locks, type gate, optional-extra guards, reports
+  ├── unit/                       # 275 modules mirroring src/gofile_tool/
   │   ├── api/ authentication/ client/ controlplane/ gateways/ i18n/
   │   ├── cli/ (+ engine/ presentation/ supervisor/)
   │   ├── filesystem/ (+ store/)  integrations/ (+ mcp/)

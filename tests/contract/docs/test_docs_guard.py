@@ -82,3 +82,81 @@ def test_readme_contents_include_all_numbered_sections():
         headings = re.findall(r"^## (\d+)\. ", text, re.MULTILINE)
         entries = re.findall(r"^(\d+)\. \[.*\]\(#", text.split("## 1.", 1)[0], re.MULTILINE)
         assert headings == entries, name
+
+
+def test_prose_claims_flag_a_stale_quoted_count(tmp_path, monkeypatch):
+    from tools.quality import check_site_stats as stats
+
+    monkeypatch.setattr(stats, "ROOT", tmp_path)
+    page = tmp_path / "guides.md"
+    page.write_text("`gft commands --json` lists the `65` catalogued commands.\n", encoding="utf-8")
+    issues = stats.check_prose(page, {"commands": (75,)})
+    assert issues == ["guides.md:1: catalogued commands quotes 65, measured 75"]
+
+
+def test_prose_claims_skip_dated_and_baseline_lines(tmp_path, monkeypatch):
+    from tools.quality import check_site_stats as stats
+
+    monkeypatch.setattr(stats, "ROOT", tmp_path)
+    page = tmp_path / "testing.md"
+    page.write_text(
+        "The `0.2.4` baseline run collected `3,095` tests in `318` test modules.\n"
+        "`src/gofile_tool/`, `279` runtime modules in `45` packages.\n",
+        encoding="utf-8",
+    )
+    assert stats.check_prose(page, {"runtime": (279,)}) == []
+
+
+def test_prose_claims_check_both_sides_of_a_coverage_ratio(tmp_path, monkeypatch):
+    from tools.quality import check_site_stats as stats
+
+    monkeypatch.setattr(stats, "ROOT", tmp_path)
+    page = tmp_path / "verification.md"
+    page.write_text("`601/602` static and `272/272` templated messages.\n", encoding="utf-8")
+    issues = stats.check_prose(page, {"static": (602, 602), "templated": (272, 272)})
+    assert issues == ["verification.md:1: static messages quotes 601/602, measured 602/602"]
+
+
+def test_prose_claim_scope_skips_history_pages():
+    from tools.quality import check_site_stats as stats
+
+    pages = stats.prose_files()
+    assert "CHANGELOG.md" not in pages
+    assert "docs/development/layout-map.md" not in pages
+    assert "docs/development/testing.md" in pages
+    assert "README.vi.md" in pages
+
+
+def test_repository_quotes_only_measured_numbers(capsys):
+    from tools.quality import check_site_stats as stats
+
+    assert stats.main() == 0
+    assert "issues=[]" in capsys.readouterr().out
+
+
+def test_vi_cli_reference_flags_placeholder_option_help(tmp_path):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    page = tmp_path / "cli-options.vi.md"
+    page.write_text("#### `--json`\n\nTham số vị trí.\n", encoding="utf-8")
+    assert [flag for _, flag, _ in scan.scan_placeholders(False, page)] == ["--json"]
+
+
+def test_vi_cli_reference_allows_positional_placeholder_help(tmp_path):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    page = tmp_path / "cli-options.vi.md"
+    page.write_text("#### `target`\n\nTham số vị trí.\n", encoding="utf-8")
+    assert scan.scan_placeholders(False, page) == []
+
+
+def test_vi_cli_reference_scan_reports_placeholder_rows(tmp_path, monkeypatch, capsys):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    page = tmp_path / "cli-options.vi.md"
+    page.write_text("#### `-r / --retries`\n\nTham số vị trí.\n", encoding="utf-8")
+    monkeypatch.setattr(scan, "REFERENCE", page)
+    assert scan.main([]) == 1
+    printed = capsys.readouterr().out
+    assert "placeholder option help" in printed
+    assert "-r / --retries" in printed

@@ -125,21 +125,21 @@ Default: `False`.
 
 #### `--include`
 
-Tham số vị trí.
+glob đường dẫn tương đối cần bao gồm
 
 #### `--exclude`
 
-Tham số vị trí.
+glob đường dẫn tương đối cần loại trừ
 
 #### `--min-size`
 
-Tham số vị trí.
+số byte tối thiểu
 
 Default: `0`.
 
 #### `--max-size`
 
-Tham số vị trí.
+số byte tối đa
 
 #### `--max-files`
 
@@ -213,7 +213,7 @@ history: ghi thêm các kết quả khớp dưới dạng JSON Lines vào FILE; 
 
 #### `--resume`
 
-Tham số vị trí.
+chạy tiếp job sau khi xác minh các file đã xong
 
 Default: `False`.
 
@@ -313,7 +313,7 @@ encrypt/decrypt/archive/repo: biến môi trường chứa passphrase
 
 #### `--refresh-links`
 
-Tham số vị trí.
+làm mới một lần các link tải bị từ chối kèm kiểm tra danh tính
 
 Default: `False`.
 
@@ -345,7 +345,7 @@ seed lấy mẫu tất định cho `--verify-sample` (mặc định 0)
 
 #### `--idempotency-key`
 
-phát lại kết quả upload đã hoàn thành thay vì gửi lần nữa; bỏ KEY để tự sinh khóa theo kế hoạch + đích, chia bucket10 phút
+phát lại kết quả upload đã hoàn thành thay vì gửi lần nữa; bỏ KEY để tự sinh khóa theo kế hoạch + đích, chia bucket 10 phút
 
 ### archive và pack
 
@@ -719,7 +719,7 @@ Default: `False`.
 
 #### `--token-file`
 
-Tham số vị trí.
+đọc file token tài khoản riêng
 
 #### `--token-pool`
 
@@ -737,7 +737,7 @@ Default: `False`.
 
 #### `--proxy`
 
-Tham số vị trí.
+proxy riêng cho cả control lẫn data
 
 #### `--local`
 
@@ -773,7 +773,7 @@ Default: `False`.
 
 #### `--auth-mode`
 
-Tham số vị trí.
+provider website-token cho lượt đọc nội dung (mặc định: auto = QuickJS, rồi Chromium)
 
 Choices: `browser`, `quickjs`, `auto`, `api`.
 
@@ -803,17 +803,17 @@ Default: `False`.
 
 #### `-t / --timeout`
 
-Tham số vị trí.
+mỗi lời gọi HTTP, tính bằng giây
 
 Default: `30`.
 
 #### `--deadline`
 
-Tham số vị trí.
+hạn chót cứng của CLI tính bằng giây (mặc định: 7200 khi truyền tải, 300 với lệnh khác)
 
 #### `-r / --retries`
 
-Tham số vị trí.
+số lần thử lại, 0..100: GET, upload bị từ chối với 429/5xx hoặc chưa gửi được, và tạo guest với --retry-guest; mutation không rõ ràng thì không phát lại
 
 Default: `2`.
 
@@ -833,7 +833,7 @@ guardrail policy TOML (mặc định: $XDG_CONFIG_HOME/gofile-tool/gft.policy.to
 
 #### `--json`
 
-Tham số vị trí.
+một tài liệu JSON có phiên bản; không spinner
 
 Default: `False`.
 
@@ -847,7 +847,7 @@ Default: `'auto'`.
 
 #### `--no-color`
 
-Tham số vị trí.
+tắt màu ANSI
 
 Default: `False`.
 
@@ -987,21 +987,21 @@ dùng thứ tự đầu vào (ghi đè profile)
 
 #### `--include`
 
-Tham số vị trí.
+glob đường dẫn tương đối cần bao gồm
 
 #### `--exclude`
 
-Tham số vị trí.
+glob đường dẫn tương đối cần loại trừ
 
 #### `--min-size`
 
-Tham số vị trí.
+số byte tối thiểu
 
 Default: `0`.
 
 #### `--max-size`
 
-Tham số vị trí.
+số byte tối đa
 
 #### `--max-files`
 
@@ -1069,7 +1069,7 @@ Default: `0`.
 
 #### `--deadline`
 
-Tham số vị trí.
+số giây hợp tác cho toàn lượt chạy, mặc định 7200
 
 Default: `7200`.
 
@@ -1087,7 +1087,7 @@ Default: `2`.
 
 #### `--token-file`
 
-Tham số vị trí.
+token tài khoản riêng đã có; nếu không thì dùng GOFILE_TOKEN
 
 #### `--password-env`
 
@@ -1117,13 +1117,13 @@ Default: `'json'`.
 
 #### `--json`
 
-Tham số vị trí.
+JSON máy đọc được, ghi đè --format
 
 Default: `False`.
 
 #### `--no-color`
 
-Tham số vị trí.
+tắt màu ANSI
 
 Default: `False`.
 
@@ -1201,13 +1201,13 @@ Default: `0`.
 
 #### `--deadline`
 
-Tham số vị trí.
+số giây hợp tác cho toàn lượt chạy, mặc định 7200
 
 Default: `7200`.
 
 #### `--token-file`
 
-Tham số vị trí.
+token tài khoản riêng đã có; nếu không thì dùng GOFILE_TOKEN
 
 #### `--auth-mode`
 
@@ -1223,7 +1223,7 @@ Default: `'auto'`.
 
 #### `--json`
 
-Tham số vị trí.
+in envelope JSON ổn định
 
 Default: `False`.
 
@@ -1249,7 +1249,7 @@ in thông báo help này rồi thoát
 
 #### `--json`
 
-Tham số vị trí.
+in envelope JSON ổn định
 
 Default: `False`.
 
@@ -1296,13 +1296,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Tham số vị trí.
+in envelope JSON ổn định
 
 Default: `False`.
 
 #### `--no-color`
 
-Tham số vị trí.
+tắt màu ANSI
 
 Default: `False`.
 
@@ -1377,13 +1377,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Tham số vị trí.
+in envelope JSON ổn định
 
 Default: `False`.
 
 #### `--no-color`
 
-Tham số vị trí.
+tắt màu ANSI
 
 Default: `False`.
 
@@ -1465,13 +1465,13 @@ Default: `'auto'`.
 
 #### `--json`
 
-Tham số vị trí.
+in envelope JSON ổn định
 
 Default: `False`.
 
 #### `--no-color`
 
-Tham số vị trí.
+tắt màu ANSI
 
 Default: `False`.
 

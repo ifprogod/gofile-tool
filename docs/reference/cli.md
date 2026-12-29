@@ -6,7 +6,7 @@
 
 ## 1. Command Groups and Discovery
 
-`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `74` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
+`gft commands` and `gft examples` run fully offline (`data.network_access` is `false`): they never create a client, an account, or a credential. `gft commands --json` lists the `75` catalogued commands; `gft commands --group GROUP` and `gft commands --search TEXT` filter the catalogue; `gft commands --count` prints only how many commands match the filters (for automation that needs a number, not rows).
 
 | Group | Commands (aliases) |
 |---|---|
@@ -185,7 +185,7 @@ gft webui --once --json
 - `--retries N` (`-r`): `0..100` (default `2`), applied to idempotent GET requests and to uploads rejected with HTTP `429`/`5xx` or never sent, with exponential backoff/jitter and `Retry-After` handling; an upload whose completion is unknown and other content mutations are not replayed, and guest-account creation is replayed only with `--retry-guest`.
 - See the [auto-generated CLI option catalog](cli-options.md) for every parser flag, choice, and default in `0.2.6`.
 
-- **Operational limits (hard caps):** `--workers` 1..1024 (default `4`) and `--upload-workers` 1..256 (default `1`); `--download-workers` 1..1024 with `--download-segments` 1..128; durable jobs and planning scan at most `10,000,000` files per job or link (`--max-files` default `10_000_000`, depth `1024`); MCP `--max-plan-files` 1..10,000,000 (default `1000`) and at most 10 advertised tools per run. While `--limit-rate` is active, streams read 64 KiB per pacing slot so bursts stay bounded to one slot.
+- **Operational limits (hard caps):** `--workers` 1..1024 (default `4`) and `--upload-workers` 1..256 (default `1`); `--download-workers` 1..1024 with `--download-segments` 1..128; durable jobs and planning scan at most `10,000,000` files per job or link (`--max-files` default `10_000_000`, depth `1024`); MCP `--max-plan-files` 1..10,000,000 (default `1000`) and at most 12 advertised tools per run. While `--limit-rate` is active, streams read 64 KiB per pacing slot so bursts stay bounded to one slot.
 
 ## 9. Environment Variables & Secret Inputs
 

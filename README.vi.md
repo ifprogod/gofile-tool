@@ -131,7 +131,7 @@ ví dụ là placeholder; không chạy lệnh có tác động remote khi chưa
 | Sync, Dedup & Clone | `sync` gia tăng theo `(size, md5)` (push thay bản cũ trên remote, `--pull` chọn bản mới nhất khi trùng tên, `--mirror --yes`, `--bidirectional`); `dedup` quét/xóa file trùng phía xa; `clone` sao chép phía server không tốn băng thông |
 | Queue & Check | Hàng đợi bền vững `gft queue` (`1.000.000` jobs, `drain --jobs 1..128`) và kiểm chứng tải tạm `gft check` (`1..256` jobs, tổng `<=4096` workers) |
 | Quản lý & Quota | `quota` (dung lượng + `ipTraffic` trượt 30 ngày), `account`/`servers`, `register --email` (yêu cầu sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks`, `history` |
-| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 12 công cụ + 1 resource, `stdio` / `streamable-http` / `sse` kế thừa; bearer auth tùy chọn và thông báo tiến trình truyền file trên các HTTP transport); `gft skill` |
+| i18n, SDK v3, MCP & Skill | Thông báo lỗi/cảnh báo **tiếng Việt hoặc tiếng Anh** (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (tối đa 12 công cụ, 4 resource, 3 prompt, `stdio` / `streamable-http` / `sse` kế thừa; bearer auth tùy chọn và thông báo tiến trình truyền file trên các HTTP transport); `gft skill` |
 | Repo, Gateway & Mở rộng | Kho sao lưu chống trùng FastCDC `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), cổng cục bộ `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, ký số Ed25519, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` |
 | Chính sách & Guardrail | `gft.policy.toml` khai báo chạy trước mọi lệnh: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive dùng chung), `require_dry_run_first`, `allow_overwrite=false`; sai khóa = fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` được ghi vào nhật ký kiểm toán |
 
@@ -729,7 +729,7 @@ with Gofile(auth_mode="quickjs", deadline=3600, cancel_event=cancel) as client:
 ## 17. MCP stdio server
 
 **MCP server thật** qua MCP Python SDK 2.4.x, entrypoint **`gft-mcp`**
-(Python ≥ 3.11, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định), `streamable-http` hoặc `sse` kế thừa (các HTTP transport nhận bearer auth tùy chọn và có thể báo tiến trình truyền file), và tối đa **10 công cụ** phân quyền tường minh cùng 1 resource xem trước:
+(Python ≥ 3.11, extra `[mcp]`). `gft-mcp` hỗ trợ `--auth-mode quickjs` (không cần trình duyệt), transport `stdio` (mặc định), `streamable-http` hoặc `sse` kế thừa (các HTTP transport nhận bearer auth tùy chọn và có thể báo tiến trình truyền file), và tối đa **12 công cụ** phân quyền tường minh, bốn resource (một trong số đó là template xem trước nội dung) và ba prompt:
 
 ```bash
 python -m pip install 'gofile-tool[mcp,quickjs]'

@@ -1,10 +1,24 @@
-# Migration guide (`0.1.0` → `0.2.5`)
+# Migration guide (`0.1.0` → `0.2.6`)
 
 ## Compatibility change in `0.2.5`
 
 Version `0.2.5` raises the project-wide minimum from Python 3.9 to Python 3.11 and moves the optional MCP integration from SDK 2.3.x to 2.4.x. Python 3.9 and 3.10 environments must stay on the previous compatible release; this is a breaking support-policy change, not a transparent dependency-only update. The complete MCP suite passed against SDK 2.4.0; the full test suite also passed on Linux/Python 3.11, 3.12, 3.13, and 3.14, and `tools/dev.py check` passed on Python 3.13 with 100% statement/branch coverage. Local wheel/sdist builds, archive hygiene, `twine check`, two-build normalized parity, clean-wheel smoke tests, CycloneDX SBOM generation, and checksum verification passed. Provenance, SBOM, and SHA-256 checksums ship with the `v0.2.5` GitHub Release, and publication goes through PyPI Trusted Publishing.
 
 ---
+
+## `0.2.5` → `0.2.6`
+
+No compatibility change: `0.2.6` adds features, documentation, and fixes only. The notable
+additions are `pack-upload` resume journals (an interrupted pack re-verifies recorded parts and
+uploads only the missing ones), `gft reset-token`, `gft daemon`, `gft schedule-recipe`, the legacy
+`sse` MCP transport with opt-in bearer auth and transfer-progress notifications, tier-aware
+`gft account` diagnostics for free vs Premium accounts, and a main help output grouped by area.
+Flags, defaults, exit codes, envelope `schema_version: "1"`, `GFTENC01`/`GFTENC02` files,
+`.gftpack.json` manifests, SQLite/JSON upload journals, `download_queue` directories, and default
+`gft-mcp` startup configurations are unchanged, so an existing script needs no edit. The work
+merged on `main` after the release (Vietnamese runtime messages, `--stream-json` on every
+long-running command, `gft state`) is additive in the same way and is tracked as
+`0.2.7 — Unreleased` in the [CHANGELOG](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md).
 
 ## `0.2.3` → `0.2.4`
 

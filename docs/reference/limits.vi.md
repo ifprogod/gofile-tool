@@ -1,4 +1,4 @@
-# Tham chiếu giới hạn runtime (`0.2.4` baseline + worktree audit)
+# Tham chiếu giới hạn runtime (`0.2.6`)
 
 Mọi trần số, ranh giới phạm vi và kích thước bộ đệm mà `gofile-tool` ép khi runtime, kèm module
 định nghĩa. Giá trị là mặc định biên dịch trong `src/gofile_tool`; chúng không phải cấu hình.

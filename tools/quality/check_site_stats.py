@@ -1,4 +1,4 @@
-"""Keep the published counts in the landing pages equal to the repository's own numbers.
+"""Keep every published count equal to the repository's own numbers.
 
 The landing pages advertise four figures: documented CLI commands, automated tests, source
 coverage, and documentation files. Three of them are derivable from the repository, so this
@@ -12,7 +12,15 @@ The test total is the one figure no file records: it changes with every gate run
 checked against `TEST_BADGE_TOTAL` below, updated by the same commit that lands new tests.
 Every claim is read from the page markup, so a stale number fails here instead of shipping.
 
-Run via `python tools/quality/check_site_stats.py`; exits 1 while any page disagrees.
+The same facts are quoted in prose across both languages — "the `gft commands --json` lists the
+`75` catalogued commands", "`279` runtime modules", the `tests/` totals, the MCP surface
+(`12` tools, `4` resources, `3` prompts), the redirect table in `web/astro.config.mjs`, and the
+measured Vietnamese message coverage. Those sentences are scanned too (`PROSE_FILES`), so a
+count that drifts away from the repository fails here as well. Lines that quote a dated release,
+a baseline checkout, or a historical snapshot are skipped: they record what was measured then,
+not what the repository holds now.
+
+Run via `python tools/quality/check_site_stats.py`; exits 1 while any page or sentence disagrees.
 """
 
 from __future__ import annotations
@@ -20,13 +28,14 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3619
+TEST_BADGE_TOTAL = 3627
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).
@@ -44,11 +53,78 @@ GENERATED_PAGES = (
     "web/src/content/docs/vi/index.mdx",
 )
 
+#: Pages that record history instead of current state: a dated release note or an audit snapshot
+#: quotes the numbers of that checkout on purpose.
+PROSE_EXCLUDED = (
+    "CHANGELOG.md",
+    "docs/PYPI_",
+    "docs/blog/",
+    "docs/development/layout-map.md",
+    "docs/ecosystem/",
+    "docs/reference/gofile-api-audit",
+    "docs/reference/gofile-api-inventory",
+    "docs/tutorials/",
+)
+
+#: Pages that advertise the MCP surface, where a bare "N tools" is a claim about `gft-mcp`.
+MCP_PAGES = frozenset(
+    {
+        "README.md",
+        "README.vi.md",
+        "docs/README.md",
+        "docs/README.vi.md",
+        "docs/ROADMAP.md",
+        "docs/ROADMAP.vi.md",
+        "docs/guides/faq.md",
+        "docs/guides/faq.vi.md",
+        "docs/guides/installation.md",
+        "docs/guides/installation.vi.md",
+        "docs/guides/mcp.md",
+        "docs/guides/mcp.vi.md",
+        "docs/index.md",
+        "docs/index.vi.md",
+    }
+)
+
+#: A line quoting a release version, a baseline checkout, or a snapshot is history, not state.
+_HISTORY = re.compile(r"`?0\.\d+\.\d+`?|baseline|historical|checkout|worktree|snapshot|lịch sử|mốc")
+
 _STAT = re.compile(
     r'data-count="(?P<count>\d+)"[^>]*>[^<]*</span>'
     r'<span class="gft-stat-label">(?P<label>[^<]*)</span>'
 )
 _BADGE = re.compile(r"badge/tests-(?P<total>\d+)(?:%20passed)?%20%7C%20?(?P<coverage>\d+)%25")
+_REDIRECT = re.compile(r"^\s*'(?P<source>/[^']*)':\s*'/(?P<target>[^']*)',\s*$", re.MULTILINE)
+_MCP_CALL = re.compile(r"ctx\.server\.(?:tool|resource|prompt)\(")
+
+#: (label, pattern, claim) for every prose sentence that quotes a derived count.
+PROSE_CLAIMS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("catalogued commands", re.compile(r"`(\d+)` catalogued commands"), "commands"),
+    ("lệnh trong danh mục", re.compile(r"`(\d+)` lệnh trong danh mục"), "commands"),
+    ("catalogue reports", re.compile(r"catalogue reports `(\d+)` commands"), "commands"),
+    ("catalogue báo", re.compile(r"Catalogue `gft commands` báo `(\d+)` lệnh"), "commands"),
+    ("runtime modules", re.compile(r"`(\d+)` (?:strictly typed )?runtime modules"), "runtime"),
+    ("module runtime", re.compile(r"`(\d+)` module runtime"), "runtime"),
+    ("test modules", re.compile(r"`(\d+)` test modules"), "tests"),
+    ("module test", re.compile(r"`(\d+)` module test"), "tests"),
+    ("test total row", re.compile(r"\*\*`(\d+)`\*\* \| (?:Plus|Cộng) `tests/conftest"), "tests"),
+    ("legacy redirects", re.compile(r"`(\d+)` legacy redirects"), "redirects"),
+    ("redirect legacy", re.compile(r"`(\d+)` redirect legacy"), "redirects"),
+    ("static messages", re.compile(r"`(\d+)/(\d+)` static"), "static"),
+    ("static messages vi", re.compile(r"`(\d+)/(\d+)` message tĩnh"), "static"),
+    ("templated messages", re.compile(r"`(\d+)/(\d+)` templated"), "templated"),
+    ("templated messages vi", re.compile(r"`(\d+)/(\d+)` message template"), "templated"),
+)
+
+#: (label, pattern, claim) for the MCP surface, scanned only on `MCP_PAGES`.
+MCP_CLAIMS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("mcp tools", re.compile(r"(\d+) (?:scoped )?tools\b"), "mcp_tools"),
+    ("mcp công cụ", re.compile(r"(\d+) công cụ"), "mcp_tools"),
+    ("mcp resources", re.compile(r"(\d+) resources?\b"), "mcp_resources"),
+    ("mcp resource vi", re.compile(r"(\d+) resource\b"), "mcp_resources"),
+    ("mcp prompts", re.compile(r"(\d+) prompts?\b"), "mcp_prompts"),
+    ("mcp prompt vi", re.compile(r"(\d+) prompt\b"), "mcp_prompts"),
+)
 
 
 def catalog_commands() -> int:
@@ -68,6 +144,126 @@ def documentation_files() -> int:
         check=True,
     ).stdout
     return sum(1 for line in listing.splitlines() if line.endswith(".md"))
+
+
+def _tracked(*patterns: str) -> list[str]:
+    """Return the tracked paths matching every `patterns` glob (git is the source of truth)."""
+    listing = subprocess.run(
+        ["git", "ls-files", *patterns],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return [line for line in listing.splitlines() if line]
+
+
+def runtime_modules() -> int:
+    """Return the number of runtime modules in `src/gofile_tool`."""
+    return sum(1 for name in _tracked("src/gofile_tool") if name.endswith(".py"))
+
+
+def test_modules() -> int:
+    """Return the number of test modules under `tests/`."""
+    return sum(
+        1
+        for name in _tracked("tests")
+        if name.endswith(".py") and Path(name).name.startswith("test_")
+    )
+
+
+def mcp_surfaces() -> dict[str, int]:
+    """Return how many MCP tools, resources, and prompts the server registers."""
+    counts = {"mcp_tools": 0, "mcp_resources": 0, "mcp_prompts": 0}
+    for name in _tracked("src/gofile_tool/integrations/mcp/server"):
+        if not Path(name).name.startswith("tools_"):
+            continue
+        counts["mcp_tools"] += len(_MCP_CALL.findall((ROOT / name).read_text(encoding="utf-8")))
+    for name in ("resources.py", "prompts.py"):
+        path = ROOT / "src/gofile_tool/integrations/mcp/server" / name
+        found = len(_MCP_CALL.findall(path.read_text(encoding="utf-8")))
+        counts["mcp_resources" if name == "resources.py" else "mcp_prompts"] += found
+    return counts
+
+
+def redirect_count() -> int:
+    """Return how many legacy URL redirects `web/astro.config.mjs` declares."""
+    text = (ROOT / "web/astro.config.mjs").read_text(encoding="utf-8")
+    start = text.find("redirects: {")
+    if start < 0:
+        return 0
+    return len(_REDIRECT.findall(text[start:]))
+
+
+def message_coverage() -> dict[str, int]:
+    """Return the measured Vietnamese coverage of static and templated runtime messages."""
+    sys.path.insert(0, str(ROOT))
+    from tools.quality.check_i18n_coverage import measure
+
+    summary = measure()
+    return {
+        "static": int(summary["static"]["translated"]),
+        "static_total": int(summary["static"]["total"]),
+        "templated": int(summary["templated"]["translated"]),
+        "templated_total": int(summary["templated"]["total"]),
+    }
+
+
+def expected_claims() -> dict[str, tuple[int, ...]]:
+    """Return every derived count that the documentation is allowed to quote."""
+    surfaces = mcp_surfaces()
+    coverage = message_coverage()
+    return {
+        "commands": (catalog_commands(),),
+        "runtime": (runtime_modules(),),
+        "tests": (test_modules(),),
+        "redirects": (redirect_count(),),
+        "static": (coverage["static"], coverage["static_total"]),
+        "templated": (coverage["templated"], coverage["templated_total"]),
+        "mcp_tools": (surfaces["mcp_tools"],),
+        "mcp_resources": (surfaces["mcp_resources"],),
+        "mcp_prompts": (surfaces["mcp_prompts"],),
+    }
+
+
+def prose_files() -> tuple[str, ...]:
+    """Return the tracked documentation pages whose prose quotes current counts."""
+    pages: list[str] = []
+    for name in _tracked("docs/**/*.md", "*.md"):
+        if name.startswith("/") or not (name.startswith("docs/") or name.count("/") == 0):
+            continue
+        if any(name == excluded or name.startswith(excluded) for excluded in PROSE_EXCLUDED):
+            continue
+        pages.append(name)
+    return tuple(sorted(set(pages)))
+
+
+def _matches(page: str) -> Iterator[tuple[str, re.Pattern[str], str]]:
+    """Yield the claim patterns that apply to `page`."""
+    yield from PROSE_CLAIMS
+    if page in MCP_PAGES:
+        yield from MCP_CLAIMS
+
+
+def check_prose(page: Path, claims: Mapping[str, tuple[int, ...]]) -> list[str]:
+    """Report every quoted count on `page` that disagrees with the measured repository."""
+    issues: list[str] = []
+    text = page.read_text(encoding="utf-8")
+    key = page.relative_to(ROOT).as_posix()
+    for number, line in enumerate(text.splitlines(), 1):
+        if _HISTORY.search(line):
+            continue
+        for label, pattern, claim in _matches(key):
+            for match in pattern.finditer(line):
+                quoted = tuple(int(group) for group in match.groups() if group is not None)
+                measured = claims[claim]
+                if quoted != measured:
+                    quoted_text = "/".join(str(value) for value in quoted)
+                    measured_text = "/".join(str(value) for value in measured)
+                    issues.append(
+                        f"{key}:{number}: {label} quotes {quoted_text}, measured {measured_text}"
+                    )
+    return issues
 
 
 def check_page(path: Path, *, commands: int, docs: int) -> list[str]:
@@ -106,9 +302,10 @@ def check_page(path: Path, *, commands: int, docs: int) -> list[str]:
 
 
 def main() -> int:
-    """Check every landing page against the derived counts; exit 1 on any mismatch."""
+    """Check every landing page and prose claim; exit 1 on any mismatch."""
     commands = catalog_commands()
     docs = documentation_files()
+    claims = expected_claims()
     issues: list[str] = []
     for relative in PAGES:
         page = ROOT / relative
@@ -120,9 +317,15 @@ def main() -> int:
         page = ROOT / relative
         if page.exists():
             issues.extend(check_page(page, commands=commands, docs=docs))
+    pages = prose_files()
+    for relative in pages:
+        issues.extend(check_prose(ROOT / relative, claims))
     for issue in issues:
         print(issue)
-    print(f"commands={commands} docs={docs} tests={TEST_BADGE_TOTAL} issues={issues}")
+    print(
+        f"commands={commands} docs={docs} tests={TEST_BADGE_TOTAL} "
+        f"prose_pages={len(pages)} issues={issues}"
+    )
     return 1 if issues else 0
 
 

@@ -145,6 +145,38 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Fixed
 
+- **Second documentation accuracy pass (PR #180):** every count in the tree was re-measured
+  against the code and corrected in both languages. `docs/reference/cli.md` and
+  `docs/guides/cli-workflows.{md,vi.md}` still advertised `74` and `65` catalogued commands (now
+  the measured `75`); `docs/ROADMAP.{md,vi.md}` quoted `74` in its `0.2.7` section; five pages
+  carried three different `mypy` module counts (`244`/`263`/`273`, now the `279` that
+  `mypy --strict` reports); `docs/development/workspace.{md,vi.md}` reported `272` unit modules,
+  `30` contracts, `11` tooling modules and `336` test modules (now `275`/`31`/`13`/`341`);
+  the `tests/` table in `testing.vi.md` totalled `339` (`341` now, with `tooling` at `13`);
+  `verification.{md,vi.md}` said `38` legacy redirects (now the `44` in `web/astro.config.mjs`)
+  and `#66–#177` (now `#66–#179`); the MCP surface was written as `12 tools + 1 resource` across
+  both READMEs, both docs indexes, the FAQ, installation and the MCP guide, and as
+  `eight remote tools` in `mcp.vi.md` (now `12 tools, 4 resources, 3 prompts`, matching the
+  registrations in `integrations/mcp/server/`); `cli.md` claimed `10` advertised tools per run
+  (now `12`); `releasing.{md,vi.md}` still said `four` documentation checks (now `eight`); and
+  `docs/development/workflow.{md,vi.md}` omitted `check_i18n_coverage.py` from the `docs` gate.
+  The Vietnamese "independent re-verification" paragraph had an i18n sentence spliced into it
+  mid-clause; it moved back into the "current state" paragraph it describes. Three page titles
+  still dated themselves to the `0.2.4` baseline although their content describes the current
+  tree (`docs/guides/python-sdk.{md,vi.md}`, `docs/reference/limits.{md,vi.md}`,
+  `docs/guides/gofile-api-compatibility.{md,vi.md}`); they now say `0.2.6`, keeping the audit
+  date where the audit evidence lives. `docs/guides/migration.{md,vi.md}` gained the missing
+  `0.2.5` → `0.2.6` section (features only, no action required) and its title now ends at
+  `0.2.6`.
+- **Vietnamese CLI catalog rows that said nothing (PR #180):** `tools/quality/cli_help_vi.json`
+  mapped `18` option help sentences to the positional-argument wording, so
+  `docs/reference/cli-options.vi.md` documented `--deadline`, `--json`, `--no-color`, `--proxy`,
+  `-t/--timeout`, `--auth-mode`, `--token-file`, `--resume`, `--refresh-links`,
+  `--include`/`--exclude`, `--min-size`/`--max-size`, and the `--retries` semantics as
+  `Tham số vị trí.` ("Positional argument.") in `33` rendered rows. Every row now carries a real
+  Vietnamese sentence, and `tools/quality/scan_vi_cli_reference.py` fails when an option row —
+  a `####` heading that names a flag rather than a positional argument — still shows the
+  placeholder. The earlier scan only rejected English-looking lines, which the placeholder passed.
 - **Documentation audit (PR #149):** the docs tree was re-measured against the code and
   corrected. `README.md`/`README.vi.md`, `docs/development/architecture.{md,vi.md}`,
   `testing.{md,vi.md}` and `workspace.{md,vi.md}` had drifted to three different module counts
@@ -162,7 +194,19 @@ for it yet. Nothing here has been promoted to a release.
 
 ### Added
 
-- **`gft link-info` and `gft update-check` (catalog `72` → `74`):** `link-info` describes a share
+- **Published counts are gated in prose too (PR #180):** `tools/quality/check_site_stats.py` used
+  to compare only the four landing-page counters and the two badges. It now also scans the prose of
+  every tracked documentation page in both languages and fails when a quoted number drifts from the
+  repository: catalogued commands, runtime modules, test modules (`341`), the MCP surface
+  (`12`/`4`/`3`), the redirect table in `web/astro.config.mjs` (`44`), and the measured Vietnamese
+  message coverage (`602/602` static, `272/272` templated). Lines that quote a dated release or a
+  baseline checkout are skipped, because they record what was measured then; `CHANGELOG.md`,
+  `layout-map`, the audit snapshots and the PyPI inputs are out of scope. Eight contract tests in
+  `tests/contract/docs/test_docs_guard.py` cover the new scans (stale count, historical skip,
+  coverage ratio, page scope, the repository itself passing, plus placeholder detection, the
+  positional exception, and the reporting path), so a stale sentence or a placeholder row now
+  fails `tools/dev.py check` instead of shipping.
+ (catalog `72` → `74`):** `link-info` describes a share
   URL or content code completely offline — kind, extracted code, canonical
   `https://gofile.io/d/CODE`, host, trailing segments — and rejects another host, scheme, or
   shape as `INVALID_INPUT`, so a caller validates its input before spending a request;

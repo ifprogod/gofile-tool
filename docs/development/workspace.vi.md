@@ -4,7 +4,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 
 ## 1. Bố cục kho
 
-- `src/gofile_tool/`: `275` module runtime kiểu chặt (`230` module cộng `45` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
+- `src/gofile_tool/`: `279` module runtime kiểu chặt (`234` module cộng `45` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
 
   ```text
   src/gofile_tool/
@@ -28,18 +28,18 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `336` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `341` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/
   ├── conftest.py                 # fixture dùng chung; mọi thư mục là package
-  ├── contract/                   # 30 hợp đồng kho
+  ├── contract/                   # 31 hợp đồng kho
   │   ├── docs/                   #   6  liên kết, anchor, ví dụ, limits, badge, phạm vi type
   │   ├── layout/                 #   2  bố cục này và gương skill, thực thi dưới dạng test
   │   ├── release/                #   7  artifact, provenance, SBOM, đồng bộ phiên bản, sdist reproducible, pin
   │   ├── security/               #   3  container, context Docker, waiver Bandit
-  │   └── tooling/                #  11  task runner, action CI, lock, cổng type, guard optional-extra, báo cáo
-  ├── unit/                       # 272 module gương src/gofile_tool/
+  │   └── tooling/                #  13  task runner, action CI, lock, cổng type, guard optional-extra, báo cáo
+  ├── unit/                       # 275 module gương src/gofile_tool/
   │   ├── api/ authentication/ client/ controlplane/ gateways/ i18n/
   │   ├── cli/ (+ engine/ presentation/ supervisor/)
   │   ├── filesystem/ (+ store/)  integrations/ (+ mcp/)

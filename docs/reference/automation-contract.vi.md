@@ -1,6 +1,6 @@
 # Hợp đồng tự động hóa v1 (`0.2.6`)
 
-Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. `--stream-json` in thêm event JSON Lines (mỗi event có `"schema_version": "1"`) trước envelope: `upload`/`download` phát `upload_start`, `file_done`, `upload_done`, còn mọi lệnh chạy lâu (`sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, `verify`) phát `command_start` trước lời gọi mạng đầu tiên, một `item_done` cho mỗi mục xong mà kết quả báo về (`pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), và `command_done` kèm `ok` và `elapsed_ms` — lượt chạy lỗi vẫn phát `command_done` với `ok: false` trước envelope lỗi — envelope luôn là dòng stdout cuối cùng: parse event cho tới dòng cuối, rồi parse dòng đó như envelope thông thường. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
+Luôn yêu cầu `--json` trong script và agent, và kiểm tra **cả** exit code của tiến trình lẫn `ok`. `--stream-json` in thêm event JSON Lines (mỗi event có `"schema_version": "1"`) trước envelope: `upload` phát `upload_start`, một `file_done` cho mỗi file, và `upload_done` (lệnh `download` từ chối cờ này với `INVALID_INPUT`, nên hãy đọc `data.files` trong envelope), còn mọi lệnh chạy lâu (`sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `dedup`, `repo`, `backup-run`, `backup-drill`, `lifecycle`, `batch`, `pack-heal`, `verify`) phát `command_start` trước lời gọi mạng đầu tiên, một `item_done` cho mỗi mục xong mà kết quả báo về (`pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), và `command_done` kèm `ok` và `elapsed_ms` — lượt chạy lỗi vẫn phát `command_done` với `ok: false` trước envelope lỗi — envelope luôn là dòng stdout cuối cùng: parse event cho tới dòng cuối, rồi parse dòng đó như envelope thông thường. Có hai lệnh cố ý bỏ qua envelope trên `stdout`: `stream-download` ra `stdout` streaming byte payload file thô, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS (envelope lỗi đi `stderr`).
 
 ```json
 {"schema_version":"1","ok":false,"command":"download","data":{"files":[],"total":1,"failed":1},"error":{"code":"PARTIAL_FAILURE","message":"1 of 1 files failed","retryable":false,"http_status":null,"api_status":null},"warnings":[]}
@@ -42,6 +42,41 @@ schema = json.loads(files("gofile_tool").joinpath("schema.json").read_text(encod
 | `gft check` / `gft ck` (`gft-check-downloads`) | envelope v1 với `command: "check"` | Parser riêng; `gft check --help` liệt kê cờ của nó. Entry point độc lập `gft-check-downloads` chạy cùng chương trình. |
 | `gft-mcp` | MCP JSON-RPC `CallToolResult` | `structured_content` là `{"ok": true, "data": …}` hoặc `{"ok": false, "error": {"code", "message"}}`. `tools/list` công bố output schema riêng `GofileToolMCPResultV1`; annotations của tool chỉ đọc là gợi ý, không phải quyền truy cập, và `data` vẫn có cấu trúc riêng theo từng tool. Xem [hướng dẫn MCP](../guides/mcp.vi.md). |
 | Nhật ký kiểm toán control-plane | JSON Lines, chuỗi hash, tùy chọn ký Ed25519 từng bản ghi | `gft audit-verify AUDIT_JSONL` trả `INTEGRITY_ERROR` nếu chuỗi bị đứt; kèm `--verify-pubkey HEX` sẽ báo lỗi nếu `sig` không khớp bản ghi (`--strict` còn từ chối bản ghi chưa ký). |
+
+### 1.2. Event tiến trình `--stream-json`
+
+Mỗi event là một object JSON trên một dòng stdout riêng, mang `"schema_version": "1"` cùng
+`event`, và chỉ bổ sung: envelope cuối giữ nguyên hình dạng đã tài liệu hóa và luôn là dòng cuối.
+
+| Event | Phát bởi | Trường |
+|---|---|---|
+| `command_start` | mọi lệnh chạy lâu, trước lời gọi mạng đầu tiên | `event`, `command` |
+| `item_done` | cùng các lệnh đó, một event cho mỗi mục xong mà kết quả báo về | `event`, `command`, `kind` (khóa kết quả sinh ra dòng đó: `pushed`, `pulled`, `uploaded`, `downloaded`, `groups`, `parts`, `files`, `items`, `results`), cộng `path`, `file`, `name`, `ok`, `skipped`, `size`, `bytes`, `state` nếu dòng đó có các khóa ấy |
+| `command_done` | cùng các lệnh đó, kể cả khi chạy lỗi | `event`, `command`, `ok`, `elapsed_ms` |
+| `upload_start` | `upload` — một file, một cây đệ quy, hoặc một lượt replay idempotency — trước byte đầu tiên | `event`, `total_files`, `total_bytes` |
+| `file_done` | `upload`: một event mỗi file xong, kể cả file bị bỏ qua bởi journal hoặc replay idempotency | `event`, `file`, `ok`, `skipped`, `file_id`, `size`, `sha256` |
+| `upload_done` | `upload`: sau file cuối cùng | `event`, `uploaded`, `skipped`, `failed` |
+
+```text
+{"schema_version": "1", "event": "command_start", "command": "sync"}
+{"schema_version": "1", "event": "item_done", "command": "sync", "kind": "pushed", "path": "docs/guide.md", "ok": true, "size": 4212}
+{"schema_version": "1", "event": "command_done", "command": "sync", "ok": true, "elapsed_ms": 1834}
+{"schema_version": "1", "ok": true, "command": "sync", "data": {...}, "error": null, "warnings": []}
+```
+
+- Chỉ các trường định danh và tiến trình được sao từ dòng kết quả, nên event không bao giờ bịa
+  ra giá trị mà envelope không có. Một dòng không mang khóa nào trong số đó vẫn sinh `item_done`
+  với `event`, `command` và `kind`.
+- Event được ghi và flush theo từng dòng; envelope vẫn chỉ in một lần ở cuối, nên consumer có thể
+  pipe stdout vào `jq -c` và lấy dòng cuối làm phần tóm tắt.
+- Cờ này là option chứ không phải công tắc toàn cục: mọi lệnh có streaming đều quảng bá nó trong
+  `gft help COMMAND`, còn lệnh khác từ chối nó với `INVALID_INPUT` (`Option(s) not used by 'gft
+  version': --stream-json`) thay vì lặng lẽ bỏ qua. `download` là lệnh truyền tải đáng chú ý không
+  streaming: tiến trình theo từng file chỉ hiện trên thanh tiến trình Rich, nên automation đọc
+  `data.files` trong envelope thay vì chờ `file_done`.
+- Hai lệnh không bao giờ đặt envelope lên stdout khi streaming: `stream-download` ghi byte payload
+  thô ở đó, và `git-lfs --lfs-mode transfer` nói giao thức JSON-Lines của Git LFS, trong đó
+  envelope lỗi đi `stderr`.
 
 ## 2. Exit code tất định
 
