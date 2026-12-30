@@ -14,7 +14,7 @@
     "preview": "astro preview --host 0.0.0.0 --port 4321"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/mdx": "^8.2.1",
     "@astrojs/starlight": "^0.43.3",
     "astro": "^7.5.2"
   },
