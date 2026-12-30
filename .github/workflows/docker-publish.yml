@@ -18,32 +18,7 @@ concurrency:
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 jobs:
-  # A `v*` tag that is not `v<project.version>` belongs to something else in this
-  # repository (for example the moving `v1` tag of the GitHub Action), so it must
-  # not produce or overwrite the published image.
-  gate:
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: check
-        shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          version="$(python3 -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
-          if [ "v${version}" = "${TAG}" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Tag ${TAG} is not v${version}: no image is built for it."
-          fi
   publish:
-    needs: gate
-    if: github.event_name == 'workflow_dispatch' || needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

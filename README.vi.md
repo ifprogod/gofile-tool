@@ -31,7 +31,7 @@ gft upload ./photos --recursive                      # upload có journal: dừn
 gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiểm tra size và MD5
 ```
 
-Cho AI agent: `gft-mcp` (MCP server, tối đa 12 công cụ) · `gft skill install` (Agent Skill) · GitHub Action có sẵn (`uses: ifprogod/gofile-tool@v1`) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
+Cho AI agent: `gft-mcp` (MCP server, tối đa 12 công cụ) · `gft skill install` (Agent Skill) · gần như mọi lệnh đều có `--json` và exit code ổn định (ngoại lệ đã document: `gft queue` in JSON riêng, không nhận `--json` — xem `docs/reference/cli.md`).
 
 **Bản PyPI gần nhất: `0.2.7` (Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
 

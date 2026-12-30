@@ -16,21 +16,6 @@ def test_runtime_version_matches_project_metadata():
     assert match.group(1) == __version__
 
 
-def test_github_action_metadata_matches_the_release():
-    action = (ROOT / "action.yml").read_text(encoding="utf-8")
-    assert "runs:\n  using: 'composite'" in action
-    # The action installs a pinned package version, so it must track the release.
-    version_input = re.search(r"^  version:\n((?:    .*\n)+)", action, re.MULTILINE)
-    assert version_input is not None
-    assert f"default: '{__version__}'" in version_input.group(1)
-    # Marketplace actions must pin every third-party action by commit SHA.
-    for line in action.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("uses: "):
-            ref = stripped.split("@", 1)[1].split()[0]
-            assert re.fullmatch(r"[0-9a-f]{40}", ref), stripped
-
-
 def test_current_release_has_consistent_neutral_labels():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     heading = next(

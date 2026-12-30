@@ -23,7 +23,6 @@ ROOT_FILES = (
     "README.md",
     "README.vi.md",
     "SECURITY.md",
-    "action.yml",
     "pyproject.toml",
     "setup.cfg",
 )
