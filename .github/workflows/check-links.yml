@@ -8,6 +8,9 @@ name: Docs site link check
 # The report separates what needs different reactions: a sitemap page that is not `200` is a
 # build/deploy problem, an internal 404 is a content problem (the report names the page that
 # links it), and a 403/429 is a bot block, counted apart from a real 404 and never fatal.
+# Asset URLs are crawled too (`--check-assets`): a renamed `og.png` or a dropped
+# `cli-preview.svg` leaves every page readable while the social card and the screenshots 404,
+# and only a crawl that fetches them notices.
 on:
   workflow_dispatch:
     inputs:
@@ -51,6 +54,7 @@ jobs:
             --base "${BASE}"
             --output links-report.json
             --retries 2
+            --check-assets
             --ignore-file tools/quality/link-ignore.txt
           )
           if [ "${EXTERNAL}" = "true" ]; then args+=(--external); fi

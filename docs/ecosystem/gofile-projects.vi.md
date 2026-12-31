@@ -6,22 +6,29 @@ Tài liệu này là **danh sách tra cứu**, không phải khuyến nghị s�
 
 ## Link chết sau ảnh chụp
 
-Kiểm tra lại ngày `2026-12-20`: `6` link dự án GitHub bên dưới không còn phân giải — chủ dự án đã
-xoá hoặc đổi tên kho mã từ thời điểm ảnh chụp. Các dòng vẫn giữ nguyên như đã ghi; link là bản ghi
-chứ không phải con trỏ sống.
+Kiểm tra lại ngày `2026-12-20` và lần nữa ngày `2026-12-31`: `10` link dự án GitHub bên dưới không
+còn phân giải — chủ dự án đã xoá hoặc đổi tên kho mã từ thời điểm ảnh chụp. Các dòng vẫn giữ nguyên
+như đã ghi; link là bản ghi chứ không phải con trỏ sống.
 
-| Dự án đã ghi | Kiểm tra 2026-12-20 |
+| Dự án đã ghi | Đã kiểm |
 |---|---|
-| `Eksess1/gofile-downloader` | `404` |
-| `Eltigani-web/getit` | `404` |
-| `Micky014/gofile` | `404` |
-| `rdnkarchiver/gofile-client` | `404` |
-| `rdnkarchiver/gofile-dl` | `404` |
-| `steewbsd/gofilego` | `404` |
+| `Eksess1/gofile-downloader` | `404` (2026-12-20) |
+| `Eltigani-web/getit` | `404` (2026-12-20) |
+| `Micky014/gofile` | `404` (2026-12-20) |
+| `ericcug/gofile-web` | `404` (2026-12-31) |
+| `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
+| `rdnkarchiver/gofile-dl` | `404` (2026-12-20) |
+| `sheikhmehraann/gofile-fast-link-transfer` | `404` (2026-12-31) |
+| `steewbsd/gofilego` | `404` (2026-12-20) |
+| `sumitvoid/gofile` | `404` (2026-12-31) |
+| `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-Phần còn lại của trang đều phân giải khi kiểm tra lại: `414` trên `432` link ngoài trả `200`, `18`
-link còn lại là do chặn bot (`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404`
-trên HTML cho client tự động) chứ không phải trang đã mất.
+Lần chạy `2026-12-31` đo cả trang: trong `431` đích ngoài, `413` trả `200`, `8` là chặn bot
+(`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404` trên HTML cho client tự động)
+chứ không phải trang đã mất, và `10` còn lại là các dòng ở trên. Lần chạy `2026-12-20` báo `414`
+trên `432` trả `200` với `18` chặn bot. GitHub giới hạn tần suất khi bị hỏi hàng trăm repo một
+lượt, nên một lần kiểm tra trả nhiều `429` là lần bị chặn, không phải cả trang link chết; bốn dòng
+mới đều được xác nhận tay bằng User-Agent trình duyệt trước khi ghi vào đây.
 
 ## Cách thu thập
 
