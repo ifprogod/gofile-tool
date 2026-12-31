@@ -1,8 +1,8 @@
-# gofile-tool documentation `0.2.8` (PyPI latest `0.2.7`)
+# gofile-tool documentation `0.2.8` (PyPI latest `0.2.8`)
 
 [README in English](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [Tiếng Việt README](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
-Documentation set for **`gofile-tool 0.2.8`** (`0.2.7` is the latest PyPI release; `0.2.8` is not published yet): installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http` / legacy `sse`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), generated schedules (`gft schedule-recipe`), the config-driven daemon (`gft daemon`), and the security/verification standards.
+Documentation set for **`gofile-tool 0.2.8`** (`0.2.8` is the latest PyPI release): installation (including QuickJS script execution in ~80 ms with no browser, Crypto AES-256-GCM, Browser and MCP), the high-performance CLI (`gft` / `gofile-tool` / `gf`), the Python SDK v3 (`Gofile` & `AsyncGofile`), the MCP server (`gft-mcp`, `stdio` / `streamable-http` / legacy `sse`), the bundled Agent Skill (`gft skill`), job-scale operations for 10 million files (SQLite WAL), two-way sync (`sync`), server-side deduplication (`dedup`), cloud clone (`clone`), generated schedules (`gft schedule-recipe`), the config-driven daemon (`gft daemon`), and the security/verification standards.
 
 ## Start by need
 

@@ -14,7 +14,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 - The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts nine expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
 - At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
-- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7`.
+- Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7` → `0.2.8`.
 
 ### Upgrades released in `0.2.5`
 
@@ -54,10 +54,9 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
   scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
   output line, and the full documentation sync.
 
-### Unreleased on `main` after `0.2.7` (`0.2.8` in preparation)
+### Shipped in `0.2.8` (2026-12-31)
 
-Nothing below is published: `0.2.7` is still the latest PyPI release, and this section is a record of what the
-`0.2.8` line contains so far. No date is claimed.
+Published on `2026-12-31`: tag `v0.2.8`, the PyPI artifact and the GHCR container image all build from this tree.
 
 - **`gft serve --mount DIR` (#199):** the local WebDAV gateway can be mounted as a directory through
   `rclone mount`, with `--rclone-arg` for extra flags and `--dry-run` printing the exact argv. Deliberately a
@@ -149,6 +148,9 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 | Release `0.2.5` | Released (2026-12-21) | Includes the macOS symlink fix, new README and PyPI description, author name `hieu`; first release via Trusted Publishing |
 | Release `0.2.6` | Released (2026-12-25) | Pack resume journal + wire-compression summary, `gft reset-token`, `gft daemon` + `schedule-recipe`, tier-aware account diagnostics, MCP bearer/progress/`sse`, docs pair gates |
 | Release `0.2.7` | Released (2026-12-29) | `--stream-json` for every long-running command, full Vietnamese runtime-message catalogue (602 static + 272 templated), `gft state`/`gft history`/`gft webui`, read-only MCP `gofile_search`/`gofile_links`, `PLATFORM_SUPPORT` doctor check, `cleanup` resume-journal pruning, per-digest `pack-upload` lock, GHCR image publishing, second docs accuracy pass |
+| Release `0.2.8` | Released (2026-12-31) | `gft serve --mount` through rclone with `--rclone-arg` and a
+  `--dry-run` argv plan, busy-port errors reported as a port conflict instead of a filesystem failure,
+  rclone guide §3, migration entry `0.2.7` → `0.2.8`, and contribution tiers with twelve scoped issues |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

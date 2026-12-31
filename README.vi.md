@@ -33,7 +33,7 @@ gft download CONTENT_ID -o ./downloads --workers 8   # tải xuống, tự kiể
 
 Cho AI agent: `gft-mcp` (MCP server, tối đa 12 công cụ) · `gft skill install` (Agent Skill) · mọi lệnh đều có `--json` và exit code ổn định (`gft queue` và `gft plugin` in đúng envelope v1, payload queue nằm dưới `data.result` — xem `docs/reference/cli.md` §2).
 
-**Bản PyPI gần nhất: `0.2.7`; cây mã này là `0.2.8`, chưa phát hành (unreleased) (Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
+**Bản PyPI gần nhất: `0.2.8` (Python ≥3.11 toàn dự án) · Linux/macOS · Apache-2.0**, [lịch sử phiên bản](https://pypi.org/project/gofile-tool/#history) · [mã nguồn](https://github.com/ifprogod/gofile-tool) · [báo lỗi](https://github.com/ifprogod/gofile-tool/issues)
 
 ---
 
@@ -91,7 +91,7 @@ Tôi bực đến mức tự viết luôn, và viết **cho agent trước, cho 
 - **Kiểm chứng, không đoán.** Tải xuống đối chiếu size và MD5; upload băm SHA-256/MD5; `gft verify` kiểm tra SHA-256 của file đã tải.
 - **Không vượt rào.** Công cụ chỉ làm những gì tài khoản của bạn được phép: không vượt quyền private, password, Premium hay hạn mức của Gofile.
 
-Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
+Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026) → `0.2.8` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
 
 ## 2. Tên dự án và phạm vi
 
@@ -265,7 +265,7 @@ Mới bắt đầu? Làm theo [quickstart 5 phút](https://ifprogod.github.io/go
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'gofile_tool-0.2.7-py3-none-any.whl[quickjs,crypto]'
+python -m pip install 'gofile_tool-0.2.8-py3-none-any.whl[quickjs,crypto]'
 gft --help
 ```
 

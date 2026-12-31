@@ -7,8 +7,8 @@ The repository `Dockerfile` runs as unprivileged user `10001:10001` (`WORKDIR /d
 Every version tag publishes this `Dockerfile` to `ghcr.io/ifprogod/gofile-tool` by `.github/workflows/docker-publish.yml`, which builds from the tag commit, checks the tag against `pyproject.toml`, and runs the image offline as a smoke test before pushing `:<tag>` and `:latest`. Pull instead of building when you just need the tool:
 
 ```bash
-docker pull ghcr.io/ifprogod/gofile-tool:v0.2.7
-docker run --rm --network none ghcr.io/ifprogod/gofile-tool:v0.2.7 --version
+docker pull ghcr.io/ifprogod/gofile-tool:v0.2.8
+docker run --rm --network none ghcr.io/ifprogod/gofile-tool:v0.2.8 --version
 ```
 
 A `workflow_dispatch` run builds and verifies the image but never pushes it, and no registry secret is stored: the job logs in with the workflow token and uses raw `docker` commands, so no third-party action ever sees the credential.
