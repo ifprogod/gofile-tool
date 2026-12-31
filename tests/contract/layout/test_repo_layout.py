@@ -72,6 +72,7 @@ QUALITY_TOOLS = (
     "benchmark_local_download.py",
     "benchmark_mcp_local.py",
     "benchmark_streaming.py",
+    "build_mcp_bundle.py",
     "build_pypi_description.py",
     "check_docs.py",
     "check_i18n_coverage.py",

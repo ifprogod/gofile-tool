@@ -276,4 +276,45 @@ The scorer measures this checkout only: it performs a real stdio JSON-RPC handsh
 
 The remaining 7.9 points were entirely schema metadata: 12 missing titles and 28 undocumented parameters. The score is a local rubric, not a claim about any third-party listing — publish the JSON report alongside a submission if a directory asks for evidence.
 
+## 12. Publishing: the server card and the MCP Bundle (`0.2.8`)
+
+A directory has to learn what the server offers. There are two supported routes, and both are explicit operator actions.
+
+### 12.1. `--server-card`: a public description of the granted surface
+
+```bash
+gft-mcp --read-root /ABS/read --allow-network --allow-account \
+  --transport streamable-http --host 0.0.0.0 --port 8000 \
+  --http-token-file /ABS/http.token \
+  --server-card --public-url https://files.example.com/mcp
+```
+
+`GET /.well-known/mcp/server-card.json` then answers `200` **without** a bearer token, because a crawler has none. The document is built from the live registrations, so it can never advertise a tool the operator did not grant:
+
+- `name`, `version`, `description`, `websiteUrl`, `capabilities`;
+- `transports: [{type, url, authentication: {type: "bearer"|"none"}}]` — `url` is `--public-url`, or the bind address when it is omitted;
+- `tools: [{name, title, description, inputSchema}]`, plus `resources`, `resourceTemplates`, and `prompts`.
+
+What it deliberately never contains: a token, a bearer secret, a root path, an environment value, or a result payload — the integration test asserts that the configured token and `--read-root` do not appear anywhere in the card. What it does expose is the **names** of the granted tools, which is why the flag is **off by default** and rejected on `stdio`; `--public-url` is rejected without `--server-card`, must be an absolute `http(s)` URL, and must not carry credentials, a query, or a fragment.
+
+### 12.2. `build_mcp_bundle.py`: an MCP Bundle for one-click installs
+
+```bash
+python tools/quality/build_mcp_bundle.py            # dist/mcpb/ + dist/gofile-tool-<version>.mcpb
+python tools/quality/build_mcp_bundle.py --validate # also runs `npx @anthropic-ai/mcpb validate`
+```
+
+The manifest (`manifest_version` `0.3`) is derived from this checkout: the version is `gofile_tool.__version__`, and the bundle pins `gofile-tool==<version>` through `uvx`, so an installed bundle cannot drift from what was built. `read_root` is a required host-provided setting, `token` is a *sensitive* setting that becomes `GOFILE_TOKEN`, and `allow_network` becomes `GFT_BUNDLE_ALLOW_NETWORK`, which the bundle launcher turns into `--allow-network` only when the host enables it. No credential is written into the manifest, and two builds of one tree produce byte-identical archives.
+
+### 12.3. What each directory actually needs
+
+| Directory | Route | What it needs |
+|---|---|---|
+| M8ven (`m8ven.ai/verified/submit`) | GitHub App (read-only) or form + email | repository URL; the scan runs their static analysis, so the local score below is supporting evidence only |
+| Smithery (remote) | URL | a public HTTPS Streamable-HTTP endpoint with `--server-card`, and a firewall that lets a crawler through (403 during their scan is usually Cloudflare blocking the user agent) |
+| Smithery (local/stdio) | `.mcpb` upload | the bundle above; their registry has been URL-first since the `2026-10-31` changeover, and the CLI bundle attach is reported broken upstream, so upload through their web flow |
+| Any directory asking for numbers | `tools/quality/score_mcp_surface.py --json` | the machine-readable report |
+
+The Smithery behaviour above is taken from third-party issue reports, not verified from this repository; check their current documentation before spending time on a publish.
+
 Related documents: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md).

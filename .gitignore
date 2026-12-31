@@ -24,6 +24,8 @@ reports/
 
 # Release output of the current version (wheel, sdist, SBOM, provenance).
 /release/
+# MCP Bundle output (tools/quality/build_mcp_bundle.py).
+*.mcpb
 # Legacy MkDocs build output (pre-Starlight migration).
 /site/
 

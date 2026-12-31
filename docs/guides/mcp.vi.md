@@ -276,4 +276,45 @@ Bộ chấm chỉ đo trên checkout này: bắt tay JSON-RPC stdio thật (init
 
 7.9 điểm còn thiếu trước đây nằm trọn ở metadata schema: 12 title thiếu và 28 tham số không có mô tả. Điểm này là thang điểm cục bộ, không phải tuyên bố về bất kỳ directory bên thứ ba nào — hãy đính kèm báo cáo JSON khi một directory yêu cầu bằng chứng.
 
+## 12. Phát hành: server card và MCP Bundle (`0.2.8`)
+
+Một directory cần biết server cung cấp gì. Có hai đường, và cả hai đều là hành động tường minh của operator.
+
+### 12.1. `--server-card`: mô tả công khai phần bề mặt đã được cấp quyền
+
+```bash
+gft-mcp --read-root /ABS/read --allow-network --allow-account \
+  --transport streamable-http --host 0.0.0.0 --port 8000 \
+  --http-token-file /ABS/http.token \
+  --server-card --public-url https://files.example.com/mcp
+```
+
+`GET /.well-known/mcp/server-card.json` sau đó trả `200` **không cần** bearer token, vì crawler không có token. Tài liệu được dựng từ đăng ký trực tiếp của server đang chạy, nên không bao giờ quảng bá một tool mà operator chưa cấp:
+
+- `name`, `version`, `description`, `websiteUrl`, `capabilities`;
+- `transports: [{type, url, authentication: {type: "bearer"|"none"}}]` — `url` là `--public-url`, hoặc địa chỉ bind khi bỏ trống;
+- `tools: [{name, title, description, inputSchema}]`, kèm `resources`, `resourceTemplates`, `prompts`.
+
+Những gì nó **không** chứa: token, bearer secret, đường dẫn root, giá trị biến môi trường, hay payload kết quả — test tích hợp khẳng định token đã cấu hình và `--read-root` không xuất hiện ở bất kỳ đâu trong card. Thứ nó có lộ là **tên** các tool được cấp, nên cờ này **mặc định tắt** và bị từ chối trên `stdio`; `--public-url` bị từ chối nếu thiếu `--server-card`, phải là URL `http(s)` tuyệt đối, không chứa credential, query hay fragment.
+
+### 12.2. `build_mcp_bundle.py`: MCP Bundle để cài một chạm
+
+```bash
+python tools/quality/build_mcp_bundle.py            # dist/mcpb/ + dist/gofile-tool-<version>.mcpb
+python tools/quality/build_mcp_bundle.py --validate # chạy thêm `npx @anthropic-ai/mcpb validate`
+```
+
+Manifest (`manifest_version` `0.3`) được dựng từ checkout này: phiên bản lấy từ `gofile_tool.__version__`, bundle ghim đúng `gofile-tool==<version>` qua `uvx`, nên bản đã cài không thể trôi khỏi bản đã build. `read_root` là thiết lập bắt buộc do host cung cấp, `token` là thiết lập *nhạy cảm* chuyển thành `GOFILE_TOKEN`, và `allow_network` chuyển thành `GFT_BUNDLE_ALLOW_NETWORK` — launcher của bundle chỉ thêm `--allow-network` khi host bật. Không credential nào bị ghi vào manifest, và hai lần build từ một cây mã cho ra archive giống nhau từng byte.
+
+### 12.3. Mỗi directory thực sự cần gì
+
+| Directory | Đường đi | Cần gì |
+|---|---|---|
+| M8ven (`m8ven.ai/verified/submit`) | GitHub App (read-only) hoặc form + email | URL repository; họ tự chạy static analysis, nên điểm cục bộ bên dưới chỉ là bằng chứng phụ |
+| Smithery (remote) | URL | endpoint Streamable-HTTP HTTPS công khai có `--server-card`, và firewall cho crawler đi qua (403 khi họ scan thường là Cloudflare chặn user agent) |
+| Smithery (local/stdio) | upload `.mcpb` | bundle ở trên; registry của họ theo hướng URL từ mốc `2026-10-31`, và thao tác attach bundle bằng CLI được báo là lỗi phía họ, nên upload qua luồng web |
+| Directory nào hỏi số liệu | `tools/quality/score_mcp_surface.py --json` | báo cáo máy đọc |
+
+Thông tin về Smithery ở trên lấy từ báo cáo issue của bên thứ ba, chưa được kiểm chứng từ repo này; hãy xem tài liệu hiện hành của họ trước khi bỏ thời gian publish.
+
 Tài liệu liên quan: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md).

@@ -293,6 +293,7 @@ def test_actual_streamable_http_endpoint(tmp_path):
             str(port),
             "--path",
             "/gft",
+            "--server-card",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -351,6 +352,21 @@ def test_actual_streamable_http_endpoint(tmp_path):
         assert post("/gft", Origin="http://rebind.example")[0] == 403
         # The other loopback name a local client may use stays allowed.
         assert post("/gft", Host=f"localhost:{port}")[0] == 200
+
+        # `--server-card` publishes the live surface at the well-known path, without a session.
+        card_request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/.well-known/mcp/server-card.json"
+        )
+        with urllib.request.urlopen(card_request, timeout=15) as response:
+            assert response.status == 200
+            card = json.loads(response.read().decode())
+        assert card["transports"][0]["url"] == f"http://127.0.0.1:{port}/gft"
+        assert card["transports"][0]["authentication"] == {"type": "none"}
+        assert [tool["name"] for tool in card["tools"]] == [
+            "gofile_plan_upload",
+            "gofile_job_status",
+        ]
+        assert "must-not-leak" not in json.dumps(card)
     finally:
         process.terminate()
         try:
@@ -392,6 +408,7 @@ def test_streamable_http_bearer_auth(tmp_path):
             "/gft",
             "--http-token-file",
             str(token_file),
+            "--server-card",
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -455,6 +472,21 @@ def test_streamable_http_bearer_auth(tmp_path):
         status, text, _ = post(Authorization="Bearer integration-bearer")
         assert status == 200 and "gofile-tool" in text
         assert "must-not-leak" not in text
+
+        # The public card answers a crawler with no credential, and carries no secret: it is
+        # surface metadata only, while the transport itself still refuses anonymous calls.
+        with urllib.request.urlopen(
+            urllib.request.Request(f"http://127.0.0.1:{port}/.well-known/mcp/server-card.json"),
+            timeout=15,
+        ) as response:
+            assert response.status == 200
+            card = json.loads(response.read().decode())
+        assert card["transports"][0]["authentication"] == {"type": "bearer"}
+        rendered = json.dumps(card)
+        assert "integration-bearer" not in rendered
+        assert "must-not-leak" not in rendered
+        assert str(tmp_path) not in rendered
+        assert post()[0] == 401
     finally:
         process.terminate()
         try:

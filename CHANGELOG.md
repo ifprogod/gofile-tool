@@ -24,6 +24,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   and `gofile_download` publish `idempotentHint=false` instead of `null`, because a retry can create another remote file
   or hit `COLLISION`. `docs/guides/mcp.md` §11 documents the surface and the score (EN + VI).
 
+- **`--server-card` / `--public-url`:** the HTTP transports can publish
+  `GET /.well-known/mcp/server-card.json` — transport, auth scheme, and the live tool surface — so a directory
+  crawler can read the server without a session. It is off by default (it makes the granted tool names public),
+  rejected on `stdio`, answers without the bearer token, and never carries a token, root path, or result payload.
+- **`tools/quality/build_mcp_bundle.py`:** builds an MCP Bundle (`.mcpb`, manifest `0.3`) that pins
+  `gofile-tool==<version>` through `uvx`, maps `read_root`/`token`/`allow_network` to the launcher's own flags, and
+  produces byte-identical archives for one tree. `--validate` runs `mcpb validate`.
+
 ### Changed
 
 - **`web/public/llms.txt` mirror gate:** `tools/quality/check_docs.py` now fails when the committed copy differs from

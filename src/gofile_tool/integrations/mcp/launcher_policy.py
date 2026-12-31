@@ -160,15 +160,8 @@ def _transport_security(host: str) -> Optional["TransportSecuritySettings"]:
     )
 
 
-def _http_policy(
-    args: argparse.Namespace,
-) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
-    """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
-
-    `--host`, `--port`, `--path`, and `--http-token-file` apply only to the HTTP transports
-    (`streamable-http`, legacy `sse`), so passing them with `stdio` is rejected instead of
-    silently ignored. `--path` defaults to `/mcp` on `streamable-http` and `/sse` on `sse`.
-    """
+def _http_only_flags(args: argparse.Namespace) -> list[str]:
+    """Return the HTTP-only flags the operator passed, so `stdio` can reject them by name."""
     given = [
         flag
         for flag, value in (
@@ -176,28 +169,100 @@ def _http_policy(
             ("--port", args.port),
             ("--path", args.path),
             ("--http-token-file", args.http_token_file),
+            ("--public-url", getattr(args, "public_url", None)),
         )
         if value is not None
     ]
-    if args.transport not in ("streamable-http", "sse"):
-        if given:
-            return f"{', '.join(given)} require --transport streamable-http", None
-        return None, None
+    if getattr(args, "server_card", False):
+        given.append("--server-card")
+    return given
+
+
+def _path_error(path: str) -> Optional[str]:
+    """Reject paths an HTTP route cannot mount."""
+    if not path.startswith("/") or len(path) > 256:
+        return "--path must start with '/' and contain no query, fragment, or whitespace"
+    if any(ch.isspace() or ch in "?#" for ch in path):
+        return "--path must start with '/' and contain no query, fragment, or whitespace"
+    return None
+
+
+def _bind_policy(args: argparse.Namespace) -> tuple[Optional[str], tuple[str, int, str]]:
+    """Validate `--host`, `--port`, and `--path`; return `(error, (host, port, path))`."""
     host = args.host if args.host is not None else DEFAULT_HTTP_HOST
-    if not _valid_host(host):
-        return "--host must be a bare hostname or IP address", None
     port = args.port if args.port is not None else DEFAULT_HTTP_PORT
-    if not 1 <= port <= 65535:
-        return "--port must be between 1 and 65535", None
     default_path = DEFAULT_HTTP_PATH if args.transport == "streamable-http" else DEFAULT_SSE_PATH
     path = args.path if args.path is not None else default_path
-    if (
-        not path.startswith("/")
-        or len(path) > 256
-        or any(ch.isspace() or ch in "?#" for ch in path)
-    ):
-        return "--path must start with '/' and contain no query, fragment, or whitespace", None
-    return None, (host, port, path)
+    policy = (host, port, path)
+    if not _valid_host(host):
+        return "--host must be a bare hostname or IP address", policy
+    if not 1 <= port <= 65535:
+        return "--port must be between 1 and 65535", policy
+    return _path_error(path), policy
+
+
+def _card_policy(args: argparse.Namespace) -> Optional[str]:
+    """Return an error when `--public-url` is unusable or given without `--server-card`."""
+    public_url = getattr(args, "public_url", None)
+    if public_url is None:
+        return None
+    error = _public_url_error(public_url)
+    if error:
+        return error
+    if not getattr(args, "server_card", False):
+        return "--public-url requires --server-card"
+    return None
+
+
+def _http_policy(
+    args: argparse.Namespace,
+) -> tuple[Optional[str], Optional[tuple[str, int, str]]]:
+    """Validate the HTTP bind policy; return `(error, (host, port, path) | None)`.
+
+    `--host`, `--port`, `--path`, `--http-token-file`, `--server-card`, and `--public-url`
+    apply only to the HTTP transports (`streamable-http`, legacy `sse`), so passing them with
+    `stdio` is rejected instead of silently ignored. `--path` defaults to `/mcp` on
+    `streamable-http` and `/sse` on `sse`.
+    """
+    given = _http_only_flags(args)
+    if args.transport not in ("streamable-http", "sse"):
+        return (
+            (f"{', '.join(given)} require --transport streamable-http", None)
+            if given
+            else (
+                None,
+                None,
+            )
+        )
+    error, policy = _bind_policy(args)
+    if error:
+        return error, None
+    card_error = _card_policy(args)
+    return (card_error, None) if card_error else (None, policy)
+
+
+def _public_url_error(value: str) -> Optional[str]:
+    """Reject public URLs a crawler could not use, or that would leak credentials."""
+    from urllib.parse import urlsplit
+
+    if len(value) > 2048:
+        return "--public-url is too long"
+    try:
+        parts = urlsplit(value)
+        # An out-of-range port raises ValueError while the property is read.
+        if parts.port is not None and parts.port < 1:
+            return "--public-url port is out of range"
+    except ValueError:
+        return "--public-url is not a valid URL"
+    problems = (
+        (parts.scheme not in ("http", "https") or not parts.hostname, "an absolute http(s) URL"),
+        (bool(parts.username or parts.password), "no embedded credentials"),
+        (bool(parts.query or parts.fragment), "no query or fragment"),
+    )
+    for hit, message in problems:
+        if hit:
+            return f"--public-url must be {message}"
+    return None
 
 
 def _http_bearer(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]]:

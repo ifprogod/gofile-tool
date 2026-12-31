@@ -31,11 +31,52 @@ if TYPE_CHECKING:  # pragma: no cover - import cycle free typing-only dependency
     pass
 
 
+def _card_endpoint(
+    args: argparse.Namespace, host: str, port: int, path: str, has_bearer: bool
+) -> str:
+    """Return the URL the server card advertises for this transport."""
+    if args.public_url is not None:
+        return str(args.public_url)
+    scheme = "https" if has_bearer else "http"
+    return f"{scheme}://{host}:{port}{path}"
+
+
+def _install_guards(
+    server: _Server,
+    transport: str,
+    http_bearer: Optional[str],
+    server_card: bool,
+    card_endpoint: str,
+) -> None:
+    """Wrap the SDK app factory with the bearer guard, then the public server card.
+
+    The card is installed last so it is the outermost middleware: a crawler reaches it
+    without a credential, while every other request still hits the bearer guard.
+    """
+    from gofile_tool.integrations.mcp.auth import install_bearer_guard, install_server_card
+
+    factory = "sse_app" if transport == "sse" else "streamable_http_app"
+    if http_bearer is not None:
+        install_bearer_guard(server, http_bearer, factory=factory)
+    if server_card:
+        install_server_card(
+            server,
+            transport="sse" if transport == "sse" else "streamable-http",
+            endpoint=card_endpoint,
+            auth="bearer" if http_bearer is not None else "none",
+            name="gofile-tool",
+            version=__version__,
+            factory=factory,
+        )
+
+
 def _serve_http(
     server: _Server,
     http_policy: tuple[str, int, str],
     http_bearer: Optional[str],
     transport: str,
+    server_card: bool = False,
+    card_endpoint: str = "",
 ) -> int:
     """Bind-check, guard, and serve an HTTP transport (`streamable-http` or `sse`); exit code."""
     host, port, path = http_policy
@@ -54,11 +95,7 @@ def _serve_http(
             f"can call the granted tools{hint}",
             file=sys.stderr,
         )
-    if http_bearer is not None:
-        from gofile_tool.integrations.mcp.auth import install_bearer_guard
-
-        factory = "sse_app" if transport == "sse" else "streamable_http_app"
-        install_bearer_guard(server, http_bearer, factory=factory)
+    _install_guards(server, transport, http_bearer, server_card, card_endpoint)
     if transport == "sse":
         server.run(
             transport="sse",
@@ -176,6 +213,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--bind-test",
         action="store_true",
         help="bind the HTTP host/port, print the result as JSON, and exit without serving",
+    )
+    parser.add_argument(
+        "--server-card",
+        action="store_true",
+        help=(
+            "publish GET /.well-known/mcp/server-card.json (transport, auth scheme, granted "
+            "tools) so a directory crawler can read the surface without a session; requires "
+            "--transport streamable-http and is off by default because it makes the grants public"
+        ),
+    )
+    parser.add_argument(
+        "--public-url",
+        help=(
+            "absolute http(s) URL advertised in the server card (default: the bind address); "
+            "requires --server-card"
+        ),
     )
     parser.add_argument(
         "--path",
@@ -375,4 +428,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if http_policy is None:
         server.run(transport=args.transport)
         return 0
-    return _serve_http(server, http_policy, http_bearer, args.transport)
+    host, port, path = http_policy
+    return _serve_http(
+        server,
+        http_policy,
+        http_bearer,
+        args.transport,
+        args.server_card,
+        _card_endpoint(args, host, port, path, http_bearer is not None),
+    )
