@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
-    "@astrojs/starlight": "^0.43.3",
+    "@astrojs/starlight": "^0.43.4",
     "astro": "^7.5.3"
   },
   "overrides": {
