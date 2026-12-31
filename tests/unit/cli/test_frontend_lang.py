@@ -32,8 +32,8 @@ def _invoke(
 @pytest.mark.parametrize(
     ("options", "message"),
     [
-        (["--lang", "vi"], "gft {0} không nhận --lang. Chạy 'gft help {0}' để xem các tùy chọn."),
-        (["--lang=en"], "gft {0} does not accept --lang. Run 'gft help {0}' for its options."),
+        (["--lang", "vi"], "gft {0} không nhận --lang."),
+        (["--lang=en"], "gft {0} does not accept --lang."),
     ],
     ids=["vi", "en"],
 )
@@ -49,6 +49,31 @@ def test_frontend_rejects_lang_by_name(
     assert envelope["command"] == command
     assert envelope["ok"] is False
     assert envelope["data"] is None
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+    assert envelope["error"]["message"] == message.format(command)
+    assert envelope["error"]["suggestion"] == f"gft help {command}"
+
+
+@pytest.mark.parametrize("command", COMMANDS)
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--lang", "vi"], "gft {0} không nhận --lang."),
+        (["--lang=vi"], "gft {0} không nhận --lang."),
+    ],
+    ids=["separate", "equals"],
+)
+def test_frontend_rejects_the_global_lang_spelling(
+    command: str,
+    options: list[str],
+    message: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`gft --lang vi check` reaches dispatch with the flag unconsumed, so name it there too."""
+    envelope = json.loads(_invoke([*options, command, "--json"], 2, monkeypatch, capsys))
+    # Raised before a parser owns the command, so the usage envelope reports `command: null`.
+    assert envelope["command"] is None
     assert envelope["error"]["code"] == "INVALID_INPUT"
     assert envelope["error"]["message"] == message.format(command)
     assert envelope["error"]["suggestion"] == f"gft help {command}"
@@ -85,3 +110,10 @@ def test_frontend_lang_policy_names_the_canonical_command_after_an_action() -> N
     with pytest.raises(GofileError) as rejected:
         reject_frontend_lang(["q", "list", "--lang=vi"])
     assert rejected.value.suggestion == "gft help queue"
+
+
+def test_frontend_lang_policy_leaves_the_parsed_forms_alone() -> None:
+    """`--` ends the search, and a global `--lang` ahead of a shared-parser command is not ours."""
+    reject_frontend_lang(["commands", "--", "--lang", "vi"])
+    reject_frontend_lang(["--lang", "vi", "state", "--json"])
+    reject_frontend_lang(["--lang"])

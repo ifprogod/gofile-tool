@@ -9,6 +9,16 @@ Paths in entries older than `0.2.3` name files as they were at that release; `do
 
 The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that followed the first local `0.2.3` build (2026-12-02) and preceded the published `0.2.3` (2026-12-13).
 
+## 0.2.9 — Unreleased
+
+### Fixed
+
+- **Frontend commands name `--lang` when they refuse it:** `check`, `queue`, `profile`, `skill`, `plugin`,
+  `commands`, and `examples` have their own parsers, so `gft check --lang vi` used to fail with an argparse
+  message about the positional action. It now returns `INVALID_INPUT` with exit `2`, the message
+  `gft check does not accept --lang.` (translated for `--lang vi`), and `gft help check` as `error.suggestion`
+  — for `gft check --lang vi` and for the global spelling `gft --lang vi check` alike (#207).
+
 ## 0.2.8 — 2026-12-31
 
 Published `2026-12-31`: tag `v0.2.8`, the PyPI artifact (Trusted Publishing) and the container

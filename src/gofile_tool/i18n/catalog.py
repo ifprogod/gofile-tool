@@ -155,7 +155,7 @@ TEMPLATES: dict[str, str] = {
     "OS keyring lookup failed: {}": "Tra cứu keyring hệ điều hành thất bại: {}",
     "OS keyring write failed: {}": "Ghi vào keyring hệ điều hành thất bại: {}",
     "Option(s) not used by 'gft {}': {}. Run 'gft help {}' for its options.": "Tùy chọn không dùng cho 'gft {}': {}. Chạy 'gft help {}' để xem các tùy chọn.",
-    "gft {} does not accept --lang. Run 'gft help {}' for its options.": "gft {} không nhận --lang. Chạy 'gft help {}' để xem các tùy chọn.",
+    "gft {} does not accept --lang.": "gft {} không nhận --lang.",
     "Output file already exists: {}": "File đầu ra đã tồn tại: {}",
     "Pack folder not found: {}": "Không tìm thấy thư mục pack: {}",
     "Parent directory '{}' has no recorded remote ID": "Thư mục cha '{}' không có ID từ xa được ghi",

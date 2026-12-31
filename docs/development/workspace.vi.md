@@ -28,7 +28,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `341` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `342` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/
