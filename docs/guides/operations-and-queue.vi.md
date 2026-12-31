@@ -21,7 +21,7 @@ gft doctor --network-only --network-strict --timeout 10 --json
 nghiêm ngặt của sự kiện cục bộ thay vì log đã redact: `diagnostic_version`, `diagnostic_id`
 ngẫu nhiên, `version`, `python`, `platform`, `filesystem_guard`
 (`posix-dirfd-nofollow` hoặc `portable-private-directory`), sự hiện diện của các extra
-`playwright`, `quickjs`, `cryptography` và `mcp`, `proxy_configured`, ba kiểm tra khuyến
+`playwright`, `quickjs`, `cryptography` và `mcp`, `proxy_configured`, sáu kiểm tra khuyến
 nghị, cùng các cờ `advisory`, `network_access: false`, `credential_access: false`,
 `telemetry: false`. Chuỗi proxy, token, biến môi trường, hostname, đường dẫn người dùng thô
 và body exception không bao giờ được xuất.
