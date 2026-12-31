@@ -13,7 +13,7 @@ from gofile_tool.filesystem.paths import normalize_code
 from gofile_tool.integrations.mcp.policy import allowed_path
 
 from .context import _ServerContext
-from .models import CodeInput, PathInput
+from .models import CONTENT_DESC, PathInput
 from .progress import run_with_transfer_progress
 
 
@@ -24,14 +24,22 @@ def register_output_tools(ctx: _ServerContext) -> None:
     destination_root = cast(Path, ctx.output)
 
     @ctx.server.tool(
+        title="Download content",
         annotations=ToolAnnotations(
-            read_only_hint=False, destructive_hint=False, open_world_hint=True
-        )
+            read_only_hint=False,
+            destructive_hint=False,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
     )
     async def gofile_download(
-        content: CodeInput,
-        directory: PathInput = ".",
-        max_files: FileLimit = default_max_files,
+        content: CONTENT_DESC,
+        directory: Annotated[
+            PathInput, Field(description="Destination directory under the granted download root.")
+        ] = ".",
+        max_files: Annotated[
+            FileLimit, Field(description="Upper bound on the files written.")
+        ] = default_max_files,
         context: Optional[Context] = None,
     ) -> CallToolResult:
         """Download authorized content under the granted output root; never overwrite collisions."""
@@ -92,11 +100,20 @@ def register_upload_tools(ctx: _ServerContext) -> None:
     target_folder_id = cast(str, ctx.scoped_folder)
 
     @ctx.server.tool(
+        title="Upload a file",
         annotations=ToolAnnotations(
-            read_only_hint=False, destructive_hint=False, open_world_hint=True
-        )
+            read_only_hint=False,
+            destructive_hint=False,
+            idempotent_hint=False,
+            open_world_hint=True,
+        ),
     )
-    async def gofile_upload(source: PathInput, context: Optional[Context] = None) -> CallToolResult:
+    async def gofile_upload(
+        source: Annotated[
+            PathInput, Field(description="Regular file inside the granted read root to upload.")
+        ],
+        context: Optional[Context] = None,
+    ) -> CallToolResult:
         """Upload one regular file inside `read_root` into the operator's scoped `upload_folder_id`."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:

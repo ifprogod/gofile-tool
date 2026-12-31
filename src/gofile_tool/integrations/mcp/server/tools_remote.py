@@ -15,7 +15,15 @@ from gofile_tool.transfers.planning import select_files
 
 from .context import _ServerContext
 from .limits import METADATA_PAGE_SIZE
-from .models import CodeInput, PageInput, PageSizeInput, PathInput, SearchInput, TimeInput
+from .models import (
+    CONTENT_DESC,
+    FOLDER_DESC,
+    PageInput,
+    PageSizeInput,
+    PathInput,
+    SearchInput,
+    TimeInput,
+)
 
 _MATCH_FIELDS = ("id", "name", "type", "size", "md5")
 _CONTAINER_KEYS = ("contents", "children", "items", "data")
@@ -44,11 +52,13 @@ def _search_items(payload: Any) -> list[Mapping[str, Any]]:
 def register_network_tools(ctx: _ServerContext) -> None:
     """Register the content metadata tool enabled by `--allow-network`."""
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Content metadata", annotations=ctx.remote)
     async def gofile_info(
-        content: CodeInput,
-        page: PageInput = 1,
-        page_size: PageSizeInput = METADATA_PAGE_SIZE,
+        content: CONTENT_DESC,
+        page: Annotated[PageInput, Field(description="1-based metadata page number.")] = 1,
+        page_size: Annotated[
+            PageSizeInput, Field(description="Entries per page (1..1000).")
+        ] = METADATA_PAGE_SIZE,
     ) -> CallToolResult:
         """Read a paginated metadata page (`page`, `page_size`) without leaking secrets."""
 
@@ -90,12 +100,19 @@ def register_tree_tools(ctx: _ServerContext) -> None:
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
     default_max_files: FileLimit = min(100, ctx.max_plan_files)
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="List a content tree", annotations=ctx.remote)
     async def gofile_tree(
-        content: CodeInput,
-        include: Optional[PathInput] = None,
-        exclude: Optional[PathInput] = None,
-        max_files: FileLimit = default_max_files,
+        content: CONTENT_DESC,
+        include: Annotated[
+            Optional[PathInput], Field(description="Glob of paths to keep, e.g. `**/*.mp4`.")
+        ] = None,
+        exclude: Annotated[
+            Optional[PathInput],
+            Field(description="Glob of paths to drop, applied after `include`."),
+        ] = None,
+        max_files: Annotated[
+            FileLimit, Field(description="Upper bound on the files returned.")
+        ] = default_max_files,
     ) -> CallToolResult:
         """List nested files recursively (`id`, `path`, `size`, `md5`) without secret links."""
 
@@ -130,7 +147,7 @@ def register_tree_tools(ctx: _ServerContext) -> None:
 def register_account_tools(ctx: _ServerContext) -> None:
     """Register the storage usage and duplicate audit tools enabled by `--allow-account`."""
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Account quota", annotations=ctx.remote)
     async def gofile_quota() -> CallToolResult:
         """Read storage usage and 30-day sliding `ipTraffic` usage summary."""
 
@@ -141,11 +158,15 @@ def register_account_tools(ctx: _ServerContext) -> None:
 
         return await ctx.run_tool("gofile_quota", operation)
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Duplicate audit", annotations=ctx.remote)
     async def gofile_dedup(
-        folder_id: CodeInput,
-        recursive: bool = True,
-        same_name: bool = False,
+        folder_id: FOLDER_DESC,
+        recursive: Annotated[
+            bool, Field(description="Walk subfolders as well as the folder itself.")
+        ] = True,
+        same_name: Annotated[
+            bool, Field(description="Only report duplicates that also share a file name.")
+        ] = False,
     ) -> CallToolResult:
         """Read-only duplicate file audit (`apply=False`) for an owned folder."""
 
@@ -165,13 +186,23 @@ def register_account_tools(ctx: _ServerContext) -> None:
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
     default_max_files: FileLimit = min(100, ctx.max_plan_files)
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Search a folder", annotations=ctx.remote)
     async def gofile_search(
-        folder_id: CodeInput,
-        query: SearchInput,
-        created_after: Optional[TimeInput] = None,
-        created_before: Optional[TimeInput] = None,
-        max_files: FileLimit = default_max_files,
+        folder_id: FOLDER_DESC,
+        query: Annotated[
+            SearchInput, Field(description="Case-insensitive substring matched against names.")
+        ],
+        created_after: Annotated[
+            Optional[TimeInput],
+            Field(description="Epoch milliseconds; keep entries created at or after it."),
+        ] = None,
+        created_before: Annotated[
+            Optional[TimeInput],
+            Field(description="Epoch milliseconds; keep entries created at or before it."),
+        ] = None,
+        max_files: Annotated[
+            FileLimit, Field(description="Upper bound on the matches returned.")
+        ] = default_max_files,
     ) -> CallToolResult:
         """Search an owned folder by name (`id`, `name`, `type`, `size`, `md5`); no links."""
 
@@ -200,10 +231,12 @@ def register_account_tools(ctx: _ServerContext) -> None:
 
         return await ctx.run_tool("gofile_search", operation)
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Download links", annotations=ctx.remote)
     async def gofile_links(
-        content: CodeInput,
-        max_files: FileLimit = default_max_files,
+        content: CONTENT_DESC,
+        max_files: Annotated[
+            FileLimit, Field(description="Upper bound on the links returned.")
+        ] = default_max_files,
     ) -> CallToolResult:
         """List the current download links of a content id; treat every URL as a credential."""
 

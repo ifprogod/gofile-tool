@@ -87,6 +87,7 @@ QUALITY_TOOLS = (
     "reproducible_sdist.py",
     "run_python_matrix.py",
     "scan_doc_pairs.py",
+    "score_mcp_surface.py",
     "scan_vi_cli_reference.py",
     "streaming_fixture.py",
 )

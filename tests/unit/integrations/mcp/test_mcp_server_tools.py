@@ -318,6 +318,12 @@ def test_mcp_server_tree_account_pack_repo_and_resource(tmp_path: Path) -> None:
             names = {tool.name for tool in tools}
             tree_tool = next(tool for tool in tools if tool.name == "gofile_tree")
             assert tree_tool.annotations.idempotent_hint is True
+            # Every published tool must be self-describing: a title, and a description on
+            # every parameter, so a client can render it without reading the guide.
+            for tool in tools:
+                assert tool.title, tool.name
+                for parameter, spec in (tool.input_schema or {}).get("properties", {}).items():
+                    assert spec.get("description"), (tool.name, parameter)
             assert {
                 "gofile_tree",
                 "gofile_quota",
@@ -396,6 +402,17 @@ def test_mcp_server_download_and_upload_tools(tmp_path: Path) -> None:
     )
 
     async def exercise() -> None:
+        listed = await mcp.list_tools()
+        writers = {
+            tool.name: tool for tool in listed if tool.name in {"gofile_download", "gofile_upload"}
+        }
+        assert set(writers) == {"gofile_download", "gofile_upload"}
+        for tool in writers.values():
+            assert tool.annotations.read_only_hint is False
+            assert tool.annotations.destructive_hint is False
+            # A retry can create another remote file or hit COLLISION, so neither is idempotent.
+            assert tool.annotations.idempotent_hint is False
+
         download = await mcp.call_tool("gofile_download", {"content": "fixture"})
         assert download.structured_content["data"]["completed"] == 1
 

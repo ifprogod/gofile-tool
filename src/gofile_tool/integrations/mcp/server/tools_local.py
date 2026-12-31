@@ -20,9 +20,14 @@ def register_local_tools(ctx: _ServerContext) -> None:
     FileLimit = Annotated[int, Field(strict=True, ge=1, le=ctx.max_plan_files)]
     default_max_files: FileLimit = min(100, ctx.max_plan_files)
 
-    @ctx.server.tool(annotations=ctx.local)
+    @ctx.server.tool(title="Plan an upload", annotations=ctx.local)
     async def gofile_plan_upload(
-        source: PathInput = ".", max_files: FileLimit = default_max_files
+        source: Annotated[
+            PathInput, Field(description="Path inside the granted read root; `.` is the root.")
+        ] = ".",
+        max_files: Annotated[
+            FileLimit, Field(description="Upper bound on the files listed in the plan.")
+        ] = default_max_files,
     ) -> CallToolResult:
         """Preview local upload metadata only; no payload reads, network or upload."""
 
@@ -42,10 +47,16 @@ def register_local_tools(ctx: _ServerContext) -> None:
 
         return await ctx.run_tool("gofile_plan_upload", operation)
 
-    @ctx.server.tool(annotations=ctx.local)
+    @ctx.server.tool(title="Upload job status", annotations=ctx.local)
     async def gofile_job_status(
-        directory: Optional[PathInput] = None,
-        job_dir: Optional[PathInput] = None,
+        directory: Annotated[
+            Optional[PathInput],
+            Field(description="Job directory inside the granted read root."),
+        ] = None,
+        job_dir: Annotated[
+            Optional[PathInput],
+            Field(description="Alias of `directory`; both must agree when given together."),
+        ] = None,
     ) -> CallToolResult:
         """Read a bounded journal summary (accepts `directory` or `job_dir` alias)."""
 

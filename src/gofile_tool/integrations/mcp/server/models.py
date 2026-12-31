@@ -26,6 +26,14 @@ PageSizeInput = Annotated[int, Field(strict=True, ge=1, le=1000)]
 
 SearchInput = Annotated[str, Field(min_length=1, max_length=256)]
 
+# Described aliases for the two identifiers most tool signatures share. The description
+# reaches the published JSON Schema, which is what MCP clients and directories read.
+CONTENT_DESC = Annotated[
+    CodeInput, Field(description="Gofile content id (the code in a share URL).")
+]
+
+FOLDER_DESC = Annotated[CodeInput, Field(description="Folder id owned by the token's account.")]
+
 TimeInput = Annotated[int, Field(strict=True, ge=0, le=1_000_000_000_000)]
 
 

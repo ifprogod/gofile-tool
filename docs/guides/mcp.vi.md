@@ -246,4 +246,34 @@ Mọi vi phạm khoảng hoặc chính sách đều in `Invalid MCP policy: …`
 python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```
 
+## 11. Bề mặt tự mô tả và tự chấm điểm (`0.2.8`)
+
+Mọi schema công bố giờ mang đủ metadata để một thư mục (directory) hoặc một client hiển thị tool mà không cần đọc trang này:
+
+- `title` dễ đọc cho cả 12 tool (`"Plan an upload"`, `"Content metadata"`, `"Download content"`, …);
+- `description` trong JSON Schema cho **toàn bộ 28 tham số**, để mô hình biết cần điền gì ngay tại chỗ, ví dụ `source` → *"Path inside the granted read root; `.` is the root."*;
+- `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint` tường minh cho **mọi** tool; `gofile_upload` và `gofile_download` nay là `idempotentHint=false` thay vì `null`, vì gọi lặp lại có thể tạo thêm file trên remote hoặc gặp `COLLISION`;
+- không đổi: mỗi tool một `outputSchema` dùng chung, `additionalProperties: false`, kiểu dữ liệu strict.
+
+Để tránh trôi dạt, bề mặt được chấm điểm cục bộ theo đúng trọng số mà các directory dùng — tuân thủ giao thức, chất lượng schema, bảo mật, độ tin cậy, hiệu năng:
+
+```bash
+python tools/quality/score_mcp_surface.py            # dạng người đọc
+python tools/quality/score_mcp_surface.py --json     # dạng máy đọc
+python tools/quality/score_mcp_surface.py --min-score 95   # exit 1 nếu dưới ngưỡng
+```
+
+Bộ chấm chỉ đo trên checkout này: bắt tay JSON-RPC stdio thật (initialize, rồi hai lần `tools/list` để kiểm tra tính ổn định), kiểm tra mọi `inputSchema`/`outputSchema`, thử đường dẫn thoát `../` xem guard có chặn, xác nhận tool mạng vẫn nằm sau cổng token, và đo thời gian build cộng đường nhanh `--version`. Số đo trên `0.2.8`:
+
+| Hạng mục | Trước | Sau |
+|---|---|---|
+| Tuân thủ giao thức | 20.0 / 20 | 20.0 / 20 |
+| Chất lượng schema | 17.1 / 25 | 25.0 / 25 |
+| Bảo mật | 20.0 / 20 | 20.0 / 20 |
+| Độ tin cậy | 20.0 / 20 | 20.0 / 20 |
+| Hiệu năng | 15.0 / 15 | 15.0 / 15 |
+| **Tổng** | **92.1 (A)** | **100.0 (A)** |
+
+7.9 điểm còn thiếu trước đây nằm trọn ở metadata schema: 12 title thiếu và 28 tham số không có mô tả. Điểm này là thang điểm cục bộ, không phải tuyên bố về bất kỳ directory bên thứ ba nào — hãy đính kèm báo cáo JSON khi một directory yêu cầu bằng chứng.
+
 Tài liệu liên quan: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Giới hạn runtime](../reference/limits.md).

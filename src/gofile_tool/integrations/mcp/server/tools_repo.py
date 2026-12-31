@@ -2,9 +2,10 @@
 
 import os
 import threading
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from mcp.types import CallToolResult
+from pydantic import Field
 
 from gofile_tool import GofileError
 from gofile_tool.filesystem.paths import normalize_code
@@ -12,14 +13,14 @@ from gofile_tool.transfers.pack import pack_inspect
 from gofile_tool.transfers.repo import repo_snapshots
 
 from .context import _ServerContext
-from .models import CodeInput, KeyEnvInput
+from .models import CONTENT_DESC, FOLDER_DESC, KeyEnvInput
 
 
 def register_pack_tools(ctx: _ServerContext) -> None:
     """Register the remote pack inspection tool enabled by `--allow-pack`."""
 
-    @ctx.server.tool(annotations=ctx.remote)
-    async def gofile_pack_inspect(content: CodeInput) -> CallToolResult:
+    @ctx.server.tool(title="Inspect a pack", annotations=ctx.remote)
+    async def gofile_pack_inspect(content: CONTENT_DESC) -> CallToolResult:
         """Inspect a remote `.gftpack` manifest, Merkle digest, and Reed-Solomon healability."""
 
         def operation(cancel: threading.Event) -> dict[str, Any]:
@@ -33,9 +34,13 @@ def register_pack_tools(ctx: _ServerContext) -> None:
 def register_repo_tools(ctx: _ServerContext) -> None:
     """Register the backup snapshot listing enabled by `--allow-repo`."""
 
-    @ctx.server.tool(annotations=ctx.remote)
+    @ctx.server.tool(title="Backup snapshots", annotations=ctx.remote)
     async def gofile_repo_snapshots(
-        folder_id: CodeInput, key_env: Optional[KeyEnvInput] = None
+        folder_id: FOLDER_DESC,
+        key_env: Annotated[
+            Optional[KeyEnvInput],
+            Field(description="Environment variable holding the repository key, not the key."),
+        ] = None,
     ) -> CallToolResult:
         """List FastCDC backup snapshots in `folder_id`.
 

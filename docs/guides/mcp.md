@@ -246,4 +246,34 @@ Every range or policy violation prints `Invalid MCP policy: …` to `stderr` and
 python -m pytest tests/integration/test_mcp.py tests/unit/integrations/mcp -q
 ```
 
+## 11. Documented, self-scored surface (`0.2.8`)
+
+Every published schema now carries the metadata a directory or a client needs in order to expose a tool without reading this page:
+
+- a human-readable `title` on each of the 12 tools (`"Plan an upload"`, `"Content metadata"`, `"Download content"`, …);
+- a JSON Schema `description` on **all 28 tool parameters**, so an argument is described at the point where a model has to fill it in, for example `source` → *"Path inside the granted read root; `.` is the root."*;
+- explicit `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint` for **every** tool; `gofile_upload` and `gofile_download` are now `idempotentHint=false` instead of `null`, because a repeated call can create another remote file or hit a `COLLISION`;
+- unchanged: one shared `outputSchema` per tool, `additionalProperties: false`, and strict types.
+
+To keep that from drifting, the surface is scored locally with the same weights a directory uses — protocol compliance, schema quality, security, reliability, performance:
+
+```bash
+python tools/quality/score_mcp_surface.py            # human-readable
+python tools/quality/score_mcp_surface.py --json     # machine-readable report
+python tools/quality/score_mcp_surface.py --min-score 95   # exit 1 below the floor
+```
+
+The scorer measures this checkout only: it performs a real stdio JSON-RPC handshake (initialize, then two `tools/list` calls for stability), validates every `inputSchema`/`outputSchema`, probes the path guard for a traversal escape, checks that network tools stay behind the token gate, and times the build plus the `--version` fast path. Measured on `0.2.8`:
+
+| Dimension | Before | After |
+|---|---|---|
+| Protocol compliance | 20.0 / 20 | 20.0 / 20 |
+| Schema quality | 17.1 / 25 | 25.0 / 25 |
+| Security | 20.0 / 20 | 20.0 / 20 |
+| Reliability | 20.0 / 20 | 20.0 / 20 |
+| Performance | 15.0 / 15 | 15.0 / 15 |
+| **Total** | **92.1 (A)** | **100.0 (A)** |
+
+The remaining 7.9 points were entirely schema metadata: 12 missing titles and 28 undocumented parameters. The score is a local rubric, not a claim about any third-party listing — publish the JSON report alongside a submission if a directory asks for evidence.
+
 Related documents: [Automation Contract](../reference/automation-contract.md) · [Python SDK](python-sdk.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md).

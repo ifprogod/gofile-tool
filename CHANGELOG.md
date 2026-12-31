@@ -11,6 +11,19 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.8 — Unreleased
 
+### Added
+
+- **`tools/quality/score_mcp_surface.py`:** an offline scorer for the published MCP surface with the same weights a
+  directory uses — protocol compliance, schema quality, security, reliability, performance. It performs a real stdio
+  JSON-RPC handshake (initialize, then two `tools/list` calls for stability), validates every `inputSchema` and
+  `outputSchema` against draft 2020-12, probes the path guard for a traversal escape, confirms network tools stay behind
+  the token gate, and times the build plus the `--version` fast path. `--json` prints the machine-readable report and
+  `--min-score` turns it into a gate. Measured on this tree: **92.1 → 100.0 (grade A)**.
+- **MCP schema metadata:** every one of the 12 tools now publishes a human-readable `title`, and all 28 tool parameters
+  carry a JSON Schema `description`, so a client or a directory can render the surface without the guide. `gofile_upload`
+  and `gofile_download` publish `idempotentHint=false` instead of `null`, because a retry can create another remote file
+  or hit `COLLISION`. `docs/guides/mcp.md` §11 documents the surface and the score (EN + VI).
+
 ### Changed
 
 - **`web/public/llms.txt` mirror gate:** `tools/quality/check_docs.py` now fails when the committed copy differs from
