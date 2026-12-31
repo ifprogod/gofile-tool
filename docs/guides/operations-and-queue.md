@@ -21,7 +21,7 @@ launches browsers, contacts remote endpoints, or emits telemetry. The report is 
 strict allowlist of local facts rather than redacted logs: `diagnostic_version`, a random
 `diagnostic_id`, `version`, `python`, `platform`, `filesystem_guard`
 (`posix-dirfd-nofollow` or `portable-private-directory`), the presence of the `playwright`,
-`quickjs`, `cryptography`, and `mcp` extras, `proxy_configured`, three advisory checks, and the
+`quickjs`, `cryptography`, and `mcp` extras, `proxy_configured`, six advisory checks, and the
 `advisory`, `network_access: false`, `credential_access: false`, `telemetry: false` flags.
 Proxy strings, tokens, environment variables, hostnames, raw user paths, and exception bodies
 are never exported.
