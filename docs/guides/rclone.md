@@ -58,6 +58,8 @@ rclone copy ./local gfile-dav:
 - The gateway is a local process, not a daemon: keep it running for the duration of the rclone job.
 - `--auth-mode quickjs|browser|api` controls how the gateway itself authenticates to Gofile; see the [troubleshooting guide](troubleshooting.md), section 3.
 
+- Not sure rclone is installed? `gft doctor --local --json` reports an `RCLONE` check: `ok` when `rclone` is on `PATH`, `warning` with the install link when it is not. It only looks the binary up, it never runs it, and it reports presence rather than the resolved path so the report stays safe to paste into an issue. `gft doctor --local --fix-plan` then lists the install commands.
+
 ## 3. `gft serve --mount`: one command when you just want a directory
 
 `0.2.8` added `--mount DIR` to `gft serve`: it starts the WebDAV gateway, mounts it with rclone, and stays in the

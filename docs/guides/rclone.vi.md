@@ -58,6 +58,8 @@ rclone copy ./local gfile-dav:
 - Gateway là tiến trình cục bộ, không phải daemon: giữ nó chạy trong suốt thời gian job rclone chạy.
 - `--auth-mode quickjs|browser|api` quyết định gateway tự xác thực với Gofile thế nào; xem [hướng dẫn xử lý sự cố](troubleshooting.md), mục 3.
 
+- Chưa chắc rclone đã cài? `gft doctor --local --json` báo kiểm tra `RCLONE`: `ok` khi `rclone` có trên `PATH`, `warning` kèm link cài đặt khi không có. Nó chỉ tra binary, không bao giờ chạy nó, và chỉ báo có/không thay vì đường dẫn tìm được, nhờ vậy báo cáo vẫn dán vào issue được. `gft doctor --local --fix-plan` sau đó liệt kê các lệnh cài đặt.
+
 ## 3. `gft serve --mount`: một lệnh khi bạn chỉ muốn có một thư mục
 
 `0.2.8` thêm `--mount DIR` cho `gft serve`: lệnh dựng gateway WebDAV, mount nó bằng rclone và giữ foreground cho

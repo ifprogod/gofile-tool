@@ -11,6 +11,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.9 — Unreleased
 
+### Added
+
+- **`gft doctor --local` reports an `RCLONE` check:** `ok` when `rclone` is on `PATH` (the check never echoes the
+  resolved path, so the report stays as paste-safe as the rest of the allowlist), `warning` with the install link and
+  the WebDAV fallback when it is not, and a matching `doctor --local --fix-plan` entry with the install commands.
+  The lookup is `shutil.which` only, so the report stays offline and never runs rclone. This surfaces a missing
+  `serve --mount` dependency during diagnostics instead of at mount time (#202).
+
 ### Fixed
 
 - **Frontend commands name `--lang` when they refuse it:** `check`, `queue`, `profile`, `skill`, `plugin`,
