@@ -24,7 +24,12 @@ from .limits import (
     OPERATION_DEADLINE,
     REQUEST_TIMEOUT,
 )
-from .models import _non_negative, _positive, configure_argument_validation
+from .models import (
+    _non_negative,
+    _positive,
+    configure_argument_validation,
+    install_argument_envelope,
+)
 from .prompts import register_prompts
 from .tools_local import register_local_tools
 
@@ -358,6 +363,7 @@ def create_server(
         scoped_folder,
     )
     configure_argument_validation(server)
+    install_argument_envelope(server)
     # Publish the stable envelope separately from tool-specific `data` payloads.
     # Copy per registration so SDK clients cannot mutate a shared schema object.
     for tool in server._tool_manager.list_tools():

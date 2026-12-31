@@ -26,6 +26,9 @@ reports/
 /release/
 # MCP Bundle output (tools/quality/build_mcp_bundle.py).
 *.mcpb
+
+# Local MCP scanner runs (npx @kryptosai/mcp-observatory).
+.mcp-observatory/
 # Legacy MkDocs build output (pre-Starlight migration).
 /site/
 

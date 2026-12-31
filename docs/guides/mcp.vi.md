@@ -152,6 +152,8 @@ Với kho mã hóa, truyền `key_env` là tên biến môi trường của ti�
 
 ## 5. Kết quả, lỗi và giới hạn
 
+Một tham số bị schema từ chối — thiếu giá trị bắt buộc, chuỗi rỗng, giá trị ngoài `1..--max-plan-files`, hay khoá lạ — trả về đúng envelope đó với `error.code=INVALID_INPUT` và `isError: true`. Câu lỗi validation của SDK (`1 validation error for <tool>Arguments …`, có tên model nội bộ và đường dẫn field) không bao giờ bị lộ: `install_argument_envelope` kiểm trước, nên mọi lần từ chối đều đi đúng kênh đã ghi trong tài liệu.
+
 Mọi kết quả công cụ là `CallToolResult` gồm một `TextContent` JSON (`ensure_ascii=True`) và `structured_content` tương ứng. `tools/list` công bố thêm `outputSchema` ổn định **`GofileToolMCPResultV1`** cho mọi tool: `ok=true` kèm `data`, hoặc `ok=false` kèm `error.code` và thông điệp cố định trong `error.message`. Schema cố ý để payload `data` tự do vì cấu trúc phụ thuộc tool; client nên dựa vào mô tả `data` của từng tool trong bảng danh mục để đọc các trường đó. Đây là bổ sung tương thích ngược, không thêm field vào envelope.
 
 ```json
@@ -253,6 +255,7 @@ Mọi schema công bố giờ mang đủ metadata để một thư mục (direct
 - `title` dễ đọc cho cả 12 tool (`"Plan an upload"`, `"Content metadata"`, `"Download content"`, …);
 - `description` trong JSON Schema cho **toàn bộ 28 tham số**, để mô hình biết cần điền gì ngay tại chỗ, ví dụ `source` → *"Path inside the granted read root; `.` is the root."*;
 - `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint` tường minh cho **mọi** tool; `gofile_upload` và `gofile_download` nay là `idempotentHint=false` thay vì `null`, vì gọi lặp lại có thể tạo thêm file trên remote hoặc gặp `COLLISION`;
+- mảng `required` tường minh trong **mọi** `inputSchema`, kể cả `[]` rỗng khi không tham số nào bắt buộc;
 - không đổi: mỗi tool một `outputSchema` dùng chung, `additionalProperties: false`, kiểu dữ liệu strict.
 
 Để tránh trôi dạt, bề mặt được chấm điểm cục bộ theo đúng trọng số mà các directory dùng — tuân thủ giao thức, chất lượng schema, bảo mật, độ tin cậy, hiệu năng:

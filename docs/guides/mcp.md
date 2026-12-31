@@ -152,6 +152,8 @@ For an encrypted repository, pass `key_env` as the name of an environment variab
 
 ## 5. Results, errors, and limits
 
+An argument the schema rejects — a missing required value, an empty string, a value outside `1..--max-plan-files`, or an unknown key — returns that same envelope with `error.code=INVALID_INPUT` and `isError: true`. The SDK's own validation text (`1 validation error for <tool>Arguments …`, which names an internal model and a field path) is never exposed: `install_argument_envelope` validates first, so every rejection takes the documented channel.
+
 Every tool result is a `CallToolResult` with one JSON `TextContent` (`ensure_ascii=True`) and the matching `structured_content`. `tools/list` also publishes a stable **`GofileToolMCPResultV1`** `outputSchema` for each tool: either `ok=true` with `data`, or `ok=false` with `error.code` and a fixed `error.message`. The schema intentionally leaves `data` open because its shape is tool-specific; clients should use the documented `data` shape for each tool to interpret those fields. This is an additive compatibility improvement and does not add fields to the result envelope.
 
 ```json
@@ -253,6 +255,7 @@ Every published schema now carries the metadata a directory or a client needs in
 - a human-readable `title` on each of the 12 tools (`"Plan an upload"`, `"Content metadata"`, `"Download content"`, …);
 - a JSON Schema `description` on **all 28 tool parameters**, so an argument is described at the point where a model has to fill it in, for example `source` → *"Path inside the granted read root; `.` is the root."*;
 - explicit `readOnlyHint` / `destructiveHint` / `idempotentHint` / `openWorldHint` for **every** tool; `gofile_upload` and `gofile_download` are now `idempotentHint=false` instead of `null`, because a repeated call can create another remote file or hit a `COLLISION`;
+- an explicit `required` array in **every** `inputSchema`, including the empty `[]` when no argument is mandatory;
 - unchanged: one shared `outputSchema` per tool, `additionalProperties: false`, and strict types.
 
 To keep that from drifting, the surface is scored locally with the same weights a directory uses — protocol compliance, schema quality, security, reliability, performance:

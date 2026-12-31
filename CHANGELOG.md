@@ -19,6 +19,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   `outputSchema` against draft 2020-12, probes the path guard for a traversal escape, confirms network tools stay behind
   the token gate, and times the build plus the `--version` fast path. `--json` prints the machine-readable report and
   `--min-score` turns it into a gate. Measured on this tree: **92.1 → 100.0 (grade A)**.
+- **Consistent rejection channel:** an argument the schema refuses (missing required value, empty string, out-of-range
+  number, unknown key) now returns the documented `{ok: false, error: {code: INVALID_INPUT}}` envelope with
+  `isError: true` instead of the SDK's `Error executing tool <name>: 1 validation error for <name>Arguments …`, which
+  named an internal model and a field path on a channel the result contract says is always the envelope.
+  `~/.mcp-observatory` (`--deep`) showed 8 of 10 tools answering that way; the fix validates before the SDK does.
+- **Explicit `required` in every published `inputSchema`:** a tool whose arguments all have defaults now publishes
+  `"required": []` instead of omitting the key, so a directory can tell "nothing is mandatory" from "the publisher forgot".
+  Found by `@kryptosai/mcp-observatory` (`[info] Has properties but no 'required' array declared` on `gofile_plan_upload`
+  and `gofile_job_status`); tools with mandatory arguments are unchanged.
 - **MCP schema metadata:** every one of the 12 tools now publishes a human-readable `title`, and all 28 tool parameters
   carry a JSON Schema `description`, so a client or a directory can render the surface without the guide. `gofile_upload`
   and `gofile_download` publish `idempotentHint=false` instead of `null`, because a retry can create another remote file

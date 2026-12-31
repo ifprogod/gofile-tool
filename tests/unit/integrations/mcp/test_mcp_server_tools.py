@@ -182,6 +182,27 @@ def test_mcp_tools_publish_versioned_result_envelope_schema(tmp_path: Path) -> N
         assert json.loads(success.content[0].text) == success.structured_content
         assert json.loads(failure.content[0].text) == failure.structured_content
 
+        # An argument the schema rejects must come back as the same envelope, not as the SDK's
+        # "Error executing tool <name>: 1 validation error for <name>Arguments" text, which
+        # leaks an internal model name and breaks the documented result contract.
+        for arguments in ({"source": ""}, {"max_files": 0}, {"source": ".", "bogus": 1}):
+            result = await mcp.call_tool("gofile_plan_upload", arguments)
+            assert result.is_error is True, arguments
+            assert result.structured_content["ok"] is False
+            assert result.structured_content["error"]["code"] == "INVALID_INPUT"
+            assert json.loads(result.content[0].text) == result.structured_content
+            assert "Arguments" not in result.content[0].text
+            validator.validate(result.structured_content)
+
+        # A valid call still succeeds through the same wrapper.
+        ok = await mcp.call_tool("gofile_plan_upload", {})
+        assert ok.is_error is False
+        assert ok.structured_content["ok"] is True
+
+        # Unknown tool names stay the SDK's responsibility and are not swallowed.
+        with pytest.raises(Exception, match="Unknown tool"):
+            await mcp.call_tool("gofile_no_such_tool", {})
+
     asyncio.run(exercise())
 
 
@@ -322,8 +343,13 @@ def test_mcp_server_tree_account_pack_repo_and_resource(tmp_path: Path) -> None:
             # every parameter, so a client can render it without reading the guide.
             for tool in tools:
                 assert tool.title, tool.name
-                for parameter, spec in (tool.input_schema or {}).get("properties", {}).items():
+                schema = tool.input_schema or {}
+                for parameter, spec in schema.get("properties", {}).items():
                     assert spec.get("description"), (tool.name, parameter)
+                if schema.get("properties"):
+                    # An explicit empty `required` says "no argument is mandatory" instead of
+                    # leaving a directory to guess whether the publisher simply forgot.
+                    assert "required" in schema, tool.name
             assert {
                 "gofile_tree",
                 "gofile_quota",

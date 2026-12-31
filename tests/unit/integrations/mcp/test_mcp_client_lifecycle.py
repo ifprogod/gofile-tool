@@ -10,7 +10,6 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
 from gofile_tool.integrations.mcp import server  # noqa: E402
 
@@ -118,11 +117,13 @@ def test_mcp_repo_snapshots_takes_the_key_from_the_server_environment(
             )
             assert failed.is_error
             assert failed.structured_content["error"]["code"] == "INVALID_INPUT"
-        # A name that is not an environment variable name is refused by the argument schema.
-        with pytest.raises(ToolError, match="pattern"):
-            await mcp.call_tool(
-                "gofile_repo_snapshots", {"folder_id": "fixture", "key_env": "bad name"}
-            )
+        # A name that is not an environment variable name is refused by the argument schema, and
+        # the refusal is the documented envelope instead of an SDK exception with a field path.
+        refused = await mcp.call_tool(
+            "gofile_repo_snapshots", {"folder_id": "fixture", "key_env": "bad name"}
+        )
+        assert refused.is_error is True
+        assert refused.structured_content["error"]["code"] == "INVALID_INPUT"
 
     asyncio.run(exercise())
     assert calls == [None, "correct horse"]
