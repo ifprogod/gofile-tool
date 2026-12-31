@@ -79,6 +79,10 @@ Install the official bundled Agent Skill for Claude, Cursor and friends.
 
 ```bash
 gft doctor
+gft doctor --local --json
 ```
 
-Inspect local configuration, browser readiness and fixed network endpoints.
+Inspect local configuration, browser readiness and fixed network endpoints. `--local` runs only the six offline checks (`PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, `TOKEN_PROVIDER`, `RCLONE`), creates no network client and reads no credential.
+
+*Not on this page:* `gft serve` — the HTTP 206 / WebDAV / S3 gateways, including `--mount DIR` to expose content as a local directory — see the [rclone bridge](rclone.md) and [CLI workflows](cli-workflows.md).
+

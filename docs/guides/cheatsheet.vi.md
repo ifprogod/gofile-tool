@@ -79,6 +79,10 @@ Cài đặt Agent Skill chính thức kèm theo cho Claude, Cursor và bạn bè
 
 ```bash
 gft doctor
+gft doctor --local --json
 ```
 
-Kiểm tra cấu hình cục bộ, mức sẵn sàng của trình duyệt và các điểm mạng cố định.
+Kiểm tra cấu hình cục bộ, mức sẵn sàng của trình duyệt và các điểm mạng cố định. `--local` chỉ chạy sáu kiểm tra offline (`PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, `TOKEN_PROVIDER`, `RCLONE`), không tạo network client và không đọc credential.
+
+*Không có trên trang này:* `gft serve` — gateway HTTP 206 / WebDAV / S3, gồm `--mount DIR` để đưa nội dung ra như một thư mục cục bộ — xem [Cầu nối rclone](rclone.md) và [Quy trình CLI](cli-workflows.md).
+
