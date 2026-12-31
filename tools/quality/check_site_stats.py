@@ -83,7 +83,15 @@ MCP_PAGES = frozenset(
         "docs/guides/mcp.vi.md",
         "docs/index.md",
         "docs/index.vi.md",
+        "web/src/landing/index.en.mdx",
+        "web/src/landing/index.vi.mdx",
     }
+)
+
+#: Hand-written landing pages that advertise the MCP surface outside `docs/`.
+LANDING_PROSE = (
+    "web/src/landing/index.en.mdx",
+    "web/src/landing/index.vi.mdx",
 )
 
 #: A line quoting a release version, a baseline checkout, or a snapshot is history, not state.
@@ -229,6 +237,7 @@ def expected_claims() -> dict[str, tuple[int, ...]]:
 def prose_files() -> tuple[str, ...]:
     """Return the tracked documentation pages whose prose quotes current counts."""
     pages: list[str] = []
+    pages.extend(LANDING_PROSE)
     for name in _tracked("docs/**/*.md", "*.md"):
         if name.startswith("/") or not (name.startswith("docs/") or name.count("/") == 0):
             continue
@@ -240,6 +249,11 @@ def prose_files() -> tuple[str, ...]:
 
 def _matches(page: str) -> Iterator[tuple[str, re.Pattern[str], str]]:
     """Yield the claim patterns that apply to `page`."""
+    if page.startswith("web/src/landing/"):
+        # The landing MDX pages are hand-written marketing copy, not prose docs: check the
+        # MCP surface (a fact) and leave the rest of the marketing wording to `check_page`.
+        yield from MCP_CLAIMS
+        return
     yield from PROSE_CLAIMS
     if page in MCP_PAGES:
         yield from MCP_CLAIMS

@@ -46,7 +46,7 @@ import LinkedCard from '~/components/LinkedCard.astro';
     `Gofile` + `AsyncGofile`, có kiểu, độ phủ 100 %, `py.typed`. Cùng hợp đồng đầu ra với CLI.
   </LinkedCard>
   <LinkedCard title="🖥️ MCP server — gft-mcp" link="/gofile-tool/vi/guides/mcp/">
-    Tới 10 công cụ theo phạm vi + 1 resource cho Claude, Cursor, mọi host MCP. Xác thực không cần trình duyệt.
+    Tới 12 công cụ theo phạm vi, 4 resource và 3 prompt cho Claude, Cursor, mọi host MCP. Xác thực không cần trình duyệt.
   </LinkedCard>
   <LinkedCard title="🛡️ Không cần trình duyệt" link="/gofile-tool/vi/guides/gofile-token-rotation/">
     Website token tạo bởi QuickJS nhúng trong ~80 ms — không Chromium, không X11.
@@ -55,7 +55,7 @@ import LinkedCard from '~/components/LinkedCard.astro';
     Bao JSON ổn định, `error.code`, mã lỗi có tài liệu `0–6` + `130`.
   </LinkedCard>
   <LinkedCard title="🗄️ Mở rộng tới 10 triệu tệp" link="/gofile-tool/vi/guides/operations-and-queue/">
-    Nhật ký bền (JSON/SQLite WAL), `1..256` worker, repo backup FastCDC.
+    Nhật ký bền (JSON/SQLite WAL), `1..1024` worker tải, `1..256` worker upload, repo backup FastCDC.
   </LinkedCard>
 </CardGrid>
 
