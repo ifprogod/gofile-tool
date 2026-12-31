@@ -527,6 +527,14 @@ serve: handle N requests then exit (0 continuous, -1 bind-test only)
 
 Default: `0`.
 
+#### `--mount`
+
+serve: mount the gateway on this local directory through rclone and stay in the foreground until it exits (requires rclone; webdav protocol only)
+
+#### `--rclone-arg`
+
+serve --mount: extra argv passed to rclone, repeatable (e.g. --rclone-arg=--vfs-cache-mode=writes)
+
 #### `--bind-test`
 
 serve: bind the port, report the endpoint, and exit (same as --serve-requests -1)

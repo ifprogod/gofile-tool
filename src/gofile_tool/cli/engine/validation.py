@@ -7,6 +7,15 @@ from gofile_tool.api.management import validate_search_bounds
 from gofile_tool.cli.extended_commands import NO_TARGET
 from gofile_tool.errors import GofileError
 
+_DRY_RUN_COMMANDS = ("upload", "download", "batch", "sync", "pack-heal")
+
+
+def _dry_run_allowed(args: Namespace) -> bool:
+    """`--dry-run` prints a transfer plan, or the rclone argv for `serve --mount`."""
+    if args.cmd in _DRY_RUN_COMMANDS:
+        return True
+    return args.cmd == "serve" and bool(getattr(args, "mount", None))
+
 
 def _validate_local_options(args: Namespace) -> None:
     if args.local or args.diagnostic_file:
@@ -30,9 +39,10 @@ def _validate_request_options(args: Namespace) -> None:
     _validate_local_options(args)
     if getattr(args, "fix_plan", False) and not args.local:
         raise GofileError("INVALID_INPUT", "--fix-plan requires doctor --local")
-    if args.dry_run and args.cmd not in ("upload", "download", "batch", "sync", "pack-heal"):
+    if args.dry_run and not _dry_run_allowed(args):
         raise GofileError(
-            "INVALID_INPUT", "--dry-run requires upload, download, batch, sync, or pack-heal"
+            "INVALID_INPUT",
+            "--dry-run requires upload, download, batch, sync, pack-heal, or serve --mount",
         )
     if args.network_strict and not args.network_only:
         raise GofileError("INVALID_INPUT", "--network-strict requires doctor --network-only")

@@ -52,6 +52,14 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
             "return sorted(random.Random(seed).sample(range(count), chosen))  # nosec B311",
         ),
         (
+            "cli/command_handlers/serve.py",
+            "import subprocess  # nosec B404  # rclone is the mount implementation",
+        ),
+        (
+            "cli/command_handlers/serve.py",
+            "completed = subprocess.run(argv, check=False)  # nosec B603  # fixed rclone argv, no shell",
+        ),
+        (
             "jobs/daemon/runner.py",
             "import subprocess  # nosec B404  # the daemon runs operator-configured child commands",
         ),

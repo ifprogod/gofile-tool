@@ -77,6 +77,20 @@ def _add_service_options(parser: Parser) -> None:
         help="serve: handle N requests then exit (0 continuous, -1 bind-test only)",
     )
     serve.add_argument(
+        "--mount",
+        default=None,
+        help=(
+            "serve: mount the gateway on this local directory through rclone and stay in the "
+            "foreground until it exits (requires rclone; webdav protocol only)"
+        ),
+    )
+    serve.add_argument(
+        "--rclone-arg",
+        action="append",
+        default=None,
+        help="serve --mount: extra argv passed to rclone, repeatable (e.g. --rclone-arg=--vfs-cache-mode=writes)",
+    )
+    serve.add_argument(
         "--bind-test",
         action="store_true",
         help="serve: bind the port, report the endpoint, and exit (same as --serve-requests -1)",

@@ -153,10 +153,18 @@ gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode qu
 # Gateway cục bộ HTTP 206 Range / WebDAV / S3:
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
 gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests -1 --token-file ./acc1.token --auth-mode quickjs --json
+gft serve CONTENT_ID --protocol webdav --mount /mnt/gofile --rclone-arg=--dir-cache-time=30s --token-file ./acc1.token --auth-mode quickjs
 ```
 
 - `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`. Kết quả `backup` gồm `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, `dedup_saved_bytes`.
 - `init` với `--key-env` tạo kho mã hóa; kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore`, `check` (thiếu thì `AUTH_REQUIRED`), còn kho không mã hóa lại từ chối passphrase (`INVALID_INPUT`). `--sign-key-env` ký snapshot, `--verify-pubkey` xác minh khi khôi phục, `--prune --yes` xóa khối mồ côi.
+- `serve --mount DIR`: chạy gateway WebDAV trong một luồng nền và chạy
+  `rclone mount :webdav: DIR --webdav-url <endpoint>/ --vfs-cache-mode writes` ở foreground, nên nội dung của bạn hiện ra
+  như một thư mục cục bộ mà không cần tự viết filesystem — Gofile chỉ trả link tải có chữ ký và hết hạn, không có rename
+  hay ghi ngẫu nhiên, đúng những gì tầng VFS của rclone đã mô hình hóa. Cần `rclone` trong `PATH` (thiếu thì
+  `MOUNT_UNAVAILABLE`), chỉ dùng với `--protocol webdav`, thư mục phải là đường dẫn tuyệt đối đã tồn tại và không phải
+  symlink (`UNSAFE_PATH`), và không kết hợp được với `--serve-requests`; khi rclone thoát, gateway tắt theo và lệnh trả
+  về `rclone_exit`. `--rclone-arg` thêm cờ vào argv của rclone (lặp lại được), `--dry-run` in đúng argv đó mà không mount.
 - `serve --serve-requests N`: `0` phục vụ liên tục, `-1` chỉ thử bind rồi thoát, `N > 0` phục vụ đúng N request. `--port 0` chọn cổng tạm. `--gateway-auth-env` chứa secret Bearer/Basic, hoặc `ACCESS_KEY:SECRET_KEY` cho S3.
 
 ## 7. Mã hóa, khóa bất đối xứng, chữ ký số và envelope nhiều người nhận

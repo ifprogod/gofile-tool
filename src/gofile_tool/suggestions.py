@@ -99,6 +99,10 @@ SUGGESTIONS: dict[str, str] = {
     "CANCELLED": (
         "Interrupted by SIGINT/SIGTERM; resume with --resume where a job journal exists."
     ),
+    "MOUNT_UNAVAILABLE": (
+        "Install rclone and retry, or run `gft serve --protocol webdav` and mount the printed "
+        "endpoint with the WebDAV client you already have."
+    ),
 }
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from argparse import Namespace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -202,7 +203,7 @@ def test_command_handlers_pack_archive_repo_lifecycle_watch_lfs(
     )
 
 
-def test_command_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_command_handlers_serve_and_tui(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import gofile_tool.cli.tui as tui_mod
     import gofile_tool.gateways.s3 as s3_mod
     import gofile_tool.gateways.webdav as dav_mod
@@ -218,6 +219,12 @@ def test_command_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None
 
         def server_close(self) -> None:
             self.closed = True
+
+        def serve_forever(self) -> None:
+            self.served = True
+
+        def shutdown(self) -> None:
+            self.stopped = True
 
     fake_dav = FakeServer()
     fake_s3 = FakeServer()
@@ -294,6 +301,87 @@ def test_command_handlers_serve_and_tui(monkeypatch: pytest.MonkeyPatch) -> None
         None,
     )
     assert res_n["ok"] is True
+
+    # `--mount` is the rclone-backed mount path: it serves the gateway in a background thread
+    # and runs rclone in the foreground, so nothing is copied until a file is read.
+    import shutil
+    import subprocess as subprocess_mod
+
+    # `run_serve_command` imports the gateway factories from the package namespace, so the
+    # mount test patches that binding rather than the submodule one used above.
+    import gofile_tool.gateways as gateways_mod
+
+    mount_srv = FakeServer()
+    monkeypatch.setattr(gateways_mod, "create_webdav_gateway", lambda *a, **kw: mount_srv)
+    # The runner may not have rclone installed; the dry-run plan assumes it does.
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/rclone")
+    mount_args: dict[str, Any] = {
+        "protocol": "webdav",
+        "target": "f1",
+        "host": "127.0.0.1",
+        "port": 0,
+        "serve_requests": 0,
+        "serve_user": None,
+        "serve_password_env": None,
+        "s3_bucket": "b",
+        "s3_access_key": None,
+        "s3_secret_key_env": None,
+        "mount": str(tmp_path),
+        "rclone_arg": ["--vfs-cache-mode=full"],
+        "dry_run": False,
+    }
+
+    plan = command_handlers.run_serve_command(
+        client, Namespace(**{**mount_args, "dry_run": True}), None
+    )
+    assert plan["ok"] is True and plan["dry_run"] is True
+    assert plan["mount"] == str(tmp_path)
+    assert plan["rclone_path"] == "/usr/bin/rclone"
+    assert plan["rclone"][:5] == ["rclone", "mount", ":webdav:", str(tmp_path), "--webdav-url"]
+
+    # Refusals: a protocol rclone cannot mount here, a bounded serve, a relative path, no rclone.
+    for override, message in (
+        ({"protocol": "http"}, "requires --protocol webdav"),
+        ({"serve_requests": 5}, "cannot be combined with --serve-requests"),
+        ({"mount": "relative/dir"}, "must be an absolute path"),
+        ({"mount": str(tmp_path / "missing")}, "must be an existing real directory"),
+    ):
+        with pytest.raises(GofileError, match=message):
+            command_handlers.run_serve_command(
+                client, Namespace(**{**mount_args, **override}), None
+            )
+
+    # The plan is readable on a machine without rclone; running it is not.
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    plan_without = command_handlers.run_serve_command(
+        client, Namespace(**{**mount_args, "dry_run": True}), None
+    )
+    assert plan_without["ok"] is True and plan_without["rclone_path"] is None
+    with pytest.raises(GofileError, match="rclone is required"):
+        command_handlers.run_serve_command(client, Namespace(**mount_args), None)
+
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/rclone")
+    calls: list[Any] = []
+
+    def fake_run(argv: list[str], **kwargs: Any) -> subprocess_mod.CompletedProcess[Any]:
+        calls.append(argv)
+        return subprocess_mod.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(subprocess_mod, "run", fake_run)
+    mounted = command_handlers.run_serve_command(client, Namespace(**mount_args), None)
+    assert mounted["ok"] is True and mounted["rclone_exit"] == 0
+    assert mounted["endpoint"].startswith("http://127.0.0.1:")
+    assert calls and calls[0][:4] == ["rclone", "mount", ":webdav:", str(tmp_path)]
+    assert "--vfs-cache-mode=full" in calls[0]
+    assert mount_srv.served is True and mount_srv.stopped is True and mount_srv.closed is True
+
+    monkeypatch.setattr(
+        subprocess_mod,
+        "run",
+        lambda argv, **kw: subprocess_mod.CompletedProcess(argv, 1, "", ""),
+    )
+    failed = command_handlers.run_serve_command(client, Namespace(**mount_args), None)
+    assert failed["ok"] is False and failed["rclone_exit"] == 1
 
     monkeypatch.setattr(tui_mod, "run_interactive_tui", lambda *a, **kw: {"ok": True})
     assert "local_entries" in command_handlers.run_tui_command(

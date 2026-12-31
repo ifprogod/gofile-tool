@@ -13,6 +13,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **`gft serve --mount DIR`:** the local gateway can now appear as a local directory. `--mount` runs the WebDAV gateway in
+  a background thread and executes `rclone mount :webdav: DIR --webdav-url <endpoint>/ --vfs-cache-mode writes` in the
+  foreground, then shuts the gateway down when rclone exits and reports `rclone_exit`. The design choice is deliberate:
+  Gofile returns signed, expiring download links and offers neither rename nor random write, so a natively implemented
+  FUSE driver would have to fake POSIX semantics, while rclone's VFS layer already models exactly that. Refused with
+  `MOUNT_UNAVAILABLE` when `rclone` is not on `PATH`, `INVALID_INPUT` for a non-WebDAV protocol, a relative directory, or
+  a combination with `--serve-requests`, and `UNSAFE_PATH` for a symlink or a missing directory. `--rclone-arg` appends
+  flags to the rclone argv (repeatable) and `--dry-run` prints that argv without mounting. Documented in
+  `docs/guides/cli-workflows.md` §6 (EN + VI) and the generated CLI catalogs.
 - **`tools/quality/score_mcp_surface.py`:** an offline scorer for the published MCP surface with the same weights a
   directory uses — protocol compliance, schema quality, security, reliability, performance. It performs a real stdio
   JSON-RPC handshake (initialize, then two `tools/list` calls for stability), validates every `inputSchema` and

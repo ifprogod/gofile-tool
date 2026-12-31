@@ -527,6 +527,14 @@ serve: xử lý N request rồi thoát (0 liên tục, -1 chỉ kiểm bind)
 
 Default: `0`.
 
+#### `--mount`
+
+serve: mount gateway vào thư mục cục bộ này qua rclone và giữ foreground cho tới khi rclone thoát (cần rclone; chỉ với giao thức webdav)
+
+#### `--rclone-arg`
+
+serve --mount: argv bổ sung truyền cho rclone, lặp lại được (ví dụ --rclone-arg=--vfs-cache-mode=writes)
+
 #### `--bind-test`
 
 serve: bind cổng, báo endpoint rồi thoát (tương đương --serve-requests -1)

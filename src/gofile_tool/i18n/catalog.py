@@ -9,6 +9,21 @@ STDIN_AUTH_CONFLICT = (
 )
 
 
+#: `gft serve --mount`: the rclone-backed mount path and the four ways it can be refused.
+MOUNT_MESSAGES: dict[str, str] = {
+    "Mount directory must be an absolute path": "Thư mục mount phải là đường dẫn tuyệt đối",
+    "Mount directory must be an existing real directory": (
+        "Thư mục mount phải là thư mục thật và đã tồn tại"
+    ),
+    "rclone is required for --mount; install rclone or use `gft serve` and mount the endpoint": (
+        "Cần rclone cho --mount; hãy cài rclone hoặc dùng `gft serve` rồi mount endpoint"
+    ),
+    "--mount requires --protocol webdav": "--mount yêu cầu --protocol webdav",
+    "--mount cannot be combined with --serve-requests": (
+        "Không thể dùng --mount cùng --serve-requests"
+    ),
+}
+
 #: English template -> Vietnamese template, with `{}` where the runtime interpolates a value.
 #: `gft` translates the rendered sentence by matching it back onto these templates, so a message
 #: built with an f-string is translatable without changing its call site.
@@ -289,6 +304,8 @@ TEMPLATES: dict[str, str] = {
 
 
 CATALOG = {
+    # --- serve --mount ---
+    **MOUNT_MESSAGES,
     # --- content / pagination ---
     "Invalid pagination": "Phân trang không hợp lệ",
     "Missing content metadata": "Thiếu metadata nội dung",
@@ -564,7 +581,7 @@ CATALOG = {
     "--bidirectional cannot be combined with --pull or --mirror": "Không thể kết hợp --bidirectional với --pull hoặc --mirror",
     "--config is only valid with -p/--profile NAME (see gft profile --help)": "--config chỉ hợp lệ cùng -p/--profile NAME (xem gft profile --help)",
     "--diff is only available for `gft env`": "--diff chỉ dùng được với `gft env`",
-    "--dry-run requires upload, download, batch, sync, or pack-heal": "--dry-run cần upload, download, batch, sync hoặc pack-heal",
+    "--dry-run requires upload, download, batch, sync, pack-heal, or serve --mount": "--dry-run cần upload, download, batch, sync, pack-heal hoặc serve --mount",
     "--encrypt-filenames requires --key-env ENV_VAR": "--encrypt-filenames cần --key-env ENV_VAR",
     "--every and --at are mutually exclusive": "--every và --at loại trừ lẫn nhau",
     "--every must be a positive duration": "--every phải là khoảng thời gian dương",

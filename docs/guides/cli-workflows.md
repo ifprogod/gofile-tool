@@ -149,9 +149,18 @@ gft git-lfs FOLDER_ID --lfs-mode config --token-file ./acc1.token --auth-mode qu
 # Local gateway: HTTP 206 Range / WebDAV / S3:
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --gateway-auth-env GFT_GATEWAY_SECRET --token-file ./acc1.token --auth-mode quickjs
 gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests -1 --token-file ./acc1.token --auth-mode quickjs --json
+gft serve CONTENT_ID --protocol webdav --mount /mnt/gofile --rclone-arg=--dir-cache-time=30s --token-file ./acc1.token --auth-mode quickjs
 ```
 
 - `repo` defaults to `--repo-action snapshots`; `backup` needs both `SOURCE_DIR` and `--folder-id`; its result has `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, and `dedup_saved_bytes`. `init` with `--key-env` creates an encrypted repository, which then requires `--key-env` for `backup`, `snapshots`, `restore`, and `check` (`AUTH_REQUIRED` otherwise); a plaintext repository rejects a passphrase (`INVALID_INPUT`). `--sign-key-env` signs snapshots, `--verify-pubkey` verifies on restore, `--prune --yes` deletes orphan chunks.
+- `serve --mount DIR`: runs the WebDAV gateway in a background thread and executes
+  `rclone mount :webdav: DIR --webdav-url <endpoint>/ --vfs-cache-mode writes` in the foreground, so owned content
+  appears as a local directory without a natively implemented filesystem — Gofile hands out signed, expiring download
+  links and has no rename or random write, which rclone's VFS layer already models. It needs `rclone` on `PATH`
+  (`MOUNT_UNAVAILABLE` when missing), `--protocol webdav` only, an existing absolute directory that is not a symlink
+  (`UNSAFE_PATH`), and cannot be combined with `--serve-requests`; when rclone exits, the gateway shuts down and the
+  command returns `rclone_exit`. `--rclone-arg` appends flags to the rclone argv (repeatable) and `--dry-run` prints that
+  argv without mounting anything.
 - `serve --serve-requests N`: `0` serves continuously, `-1` is a bind test, `N > 0` serves exactly N requests. `--port 0` picks an ephemeral port. `--gateway-auth-env` holds a Bearer/Basic secret, or `ACCESS_KEY:SECRET_KEY` for the S3 protocol.
 
 ## 7. Encryption, asymmetric keys, signatures, and multi-recipient envelopes

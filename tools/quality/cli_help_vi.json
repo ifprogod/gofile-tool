@@ -243,6 +243,8 @@
   "webui: permit binding one specific non-loopback address behind a TLS reverse proxy (requires a strong GFT_WEB_TOKEN; wildcard binds stay refused)": "webui: cho bind đúng một địa chỉ không-loopback phía sau TLS reverse-proxy (yêu cầu GFT_WEB_TOKEN mạnh; bind wildcard vẫn bị từ chối)",
   "with doctor --network-only: exit 4 if any endpoint is unreachable": "với doctor --network-only: exit4 nếu endpoint nào không truy cập được",
   "with doctor: probe fixed HTTPS endpoints without creating an account": "với doctor: dò các endpoint HTTPS cố định không tạo tài khoản",
-  "worker polling interval in seconds (default 5)": "khoảng thời gian worker chờ giữa hai lần kiểm tra, tính bằng giây (mặc định 5)"
+  "worker polling interval in seconds (default 5)": "khoảng thời gian worker chờ giữa hai lần kiểm tra, tính bằng giây (mặc định 5)",
+  "serve: mount the gateway on this local directory through rclone and stay in the foreground until it exits (requires rclone; webdav protocol only)": "serve: mount gateway vào thư mục cục bộ này qua rclone và giữ foreground cho tới khi rclone thoát (cần rclone; chỉ với giao thức webdav)",
+  "serve --mount: extra argv passed to rclone, repeatable (e.g. --rclone-arg=--vfs-cache-mode=writes)": "serve --mount: argv bổ sung truyền cho rclone, lặp lại được (ví dụ --rclone-arg=--vfs-cache-mode=writes)"
  }
 }
