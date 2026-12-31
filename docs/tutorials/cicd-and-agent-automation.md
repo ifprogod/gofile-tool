@@ -1,5 +1,7 @@
 # Tutorial: Gofile in your CI/CD pipeline and AI-agent uploads with `gft`
 
+> **Repo-only draft.** `web/scripts/lib/links.mjs` keeps `docs/blog/` and `docs/tutorials/` out of the published site, so neither the sidebar nor `llms.txt` links this page. The same docs gates still scan it: keep the commands, flags and limits correct, and turn it into a guide (a page in `docs/guides/` plus a sidebar entry in `web/astro.config.mjs`) when it is ready to publish.
+
 Two practical integrations: (1) ship build artifacts to Gofile from a CI
 pipeline with deterministic exit codes, and (2) let an AI agent upload through
 the `gft-mcp` server with scoped permissions.
@@ -39,8 +41,12 @@ touches disk once, with runner permissions, and never appears in `ps` output.
 gft doctor --local --json
 ```
 
-`doctor --local` validates configuration and the token file offline — a cheap
-gate that turns "mysterious failure at upload time" into a named check.
+`doctor --local` is an offline preflight: it reports the platform, the output
+directory, the proxy shape, the browser sandbox, the QuickJS token provider and
+whether `rclone` is on `PATH`, which turns "mysterious failure at upload time"
+into a named check. It deliberately rejects `--token-file` and reads no
+credential, so treat it as a configuration gate and let the upload step prove the
+token.
 
 ### Step 4: upload the artifacts as a job
 
@@ -113,8 +119,9 @@ jobs:
 
 ## Part 2 — AI-agent uploads with `gft-mcp`
 
-`gft-mcp` is a dedicated entrypoint (there is no `gft mcp` subcommand)
-speaking the standard MCP protocol over `stdio`, `streamable-http`, or legacy `sse`. See the
+`gft-mcp` is a dedicated entrypoint speaking the standard MCP protocol over
+`stdio`, `streamable-http`, or legacy `sse`; `gft mcp` runs the same server from the
+main executable and passes every argument through unchanged. See the
 [MCP guide](../guides/mcp.md) for the full tool list.
 
 ### Step 1: install the MCP extra
@@ -150,7 +157,10 @@ Key properties of this setup:
   always on and never touch the network — the agent can plan before it acts.
 - **Explicit scopes.** Remote tools register only with the matching
   `--allow-*` flag *and* a `GOFILE_TOKEN` in the server environment.
-  Start narrow; widen deliberately.
+  Start narrow; widen deliberately. `gofile_upload` is the strictest case: it
+  needs `--allow-upload --upload-folder-id UUID` on top of the network and
+  account flags, so the configuration above can plan and poll an upload but not
+  run one.
 - **Rooted filesystem.** `--read-root` / `--download-root` bind what the
   agent can see and write — no ambient home-directory access.
 

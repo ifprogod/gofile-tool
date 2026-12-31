@@ -1,5 +1,7 @@
 # Cách tôi tự động hóa upload Gofile hàng triệu file mà không sợ mất dữ liệu
 
+> **Bản nháp chỉ nằm trong repo.** `web/scripts/lib/links.mjs` loại `docs/blog/` và `docs/tutorials/` khỏi site đã phát hành, nên cả sidebar lẫn `llms.txt` đều không trỏ tới trang này. Các cổng tài liệu vẫn quét nó: hãy giữ lệnh, cờ và giới hạn cho đúng, và chuyển thành hướng dẫn (một trang trong `docs/guides/` cộng mục sidebar trong `web/astro.config.mjs`) khi sẵn sàng phát hành.
+
 Câu chuyện Vấn đề → Giải pháp: upload hàng loạt bị đứt giữa chừng, không
 resume, không kiểm chứng — và cách `gft` làm pipeline đủ deterministic để
 tin tưởng.

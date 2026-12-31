@@ -1,5 +1,7 @@
 # How I automated Gofile uploads of huge file sets without losing data
 
+> **Repo-only draft.** `web/scripts/lib/links.mjs` keeps `docs/blog/` and `docs/tutorials/` out of the published site, so neither the sidebar nor `llms.txt` links this page. The same docs gates still scan it: keep the commands, flags and limits correct, and turn it into a guide (a page in `docs/guides/` plus a sidebar entry in `web/astro.config.mjs`) when it is ready to publish.
+
 A problem → solution story: batch uploads that failed halfway, no resume, no
 verification — and how `gft` made the pipeline deterministic enough to trust.
 
