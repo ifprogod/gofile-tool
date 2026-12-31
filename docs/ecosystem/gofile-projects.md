@@ -6,22 +6,30 @@ This document is a **lookup list**, not a usage recommendation. Every project be
 
 ## Link rot after the snapshot
 
-Re-checked on `2026-12-20`: `6` of the GitHub project links below no longer resolve — the owner
-removed or renamed the repository since the snapshot. The rows stay as recorded; the link is
-the record, not a live pointer.
+Re-checked on `2026-12-20` and again on `2026-12-31`: `10` of the GitHub project links below no
+longer resolve — the owner removed or renamed the repository since the snapshot. The rows stay as
+recorded; the link is the record, not a live pointer.
 
-| Recorded project | Checked 2026-12-20 |
+| Recorded project | Checked |
 |---|---|
-| `Eksess1/gofile-downloader` | `404` |
-| `Eltigani-web/getit` | `404` |
-| `Micky014/gofile` | `404` |
-| `rdnkarchiver/gofile-client` | `404` |
-| `rdnkarchiver/gofile-dl` | `404` |
-| `steewbsd/gofilego` | `404` |
+| `Eksess1/gofile-downloader` | `404` (2026-12-20) |
+| `Eltigani-web/getit` | `404` (2026-12-20) |
+| `Micky014/gofile` | `404` (2026-12-20) |
+| `ericcug/gofile-web` | `404` (2026-12-31) |
+| `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
+| `rdnkarchiver/gofile-dl` | `404` (2026-12-20) |
+| `sheikhmehraann/gofile-fast-link-transfer` | `404` (2026-12-31) |
+| `steewbsd/gofilego` | `404` (2026-12-20) |
+| `sumitvoid/gofile` | `404` (2026-12-31) |
+| `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-Everything else on this page resolved when re-checked: `414` of `432` external links answered
-`200`, and the remaining `18` were bot blocks (`npmjs.com` `403`, `rate-limit` `429`,
-`crates.io` HTML `404` for automated clients) rather than missing pages.
+The `2026-12-31` run measured the whole page: of `431` external targets, `413` answered `200`, `8`
+were bot blocks (`npmjs.com` `403`, `429` rate limits, `crates.io` HTML `404` for automated
+clients) rather than missing pages, and the remaining `10` are the rows above. The `2026-12-20`
+run reported `414` of `432` answering `200` with `18` bot blocks. GitHub rate-limits a crawler
+that asks for hundreds of repositories at once, so a re-check that reports many `429`s is a
+throttled run, not a page of dead links; each of the four new rows was confirmed by hand with a
+browser User-Agent before it was recorded.
 
 ## Collection method
 
