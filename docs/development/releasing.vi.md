@@ -69,7 +69,31 @@ Việc xuất bản được tự động hóa bởi `.github/workflows/release.
 
 Phiên PyPI là bất biến: không bao giờ ghi đè phiên bản đã có; mang fix như phiên mới và chỉ yank bản bị thay khi maintainer đồng ý.
 
-Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:v0.2.7` (đúng tên tag phát hành, gồm cả `v`) và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
+### Xác minh bản phát hành (làm, đừng giả định)
+
+```bash
+# 1. PyPI có đúng phiên bản và đúng file
+curl -sS https://pypi.org/pypi/gofile-tool/json | python -c "import json,sys; d=json.load(sys.stdin); \
+  print(d['info']['version']); [print(f['filename'], f['digests']['sha256']) for f in d['urls']]"
+
+# 2. Release có kèm đủ file đã kiểm
+gh release view "vX.Y.Z" --json assets --jq '.assets[].name'
+
+# 3. Tag container tồn tại
+tok=$(curl -s "https://ghcr.io/token?scope=repository:ifprogod/gofile-tool:pull&service=ghcr.io" \
+  | python -c "import json,sys; print(json.load(sys.stdin)['token'])")
+curl -sS -H "Authorization: Bearer $tok" https://ghcr.io/v2/ifprogod/gofile-tool/tags/list
+
+# 4. Wheel đã phát hành chạy đúng — cài ngoài thư mục mã nguồn
+python -m venv /tmp/smoke && /tmp/smoke/bin/pip install "gofile-tool[quickjs,crypto,mcp]==X.Y.Z"
+/tmp/smoke/bin/gft --version && /tmp/smoke/bin/gft-mcp --version
+/tmp/smoke/bin/gft doctor --local --json && /tmp/smoke/bin/gft commands --count
+```
+
+Chỉ coi là xong khi bốn bước trên đều đạt; việc `Release` và `Publish container image` xanh là điều kiện cần nhưng chưa
+đủ, vì bước publish chạy ở job khác với bước đóng gói.
+
+Image container đi theo cùng tag (`docker-publish`), nên `ghcr.io/ifprogod/gofile-tool:v0.2.8` (đúng tên tag phát hành, gồm cả `v`) và `:latest` mô tả đúng commit mà wheel được build ra. Việc publish không cần secret registry lưu sẵn: job đăng nhập bằng token của workflow và không action bên thứ ba nào thấy credential này. Lượt `workflow_dispatch` chỉ build và smoke-test image, không bao giờ push, và tag phải khớp version package trước khi build.
 
 ## 5. Workflow tích hợp liên tục
 

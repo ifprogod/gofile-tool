@@ -12,9 +12,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 ## 0.2.8 — 2026-12-31
 
 Published `2026-12-31`: tag `v0.2.8`, the PyPI artifact (Trusted Publishing) and the container
-image on GHCR all build from this tree. The `Gated release` workflow built the wheel and sdist twice
-from independent `git archive` trees, required byte parity, ran `twine check --strict`, generated a
-CycloneDX SBOM and provenance, and published with attestations.
+image on GHCR all build from this tree. The `Release` workflow built the wheel and sdist twice from
+independent `git archive` trees, required byte parity, ran `twine check --strict`, generated a
+CycloneDX SBOM plus provenance, and published to PyPI with attestations.
+
+Verified after publication: PyPI serves `0.2.8` (wheel `ec2eea8a…`, sdist `f4fee562…`), the GitHub Release
+carries the wheel, sdist, `release-sbom.cdx.json`, `PROVENANCE.json` and `SHA256SUMS`, GHCR serves `v0.2.8`
+and `latest`, and a clean `pip install "gofile-tool[quickjs,crypto,mcp]==0.2.8"` reports `gft 0.2.8` /
+`gft-mcp 0.2.8` with `gft commands --count` at `75`. `Formula/gofile-tool.rb` points at that sdist's URL and
+checksum, and the busy-port fix answers in English and Vietnamese from the published wheel.
 
 ### Added
 
