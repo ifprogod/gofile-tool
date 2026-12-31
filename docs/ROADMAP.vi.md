@@ -150,6 +150,7 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
 | Bản phát hành `0.2.8` | Đã phát hành (2026-12-31) | `gft serve --mount` qua rclone với `--rclone-arg` và
   `--dry-run` in argv, lỗi cổng bận được báo là xung đột cổng thay vì lỗi filesystem, mục 3 hướng dẫn
   rclone, mục migration `0.2.7` → `0.2.8`, và phân tầng đóng góp với mười hai issue có phạm vi rõ |
+| Bản phát hành `0.2.9` | Chưa phát hành | `gft doctor --local` thêm kiểm tra `RCLONE` cho phụ thuộc của `serve --mount` ([#202](https://github.com/ifprogod/gofile-tool/issues/202) đã đóng); bảy lệnh frontend nêu rõ `--lang` và thoát `2` ở cả hai cách viết ([#207](https://github.com/ifprogod/gofile-tool/issues/207) đã đóng) |
 | `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
 

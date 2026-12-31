@@ -30,8 +30,11 @@ và body exception không bao giờ được xuất.
   Linux và macOS, cảnh báo ở nơi khác vì đường ghi vẫn cần descriptor POSIX, issue #94),
   `OUTPUT_DIRECTORY` (thư mục `--out` có tồn tại và ghi được; không thử ghi),
   `PROXY_CONFIGURATION` (chuỗi `--proxy` có phân tích thành `http`, `https`, `socks5` hoặc
-  `socks5h` với host và port hợp lệ; không kết nối) và `BROWSER_SANDBOX` (cảnh báo khi truyền
-  `--browser-no-sandbox`). Đó là nhãn, không phải mã lỗi.
+  `socks5h` với host và port hợp lệ; không kết nối), `BROWSER_SANDBOX` (cảnh báo khi truyền
+  `--browser-no-sandbox`), `TOKEN_PROVIDER` (engine QuickJS nhúng có import và chạy được thử nghiệm
+  không, tức có mint được website token mà không cần trình duyệt) và `RCLONE` (`rclone` có trên
+  `PATH` cho `gft serve --mount DIR` không; kiểm tra chỉ tra binary và báo có/không, không bao giờ
+  chạy nó). Đó là nhãn, không phải mã lỗi.
 - `--local` từ chối lệnh không phải `doctor`, một target, `--network-only`, `--export-token`,
   `--token-file`, `--token-stdin` và `--password-env` với `INVALID_INPUT`; credential môi
   trường bị bỏ qua. `--diagnostic-file` yêu cầu `--local`.

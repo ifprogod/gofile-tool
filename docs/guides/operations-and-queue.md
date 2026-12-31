@@ -30,8 +30,11 @@ are never exported.
   and macOS, a warning elsewhere because the write path still needs POSIX descriptors,
   issue #94), `OUTPUT_DIRECTORY` (is `--out` an existing writable directory; no write
   probe), `PROXY_CONFIGURATION` (does `--proxy` parse as `http`, `https`, `socks5`, or `socks5h`
-  with a valid host and port; no connection), and `BROWSER_SANDBOX` (warns when
-  `--browser-no-sandbox` was passed). They are labels, not error codes.
+  with a valid host and port; no connection), `BROWSER_SANDBOX` (warns when
+  `--browser-no-sandbox` was passed), `TOKEN_PROVIDER` (does the embedded QuickJS engine import and
+  evaluate, so a website token can be minted without a browser), and `RCLONE` (is `rclone` on
+  `PATH` for `gft serve --mount DIR`; the check looks the binary up and reports presence, it never
+  runs it). They are labels, not error codes.
 - `--local` rejects a non-`doctor` command, a target, `--network-only`, `--export-token`,
   `--token-file`, `--token-stdin`, and `--password-env` with `INVALID_INPUT`; environment
   credentials are ignored. `--diagnostic-file` requires `--local`.
