@@ -14,6 +14,7 @@ recorded; the link is the record, not a live pointer.
 |---|---|
 | `Eksess1/gofile-downloader` | `404` (2026-12-20) |
 | `Eltigani-web/getit` | `404` (2026-12-20) |
+| `JonathanHaas/popcorn-jawn` | `404` (2026-12-31) |
 | `Micky014/gofile` | `404` (2026-12-20) |
 | `ericcug/gofile-web` | `404` (2026-12-31) |
 | `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
@@ -23,13 +24,16 @@ recorded; the link is the record, not a live pointer.
 | `sumitvoid/gofile` | `404` (2026-12-31) |
 | `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-The `2026-12-31` run measured the whole page: of `431` external targets, `413` answered `200`, `8`
-were bot blocks (`npmjs.com` `403`, `429` rate limits, `crates.io` HTML `404` for automated
-clients) rather than missing pages, and the remaining `10` are the rows above. The `2026-12-20`
-run reported `414` of `432` answering `200` with `18` bot blocks. GitHub rate-limits a crawler
-that asks for hundreds of repositories at once, so a re-check that reports many `429`s is a
-throttled run, not a page of dead links; each of the four new rows was confirmed by hand with a
-browser User-Agent before it was recorded.
+The latest `2026-12-31` run measured the whole page: of `433` external targets, `413` answered `200`,
+`9` were bot blocks (`npmjs.com` `403`, `429` rate limits, `crates.io` HTML `404` for automated
+clients) rather than missing pages, and the remaining `11` are the rows above. The earlier
+`2026-12-31` run, taken before the last row was found, saw `431` targets and the same `413`
+answers, `8` bot blocks and `10` recorded rows. The `2026-12-20` run reported `414` of `432`
+answering `200` with `18` bot blocks. GitHub rate-limits a crawler that asks for hundreds of
+repositories at once, so a re-check that reports many `429`s is a throttled run, not a page of dead
+links; each of the five rows added after the snapshot was confirmed by hand with a browser
+User-Agent before it was recorded, and `JonathanHaas/popcorn-jawn` also answers `404` from the
+GitHub REST API, which no bot filter stands behind.
 
 ## Collection method
 

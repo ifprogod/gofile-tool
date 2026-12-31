@@ -3,7 +3,8 @@
 # Each URL here is already recorded as gone in the docs, with the date it was checked, so a
 # failing crawl would only repeat a known fact. `docs/ecosystem/gofile-projects.md` keeps the
 # 2026-12-15 snapshot rows and lists what disappeared under "Link rot after the snapshot"; the
-# 2026-12-31 re-check added four more, each recorded there with the date it was checked.
+# 2026-12-31 re-checks added five more, each recorded there with the date it was checked; the
+# last one was found by the crawl that ran after the 2026-12-31 docs deploy, not by a reader.
 #
 # An entry that starts resolving again is reported as `external.stale_ignores`, so this file
 # cannot rot silently: drop the line, then drop the matching row note in the snapshot page.
@@ -12,6 +13,7 @@
 
 https://github.com/Eksess1/gofile-downloader
 https://github.com/Eltigani-web/getit
+https://github.com/JonathanHaas/popcorn-jawn
 https://github.com/Micky014/gofile
 https://github.com/rdnkarchiver/gofile-client
 https://github.com/rdnkarchiver/gofile-dl
