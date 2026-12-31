@@ -3,8 +3,8 @@
 class GofileTool < Formula
   desc "Verified file-transfer CLI, Python SDK and MCP server for gofile.io"
   homepage "https://ifprogod.github.io/gofile-tool/"
-  url "https://files.pythonhosted.org/packages/c1/f7/dbeed09c9a51ebdc3d78785465192765781948fe4f690d5657a880a91f35/gofile_tool-0.2.7.tar.gz"
-  sha256 "2a72042d2cf5ad9c3dbff38fb773d70d27eb78a229e0643e0ac915f7489103dd"
+  url "https://files.pythonhosted.org/packages/1a/ae/c3863b49509b66ef25e8347167177973276a249bcc43d8cf8501a163c3bb/gofile_tool-0.2.8.tar.gz"
+  sha256 "f4fee562e1d08df72f18c054e383f0dbbb8569317767afb178e6bd341d251010"
   license "Apache-2.0"
   head "https://github.com/ifprogod/gofile-tool.git", branch: "main"
 

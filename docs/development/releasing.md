@@ -68,7 +68,31 @@ Publication is automated by `.github/workflows/release.yml` and needs no API tok
 
 PyPI versions are immutable: never attempt to overwrite an existing version; ship fixes as a new version and yank superseded releases only with maintainer approval.
 
-The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:v0.2.7` (the release tag, `v` included) and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
+### Verify the publication (do this, do not assume it)
+
+```bash
+# 1. PyPI holds the version, with the files you expect
+curl -sS https://pypi.org/pypi/gofile-tool/json | python -c "import json,sys; d=json.load(sys.stdin); \
+  print(d['info']['version']); [print(f['filename'], f['digests']['sha256']) for f in d['urls']]"
+
+# 2. The release carries the verified files
+gh release view "vX.Y.Z" --json assets --jq '.assets[].name'
+
+# 3. The container tag exists
+tok=$(curl -s "https://ghcr.io/token?scope=repository:ifprogod/gofile-tool:pull&service=ghcr.io" \
+  | python -c "import json,sys; print(json.load(sys.stdin)['token'])")
+curl -sS -H "Authorization: Bearer $tok" https://ghcr.io/v2/ifprogod/gofile-tool/tags/list
+
+# 4. The published wheel behaves — install it away from the checkout
+python -m venv /tmp/smoke && /tmp/smoke/bin/pip install "gofile-tool[quickjs,crypto,mcp]==X.Y.Z"
+/tmp/smoke/bin/gft --version && /tmp/smoke/bin/gft-mcp --version
+/tmp/smoke/bin/gft doctor --local --json && /tmp/smoke/bin/gft commands --count
+```
+
+A release is only "done" when those four checks pass; `Release` and `Publish container image` finishing green is
+necessary but not sufficient, because publication happens in a separate job from packaging.
+
+The container image follows the same tag (`docker-publish`), so `ghcr.io/ifprogod/gofile-tool:v0.2.8` (the release tag, `v` included) and `:latest` describe exactly the commit the wheel was built from. Publishing needs no stored registry secret: the job logs in with the workflow token, and no third-party action ever sees the credential. A `workflow_dispatch` run builds and smoke-tests the image but never pushes it, and the tag must match the package version before anything is built.
 
 ## 5. Continuous integration workflows
 

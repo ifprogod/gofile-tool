@@ -1,8 +1,8 @@
-# Tài liệu gofile-tool `0.2.8` (bản trên PyPI: `0.2.7`)
+# Tài liệu gofile-tool `0.2.8` (bản trên PyPI: `0.2.8`)
 
 [English README](https://github.com/ifprogod/gofile-tool/blob/main/README.md) · [README tiếng Việt](https://github.com/ifprogod/gofile-tool/blob/main/README.vi.md) · [Official Agent Skill](https://github.com/ifprogod/gofile-tool/blob/main/skills/gofile-tool/SKILL.md)
 
-Bộ tài liệu cho **`gofile-tool 0.2.8`** (`0.2.7` là bản PyPI gần nhất; `0.2.8` chưa phát hành): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http` / `sse` kế thừa), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), lịch sinh sẵn (`gft schedule-recipe`), daemon theo cấu hình (`gft daemon`), và các tiêu chuẩn bảo mật/kiểm chứng.
+Bộ tài liệu cho **`gofile-tool 0.2.8`** (`0.2.8` là bản PyPI gần nhất): cài đặt (bao gồm QuickJS thực thi script ~80 ms, không cần trình duyệt, Crypto AES-256-GCM, Browser và MCP), CLI hiệu năng cao (`gft` / `gofile-tool` / `gf`), Python SDK v3 (`Gofile` & `AsyncGofile`), MCP server (`gft-mcp`, `stdio` / `streamable-http` / `sse` kế thừa), Agent Skill tích hợp sẵn (`gft skill`), vận hành job quy mô 10 triệu file (SQLite WAL), đồng bộ hai chiều (`sync`), chống trùng phía xa (`dedup`), clone đám mây (`clone`), lịch sinh sẵn (`gft schedule-recipe`), daemon theo cấu hình (`gft daemon`), và các tiêu chuẩn bảo mật/kiểm chứng.
 
 ## Bắt đầu theo nhu cầu
 

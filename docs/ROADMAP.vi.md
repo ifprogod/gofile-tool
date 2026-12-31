@@ -14,7 +14,7 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 - CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
 - Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Bản `0.2.5` đã nâng mức tối thiểu toàn dự án lên `3.11+`.
-- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7`.
+- Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7` → `0.2.8`.
 
 ### Nâng cấp đã phát hành trong `0.2.5`
 
@@ -53,10 +53,9 @@ Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành tron
   scanner cặp EN/VI trong `tools/dev.py check`, journal chỉ-thuộc-chủ, dòng output
   `resumed:`, và lần đồng bộ tài liệu đầy đủ.
 
-### Chưa phát hành trên `main` sau `0.2.7` (đang chuẩn bị `0.2.8`)
+### Có trong `0.2.8` (2026-12-31)
 
-Không mục nào dưới đây đã phát hành: `0.2.7` vẫn là bản PyPI gần nhất, và phần này ghi lại những gì dòng `0.2.8`
-đã có. Không tuyên bố ngày phát hành.
+Đã phát hành ngày `2026-12-31`: tag `v0.2.8`, artifact PyPI và image container GHCR đều build từ cây này.
 
 - **`gft serve --mount DIR` (#199):** gateway WebDAV cục bộ có thể được mount thành thư mục qua `rclone mount`,
   kèm `--rclone-arg` cho cờ bổ sung và `--dry-run` in đúng argv. Cố ý là wrapper trên rclone chứ không viết FUSE
@@ -148,6 +147,9 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
 | Bản phát hành `0.2.5` | Đã phát hành (2026-12-21) | Gồm bản sửa lỗi symlink trên macOS, README và mô tả PyPI mới, tên tác giả `hieu`; là lần đầu phát hành qua Trusted Publishing |
 | Bản phát hành `0.2.6` | Đã phát hành (2026-12-25) | Nhật ký tiếp tục pack + tóm tắt nén wire, `gft reset-token`, `gft daemon` + `schedule-recipe`, chẩn đoán tier tài khoản, MCP bearer/progress/`sse`, cổng cặp tài liệu |
 | Bản phát hành `0.2.7` | Đã phát hành (2026-12-29) | `--stream-json` cho mọi lệnh chạy lâu, catalog message runtime tiếng Việt đầy đủ (602 tĩnh + 272 template), `gft state`/`gft history`/`gft webui`, MCP chỉ-đọc `gofile_search`/`gofile_links`, check `PLATFORM_SUPPORT`, `cleanup` dọn journal resume, lock `pack-upload` theo digest, phát hành image GHCR, đợt rà độ chính xác tài liệu thứ hai |
+| Bản phát hành `0.2.8` | Đã phát hành (2026-12-31) | `gft serve --mount` qua rclone với `--rclone-arg` và
+  `--dry-run` in argv, lỗi cổng bận được báo là xung đột cổng thay vì lỗi filesystem, mục 3 hướng dẫn
+  rclone, mục migration `0.2.7` → `0.2.8`, và phân tầng đóng góp với mười hai issue có phạm vi rõ |
 | `gft-mcp --version` | Xong — [#1](https://github.com/ifprogod/gofile-tool/issues/1) đã đóng | Cờ `--version` in `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` chạy được khi thiếu hard link | Xong — [#2](https://github.com/ifprogod/gofile-tool/issues/2) đã đóng | Fallback tạo file exclusive (`O_EXCL`) khi hệ thống cấm hard link |
 
