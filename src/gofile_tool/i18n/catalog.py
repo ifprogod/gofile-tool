@@ -530,6 +530,7 @@ CATALOG = {
     "Permission denied": "Không có quyền truy cập",
     "Expected a file but found a directory": "Cần một file nhưng nhận được thư mục",
     "Filesystem operation failed": "Thao tác filesystem thất bại",
+    "Address already in use: another process holds that port; pass --port 0 for an ephemeral port or choose a free port": "Địa chỉ đang bận: một tiến trình khác đang giữ cổng đó; truyền --port 0 để lấy cổng tạm hoặc chọn một cổng trống",
     "Invalid input": "Đầu vào không hợp lệ",
     "--value-file does not contain valid JSON": "--value-file không chứa JSON hợp lệ",
     # --- warnings ---

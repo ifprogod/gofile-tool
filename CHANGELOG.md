@@ -64,6 +64,15 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   `CONTRIBUTING.md` documents the `<id>+<login>@users.noreply.github.com` form plus `git config core.hooksPath
   .githooks`.
 
+### Fixed
+
+- **A taken port is no longer reported as a filesystem failure.** `gft serve`, `gft webui`, and `gft mcp` binding a
+  busy port raised `OSError(EADDRINUSE)`, which the CLI boundary mapped to `FILESYSTEM_ERROR: Filesystem operation
+  failed: Address already in use` with the suggestion "Check permissions, free space, and the destination path" —
+  wrong on every count for a port conflict. It now returns `INVALID_INPUT` with `Address already in use: another
+  process holds that port; pass --port 0 for an ephemeral port or choose a free port` (EN + VI), and the
+  troubleshooting guide documents the behaviour.
+
 ## 0.2.7 — 2026-12-29
 
 Published `2026-12-29`: tag `v0.2.7`, the PyPI artifact (Trusted Publishing) and the container

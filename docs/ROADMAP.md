@@ -113,7 +113,7 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   (`i18n/catalog.TEMPLATES`): an interpolated message is matched back onto its `{}` template and
   rendered in Vietnamese, so no call site has to change. `tools/quality/check_i18n_coverage.py`
   scans every message handed to an error constructor and fails when coverage drops below the
-  recorded floor — measured `607/607` static and `272/272` templated messages (`100%` both).
+  recorded floor — measured `608/608` static and `272/272` templated messages (`100%` both).
 - Still open from the #120 audit: #135, #136, and the rest of #94 — the Windows write paths need a
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
 - New follow-ups filed 2026-12-20 — **#153**, **#154**, and **#155** are all shipped; **#158**,

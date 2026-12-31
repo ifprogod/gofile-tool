@@ -82,6 +82,10 @@ gft doctor --network-only --network-strict --timeout 10 --json
 - On `DEADLINE`: the supervisor kills the worker process tree (SIGKILL per process group on POSIX, `taskkill /T /F` on Windows) and exits `4` with “process-tree termination may be incomplete”. Termination may not have finished, so **check remote state** or run `gft job-reconcile` before re-running mutations, and inspect `--export-token` files.
 - `BUSY` from a destination lock means another process is writing the same destination. Run `gft clean-locks [DIRECTORY] --json` to clear locks nobody holds; live locks are counted in `busy` and kept.
 - `SIGINT` returns `CANCELLED` (exit `130`). With `gft queue`, a running job is marked `interrupted` and needs `--resume`.
+- A taken port is refused before any Gofile call: `gft serve`, `gft webui`, and `gft mcp` all answer
+  `INVALID_INPUT` with `Address already in use` (exit `2`), and `--port 0` picks an ephemeral port instead.
+  Until `0.2.8` this reached the operator as `FILESYSTEM_ERROR: Filesystem operation failed: Address already in
+  use`, whose "check free space" advice was wrong for a port conflict.
 
 ## 6. Recovering inflight upload jobs, queues and locks
 

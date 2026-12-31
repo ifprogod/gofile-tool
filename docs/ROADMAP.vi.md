@@ -113,7 +113,7 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
   (`i18n/catalog.TEMPLATES`): message có nội suy được khớp ngược về template `{}` của nó và render
   sang tiếng Việt, nên không phải sửa bất kỳ chỗ gọi nào. `tools/quality/check_i18n_coverage.py`
   quét mọi message được truyền cho constructor lỗi và báo lỗi khi độ phủ tụt dưới mức đã ghi —
-  đo được `607/607` message tĩnh và `272/272` message template (`100%` cả hai).
+  đo được `608/608` message tĩnh và `272/272` message template (`100%` cả hai).
 - Còn mở từ audit #120: #135, #136 và phần còn lại của #94 — đường ghi trên Windows cần một job CI
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
 - Việc mới mở ngày 2026-12-20 — **#153**, **#154** và **#155** đều đã xong; **#158**, **#159**,

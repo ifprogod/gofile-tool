@@ -82,6 +82,10 @@ gft doctor --network-only --network-strict --timeout 10 --json
 - Khi chạm `DEADLINE`: supervisor giết cây tiến trình worker (SIGKILL theo process group trên POSIX, `taskkill /T /F` trên Windows) và trả exit `4` với thông điệp “process-tree termination may be incomplete”. Việc chấm dứt có thể chưa hoàn tất, nên **kiểm tra trạng thái từ xa** hoặc chạy `gft job-reconcile` trước khi chạy lại mutation, và kiểm tra file `--export-token`.
 - `BUSY` từ khóa đích nghĩa là một tiến trình khác đang ghi cùng đích. Chạy `gft clean-locks [DIRECTORY] --json` để dọn khóa không còn ai giữ; khóa còn hiệu lực được đếm trong `busy` và giữ nguyên.
 - `SIGINT` trả `CANCELLED` (exit `130`). Với `gft queue`, job đang chạy được đánh dấu `interrupted` và cần `--resume`.
+- Cổng đang bận bị từ chối trước mọi lời gọi Gofile: `gft serve`, `gft webui` và `gft mcp` đều trả
+  `INVALID_INPUT` kèm `Address already in use` (exit `2`), và `--port 0` sẽ chọn cổng tạm thay thế.
+  Trước `0.2.8`, lỗi này hiện ra với người vận hành dưới dạng `FILESYSTEM_ERROR: Filesystem operation failed:
+  Address already in use`, và lời khuyên "kiểm tra dung lượng trống" là sai với một xung đột cổng.
 
 ## 6. Phục hồi job upload (`inflight`), hàng đợi và dọn khóa
 

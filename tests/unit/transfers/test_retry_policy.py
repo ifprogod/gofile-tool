@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 from typing import Any
 
 import pytest
@@ -100,6 +101,17 @@ def test_cli_boundary_maps_requests_errors_to_network_error() -> None:
         mapped = _map_exception(exc)
         assert mapped.code == "NETWORK_ERROR" and mapped.retryable is True
     assert _map_exception(OSError("disk")).code == "FILESYSTEM_ERROR"
+
+
+def test_busy_port_is_not_reported_as_a_filesystem_failure() -> None:
+    """`serve`/`webui` binding a taken port must not answer "check free space"."""
+    from gofile_tool.cli.engine import _map_exception
+
+    busy = OSError(errno.EADDRINUSE, "Address already in use")
+    mapped = _map_exception(busy)
+    assert mapped.code == "INVALID_INPUT"
+    assert "Address already in use" in str(mapped)
+    assert "--port 0" in str(mapped)
 
 
 def test_guest_creation_replay_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:

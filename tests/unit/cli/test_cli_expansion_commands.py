@@ -165,7 +165,9 @@ def test_envelope_cli_default_output_and_errors(
 
 
 def test_webui_cli_bind_test() -> None:
-    envelope, code, _ = run(["webui", "--once", "--json"])
+    # `--port 0` keeps the test off a fixed port: a shared or CI host that already serves `8080`
+    # would otherwise turn a bind test into an `Address already in use` failure.
+    envelope, code, _ = run(["webui", "--once", "--port", "0", "--json"])
     assert code == 0 and envelope["data"]["bound"]
     assert "token=" in envelope["data"]["url"]
 

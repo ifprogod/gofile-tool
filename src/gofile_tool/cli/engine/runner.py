@@ -1,5 +1,6 @@
 """Command execution, exception mapping, and the process entry point."""
 
+import errno
 import os
 import tempfile
 from argparse import Namespace
@@ -157,6 +158,15 @@ def _map_exception(cause: Exception) -> GofileError:
         # `requests` exceptions subclass OSError; a read timeout is a network failure,
         # never a filesystem one.
         return GofileError("NETWORK_ERROR", network_failure_message(cause), retryable=True)
+    if isinstance(cause, OSError) and cause.errno == errno.EADDRINUSE:
+        # A taken port reaches here from the local listeners (`serve`, `webui`). It is not a
+        # filesystem failure and "check free space" would be the wrong advice, so name the cause
+        # and the fix instead.
+        return GofileError(
+            "INVALID_INPUT",
+            "Address already in use: another process holds that port; "
+            "pass --port 0 for an ephemeral port or choose a free port",
+        )
     if isinstance(cause, OSError):
         return GofileError(
             "FILESYSTEM_ERROR",
