@@ -46,4 +46,6 @@ from the [CLI reference](../reference/cli.md).
 - **Auth, tokens, multi-account pools** — [Upload guide](cli-upload.md)
 - **Agents and automation** — [MCP server](mcp.md) · [Automation contract](../reference/automation-contract.md)
 - **Python** — [SDK v3](python-sdk.md)
+- **Content as a local directory** — `gft serve --mount`: [rclone bridge](rclone.md)
+- **First-run problems, offline** — `gft doctor --local` (six checks, reads no credential): [Operations and queue](operations-and-queue.md)
 - **Stuck?** — [Troubleshooting](troubleshooting.md) · [FAQ](faq.md)

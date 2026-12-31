@@ -46,4 +46,6 @@ trước khi báo thành công; lỗi dùng exit code đã document trong
 - **Auth, token, pool đa tài khoản** — [Hướng dẫn upload](cli-upload.md)
 - **Agent và tự động hóa** — [Máy chủ MCP](mcp.md) · [Hợp đồng tự động hóa](../reference/automation-contract.md)
 - **Python** — [SDK v3](python-sdk.md)
+- **Nội dung như một thư mục cục bộ** — `gft serve --mount`: [Cầu nối rclone](rclone.md)
+- **Sự cố lần chạy đầu, không cần mạng** — `gft doctor --local` (sáu kiểm tra, không đọc credential): [Vận hành và hàng đợi](operations-and-queue.md)
 - **Kẹt?** — [Xử lý sự cố](troubleshooting.md) · [FAQ](faq.md)

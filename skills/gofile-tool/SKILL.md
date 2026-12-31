@@ -99,11 +99,14 @@ GFT_KEY="secret" gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 --ke
 gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --auth-mode quickjs
 gft serve FOLDER_UUID --protocol webdav --port 8081 --token-file ./acc1.token
 gft serve FOLDER_UUID --protocol s3 --bucket artifacts --port 9000 --token-file ./acc1.token
+gft serve FOLDER_UUID --protocol webdav --mount /mnt/gofile --token-file ./acc1.token --rclone-arg=--vfs-cache-mode=full --dry-run
 gft git-lfs FOLDER_UUID --lfs-mode config --json
 gft watch ./dataset --folder-id FOLDER_UUID --hash-cache ./.gft-hashes.sqlite --max-cycles 1 --token-file ./acc1.token --json
 gft lifecycle FOLDER_UUID --lifecycle-action audit --warn-days 7 --token-file ./acc1.token --json
 gft tui --once --token-file ./acc1.token
 ```
+
+`--mount DIR` starts that WebDAV gateway and hands the tree to `rclone mount :webdav:` in the foreground; it requires `--protocol webdav`, an absolute existing real directory, and `rclone` on `PATH` (`MOUNT_UNAVAILABLE` otherwise). `gft doctor --local` reports the `RCLONE` check without reading a credential. `--rclone-arg` is repeatable, and `--dry-run` returns the exact argv plus `rclone_path`, so a machine without rclone can still see the plan.
 
 ## 4. Bundled Helper Scripts
 
