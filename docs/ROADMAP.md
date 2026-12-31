@@ -113,9 +113,9 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 - **#170:** `gft mcp --list-tools` and `gft history --export FILE` (create-only JSON Lines export).
 - **#171:** `gft doctor --fix-plan`, `gft serve --bind-test`, and `gft env --diff FILE`.
 - **#172:** a bare `gft` prints the command overview, and failure hints fit the failure they explain.
-- **#173:** `tools/quality/check_links.py` plus `.github/workflows/check-links.yml` — an on-demand
-  crawl of the deployed documentation site (sitemap, pages, internal, and optional external targets)
-  that never gates a pull request or a deploy.
+- **#173:** `tools/quality/check_links.py` plus `.github/workflows/check-links.yml` — a crawl of the
+  deployed documentation site (sitemap, pages, internal, and optional external targets) that runs
+  on demand and weekly and never gates a pull request or a deploy.
 - **#174:** `tools/quality/link-ignore.txt` keeps links the docs already record as dead out of the
   crawl's failure list, reports them as documented, and names any that resolve again.
 - **#154:** `gft state` — read-only inventory of the local state a maintenance run would touch

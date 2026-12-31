@@ -112,9 +112,9 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
 - **#170:** `gft mcp --list-tools` và `gft history --export FILE` (export JSON Lines chỉ-tạo-mới).
 - **#171:** `gft doctor --fix-plan`, `gft serve --bind-test` và `gft env --diff FILE`.
 - **#172:** `gft` trần in bản tổng quan lệnh, và gợi ý khi lỗi khớp với chính lỗi đang giải thích.
-- **#173:** `tools/quality/check_links.py` cùng `.github/workflows/check-links.yml` — crawl theo yêu
-  cầu cho site tài liệu đã deploy (sitemap, các trang, đích nội bộ và đích ngoài tùy chọn), không bao
-  giờ chặn pull request hay deploy.
+- **#173:** `tools/quality/check_links.py` cùng `.github/workflows/check-links.yml` — crawl cho site
+  tài liệu đã deploy (sitemap, các trang, đích nội bộ và đích ngoài tùy chọn), chạy theo yêu cầu và
+  hằng tuần, không bao giờ chặn pull request hay deploy.
 - **#174:** `tools/quality/link-ignore.txt` giữ những link mà tài liệu đã ghi nhận là chết ra khỏi
   danh sách lỗi của crawl, báo chúng là documented, và nêu tên mục nào phân giải lại được.
 - **#154:** `gft state` — kiểm kê chỉ-đọc trạng thái cục bộ mà một lần bảo trì sẽ chạm tới

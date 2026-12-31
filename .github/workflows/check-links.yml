@@ -1,9 +1,10 @@
 name: Docs site link check
-# Manual-only, like the live API smoke: the crawl talks to the public docs site, so it never runs
-# on a pull request (a fork PR could point `--base` anywhere) and never gates a deploy. Run it
-# after a docs change reaches Pages, or on a slow cadence, to catch link rot and locale routes
-# that 404 — the class of defect that put 11 dead `/vi/go/<channel>/` URLs in front of search
-# engines.
+# Never on a pull request: the crawl talks to the public docs site, and a fork PR could point
+# `--base` anywhere. It never gates a deploy either. It runs in two situations instead — on
+# `workflow_dispatch`, right after a docs change reaches Pages, and on a weekly schedule, because
+# link rot arrives from the outside: a rename in someone else's repository, a moved release asset.
+# That is the class of defect that put 11 dead `/vi/go/<channel>/` URLs in front of search engines,
+# and nothing in this repository changes when it happens.
 #
 # The report separates what needs different reactions: a sitemap page that is not `200` is a
 # build/deploy problem, an internal 404 is a content problem (the report names the page that
@@ -26,6 +27,11 @@ on:
         description: "Maximum off-site targets to check, 0 = all"
         required: false
         default: "0"
+  # Mondays 04:00 UTC, two hours after the upstream smoke, so the two scheduled runs never
+  # overlap. The scheduled run always checks external targets: a link on someone else's host is
+  # the one thing a docs-only repository cannot verify by reading it.
+  schedule:
+    - cron: '0 4 * * 1'
 permissions:
   contents: read
 concurrency:
@@ -44,9 +50,11 @@ jobs:
         run: python tools/quality/check_links.py --plan --external
       - name: Crawl the deployed site
         env:
-          BASE: ${{ inputs.base }}
-          EXTERNAL: ${{ inputs.external }}
-          LIMIT: ${{ inputs.limit_external }}
+          # `inputs.*` is empty on a scheduled run, so each value falls back to the same default
+          # the dispatch form shows: the production base, external targets on, no external cap.
+          BASE: ${{ inputs.base || 'https://ifprogod.github.io/gofile-tool' }}
+          EXTERNAL: ${{ github.event_name == 'schedule' && 'true' || inputs.external }}
+          LIMIT: ${{ inputs.limit_external || '0' }}
         shell: bash
         run: |
           set -euo pipefail
