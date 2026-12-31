@@ -13,6 +13,7 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Upload files from the command line](https://ifprogod.github.io/gofile-tool/guides/cli-upload/)
 - [Downloads from the command line](https://ifprogod.github.io/gofile-tool/guides/downloads/)
 - [CLI workflows: sync, streaming, encrypted archives, backup](https://ifprogod.github.io/gofile-tool/guides/cli-workflows/)
+- [Cookbook: ten copy-paste recipes for backups, two-way sync, temporary shares, mounts and schedules](https://ifprogod.github.io/gofile-tool/guides/cookbook/)
 - [Offline operations, SQLite journals and the download queue](https://ifprogod.github.io/gofile-tool/guides/operations-and-queue/)
 - [Policy & guardrails (`gft.policy.toml`)](https://ifprogod.github.io/gofile-tool/guides/policy-and-guardrails/)
 - [FAQ](https://ifprogod.github.io/gofile-tool/guides/faq/)

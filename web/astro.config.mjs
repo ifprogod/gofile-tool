@@ -136,6 +136,7 @@ export default defineConfig({
             { slug: 'guides/downloads', translations: { vi: 'Tải xuống từ dòng lệnh' } },
             { slug: 'guides/policy-and-guardrails', translations: { vi: 'Chính sách & hàng rào' } },
             { slug: 'guides/cli-workflows', translations: { vi: 'Quy trình CLI' } },
+            { slug: 'guides/cookbook', translations: { vi: 'Sổ công thức' } },
             { slug: 'guides/faq', translations: { vi: 'Câu hỏi thường gặp' } },
             { slug: 'guides/mcp', translations: { vi: 'Máy chủ MCP' } },
             { slug: 'guides/python-sdk', translations: { vi: 'SDK Python' } },

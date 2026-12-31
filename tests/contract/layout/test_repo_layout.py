@@ -135,6 +135,8 @@ DOCS = (
     "docs/guides/cli-upload.vi.md",
     "docs/guides/cli-workflows.md",
     "docs/guides/cli-workflows.vi.md",
+    "docs/guides/cookbook.md",
+    "docs/guides/cookbook.vi.md",
     "docs/guides/downloads.md",
     "docs/guides/downloads.vi.md",
     "docs/guides/faq.md",

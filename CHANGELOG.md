@@ -32,6 +32,10 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   `gofile-tool==<version>` through `uvx`, maps `read_root`/`token`/`allow_network` to the launcher's own flags, and
   produces byte-identical archives for one tree. `--validate` runs `mcpb validate`.
 
+- **Cookbook (`docs/guides/cookbook.md` + `cookbook.vi.md`):** ten copy-paste recipes — one-way and two-way sync, temporary
+  shares, resumable downloads, WebDAV/S3 mounts via `gft serve`, encrypted archives, snapshot repositories, OS schedules
+  through `schedule-recipe`, offline queue drains, and a read-only MCP setup — each naming the guardrail that applies.
+
 ### Changed
 
 - **`web/public/llms.txt` mirror gate:** `tools/quality/check_docs.py` now fails when the committed copy differs from
