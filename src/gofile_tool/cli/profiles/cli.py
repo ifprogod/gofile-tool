@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Optional
 
+from gofile_tool.cli.option_policy import reject_frontend_lang
 from gofile_tool.cli.output import emit, empty_envelope
 from gofile_tool.cli.vocabulary import FRONTEND_NAMES, FrontendParser, frontend_command
 from gofile_tool.errors import GofileError
@@ -134,6 +135,7 @@ def dispatch(argv: Sequence[str]) -> Optional[int]:
         # `gft --json queue list …` is a natural spelling of the global flag; frontend
         # parsers accept it after the command name, so move it there.
         return dispatch([argv[1], "--json", *argv[2:]])
+    reject_frontend_lang(argv)
     if argv and argv[0] in ("commands", "examples"):
         from gofile_tool.cli.catalog import catalog_main
 

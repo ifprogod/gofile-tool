@@ -8,12 +8,30 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
+from gofile_tool.cli.vocabulary import frontend_command
 from gofile_tool.errors import GofileError
 
 # Commands routed to their own parsers before the shared parser is built.
-_OWN_PARSER_COMMANDS = frozenset(
-    {"check", "queue", "profile", "skill", "plugin", "mcp", "commands", "examples"}
+_FRONTENDS_WITHOUT_LANG = frozenset(
+    {"check", "queue", "profile", "skill", "plugin", "commands", "examples"}
 )
+_OWN_PARSER_COMMANDS = _FRONTENDS_WITHOUT_LANG | {"mcp"}
+
+
+def reject_frontend_lang(argv: Sequence[str]) -> None:
+    """Reject --lang before a frontend parser can mistake its value for an action."""
+    command = frontend_command(argv[0]) if argv else ""
+    if command not in _FRONTENDS_WITHOUT_LANG:
+        return
+    for arg in argv[1:]:
+        if arg == "--":
+            break
+        if arg == "--lang" or arg.startswith("--lang="):
+            raise GofileError(
+                "INVALID_INPUT",
+                f"gft {command} does not accept --lang. Run 'gft help {command}' for its options.",
+                suggestion=f"gft help {command}",
+            )
 
 
 def reject_unused_options(
