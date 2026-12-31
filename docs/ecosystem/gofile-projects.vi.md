@@ -14,6 +14,7 @@ như đã ghi; link là bản ghi chứ không phải con trỏ sống.
 |---|---|
 | `Eksess1/gofile-downloader` | `404` (2026-12-20) |
 | `Eltigani-web/getit` | `404` (2026-12-20) |
+| `JonathanHaas/popcorn-jawn` | `404` (2026-12-31) |
 | `Micky014/gofile` | `404` (2026-12-20) |
 | `ericcug/gofile-web` | `404` (2026-12-31) |
 | `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
@@ -23,12 +24,15 @@ như đã ghi; link là bản ghi chứ không phải con trỏ sống.
 | `sumitvoid/gofile` | `404` (2026-12-31) |
 | `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-Lần chạy `2026-12-31` đo cả trang: trong `431` đích ngoài, `413` trả `200`, `8` là chặn bot
-(`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404` trên HTML cho client tự động)
-chứ không phải trang đã mất, và `10` còn lại là các dòng ở trên. Lần chạy `2026-12-20` báo `414`
-trên `432` trả `200` với `18` chặn bot. GitHub giới hạn tần suất khi bị hỏi hàng trăm repo một
-lượt, nên một lần kiểm tra trả nhiều `429` là lần bị chặn, không phải cả trang link chết; bốn dòng
-mới đều được xác nhận tay bằng User-Agent trình duyệt trước khi ghi vào đây.
+Lần chạy `2026-12-31` gần nhất đo cả trang: trong `433` đích ngoài, `413` trả `200`, `9` là chặn
+bot (`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404` trên HTML cho client tự
+động) chứ không phải trang đã mất, và `11` còn lại là các dòng ở trên. Lần chạy `2026-12-31` trước
+đó, khi chưa phát hiện dòng cuối, thấy `431` đích với cùng `413` câu trả lời, `8` chặn bot và `10`
+dòng đã ghi. Lần chạy `2026-12-20` báo `414` trên `432` trả `200` với `18` chặn bot. GitHub giới
+hạn tần suất khi bị hỏi hàng trăm repo một lượt, nên một lần kiểm tra trả nhiều `429` là lần bị
+chặn, không phải cả trang link chết; năm dòng thêm sau ảnh chụp đều được xác nhận tay bằng
+User-Agent trình duyệt trước khi ghi vào đây, và `JonathanHaas/popcorn-jawn` còn trả `404` từ REST
+API của GitHub, thứ mà không bộ lọc bot nào đứng sau.
 
 ## Cách thu thập
 
