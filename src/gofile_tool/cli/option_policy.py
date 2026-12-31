@@ -15,6 +15,8 @@ from gofile_tool.errors import GofileError
 _FRONTENDS_WITHOUT_LANG = frozenset(
     {"check", "queue", "profile", "skill", "plugin", "commands", "examples"}
 )
+# `mcp` has its own parser as well, but it stays out of the `--lang` guard on purpose: that
+# parser is argparse and already names the flag (`unrecognized arguments: --lang vi`).
 _OWN_PARSER_COMMANDS = _FRONTENDS_WITHOUT_LANG | {"mcp"}
 
 
