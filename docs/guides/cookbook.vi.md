@@ -103,6 +103,6 @@ Lệnh này mở MCP server trên stdio với sáu tool và **không** có khả
 
 ## Nên biết thêm
 
-- Mọi lệnh đều nhận `--json` cho envelope có version và `--lang vi` cho message tiếng Việt.
+- Mọi lệnh đều nhận `--json` cho envelope có version, và `--lang vi` (hoặc `GFT_LANG=vi`) bản địa hóa message cho mọi lệnh có nhận cờ toàn cục. Bảy lệnh frontend (`check`, `queue`, `profile`, `skill`, `plugin`, `commands`, `examples`) nêu rõ cờ này không được hỗ trợ và thoát `2` thay vì lặng lẽ bỏ qua.
 - `gft tui` là trình duyệt hai khung trên terminal kèm dashboard quota; `gft webui --root DIR` mở web console cục bộ chỉ đọc cho các journal trong `DIR`.
 - `gft doctor --local --fix-plan` là lệnh đầu tiên nên chạy khi có gì đó sai, và `gft support-bundle` gom đúng những dữ kiện đó vào một file cho bug report.

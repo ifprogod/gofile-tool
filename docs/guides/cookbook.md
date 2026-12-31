@@ -103,6 +103,6 @@ That starts the MCP server on stdio with six tools and **no** write capability: 
 
 ## Also worth knowing
 
-- Every command accepts `--json` for a versioned envelope and `--lang vi` for Vietnamese messages.
+- Every command accepts `--json` for a versioned envelope, and `--lang vi` (or `GFT_LANG=vi`) localizes messages for every command that takes the global flag. The seven frontend commands (`check`, `queue`, `profile`, `skill`, `plugin`, `commands`, `examples`) name it as unsupported and exit `2` instead of ignoring it.
 - `gft tui` is a dual-pane terminal explorer with a quota dashboard; `gft webui --root DIR` serves a read-only local web console for the journals in `DIR`.
 - `gft doctor --local --fix-plan` is the first command to run when something looks wrong, and `gft support-bundle` collects the same facts into one file for a bug report.

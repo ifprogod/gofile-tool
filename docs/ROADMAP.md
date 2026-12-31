@@ -151,6 +151,7 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 | Release `0.2.8` | Released (2026-12-31) | `gft serve --mount` through rclone with `--rclone-arg` and a
   `--dry-run` argv plan, busy-port errors reported as a port conflict instead of a filesystem failure,
   rclone guide §3, migration entry `0.2.7` → `0.2.8`, and contribution tiers with twelve scoped issues |
+| Release `0.2.9` | Unreleased | `gft doctor --local` adds an `RCLONE` check for the `serve --mount` dependency ([#202](https://github.com/ifprogod/gofile-tool/issues/202) closed); the seven frontend commands name `--lang` and exit `2` in both spellings ([#207](https://github.com/ifprogod/gofile-tool/issues/207) closed) |
 | `gft-mcp --version` | Done — [#1](https://github.com/ifprogod/gofile-tool/issues/1) closed | `--version` prints `gft-mcp {version}` (`integrations/mcp/launcher.py`) |
 | `tools/quality/reproducible_sdist.py` when hard links are missing | Done — [#2](https://github.com/ifprogod/gofile-tool/issues/2) closed | Falls back to an exclusive (`O_EXCL`) copy when hard links are denied |
 

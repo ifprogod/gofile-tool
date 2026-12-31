@@ -1,5 +1,7 @@
 # Hướng dẫn: Gofile trong pipeline CI/CD và upload cho AI agent bằng `gft`
 
+> **Bản nháp chỉ nằm trong repo.** `web/scripts/lib/links.mjs` loại `docs/blog/` và `docs/tutorials/` khỏi site đã phát hành, nên cả sidebar lẫn `llms.txt` đều không trỏ tới trang này. Các cổng tài liệu vẫn quét nó: hãy giữ lệnh, cờ và giới hạn cho đúng, và chuyển thành hướng dẫn (một trang trong `docs/guides/` cộng mục sidebar trong `web/astro.config.mjs`) khi sẵn sàng phát hành.
+
 Hai tích hợp thực tế: (1) đưa artifact build lên Gofile từ pipeline CI với
 exit code deterministic, và (2) cho phép AI agent upload qua server `gft-mcp`
 với quyền bị giới hạn phạm vi.
@@ -40,8 +42,11 @@ của `ps`.
 gft doctor --local --json
 ```
 
-`doctor --local` kiểm tra cấu hình và file token ngoại tuyến — một cổng rẻ
-biến "lỗi bí ẩn lúc upload" thành một check có tên.
+`doctor --local` là preflight ngoại tuyến: nó báo nền tảng, thư mục đầu ra, dạng
+proxy, sandbox trình duyệt, token provider QuickJS và việc `rclone` có trên `PATH`
+hay không, nhờ vậy "lỗi bí ẩn lúc upload" thành một check có tên. Nó cố ý từ chối
+`--token-file` và không đọc credential nào, nên hãy coi đây là cổng cấu hình và để
+bước upload chứng minh token.
 
 ### Bước 4: upload artifact như một job
 
@@ -113,9 +118,9 @@ jobs:
 
 ## Phần 2 — Upload cho AI agent với `gft-mcp`
 
-`gft-mcp` là entrypoint riêng (không có lệnh `gft mcp`), nói chuẩn MCP qua
-`stdio`, `streamable-http` hoặc `sse` legacy. Xem [hướng dẫn MCP](../guides/mcp.vi.md) để
-biết danh sách công cụ đầy đủ.
+`gft-mcp` là entrypoint riêng, nói chuẩn MCP qua `stdio`, `streamable-http` hoặc
+`sse` legacy; `gft mcp` chạy đúng server đó từ file thực thi chính và chuyển nguyên
+mọi tham số. Xem [hướng dẫn MCP](../guides/mcp.vi.md) để biết danh sách công cụ đầy đủ.
 
 ### Bước 1: cài extra MCP
 
@@ -149,7 +154,10 @@ Cấu hình kiểu Claude Desktop / Claude Code (đường dẫn do bạn đặt
 - **Công cụ local trước.** `gofile_plan_upload` và `gofile_job_status` luôn
   bật và không đụng mạng — agent có thể lập kế hoạch trước khi hành động.
 - **Phạm vi tường minh.** Công cụ remote chỉ đăng ký khi có cờ `--allow-*`
-  tương ứng *và* `GOFILE_TOKEN` trong môi trường của server. Bắt đầu hẹp;
+  tương ứng *và* `GOFILE_TOKEN` trong môi trường của server. `gofile_upload` là
+  trường hợp chặt nhất: nó cần thêm `--allow-upload --upload-folder-id UUID` bên
+  cạnh cờ mạng và tài khoản, nên cấu hình trên lập kế hoạch và theo dõi được một
+  lượt upload nhưng không tự chạy được. Bắt đầu hẹp;
   mở rộng có chủ đích.
 - **Filesystem có gốc.** `--read-root` / `--download-root` giới hạn những gì
   agent thấy và ghi — không truy cập home directory mặc định.
