@@ -112,6 +112,14 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
             elif url.fragment and destination.suffix.lower() == ".md":
                 if unquote(url.fragment) not in _anchors(destination.read_text(encoding="utf-8")):
                     issues.append(f"{label}: missing local anchor: {target}")
+    # `web/scripts/sync-docs.mjs` copies these machine-readable files from
+    # `docs/` into `web/public/` at build time, so a committed mirror that has
+    # drifted ships stale bytes until the next build. Keep them byte-identical.
+    for name in ("llms.txt", "robots.txt"):
+        source = root / "docs" / name
+        mirror = root / "web" / "public" / name
+        if source.is_file() and mirror.is_file() and source.read_bytes() != mirror.read_bytes():
+            issues.append(f"web/public/{name}: stale copy of docs/{name}")
     return {
         "files": len(files),
         "blocks": blocks,

@@ -13,6 +13,9 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Changed
 
+- **`web/public/llms.txt` mirror gate:** `tools/quality/check_docs.py` now fails when the committed copy differs from
+  `docs/llms.txt` or `docs/robots.txt`. The site build copies both files into `web/public/` (`web/scripts/sync-docs.mjs`),
+  so a stale mirror shipped old bytes until the next build; the copy in this commit was 12 lines behind and is resynced.
 - **`.githooks/commit-msg`:** a repository-shipped local hook rejects the legacy
   `<login>@users.noreply.github.com` author address, which GitHub resolves to whoever owns that login, and
   `CONTRIBUTING.md` documents the `<id>+<login>@users.noreply.github.com` form plus `git config core.hooksPath
