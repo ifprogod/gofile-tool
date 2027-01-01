@@ -14,12 +14,15 @@ from tools.quality.check_doc_parity import (
     compare_commands,
     compare_preamble,
     compare_sections,
+    compare_skeletons,
     discover_pairs,
     main,
     normalize_claim,
     read_claims,
     read_commands,
+    read_preamble_claims,
     read_sections,
+    read_skeleton,
     read_toc,
     slugify,
 )
@@ -117,6 +120,53 @@ def test_units_are_trimmed_by_the_claim_extractor() -> None:
 def test_read_claims_ignores_fenced_samples_and_identifiers() -> None:
     text = "Text `2,0` and `10,000`\n```bash\ngft --workers 1..1024\n```\nname alx7 here\n"
     assert read_claims(text) == {"2.0", "10000"}
+
+
+def test_read_skeleton_counts_headings_blocks_rows_and_items() -> None:
+    text = (
+        "# Title\n"
+        "## 1. Alpha\n"
+        "```bash\n"
+        "gft version\n"
+        "```\n"
+        "### Sub\n"
+        "- one\n"
+        "* two\n"
+        "| a | b |\n"
+        "|---|---|\n"
+    )
+    skeleton = read_skeleton(text)
+    assert skeleton.levels == (1, 2, 3)
+    assert skeleton.fences == 1
+    assert skeleton.table_rows == 1
+    assert skeleton.bullets == 2
+
+
+def test_a_missing_section_changes_the_heading_sequence() -> None:
+    english = read_skeleton("## 1. Alpha\n### One\n## 2. Beta\n")
+    vietnamese = read_skeleton("## 1. Alpha\n## 2. Beta\n")
+    problems = compare_skeletons("a.md / a.vi.md", english, vietnamese)
+    assert problems == ["a.md / a.vi.md: heading levels differ (English='232', Vietnamese='22')"]
+
+
+def test_prose_turned_into_a_list_is_reported() -> None:
+    english = read_skeleton("## 1. Alpha\nPlain sentence.\n## 2. Beta\n")
+    vietnamese = read_skeleton("## 1. Alpha\n- Bullet one\n- Bullet two\n## 2. Beta\n")
+    problems = compare_skeletons("a.md / a.vi.md", english, vietnamese)
+    assert problems == ["a.md / a.vi.md: list-item count differs (English=0, Vietnamese=2)"]
+
+
+def test_a_section_that_drops_its_list_items_is_reported() -> None:
+    english = read_sections("## 1. Alpha\n- one\n- two\n")
+    vietnamese = read_sections("## 1. Alpha\n- một\n")
+    assert compare_sections(english, vietnamese) == [
+        "§1: list-item count differs (English=2, Vietnamese=1)"
+    ]
+
+
+def test_preamble_claims_stop_at_the_first_numbered_section() -> None:
+    text = "Quota `100 GB`.\n\n```bash\necho 4242\n```\n\n## 1. Alpha\n`344` modules\n"
+    assert read_preamble_claims(text) == {"100"}
 
 
 def test_read_sections_ignores_fenced_markdown_and_counts_structure() -> None:
@@ -224,13 +274,24 @@ def test_discover_pairs_collects_the_readme_and_docs_pairs(tmp_path: Path) -> No
     assert names == [("README.md", True), ("docs/guides/quickstart.md", False)]
 
 
-def test_docs_pair_compares_numbers_only(tmp_path: Path) -> None:
+def test_docs_pair_reports_an_extra_section(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "limits.md").write_text(GUIDE_EN, encoding="utf-8")
     (docs / "limits.vi.md").write_text(GUIDE_EN + "\n## Extra\n\n### Section\n", encoding="utf-8")
     problems = check_pair(docs / "limits.md", docs / "limits.vi.md", structured=False)
-    assert problems == []
+    assert any("heading levels differ" in problem for problem in problems)
+    assert any("list-item count" not in problem for problem in problems)
+
+
+def test_docs_pair_with_matching_skeletons_passes(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    body_en = "## 1. Width\n\n- one\n- two\n\n| a | b |\n|---|---|\n| `1` | `2` |\n"
+    body_vi = "## 1. Độ rộng\n\n- một\n- hai\n\n| a | b |\n|---|---|\n| `1` | `2` |\n"
+    (docs / "limits.md").write_text("# Limits\n\n" + body_en, encoding="utf-8")
+    (docs / "limits.vi.md").write_text("# Giới hạn\n\n" + body_vi, encoding="utf-8")
+    assert check_pair(docs / "limits.md", docs / "limits.vi.md") == []
 
 
 def test_docs_pair_reports_a_stale_figure(tmp_path: Path) -> None:
@@ -269,7 +330,10 @@ def test_main_json_report_lists_scopes(tmp_path: Path, capsys: pytest.CaptureFix
     assert main(["--root", str(tmp_path), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["problems"] == []
-    assert [entry["scope"] for entry in report["pairs"]] == ["structure+numbers", "numbers"]
+    assert [entry["scope"] for entry in report["pairs"]] == [
+        "structure+numbers+toc",
+        "structure+numbers",
+    ]
 
 
 def test_gate_runs_inside_the_standard_docs_task() -> None:

@@ -832,8 +832,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.718` test
-  trong `345` module test** (`3.713` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
+- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.724` test
+  trong `345` module test** (`3.719` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
   tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
   checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
   module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.
@@ -847,12 +847,13 @@ python tools/dev.py check                                    # toàn bộ qualit
   ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94)): mã nguồn dùng
   descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được trên Windows.
   Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
-- `tools/quality/check_doc_parity.py` chạy trong task `docs` và so khớp cả `38` cặp tài liệu. Cặp
-  `README.md`/`README.vi.md` giữ hợp đồng chặt: cùng số thứ tự mục, cùng khung mục con, cùng số khối
-  code và số hàng bảng, và cùng số liệu theo từng mục. Mọi cặp khác dưới `docs/` chỉ so khớp số liệu
-  — số test, số module và package, số lệnh trong catalogue, version, các giới hạn, số đo và ngày. Cả
-  hai phạm vi đều yêu cầu mọi lệnh `gft` trong ví dụ phải có ở cả hai file: phần comment được dịch,
-  còn câu lệnh thì không. Chỉ khác biệt về phân nhóm chữ số theo locale (`10,000` với `10.000`), dấu thập phân (`2.0` với
+- `tools/quality/check_doc_parity.py` chạy trong task `docs` và so khớp cả `38` cặp tài liệu ở ba
+  tầng. Mọi cặp phải có cùng chuỗi cấp tiêu đề và cùng số khối code, số hàng bảng và số mục danh
+  sách; khi cả hai file đánh số mục, mỗi mục đánh số còn phải có cùng số `###`/`####`, cùng số khối và
+  cùng số liệu, nên một con số cũ không thể nấp bằng cách trôi từ mục này sang mục khác. Cặp
+  `README.md`/`README.vi.md` giữ thêm một hợp đồng: mục lục phải liệt kê đủ mọi mục với anchor khớp
+  slug tiêu đề. Cả hai phạm vi đều yêu cầu mọi lệnh `gft` trong ví dụ phải có ở cả hai file: phần
+  comment được dịch, còn câu lệnh thì không. Chỉ khác biệt về phân nhóm chữ số theo locale (`10,000` với `10.000`), dấu thập phân (`2.0` với
   `2,0`) và cách viết đơn vị (`7200s` với `7200 s`) được coi là tương đương.
 
 ```bash

@@ -85,6 +85,7 @@ gft job-reconcile --job-dir ./photos.job --apply --auth-mode quickjs --token-fil
 - `--journal-backend {json,sqlite}`: `json` (`state.part.json`, `<=512 MiB`) hoặc `sqlite` (`state.sqlite3`, giao dịch WAL tăng dần O(1)).
 - `job-status`: giải mã toàn bộ snapshot (`directories`, `files`, `inflight`); `--summary` báo `directory_count`, `file_count`, số theo trạng thái (`states`) và `inflight` không materialize row file (backend SQLite trả lời bằng truy vấn tổng hợp).
 - `job-reconcile` (`reconcile`): phân giải record `inflight` không chắc với metadata thư mục từ xa (`<=1.000.000` trang) và ghi backup có timestamp trước `--apply`.
+- `history`: mở mọi `state.sqlite3` (SQLite `mode=ro`) và `state.part.json` bên dưới `--root` (mặc định `.`, độ sâu `4`, bỏ qua thư mục vendor và symlink) rồi trả về các dòng có `size`/`sha256`/`md5` khớp, journal mới nhất trước. Truyền `FILE` sẽ hash file đó một lần và truy vấn bằng size cùng cả hai digest, nên câu hỏi quen thuộc — "file này đã upload chưa?" — không cần tự lo digest. Journal hỏng, bị khóa hoặc lạ được báo trong `journals_skipped` kèm lý do thay vì làm hỏng truy vấn.
 
 ## 6. Kiểm tra, chống trùng, Cloud Clone, quản lý owner & Skill
 

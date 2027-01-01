@@ -108,7 +108,7 @@ gft upload ./report.pdf --folder-id FOLDER_ID --replace --json
 
 | Nhu cầu | Lệnh |
 |---|---|
-| Một file cực lớn, 0 byte đĩa tạm, parity Reed–Solomon tùy chọn | `gft pack-upload FILE --parity-shards 4` |
+| Một file cực lớn, không dùng đĩa tạm, parity Reed–Solomon tùy chọn | `gft pack-upload FILE --parity-shards 4` |
 | Stream thẳng từ pipe | `gft stream-upload` |
 | cả thư mục thành `.tar.gz` / `.tar.zst` mã hóa | `gft archive-upload DIR --key-env GFT_KEY` |
 | Giữ thư mục cục bộ luôn đồng bộ | `gft sync SOURCE --folder-id FOLDER_ID` |

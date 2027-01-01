@@ -13,6 +13,18 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **The structural contract now covers every pair, not just the README:** `check_doc_parity.py`
+  compares the heading sequence and the fenced code-block, table-row and list-item counts of all
+  `38` English/Vietnamese pairs, and for the `27` pairs whose sections are numbered it compares each
+  numbered section separately — `###`/`####` count, block counts and numeric claims. A figure that
+  drifts from one section into another now fails even when the whole-file figure sets still agree.
+  The `README.md`/`README.vi.md` pair keeps its table-of-contents contract. Three pairs failed the
+  wider scope and were aligned: `docs/guides/cli-workflows.vi.md` turned the English `Control`
+  table into six bullets (and split one `repo` bullet in two), `docs/reference/cli.vi.md` never
+  gained the `history` bullet the English page has, and `docs/guides/cli-upload.vi.md` wrote
+  "0 byte đĩa tạm" where the English page says "zero temp disk". Per-section comparison also caught
+  three missing figures: the `200.000` PBKDF2 iterations in `cli-workflows.vi.md`, and the profile
+  `0600`/sample-profile facts that the Vietnamese page had but the English page had dropped.
 - **The pairs must also run the same examples:** both scopes now compare every example `gft`
   command line — leading `VAR=...` assignments and trailing comments stripped — and fail when one
   file shows a command the other does not. Translating the comment is expected; changing the
