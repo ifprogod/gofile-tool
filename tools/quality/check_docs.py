@@ -1,4 +1,16 @@
-"""Offline Markdown targets, anchors and Python/JSON syntax; not live validation."""
+"""Offline Markdown targets, anchors and Python/JSON syntax; not live validation.
+
+The gate reads every Markdown file in the repository and checks what a reader would hit first:
+an internal link that points at a missing file, an anchor that no heading provides, a fenced
+Bash block that does not parse, a `gft` invocation the real parser would reject, a Python or JSON
+sample that does not compile. The primitives live in `tools/quality/doc_rules.py`.
+
+It never opens a socket: a link to an external host is syntax-checked and left alone, and the
+deployed-site crawl (`check_links.py`) is what fetches targets. `--root` points the gate at
+another checkout, which is how the contract tests exercise it against fixture trees.
+
+Exit codes: `0` clean, `1` at least one violation, printed with `path:line` and the reason.
+"""
 
 from __future__ import annotations
 
@@ -134,7 +146,10 @@ def check(root: Path, *, bash_syntax: bool = False) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
     result = check(args.root, bash_syntax=True)

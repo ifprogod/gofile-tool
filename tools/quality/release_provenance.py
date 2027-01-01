@@ -1,4 +1,17 @@
-"""Create and verify local unsigned release provenance; never publish or attest."""
+"""Create and verify local unsigned release provenance; never publish or attest.
+
+The document lists each artifact with its SHA-256, byte length and type, plus the commit and the
+build command that produced it, so a reader can tell whether two files came from the same build.
+`--verify` re-hashes the artifacts and compares them with a document already on disk, which is
+the half that catches a swapped file.
+
+Nothing here signs anything. It writes a local JSON record, needs no credential, contacts no
+service, and cannot publish: PyPI provenance comes from Trusted Publishing in `release.yml`, and
+this file only makes a local build auditable.
+
+Exit codes: `0` written or verified, `1` verification failed, a requested commit is missing, or
+the artifact directory has no distributions.
+"""
 
 from __future__ import annotations
 
@@ -66,7 +79,10 @@ def verify_manifest(path: Path, artifacts: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--artifacts", type=Path, required=True)
     parser.add_argument("--commit")
     parser.add_argument("--build-command", default="python -m build --no-isolation")

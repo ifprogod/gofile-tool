@@ -101,7 +101,10 @@ def check_archive(path: Path, *, max_bytes: int = 20 * 1024 * 1024) -> dict[str,
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--artifacts", type=Path, default=Path("dist"))
     parser.add_argument("--max-mib", type=int, default=20)
     args = parser.parse_args(argv)

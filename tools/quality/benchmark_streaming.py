@@ -146,7 +146,10 @@ def run(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--bytes", type=int, default=2 * 1024**3 + 1)
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--segments", type=int, default=1, help="HTTP Range segments (1..128)")

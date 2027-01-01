@@ -180,7 +180,10 @@ async def _one_run(
 
 def _parser() -> argparse.ArgumentParser:
     """Build the bounded benchmark argument parser."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--files", type=_positive_int, default=DEFAULT_FILES)
     parser.add_argument("--file-bytes", type=_non_negative_int, default=DEFAULT_FILE_BYTES)
     parser.add_argument("--repetitions", type=_positive_int, default=7)

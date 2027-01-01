@@ -19,8 +19,10 @@ which projects disappeared — belongs in `--ignore-file` (`tools/quality/link-i
 crawl still fetches it, reports it as ignored, and flags an entry that resolves again so the
 list does not rot in the other direction.
 
-`.github/workflows/check-links.yml` runs this on `workflow_dispatch`; add it to a schedule only
-when a maintained site cadence exists.
+`.github/workflows/check-links.yml` runs this on `workflow_dispatch` and on a weekly schedule
+(Mondays 04:00 UTC) with external targets on. The schedule exists because the rot it catches
+arrives from outside this repository: nothing here changes when an upstream repository is
+renamed, so a crawler that only runs when someone remembers is the same as no crawler.
 """
 
 import argparse
@@ -487,7 +489,10 @@ def _summary_lines(report: dict[str, Any]) -> list[str]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the crawl and return `0` (clean), `1` (broken), or `6` (unreachable site)."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--base", default=DEFAULT_BASE, help="site base URL to crawl")
     parser.add_argument("--external", action="store_true", help="also check off-site targets")
     parser.add_argument(

@@ -67,7 +67,10 @@ def commands(task: str) -> tuple[tuple[str, ...], ...]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("task", choices=(*TASKS, "check", "build"))
     parser.add_argument(
         "--dry-run", action="store_true", help="print commands without running them"
