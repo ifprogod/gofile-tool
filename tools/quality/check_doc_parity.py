@@ -4,17 +4,25 @@ Every page ships twice: ``X.md`` in English and ``X.vi.md`` in Vietnamese. A
 translation may phrase things differently, but it must never describe a
 different product, so this gate compares what both files *claim*.
 
-Two scopes:
+Every pair is compared on three levels, because a translation may rephrase but
+never reshape:
 
-* **The README pair (`README.md` / `README.vi.md`) is structured.** Both files
-  must carry the same numbered ``##`` sections in the same order, the same
-  ``###``/``####`` skeleton, the same number of fenced code blocks and table
-  data rows per section, and the same numeric claims per section. Each table of
-  contents must also list every section with an anchor that matches the heading
-  slug, so a renamed section cannot leave a dead link behind.
-* **Every other pair under ``docs/`` is numeric.** A whole-file comparison of
-  the numbers each page quotes — test counts, module and package counts,
-  catalogue sizes, versions, limits, measurements, dates.
+* **Skeleton.** The two files must carry the same sequence of heading levels,
+  the same number of fenced code blocks, the same number of table data rows, and
+  the same number of list items. A section that exists in one language and not
+  the other changes that sequence, and prose that was turned into a bulleted list
+  changes the last count.
+* **Sections.** When both files number their ``##`` sections, the numbers must
+  match in the same order, and each section must carry the same ``###``/``####``
+  count, the same code-block, table-row and list-item counts, and the same
+  numeric claims. A figure that drifts out of section 20 into section 21 is a
+  problem even when the file-level figure sets still agree.
+* **Numbers.** Whatever sits before the first numbered section is compared as a
+  whole; a page without numbered sections is compared as a whole throughout.
+
+The README pair additionally checks its table of contents: every numbered
+section must be listed, with an anchor that matches the heading slug, so a
+renamed section cannot leave a dead link behind.
 
 Numeric comparison normalises the two ways the same claim is written in the two
 locales before comparing: digit grouping (``10,000`` == ``10.000``) and the
@@ -58,6 +66,8 @@ _NUMBER = re.compile(r"(?<![A-Za-z_.\d])(\d[\d.,]*)(?!\d)")
 _SECTION = re.compile(r"^## (\d+)\. (.+)$")
 _TOC_ENTRY = re.compile(r"^(\d+)\. \[(.+)\]\(#(.+)\)$")
 _TABLE_SEPARATOR = re.compile(r"^\|[\s:|-]+\|$")
+_HEADING = re.compile(r"^(#{1,6}) ")
+_BULLET = re.compile(r"^\s*[-*] ")
 _FENCE = re.compile(r"^(```|~~~)")
 
 
@@ -89,6 +99,20 @@ def read_claims(text: str) -> set[str]:
     return claims
 
 
+def read_preamble_claims(text: str) -> set[str]:
+    """Return numeric claims from before the first numbered ``##`` section."""
+    preamble: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if not in_fence and _SECTION.match(line):
+            break
+        preamble.append("" if in_fence else line)
+    return read_claims("\n".join(preamble))
+
+
 _COMMAND_PREFIX = re.compile(r"^(?:[A-Z_][A-Z0-9_]*=\S+\s+)+")
 
 
@@ -103,6 +127,69 @@ def read_commands(text: str) -> set[str]:
     return commands
 
 
+@dataclass(frozen=True)
+class Skeleton:
+    """Whole-file shape of one document: what a translation may not change."""
+
+    levels: tuple[int, ...]
+    fences: int
+    table_rows: int
+    bullets: int
+
+    def counted(self) -> tuple[tuple[str, int], ...]:
+        """Return the scalar counters that must agree, fenced content excluded."""
+        return (
+            ("code-block count", self.fences),
+            ("table-row count", self.table_rows),
+            ("list-item count", self.bullets),
+        )
+
+
+def read_skeleton(text: str) -> Skeleton:
+    """Return the heading sequence and block counters of a document."""
+    levels: list[int] = []
+    fences = 0
+    table_rows = 0
+    bullets = 0
+    in_fence = False
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            if not in_fence:
+                fences += 1
+            continue
+        if in_fence:
+            continue
+        heading = _HEADING.match(line)
+        if heading:
+            levels.append(len(heading.group(1)))
+        elif line.startswith("|"):
+            if not _TABLE_SEPARATOR.match(line):
+                table_rows += 1
+        elif _BULLET.match(line):
+            bullets += 1
+    return Skeleton(tuple(levels), fences, table_rows, bullets)
+
+
+def compare_skeletons(name: str, english: Skeleton, vietnamese: Skeleton) -> list[str]:
+    """Return one problem per structural difference between two skeletons."""
+    problems: list[str] = []
+    if english.levels != vietnamese.levels:
+        problems.append(
+            f"{name}: heading levels differ "
+            f"(English='{''.join(map(str, english.levels))}', "
+            f"Vietnamese='{''.join(map(str, vietnamese.levels))}')"
+        )
+    for label, english_value in english.counted():
+        vietnamese_value = dict(vietnamese.counted())[label]
+        if english_value != vietnamese_value:
+            problems.append(
+                f"{name}: {label} differs (English={english_value}, Vietnamese={vietnamese_value})"
+            )
+    return problems
+
+
 @dataclass
 class Section:
     """Structure and numeric claims of one numbered ``##`` section."""
@@ -113,6 +200,7 @@ class Section:
     h4: int = 0
     fences: int = 0
     table_rows: int = 0
+    bullets: int = 0
     claims: set[str] = field(default_factory=set)
 
 
@@ -143,6 +231,8 @@ def read_sections(text: str) -> list[Section]:
             current.h3 += 1
         elif line.startswith("|") and not _TABLE_SEPARATOR.match(line):
             current.table_rows += 1
+        elif _BULLET.match(line):
+            current.bullets += 1
         for token in _NUMBER.findall(line):
             current.claims.add(normalize_claim(token))
     return sections
@@ -233,6 +323,7 @@ def compare_sections(english: Sequence[Section], vietnamese: Sequence[Section]) 
             ("h4", "#### count"),
             ("fences", "code-block count"),
             ("table_rows", "table-row count"),
+            ("bullets", "list-item count"),
         ):
             left_value = getattr(left, attribute)
             right_value = getattr(right, attribute)
@@ -244,25 +335,44 @@ def compare_sections(english: Sequence[Section], vietnamese: Sequence[Section]) 
     return problems
 
 
-def check_structured_pair(
-    english_name: str, vietnamese_name: str, english: str, vietnamese: str
+def compare_numbers(
+    name: str,
+    english: str,
+    vietnamese: str,
+    english_sections: Sequence[Section],
+    vietnamese_sections: Sequence[Section],
 ) -> list[str]:
-    """Compare the README pair for structure, table of contents and numbers."""
-    english_sections = read_sections(english)
-    vietnamese_sections = read_sections(vietnamese)
-    problems = compare_sections(english_sections, vietnamese_sections)
-    problems.extend(compare_preamble(english_name, english, english_sections))
-    problems.extend(compare_preamble(vietnamese_name, vietnamese, vietnamese_sections))
-    problems.extend(compare_commands(f"{english_name} / {vietnamese_name}", english, vietnamese))
+    """Compare every numeric claim, per section when the files are numbered."""
+    if not english_sections and not vietnamese_sections:
+        return compare_claims(name, read_claims(english), read_claims(vietnamese))
+    problems = compare_claims(
+        f"{name} (before the first section)",
+        read_preamble_claims(english),
+        read_preamble_claims(vietnamese),
+    )
     return problems
 
 
-def check_numeric_pair(
-    english_name: str, vietnamese_name: str, english: str, vietnamese: str
+def check_text_pair(
+    english_name: str,
+    vietnamese_name: str,
+    english: str,
+    vietnamese: str,
+    *,
+    table_of_contents: bool = False,
 ) -> list[str]:
-    """Compare the numeric claims of a documentation pair."""
+    """Compare one documentation pair for skeleton, sections, numbers and examples."""
     name = f"{english_name} / {vietnamese_name}"
-    problems = compare_claims(name, read_claims(english), read_claims(vietnamese))
+    english_sections = read_sections(english)
+    vietnamese_sections = read_sections(vietnamese)
+    problems = compare_skeletons(name, read_skeleton(english), read_skeleton(vietnamese))
+    problems.extend(
+        compare_numbers(name, english, vietnamese, english_sections, vietnamese_sections)
+    )
+    problems.extend(compare_sections(english_sections, vietnamese_sections))
+    if table_of_contents:
+        problems.extend(compare_preamble(english_name, english, english_sections))
+        problems.extend(compare_preamble(vietnamese_name, vietnamese, vietnamese_sections))
     problems.extend(compare_commands(name, english, vietnamese))
     return problems
 
@@ -283,8 +393,13 @@ def check_pair(english: Path, vietnamese: Path, *, structured: bool = False) -> 
     """Return every parity problem for one pair."""
     english_text = english.read_text(encoding="utf-8")
     vietnamese_text = vietnamese.read_text(encoding="utf-8")
-    checker = check_structured_pair if structured else check_numeric_pair
-    return checker(english.name, vietnamese.name, english_text, vietnamese_text)
+    return check_text_pair(
+        english.name,
+        vietnamese.name,
+        english_text,
+        vietnamese_text,
+        table_of_contents=structured,
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -307,7 +422,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             {
                 "english": english.relative_to(args.root).as_posix(),
                 "vietnamese": vietnamese.relative_to(args.root).as_posix(),
-                "scope": "structure+numbers" if structured else "numbers",
+                "scope": "structure+numbers+toc" if structured else "structure+numbers",
                 "problems": len(pair_problems),
             }
         )
@@ -319,14 +434,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         print(
-            "Sync both files of the pair: same section numbers, subsection "
-            "skeleton, code-block and table-row counts, and the same numbers.",
+            "Sync both files of the pair: same heading sequence, section numbers, "
+            "code-block, table-row and list-item counts, the same numbers, and the "
+            "same example commands.",
             file=sys.stderr,
         )
     else:
         print(
-            f"documentation parity check passed: {len(entries)} pairs agree on numbers "
-            "and example commands (the README pair also on structure)."
+            f"documentation parity check passed: {len(entries)} pairs agree on structure, "
+            "numbers and example commands (the README pair also on its table of contents)."
         )
     return 1 if problems else 0
 

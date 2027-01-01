@@ -158,8 +158,7 @@ gft serve CONTENT_ID --protocol s3 --bucket gofile --port 9000 --serve-requests 
 gft serve CONTENT_ID --protocol webdav --mount /mnt/gofile --rclone-arg=--dir-cache-time=30s --token-file ./acc1.token --auth-mode quickjs
 ```
 
-- `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`. Kết quả `backup` gồm `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, `dedup_saved_bytes`.
-- `init` với `--key-env` tạo kho mã hóa; kho mã hóa sau đó yêu cầu `--key-env` cho `backup`, `snapshots`, `restore`, `check` (thiếu thì `AUTH_REQUIRED`), còn kho không mã hóa lại từ chối passphrase (`INVALID_INPUT`). `--sign-key-env` ký snapshot, `--verify-pubkey` xác minh khi khôi phục, `--prune --yes` xóa khối mồ côi.
+- `repo` mặc định `--repo-action snapshots`; `backup` cần cả `SOURCE_DIR` và `--folder-id`; kết quả `backup` gồm `ok`, `snapshot_id`, `tag`, `encrypted`, `signed`, `file_count`, `total_bytes`, `uploaded_chunks`, `uploaded_plain_bytes`, `deduped_chunks`, `dedup_saved_bytes`. `init` với `--key-env` tạo kho mã hóa, kho đó sau này yêu cầu `--key-env` cho `backup`, `snapshots`, `restore` và `check` (thiếu thì `AUTH_REQUIRED`); kho không mã hóa từ chối passphrase (`INVALID_INPUT`). `--sign-key-env` ký snapshot, `--verify-pubkey` xác minh khi khôi phục, `--prune --yes` xóa khối mồ côi.
 - `serve --mount DIR`: chạy gateway WebDAV trong một luồng nền và chạy
   `rclone mount :webdav: DIR --webdav-url <endpoint>/ --vfs-cache-mode writes` ở foreground, nên nội dung của bạn hiện ra
   như một thư mục cục bộ mà không cần tự viết filesystem — Gofile chỉ trả link tải có chữ ký và hết hạn, không có rename
@@ -188,7 +187,7 @@ GFT_KEY='passphrase' gft envelope-encrypt ./report.pdf -o ./report.pdf.gftenc03 
 GFT_KEY='passphrase' gft envelope-decrypt ./report.pdf.gftenc03 -o ./report.pdf --key-env GFT_KEY --json
 ```
 
-- `encrypt` / `decrypt` yêu cầu `-o FILE` tường minh và từ chối đích đã tồn tại (`COLLISION`). `--encrypt-filenames` mã hóa tất định **tên file đầu ra** thành `gftn_…` và cần `--key-env`.
+- `encrypt` / `decrypt` yêu cầu `-o FILE` tường minh và từ chối đích đã tồn tại (`COLLISION`). `GFTENC01` dùng PBKDF2-HMAC-SHA256 (`200.000` vòng lặp); `GFTENC02` thêm Argon2id (`--kdf argon2id`) hoặc người nhận X25519 (`--recipient-pubkey`). `--encrypt-filenames` mã hóa tất định **tên file đầu ra** thành `gftn_…` và cần `--key-env`.
 - `keygen -o FILE` lưu một đối tượng JSON (`algorithm`, `public_key`, `private_key`), không phải hex thô. Khóa riêng chỉ nên đi qua biến môi trường (`--sign-key-env`, `--identity-key-env`).
 - Mọi giá trị `--verify-pubkey`, `--recipient` và `--recipient-pubkey` đều dài đúng 64 ký tự hex (32 byte), đúng dạng `public_key` mà `gft keygen` in ra; giá trị ngắn hơn là `INVALID_INPUT`. Chuỗi lặp trong ví dụ chỉ là placeholder.
 - `envelope-encrypt` nhận `--key-env`, `--passphrase-env` (lặp lại) và `--recipient HEX` (lặp lại); khi bỏ `-o`, đầu ra mặc định là `<input>.gftenc03`. `envelope-decrypt` chỉ cần một passphrase hoặc một khóa riêng; đầu ra mặc định `<input>.plain`.
@@ -304,13 +303,17 @@ gft skill install -o ~/.claude/skills --json
 gft doctor --local --json
 ```
 
-- `--width 40..1000`, `--rows 1..100000` (mặc định 50 dòng bảng Rich; `--json` luôn giữ trọn vẹn kết quả), `--theme cyan|violet|ocean|mono`, `--compact`, `--no-color` / `NO_COLOR`, `--lang en|vi` / `GFT_LANG`: chỉ bản địa hóa `error.message` và `warnings` — mọi message runtime do constructor lỗi phát ra đều có bản tiếng Việt, câu cố định lấy từ catalog còn câu có nội suy lấy từ catalog template (`tools/quality/check_i18n_coverage.py` báo lỗi khi có message mới chưa được dịch).
-- File cấu hình `~/.config/gofile-tool/profiles.json` (hoặc `$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn tuyệt đối; đổi bằng `--config`) có dạng `{"version": 1, "profiles": {name: {command, target?, options}}}`; tối đa `16 MiB`, phải là file thường không phải symlink. Tên profile khớp `[A-Za-z0-9_-]{1,64}`; khóa `options` phải là cờ thật của lệnh đó.
-- Profile **không bao giờ** lưu credential hay quyền thực thi: các khóa `token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` bị từ chối. `gft profile init` tạo file `0600` với hai profile mẫu `weekly` và `fast`.
-- Dùng profile bằng `-p NAME` / `--profile NAME` cho **mọi** lệnh; cờ gõ trực tiếp ghi đè cờ của profile, và lệnh gõ trực tiếp phải trùng với `command` của profile. `gft profile resolve NAME` in các tham số sau khi mở rộng cùng `execution_consent_saved: false`.
-- `gft skill` gồm `show`, `path`, `check`, `install -o DIR [--force]` (mặc định `./.agents/skills`) cho Agent Skill chính thức đi kèm gói.
-- `gft doctor --local` là preflight offline (không credential, không mạng): phiên bản, Python, nền tảng, chế trình bảo vệ filesystem, extras đã cài và các kiểm tra `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, `TOKEN_PROVIDER`, `RCLONE`. `--network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản; `--network-strict` thoát `4` nếu có endpoint không tới được.
-
+| Điều khiển | Hợp đồng (`0.2.8`) |
+|---|---|
+| `--theme cyan/violet/ocean/mono` | Bảng màu nhấn cố định; `mono` tắt màu |
+| `--width 40..1000` | Độ rộng output Rich, mặc định tự dò theo terminal |
+| `--rows 1..100000` | Trần số hàng bảng Rich (mặc định 50); không bao giờ cắt `--json` hay `plain` |
+| `--compact` | Header trạng thái một dòng thay cho panel |
+| `--lang en/vi` hoặc `GFT_LANG` | Chỉ bản địa hóa `error.message` và `warnings` — mọi message runtime do constructor lỗi phát ra đều có bản tiếng Việt, câu cố định lấy từ catalog còn câu có nội suy lấy từ catalog template (`tools/quality/check_i18n_coverage.py` báo lỗi khi có message mới chưa được dịch) |
+| `gft profile` (`pf`, `config`) | `~/.config/gofile-tool/profiles.json` (hoặc `$XDG_CONFIG_HOME/gofile-tool/profiles.json` khi biến đó được đặt với đường dẫn tuyệt đối; đổi bằng `--config`), dạng `{"version": 1, "profiles": {name: {command, target?, options}}}`, file thường không phải symlink tối đa `16 MiB`; tên profile khớp `[A-Za-z0-9_-]{1,64}`; **không bao giờ** lưu secret thô hay quyền thực thi (`token`, `token-pool`, `password`, `value`, `execute`, `yes`, `force`, `apply`, `overwrite`, `token-stdin`, `help`, `version`, `export-token`, `browser-no-sandbox` bị từ chối); `gft profile init` ghi file `0600` với hai profile mẫu `weekly` và `fast` |
+| `-p NAME` / `--profile NAME` | Mở rộng profile cho mọi lệnh; cờ tường minh ghi đè cờ của profile và lệnh gõ trực tiếp phải trùng `command` của profile; `gft profile resolve NAME` in tham số sau khi mở rộng kèm `execution_consent_saved: false` |
+| `gft skill` (`sk`) | `show`, `path`, `check`, `install -o DIR [--force]` (mặc định `./.agents/skills`) cho Agent Skill chính thức đi kèm gói |
+| `gft doctor --local` | Preflight offline (không credential, không mạng): phiên bản, Python, nền tảng, chế trình bảo vệ filesystem, extras đã cài và các kiểm tra `PLATFORM_SUPPORT`, `OUTPUT_DIRECTORY`, `PROXY_CONFIGURATION`, `BROWSER_SANDBOX`, `TOKEN_PROVIDER`, `RCLONE`; `--network-only` dò các endpoint HTTPS cố định mà không tạo tài khoản và `--network-strict` thoát `4` khi có endpoint không tới được |
 ## 10. Tham chiếu nhanh
 
 - **Biến môi trường**: `GOFILE_TOKEN`, `GOFILE_PROXY`, `GOFILE_PROXY_PREFIX`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GFT_LANG`, `NO_COLOR`, `GOFILE_PASSWORD` (`gft-mcp`), `GFT_WEB_TOKEN` (`gft webui`). Reverse-proxy prefix chỉ định tuyến qua HTTPS endpoint do operator tin cậy; xác minh TLS vẫn bật. Mọi bí mật khác đi qua **tên biến**: `--password-env`, `--key-env`, `--identity-key-env`, `--sign-key-env`, `--gateway-auth-env`, `--webhook-secret-env`, `--passphrase-env`. `GFT_KEY` và `GFT_SIGN_KEY` trong tài liệu chỉ là tên ví dụ do người gọi chọn.
