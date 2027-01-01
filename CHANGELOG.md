@@ -13,6 +13,21 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **The two README files are now structurally identical and gated:** `README.vi.md` is not a
+  shorter or longer document any more. Both files carry the same `31` numbered sections in the same
+  order, the same subsection skeleton, the same number of fenced code blocks and table rows per
+  section, and the same numeric claims — the Vietnamese document keeps its extra depth (network
+  diagnostics, the documentation map, the disposable-check option table, the four streaming
+  subsections) and the English document gained the same depth in English, while the four sections
+  the Vietnamese file could not have translated before (queue example, docs map, profile tables,
+  MCP gate table) were written in both. New gate `tools/quality/check_readme_parity.py` runs inside
+  `python tools/dev.py check` (`docs` task): it fails when section numbering, the `###`/`####`
+  counts, the code-block count, the table-row count or any numeric claim (test counts, module and
+  package counts, catalogue size, version, MCP tools/resources/prompts, limits) differs between the
+  two files, tolerating only locale digit grouping (`10,000` vs `10.000`) and unit spelling
+  (`7200s` vs `7200 s`). It also validates that every table-of-contents entry matches the heading
+  slug, in both languages, so a renamed section cannot leave a dead anchor; `18` unit tests cover
+  the gate itself, including a standing assertion that the two shipped README files are in parity.
 - **Every help page carries a real example:** the ten commands without one (`daemon`, `backup-run`,
   `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`,
   `audit-verify`, `envelope-encrypt`, `envelope-decrypt`) and the nine front-end commands (`check`,

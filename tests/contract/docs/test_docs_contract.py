@@ -61,15 +61,15 @@ def test_documented_module_counts_match_the_tree():
     assert f"(`{modules}` module runtime)" in architecture_vi
     assert f"`{modules}` strictly typed runtime modules" in workspace
     row = (
-        f"`tests/`, `{tests['total']}` modules: unit (`{tests['unit']}`), "
-        f"contract (`{tests['contract']}`), security (`{tests['security']}`), "
-        f"integration (`{tests['integration']}`),"
+        f"# {tests['total']} modules: unit ({tests['unit']}) · contract ({tests['contract']})"
+        f" · security ({tests['security']}) · integration ({tests['integration']})"
     )
-    assert row in readme
-    assert (
+    row_vi = (
         f"# {tests['total']} module: unit ({tests['unit']}) · contract ({tests['contract']})"
         f" · security ({tests['security']}) · integration ({tests['integration']})"
-    ) in readme_vi
+    )
+    assert row in readme
+    assert row_vi in readme_vi
     for group in ("unit", "contract", "security", "integration"):
         assert f"| `tests/{group}/` | `{tests[group]}` |" in testing, group
     assert f"| **Total** | **`{tests['total']}`** |" in testing

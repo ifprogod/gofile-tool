@@ -62,9 +62,9 @@ Cho AI agent: `gft-mcp` (MCP server, tối đa 12 công cụ) · `gft skill inst
 21. [Build và phát hành PyPI](#21-build-và-phát-hành-pypi)
 22. [Xử lý lỗi thường gặp](#22-xử-lý-lỗi-thường-gặp)
 23. [Tài liệu và giấy phép](#23-tài-liệu-và-giấy-phép)
-24. [Terminal và hiệu năng](#24-giao-diện-terminal-và-hiệu-năng)
-25. [Ví dụ queue đầy đủ](#25-hàng-đợi-download-ví-dụ-đầy-đủ)
-26. [Bản đồ tài liệu và nâng cấp](#26-bản-đồ-tài-liệu-và-quy-trình-nâng-cấp)
+24. [Giao diện terminal và hiệu năng](#24-giao-diện-terminal-và-hiệu-năng)
+25. [Hàng đợi download: ví dụ đầy đủ](#25-hàng-đợi-download-ví-dụ-đầy-đủ)
+26. [Bản đồ tài liệu và quy trình nâng cấp](#26-bản-đồ-tài-liệu-và-quy-trình-nâng-cấp)
 27. [Giao diện và khám phá lệnh](#27-giao-diện-và-khám-phá-lệnh)
 28. [Profile và cấu hình CLI](#28-profile-và-cấu-hình-cli)
 29. [Tải tạm hàng loạt và tự dọn](#29-tải-tạm-hàng-loạt-và-tự-dọn)
@@ -91,7 +91,7 @@ Tôi bực đến mức tự viết luôn, và viết **cho agent trước, cho 
 - **Kiểm chứng, không đoán.** Tải xuống đối chiếu size và MD5; upload băm SHA-256/MD5; `gft verify` kiểm tra SHA-256 của file đã tải.
 - **Không vượt rào.** Công cụ chỉ làm những gì tài khoản của bạn được phép: không vượt quyền private, password, Premium hay hạn mức của Gofile.
 
-Hành trình: `0.1.0` (9/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026) → `0.2.8` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
+Hành trình: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026) → `0.2.8` (12/2026). Chi tiết từng phiên bản nằm trong [CHANGELOG](CHANGELOG.md) và [mục lịch sử phát triển](#31-lịch-sử-phát-triển-023024).
 
 ## 2. Tên dự án và phạm vi
 
@@ -163,7 +163,7 @@ Bảng dưới đây so sánh `gofile-tool` với một số công cụ Gofile k
 | [totallynotdavid/megaloader](https://github.com/totallynotdavid/megaloader) | Python · Apache-2.0 | Trích xuất metadata file từ nhiều dịch vụ (GoFile, Bunkr, PixelDrain, Cyberdrop…) | Đa dịch vụ, tách metadata khỏi truyền tải | Khi cần lấy link trực tiếp từ nhiều dịch vụ khác nhau |
 | [m0bb1n/gofilepy](https://github.com/m0bb1n/gofilepy) (`gofilepy-api`) | Python · MIT | Wrapper REST API | Có tài liệu tham chiếu API đầy đủ | Khi cần thư viện Python đồng bộ, có docs |
 | [steewbsd/gofilego](https://github.com/steewbsd/gofilego) | Go · MIT | Thư viện upload và binary `gofilego-upload` | Nhỏ, dễ nhúng vào chương trình Go | Khi ứng dụng viết bằng Go chỉ cần upload |
-| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Uploader song song viết bằng `asyncio` | Cấu hình rõ ràng, có retry | Chỉ để tham khảo: README ghi **BROKEN** từ 3/2026 do Gofile đổi website token |
+| [alexmi256/gofile-uploader](https://github.com/alexmi256/gofile-uploader) | Python · MIT | Uploader song song viết bằng `asyncio` | Cấu hình rõ ràng, có retry | Chỉ để tham khảo: README ghi **BROKEN** từ 03/2026 do Gofile đổi website token |
 | [fdkevin0/gofile-dl-rs](https://github.com/fdkevin0/gofile-dl-rs) | Rust · MIT | CLI và web downloader | Một binary, `#![forbid(unsafe_code)]` | Khi không muốn cài Python |
 | [Ognisty321/gofile-cli](https://github.com/Ognisty321/gofile-cli) | Bash · MIT | CLI Bash: upload, download, quản lý thư mục, tìm kiếm, direct link | Không cần Python, nhiều lệnh quản lý | Khi muốn CLI thuần Bash trên máy chủ |
 | [garnajee/gofilepy](https://github.com/garnajee/gofilepy) | Python · MIT | Thư viện và CLI | Upload streaming cho file rất lớn, có JSON | Khi cần thư viện Python có JSON output |
@@ -224,7 +224,7 @@ nhỏ, không có giấy phép hoặc đã ngừng cập nhật, vì đã cho t�
 
 - Hệ điều hành: **Linux và macOS** (POSIX). Windows chưa được hỗ trợ ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94) — rất hoan nghênh PR và người thử): mã nguồn dùng descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) và ngữ nghĩa symlink POSIX.
 - Python **3.11 trở lên** (mức tối thiểu mới cho toàn dự án, gồm `[mcp]`).
-- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01`.
+- Khuyến nghị cài `gofile-tool[quickjs,crypto]` để có xác thực `websiteToken` bằng QuickJS (thực thi script ~80 ms, lần gọi đầu ~210 ms gồm tải script), không cần cài đặt trình duyệt Chromium 300 MB, và hỗ trợ mã hóa `GFTENC01` AES-256-GCM.
 - Xác thực `browser` (tùy chọn) cần extra `[browser]`, Chromium và thư viện hệ thống tương ứng.
 - Quyền đọc nguồn upload, quyền ghi thư mục output/job, thư mục tải trên POSIX phải thuộc sở hữu của bạn và **không group/world-writable**; file khóa runtime được cô lập sạch sẽ trong `/tmp/gft-locks-{uid}`.
 - Mạng tới dịch vụ cho thao tác remote; `doctor --local`, `upload --dry-run`, `job-status`, `history`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` là thao tác **offline**.
@@ -776,11 +776,15 @@ Chi tiết: [hướng dẫn MCP](docs/guides/mcp.vi.md). Dùng `gft-mcp` (có g�
   tiến trình nào giữ và báo số khóa còn bận trong `busy`.
 - Chromium sandbox giữ mặc định; `--browser-no-sandbox` là opt-in nguy hiểm,
   chỉ dùng trong container cách ly đã đánh giá.
+- seccomp mặc định của Docker có thể chặn user namespace cần cho trình duyệt; xem
+  `docker/README.md` để biết profile opt-in đã được rà soát và đánh đổi bảo mật của nó.
 - Không gắn `ok=true` cho mutation chỉ vì đã gửi request xong mất kết nối.
 
 Đọc [SECURITY.md](SECURITY.md) trước khi chạy unattended với dữ liệu quan trọng.
 
 ## 19. Cấu trúc dự án
+
+`src/gofile_tool/` gồm `280` module runtime trong `45` package:
 
 ```text
 gofile-tool/
@@ -803,7 +807,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 344 module: unit (277) · contract (32) · security (21) · integration (14) + fixtures/support
+├── tests/                       # 345 module: unit (277) · contract (33) · security (21) · integration (14) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
@@ -828,14 +832,26 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test nền `0.2.4` (`3.095` test trong `318` module test ở lượt xác minh Python 3.13/Linux, checkout `9971cb6` ngày 2026-12-19; `3.093` đạt, `2` bỏ qua vì thiếu `git-lfs`) không cần token/mạng. (Tag `v0.2.4` (`8cfc719`, 2026-12-14) nhỏ hơn: `2.612` test trong `292` module — hai số đo thuộc hai checkout khác nhau, đừng trộn.) Quality gate yêu cầu coverage 100% statement + branch cho runtime code (`fail_under=100`); số đo phụ thuộc checkout, môi trường và lệnh chạy. Nhánh nâng cấp riêng đã chạy xanh với coverage statement/branch 100% trên Python 3.13; số test tăng theo từng commit — kiểm tra lại bằng `pytest --collect-only` trong checkout của bạn. Full test suite cũng pass trên Python 3.11, 3.12, 3.13 và 3.14; đây là kết quả cục bộ phụ thuộc checkout, không phải tuyên bố về một bản phát hành đã công bố.
-- Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock,
-  throttling, refresh identity, i18n, error mapping, đều có regression test.
+- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.710` test
+  trong `345` module test** (`3.705` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
+  tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
+  checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
+  module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.
+  Gate yêu cầu `fail_under=100`, nên bất kỳ statement hay branch chưa phủ đều làm fail; hãy đo lại
+  checkout của bạn bằng `pytest --collect-only`. Full suite cũng pass trên Python 3.11, 3.12 và 3.14.
+- Local HTTP fixtures: crash subprocess, phản hồi hỏng, thay nguồn, lock, throttling, refresh
+  identity, i18n, error mapping, đều có regression test.
 - Live smoke với fixture thuộc sở hữu test (opt-in): `tools/smoke/validate_live_*.py`.
-- Matrix CI: Ubuntu/macOS × Python 3.11–3.14, push repo và chạy CI để kiểm chứng
-  nền tảng. Windows chưa nằm trong matrix và chưa được hỗ trợ ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94)): mã nguồn dùng
-  descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được
-  trên Windows. Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
+- Matrix CI: Ubuntu/macOS × Python 3.11–3.14 — push repo và chạy CI để kiểm chứng nền tảng. Windows
+  chưa nằm trong matrix và chưa được hỗ trợ
+  ([cần người giúp · #94](https://github.com/ifprogod/gofile-tool/issues/94)): mã nguồn dùng
+  descriptor POSIX (`dir_fd`, `os.pwrite`, `os.fchmod`) nên bộ test chưa chạy được trên Windows.
+  Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
+- `tools/quality/check_readme_parity.py` chạy trong task `docs`: fail khi `README.md` và
+  `README.vi.md` lệch nhau về số thứ tự mục, khung mục con, số khối code, số hàng bảng, hoặc bất kỳ
+  số liệu nào được trích (số test, số module và package, số lệnh trong catalogue, version, số
+  công cụ/resource/prompt của MCP, các giới hạn). Chỉ khác biệt về phân nhóm chữ số theo locale
+  (`10,000` với `10.000`) và cách viết đơn vị (`7200s` với `7200 s`) được coi là tương đương.
 
 ```bash
 python tools/quality/run_python_matrix.py
