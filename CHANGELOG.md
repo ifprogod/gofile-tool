@@ -13,6 +13,29 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **The pairs must also run the same examples:** both scopes now compare every example `gft`
+  command line — leading `VAR=...` assignments and trailing comments stripped — and fail when one
+  file shows a command the other does not. Translating the comment is expected; changing the
+  command is not, because a reader who follows the English guide and a reader who follows the
+  Vietnamese guide must run the same thing. Two pairs failed that check and were aligned:
+  `docs/guides/cli-workflows.vi.md` used `--search stream`, `help archive-upload`, `gft download` and
+  `./vm-disk.raw` where the English page used `--search archive`, `help stream-upload`, `gft dl` and
+  `./vm.raw`, and `README.md` was missing the `gft repo --repo-action check` example the Vietnamese
+  page still showed.
+- **Every documentation pair is now checked for the numbers it quotes:** `check_doc_parity.py`
+  compares all `38` English/Vietnamese pairs under the checkout, not just the README. The README pair
+  keeps the strict structural contract (section numbering, `###`/`####` skeleton, code-block and
+  table-row counts, per-section numbers and table-of-contents anchors); every other pair under
+  `docs/` is compared on numeric claims alone, so a stale test count, module count, quota, limit,
+  measurement or date in one language fails the `docs` task. Comparison normalises locale digit
+  grouping (`10,000` = `10.000`) and the decimal separator (`2.0` = `2,0`) before comparing, and
+  ignores numbers inside fenced samples.
+- **Five documentation pairs carried real drift and were corrected by the new check:** `ROADMAP.md`
+  had lost the `9` expansion-command figure the Vietnamese page still quoted, `testing.vi.md` and
+  `rclone.vi.md` spelled "non-zero" with a digit, `cli-workflows.vi.md` claimed "hoàn toàn offline"
+  where the English page claimed `100%` and the English page had dropped the `[A-Za-z0-9_-]{1,64}`
+  profile-name pattern, and `quickstart.md` titled itself "Five-minute" while the Vietnamese page
+  said `5`. Each was fixed in the direction that keeps the fact, never by deleting the number.
 - **The two README files are now structurally identical and gated:** `README.vi.md` is not a
   shorter or longer document any more. Both files carry the same `31` numbered sections in the same
   order, the same subsection skeleton, the same number of fenced code blocks and table rows per
@@ -20,7 +43,7 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   diagnostics, the documentation map, the disposable-check option table, the four streaming
   subsections) and the English document gained the same depth in English, while the four sections
   the Vietnamese file could not have translated before (queue example, docs map, profile tables,
-  MCP gate table) were written in both. New gate `tools/quality/check_readme_parity.py` runs inside
+  MCP gate table) were written in both. New gate `tools/quality/check_doc_parity.py` runs inside
   `python tools/dev.py check` (`docs` task): it fails when section numbering, the `###`/`####`
   counts, the code-block count, the table-row count or any numeric claim (test counts, module and
   package counts, catalogue size, version, MCP tools/resources/prompts, limits) differs between the

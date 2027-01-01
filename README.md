@@ -890,8 +890,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # the full quality gate
 ```
 
-- The offline suite needs no token and no network. On the current line it collects **`3,710` tests
-  in `345` test modules** (`3,705` pass, `5` skip because `git-lfs` and the optional curl
+- The offline suite needs no token and no network. On the current line it collects **`3,718` tests
+  in `345` test modules** (`3,713` pass, `5` skip because `git-lfs` and the optional curl
   interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
   **`100` percent**. Older checkouts keep their own numbers and must not be mixed: the `0.2.4`
   baseline collected `3,095` tests in `318` modules at commit `9971cb6`, and the `v0.2.4` tag
@@ -907,11 +907,15 @@ python tools/dev.py check                                    # the full quality 
   ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94)): the runtime relies on
   POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite cannot run there. Docker
   runtime and long soak runs need separate validation before deployment.
-- `tools/quality/check_readme_parity.py` runs in the `docs` task: it fails when `README.md` and
-  `README.vi.md` disagree on section numbering, the subsection skeleton, the code-block count, the
-  table-row count, or any quoted number (test counts, module and package counts, catalogue size,
-  version, MCP tools/resources/prompts, limits). Only locale digit grouping (`10,000` vs `10.000`)
-  and unit spelling (`7200s` vs `7200 s`) are treated as equivalent.
+- `tools/quality/check_doc_parity.py` runs in the `docs` task and compares all `38` documentation
+  pairs. The `README.md`/`README.vi.md` pair is held to the strict contract: same section numbering,
+  same subsection skeleton, same code-block and table-row counts, and the same numbers per section.
+  Every other pair under `docs/` is compared on numbers alone — test counts, module and package
+  counts, catalogue size, version, limits, measurements and dates. Both scopes also require every
+  example `gft` command to appear in both files: comments are translated, the command is not. Only
+  locale digit grouping
+  (`10,000` vs `10.000`), the decimal separator (`2.0` vs `2,0`) and unit spelling (`7200s` vs
+  `7200 s`) are treated as equivalent.
 
 ```bash
 python tools/quality/run_python_matrix.py
@@ -1396,6 +1400,7 @@ Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Te
 gft repo --repo-action init --folder-id FOLDER_ID --token-file ./account.token --json
 GFT_KEY='secret' gft repo ./workspace --repo-action backup --folder-id FOLDER_ID --tag v1 --key-env GFT_KEY --token-file ./account.token --json
 GFT_KEY='secret' gft repo --repo-action restore --folder-id FOLDER_ID --snapshot-id latest -o ./restored --key-env GFT_KEY --token-file ./account.token --json
+gft repo --repo-action check --folder-id FOLDER_ID --prune --yes --token-file ./account.token --json
 # Encrypted repositories: snapshots/check need --key-env too; snapshot metadata is GFTENC-encrypted with the chunks
 GFT_KEY='secret' gft repo --repo-action snapshots --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./account.token --json
 

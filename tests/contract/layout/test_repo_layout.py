@@ -80,7 +80,7 @@ QUALITY_TOOLS = (
     "check_site_stats.py",
     "complexity_gate.py",
     "doc_rules.py",
-    "check_readme_parity.py",
+    "check_doc_parity.py",
     "check_release_artifacts.py",
     "environment_evidence.py",
     "generate_cli_reference.py",

@@ -9,13 +9,13 @@ Mọi ví dụ dùng `--json` khi cần kết quả máy đọc được; bỏ `
 ```bash
 gft commands --group transfer
 gft commands --group manage
-gft commands --search stream --json
+gft commands --search archive --json
 gft examples sync
-gft help archive-upload
+gft help stream-upload
 gft help skill
 ```
 
-`commands` và `examples` chạy hoàn toàn offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `75` lệnh trong danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
+`commands` và `examples` chạy `100%` offline (`data.network_access` là `false`), không khởi tạo client mạng hay tài khoản. `gft commands --json` trả về `75` lệnh trong danh mục; `gft commands --count` chỉ in số lệnh khớp bộ lọc; `gft examples` kèm một ví dụ chạy được cho từng lệnh.
 
 | Nhóm | Các lệnh trong `0.2.8` |
 |---|---|
@@ -55,7 +55,7 @@ gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 
 ```bash
 # 1. Tải song song nhiều file + chia mảnh HTTP Range (os.pwrite) trên từng file lớn:
-gft download CONTENT_ID -o ./downloads -w 32 --segments 16 --resume-segments --auth-mode quickjs --token-pool ./pool.tokens --json
+gft dl CONTENT_ID -o ./downloads -w 32 --segments 16 --resume-segments --auth-mode quickjs --token-pool ./pool.tokens --json
 
 # 2. Stream trực tiếp từ ống dẫn UNIX (0 byte đĩa tạm) kèm đối chiếu SHA-256 + MD5:
 tar -czf - ./logs | gft stream-upload --name logs.tar.gz --folder-id FOLDER_ID --upload-region fastest --token-file ./acc1.token --auth-mode quickjs --json
@@ -66,7 +66,7 @@ GFT_KEY='passphrase' gft archive-upload ./src --folder-id FOLDER_ID --key-env GF
 GFT_KEY='passphrase' gft archive-download CONTENT_ID -o ./restored --key-env GFT_KEY --token-file ./acc1.token --auth-mode quickjs --json
 
 # 4. Cắt/ghép file cực lớn không tạo file tạm (_SliceStream; số mảnh = ceil(kích thước / --chunk-size)):
-gft pack-upload ./vm-disk.raw --chunk-size 64MiB -w 16 --parity-shards 4 --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
+gft pack-upload ./vm.raw --chunk-size 64MiB -w 16 --parity-shards 4 --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored_vm -w 16 --segments 8 --direct-unpack --token-file ./acc1.token --auth-mode quickjs --json
 gft pack-inspect CONTENT_ID --verify-pubkey 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef --token-file ./acc1.token --auth-mode quickjs --json
 
