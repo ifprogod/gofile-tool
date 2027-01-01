@@ -127,7 +127,9 @@ def test_narrow_help_never_runs_entries_together() -> None:
 
 def test_wide_help_keeps_the_two_column_layout() -> None:
     text = _render("download", 100)
-    assert re.search(r"^  -o, --out OUT\s{2,}output directory or file$", text, re.MULTILINE)
+    # Python 3.13 renders the invocation as `-o, --out OUT`; 3.11 and 3.12 render
+    # `-o OUT, --out OUT`. Both keep the description on the same line at a wide terminal.
+    assert re.search(r"^  -o\b.*--out.*\s{2,}output directory or file$", text, re.MULTILINE), text
 
 
 def test_narrow_help_wraps_prose_without_wrapping_the_example() -> None:
