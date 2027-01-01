@@ -8,11 +8,20 @@ import sys
 from collections.abc import Sequence
 from typing import Any, NoReturn
 
+from gofile_tool.cli.parser.help_format import GftHelpFormatter
 from gofile_tool.errors import GofileError
 from gofile_tool.plugins.store import install_plugin, load_allowed, verify_allowlist
 
 
 class _PluginParser(argparse.ArgumentParser):
+    formatter_class = GftHelpFormatter
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # `argparse.ArgumentParser.__init__` copies `formatter_class` onto the instance, so a
+        # class attribute alone would be ignored; inject it before the base constructor runs.
+        kwargs.setdefault("formatter_class", GftHelpFormatter)
+        super().__init__(*args, **kwargs)
+
     def error(self, message: str) -> NoReturn:
         """Reject invalid arguments with `GofileError` instead of echoing them.
 
@@ -20,6 +29,7 @@ class _PluginParser(argparse.ArgumentParser):
         arguments: --token SECRET``); forwarding it would print the secret into
         the JSON envelope, so the response is a fixed safe hint instead.
         """
+
         raise GofileError(
             "INVALID_INPUT",
             "Invalid gft plugin arguments; run `gft plugin --help` for usage",
@@ -28,7 +38,11 @@ class _PluginParser(argparse.ArgumentParser):
 
 def plugin_parser() -> argparse.ArgumentParser:
     """Build the `gft plugin` parser for the hash-pinned plugin allowlist."""
-    parser = _PluginParser(prog="gft plugin", description=__doc__)
+    parser = _PluginParser(
+        prog="gft plugin",
+        description=__doc__,
+        epilog="Example: gft plugin list --json",
+    )
     # Global contract flag: every command documents `--json`. The flag is repeated on the
     # subparsers because argparse resolves options after the action name there.
     output = _PluginParser(add_help=False)

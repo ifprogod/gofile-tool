@@ -19,7 +19,7 @@ usage: gft COMMAND [TARGET] [OPTIONS]
 
 operation; see command groups above
 
-Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `history`, `cleanup`, `daemon`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `version`, `env`, `support-bundle`, `link-info`, `update-check`, `account`, `reset-token`, `servers`, `register`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `mcp`, `commands`, `examples`, `state`.
+Choices: `info`, `download`, `upload`, `public`, `delete`, `doctor`, `completion`, `stop-tor`, `job-status`, `guest`, `login`, `register`, `tree`, `links`, `batch`, `verify`, `schema`, `quota`, `job-reconcile`, `clean-locks`, `history`, `cleanup`, `daemon`, `sync`, `pack-upload`, `pack-download`, `archive-upload`, `archive-download`, `stream-upload`, `stream-download`, `encrypt`, `decrypt`, `dedup`, `cache`, `clone`, `pack-inspect`, `pack-heal`, `archive-extract`, `repo`, `serve`, `lifecycle`, `watch`, `git-lfs`, `keygen`, `sign`, `verify-sig`, `tui`, `backup-run`, `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt`, `envelope-decrypt`, `webui`, `version`, `env`, `support-bundle`, `link-info`, `update-check`, `account`, `reset-token`, `servers`, `mkdir`, `rename`, `set`, `copy`, `move`, `import`, `search`, `direct-link`, `update-link`, `delete-link`, `restore`, `empty-recycle`, `i`, `ls`, `dl`, `up`, `rm`, `d`, `u`, `reconcile`, `enc`, `dec`, `pu`, `pd`, `au`, `ad`, `su`, `sd`, `dd`, `cl`, `pi`, `ae`, `rp`, `sv`, `lc`, `wt`, `kg`, `bj`, `bd`, `sch`, `ui`, `encm`, `decm`, `check`, `ck`, `profile`, `profiles`, `config`, `pf`, `queue`, `q`, `skill`, `sk`, `plugin`, `mcp`, `commands`, `examples`, `state`.
 
 #### `target`
 
@@ -1142,10 +1142,10 @@ create-only private JSON report; never overwrite
 ## Persistent download queue: gft queue / q
 
 ```text
-usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume]
-                 [--jobs JOBS] [--workers WORKERS]
-                 [--poll-interval POLL_INTERVAL] [--limit-rate LIMIT_RATE]
-                 [--deadline DEADLINE] [--token-file TOKEN_FILE]
+usage: gft queue [-h] --queue-dir QUEUE_DIR [--out OUT] [--resume] [--jobs JOBS]
+                 [--workers WORKERS] [--poll-interval POLL_INTERVAL]
+                 [--limit-rate LIMIT_RATE] [--deadline DEADLINE]
+                 [--token-file TOKEN_FILE]
                  [--auth-mode {browser,quickjs,auto,api}] [--proxy PROXY]
                  [--json]
                  {add,list,status,cancel,run,drain,worker} [target]

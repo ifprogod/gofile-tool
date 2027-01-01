@@ -23,7 +23,8 @@ def profile_parser() -> argparse.ArgumentParser:
         epilog=(
             "Usage: gft profile init; edit the JSON; gft ck -p weekly -x. "
             "Config: ~/.config/gofile-tool/profiles.json "
-            "(or $XDG_CONFIG_HOME/gofile-tool/profiles.json when set)"
+            "(or $XDG_CONFIG_HOME/gofile-tool/profiles.json when set)\n"
+            "Example: gft profile init --json"
         ),
     )
     parser.add_argument(

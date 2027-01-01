@@ -78,7 +78,6 @@ def build_parser() -> Parser:
             "              · update-check\n"
             "  Legacy      stop-tor (removed; reports an error)\n\n"
         ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "QUICK START\n"
             "  gft doctor --local             Offline readiness checks\n"
@@ -100,7 +99,9 @@ def build_parser() -> Parser:
     parser.add_argument(
         "cmd",
         metavar="COMMAND",
-        choices=COMMANDS + EXTENDED_COMMANDS + list(ALIASES) + list(FRONTEND_NAMES),
+        # `register` is named both in the core list and by `*OPERATIONS`; a repeated choice would
+        # print twice in the usage line and in shell completion, so the union keeps one entry each.
+        choices=list(dict.fromkeys([*COMMANDS, *EXTENDED_COMMANDS, *ALIASES, *FRONTEND_NAMES])),
         help="operation; see command groups above",
     )
     parser.add_argument(

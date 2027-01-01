@@ -47,7 +47,7 @@ Lưu ý: `error-notPremium` kèm `401`/`403` được coi là từ chối truy c
 ## 3. Tương thích Dependency & Python Matrix
 
 - **Python**: `>=3.11` cho toàn bộ dự án và mọi extra. Mã nguồn được kiểm tra với `mypy --strict`; Ruff giữ target cú pháp thận trọng `py39` để tránh churn chỉ vì cú pháp.
-- **Kiểm tra kiểu tĩnh & bảo mật**: `mypy --strict` sạch trên toàn bộ `279` module runtime; `ruff` sạch; `bandit` 0 cảnh báo. Xem [testing](../development/testing.md).
+- **Kiểm tra kiểu tĩnh & bảo mật**: `mypy --strict` sạch trên toàn bộ `280` module runtime; `ruff` sạch; `bandit` 0 cảnh báo. Xem [testing](../development/testing.md).
 - **Phụ thuộc runtime**: `requests>=2.31,<3`, `PySocks>=1.7.1,<2`, `requests-toolbelt>=1.0,<2`, `rich>=13.7,<16`, `defusedxml>=0.7,<1`. Danh sách extras đầy đủ: [installation](installation.md).
 
 ## 4. Những gì cố ý không triển khai

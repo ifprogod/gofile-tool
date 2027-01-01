@@ -1,6 +1,7 @@
 """Public help API: option introspection, help text, and examples."""
 
 import argparse
+import shutil
 from collections.abc import Sequence
 from typing import Optional
 
@@ -157,7 +158,7 @@ def _help_example(command: str) -> str:
         "restore": "gft restore CONTENT_ID",
         "empty-recycle": "gft empty-recycle --yes",
         "reset-token": "gft reset-token --yes",
-        "public": "gft public CONTENT_ID [--private]",
+        "public": "gft public CONTENT_ID --private --json",
         "delete": "gft delete CONTENT_ID --yes",
         "job-status": "gft job-status --job-dir ./jobs",
         "job-reconcile": "gft job-reconcile --job-dir ./jobs --apply --token-file ./account.token",
@@ -192,16 +193,60 @@ def _help_example(command: str) -> str:
         "verify-sig": "gft verify-sig ./manifest.json --verify-pubkey HEX",
         "tui": "gft tui --once --token-file ./account.token",
         "stop-tor": "gft stop-tor",
+        "daemon": "gft daemon status --json",
+        "backup-run": "gft backup-run ./nightly.json --token-file ./account.token --json",
+        "backup-drill": "gft backup-drill ./nightly.json -o ./drill-out --json",
+        "schedule": "gft schedule ./nightly.json --once --json",
+        "schedule-recipe": "gft schedule-recipe queue-drain --platform systemd --every 10m --json",
+        "plugin-list": "gft plugin-list --json",
+        "controlplane-user-add": (
+            "gft controlplane-user-add alice --role viewer --audit-log ./audit.jsonl --json"
+        ),
+        "audit-verify": "gft audit-verify ./audit.jsonl --json",
+        "envelope-encrypt": (
+            "GFT_KEY='passphrase' gft envelope-encrypt ./secret.tar -o ./secret.tar.env "
+            "--key-env GFT_KEY"
+        ),
+        "envelope-decrypt": (
+            "GFT_KEY='passphrase' gft envelope-decrypt ./secret.tar.env -o ./secret.tar "
+            "--key-env GFT_KEY"
+        ),
     }
     return examples.get(command, f"gft {command} --help")
 
 
 # A bare `gft` is a question ("what can I run?"), so answer it with the pointers a
 # first-time operator needs instead of an argument error.
-BARE_NEXT_STEPS = """  gft -h              every option, grouped by task
-  gft help COMMAND    focused help for one command
-  gft commands        full catalogue (add --json for machines)
-  gft tui             browse your account interactively"""
+BARE_NEXT_STEP_ROWS: tuple[tuple[str, str], ...] = (
+    ("gft -h", "every option, grouped by task"),
+    ("gft help COMMAND", "focused help for one command"),
+    ("gft commands", "full catalogue (add --json for machines)"),
+    ("gft tui", "browse your account interactively"),
+)
+
+# The invocation column the footer is laid out for; a wide terminal keeps this exact alignment.
+_NEXT_STEP_COLUMN = 20
+
+
+def bare_next_steps(width: Optional[int] = None) -> str:
+    """Render the footer pointers as two columns, or as one block per line on a narrow terminal.
+
+    A 20-column invocation column reads well on a desktop but leaves about nine cells for the text
+    on a phone, so below that width each pointer gets its own line with the description indented
+    underneath. The rows are data rather than a hand-padded string so both layouts stay in sync.
+    """
+    from gofile_tool.cli.parser.help_format import wrap_block
+
+    if width is None:
+        width = shutil.get_terminal_size(fallback=(100, 24)).columns
+    widest_description = max(len(description) for _, description in BARE_NEXT_STEP_ROWS)
+    if _NEXT_STEP_COLUMN + widest_description <= width:
+        return "\n".join(
+            f"  {command:<{_NEXT_STEP_COLUMN}}{text}" for command, text in BARE_NEXT_STEP_ROWS
+        )
+    return "\n".join(
+        f"  {command}\n" + wrap_block("    " + text, width) for command, text in BARE_NEXT_STEP_ROWS
+    )
 
 
 def overview_text() -> str:
@@ -215,7 +260,7 @@ def overview_text() -> str:
 
     help_text = build_parser().format_help()
     head, _, remainder = help_text.partition("\npositional arguments:")
-    parts = [head.rstrip(), "", "NEXT STEPS", BARE_NEXT_STEPS]
+    parts = [head.rstrip(), "", "NEXT STEPS", bare_next_steps()]
     marker = "\nQUICK START"
     if marker in remainder:
         parts.extend(["", remainder[remainder.index(marker) + 1 :].rstrip()])

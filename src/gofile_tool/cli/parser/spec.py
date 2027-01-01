@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from typing import Any, NoReturn, Optional, TypeVar, overload
 
 from gofile_tool.cli.output import HelpStream
+from gofile_tool.cli.parser.help_format import GftHelpFormatter
 from gofile_tool.errors import GofileError
 
 # Mirrors argparse's own unconstrained TypeVar so the overload override stays compatible.
@@ -66,6 +67,9 @@ class Parser(argparse.ArgumentParser):
     """Argument parser that writes styled help and fails with `GofileError`."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # `argparse` copies `formatter_class` onto the instance in its own __init__, so the
+        # narrow-terminal formatter is injected instead of declared as a class attribute.
+        kwargs.setdefault("formatter_class", GftHelpFormatter)
         super().__init__(*args, **kwargs)
         self._raw_tokens: list[str] = []
 

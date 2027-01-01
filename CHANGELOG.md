@@ -13,6 +13,12 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Every help page carries a real example:** the ten commands without one (`daemon`, `backup-run`,
+  `backup-drill`, `schedule`, `schedule-recipe`, `plugin-list`, `controlplane-user-add`,
+  `audit-verify`, `envelope-encrypt`, `envelope-decrypt`) and the nine front-end commands (`check`,
+  `profile`, `queue`, `skill`, `plugin`, `mcp`, `commands`, `examples`, `state`) now end their help
+  with a copy-pasteable `Example:` line, and `tests/unit/cli/test_help_format.py` fails if a page
+  loses its example or if an example stops parsing as a `gft` invocation.
 - **`gft doctor --local` reports an `RCLONE` check:** `ok` when `rclone` is on `PATH` (the check never echoes the
   resolved path, so the report stays as paste-safe as the rest of the allowlist), `warning` with the install link and
   the WebDAV fallback when it is not, and a matching `doctor --local --fix-plan` entry with the install commands.
@@ -21,6 +27,17 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Fixed
 
+- **Help entries no longer run together on a narrow terminal:** argparse printed one option
+  directly under the previous option's wrapped text and shrank the description column toward
+  nothing, so on a phone the end of one option's explanation read as the start of the next flag's
+  invocation. A shared `GftHelpFormatter` now separates entries with a blank line, moves each
+  invocation onto its own line below `72` columns, wraps prose at the terminal width instead of
+  letting it run off screen, and keeps `Example:` lines unwrapped so they stay pasteable. The
+  command groups and quick-start block keep their authored columns, and the bare-`gft` footer
+  stacks its pointers on a narrow terminal.
+- **`register` appears once in the command surface:** the core command list and `*OPERATIONS` both
+  named it, so the `gft -h` choices and shell completion listed the command twice. The union is
+  deduplicated in the parser and in `gft completion`.
 - **Frontend commands name `--lang` when they refuse it:** `check`, `queue`, `profile`, `skill`, `plugin`,
   `commands`, and `examples` have their own parsers, so `gft check --lang vi` used to fail with an argparse
   message about the positional action. It now returns `INVALID_INPUT` with exit `2`, the message

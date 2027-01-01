@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Callable, Optional, cast
 
 from gofile_tool import __version__
+from gofile_tool.cli.parser.help_format import GftHelpFormatter
 from gofile_tool.cli.units import byte_rate, byte_size, duration
 from gofile_tool.errors import GofileError
 
@@ -117,7 +118,13 @@ def _serve_http(
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the `gft-mcp` option parser shared by the launcher and `gft help mcp`."""
-    parser = argparse.ArgumentParser(prog="gft-mcp", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="gft-mcp",
+        description=__doc__,
+        # `gft mcp` is the CLI spelling of this entry point; both forms take the same options.
+        epilog="Example: gft mcp --read-root ./data",
+        formatter_class=GftHelpFormatter,
+    )
     parser.add_argument("--version", action="version", version=f"gft-mcp {__version__}")
     parser.add_argument(
         "--read-root", required=True, help="dedicated existing local read directory"

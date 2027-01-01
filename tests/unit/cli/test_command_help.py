@@ -14,6 +14,11 @@ from gofile_tool.cli.parser import (
 from gofile_tool.errors import GofileError
 
 
+def _flat(text: str) -> str:
+    """Return the help text on one line: a sentence may be wrapped at the terminal width."""
+    return " ".join(text.split())
+
+
 @pytest.mark.parametrize(
     "command,expected",
     [
@@ -31,7 +36,7 @@ def test_command_help_is_scoped_and_shows_required_options(command, expected):
     assert f"usage: gft {command}" in text
     assert expected in text
     assert "--content-filter" not in text if command != "info" else "--content-filter" in text
-    assert "raw token arguments are not supported" in text
+    assert "raw token arguments are not supported" in _flat(text)
 
 
 def test_help_alias_and_both_entry_forms():
@@ -116,7 +121,7 @@ def test_engine_rejects_conflicting_worker_credential_sources(monkeypatch, argv,
 
 
 def test_upload_help_explains_conditional_requirements():
-    text = command_help_text("upload")
+    text = _flat(command_help_text("upload"))
     assert "Guest uploads require --export-token FILE" in text
     assert "recursive uploads require --folder-id and --job-dir" in text
 

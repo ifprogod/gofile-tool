@@ -21,7 +21,10 @@ def _parser() -> FrontendParser:
     parser = FrontendParser(
         prog="gft check",
         description="Download authorized content, verify it, then remove only this run's temporary payloads.",
-        epilog="Default: offline preview. Execution requires --execute and an explicit byte budget or --unlimited. No retention guarantee.",
+        epilog=(
+            "Default: offline preview. Execution requires --execute and an explicit byte budget "
+            "or --unlimited. No retention guarantee."
+        ),
     )
     parser.add_argument("list_file", help="UTF-8 codes/URLs, one per line; up to 1000000 entries")
     parser.add_argument(
@@ -216,8 +219,10 @@ def _parser() -> FrontendParser:
             if action.dest in destinations:
                 parser._optionals._group_actions.remove(action)
                 group._group_actions.append(action)
+    # One paragraph of operating notes, then the copy-pasteable example on its own last line.
     parser.epilog = (
         str(parser.epilog)
-        + " Profile: gft profile init; gft ck -p weekly -x. Units: 10GiB, 5MiB/s, 2h."
+        + " Profile: gft profile init; gft ck -p weekly -x. Units: 10GiB, 5MiB/s, 2h.\n"
+        + "Example: gft check ./codes.txt -x --max-bytes 2GiB --json"
     )
     return parser

@@ -120,7 +120,7 @@ def skill_parser() -> argparse.ArgumentParser:
     parser = FrontendParser(
         prog="gft skill",
         description="Inspect, validate, or install the official bundled gofile-tool Agent Skill.",
-        epilog="Examples: gft skill check; gft skill install -o ~/.claude/skills",
+        epilog=("Example: gft skill check\nExample: gft skill install -o ~/.claude/skills"),
     )
     parser.add_argument(
         "action",

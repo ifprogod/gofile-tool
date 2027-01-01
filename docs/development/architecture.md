@@ -1,6 +1,6 @@
 # Architecture (`0.2.8`)
 
-## 1. Layered module map (`279` runtime modules)
+## 1. Layered module map (`280` runtime modules)
 
 Every path is relative to `src/gofile_tool/`. Packages that replaced a former single module keep a façade `__init__.py` that re-exports the names the old module exposed.
 

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from gofile_tool.cli.output import emit, empty_envelope, output_mode
+from gofile_tool.cli.parser.help_format import GftHelpFormatter
 from gofile_tool.cli.presentation import add_display_arguments, display_options
 from gofile_tool.errors import GofileError
 from gofile_tool.policy import POLICY_FILENAME
@@ -25,8 +26,17 @@ MAX_ENTRIES = 200_000
 
 
 class _StateParser(argparse.ArgumentParser):
+    formatter_class = GftHelpFormatter
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # `argparse.ArgumentParser.__init__` copies `formatter_class` onto the instance, so a
+        # class attribute alone would be ignored; inject it before the base constructor runs.
+        kwargs.setdefault("formatter_class", GftHelpFormatter)
+        super().__init__(*args, **kwargs)
+
     def error(self, message: str) -> NoReturn:
         """Reject invalid arguments with a fixed hint instead of echoing argv."""
+
         raise GofileError(
             "INVALID_INPUT", "Invalid gft state arguments; run `gft state --help` for usage"
         )
@@ -56,6 +66,7 @@ def state_parser() -> argparse.ArgumentParser:
     parser = _StateParser(
         prog="gft state",
         description="Read-only inventory of local state: journals, queues, locks, caches, config.",
+        epilog="Example: gft state --queue-dir ./queue --json",
     )
     parser.add_argument("--job-dir", help="upload job journal directory to inspect")
     parser.add_argument("--queue-dir", help="persistent download queue directory to inspect")
