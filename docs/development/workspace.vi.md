@@ -28,7 +28,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `342` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `343` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/
@@ -58,7 +58,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 - `docs/`: cặp song ngữ `README.md` / `README.vi.md` và `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (trên site được thay bằng landing page viết tay), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (gồm `operations-and-queue.md`), `reference/*`, `development/*` (gồm `layout-map.md`), `ecosystem/*`, cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
 - `docker/` và `constraints/`: `seccomp-chromium.json`, `docker/README.md` và file constraint Linux hash-pinned (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: site tài liệu Astro/Starlight (`astro.config.mjs` chứa sidebar, `scripts/sync-docs.mjs` sinh `src/content/docs/` từ `docs/`, `scripts/check-routes.mjs` và `scripts/verify-built-redirects.mjs` kiểm route, `src/landing/` landing page viết tay). `src/content/docs/` và `public/assets/` là output sinh tự động: không sửa tay, chạy `npm run sync` trong `web/`. Site được build và deploy lên GitHub Pages bởi `.github/workflows/static.yml` ở mỗi lần push `main`.
-- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml` và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
+- `.github/workflows/`: `ci.yml` (test và các cổng chất lượng), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml` và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
 
 ## 2. Hợp đồng bố cục và bản đồ đường dẫn
 

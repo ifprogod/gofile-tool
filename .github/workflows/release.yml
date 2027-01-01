@@ -1,4 +1,10 @@
 name: Release
+# Build and verify the distributions, then publish them. A manual dispatch stops after
+# verification and never uploads or publishes. Publishing a GitHub Release for a vX.Y.Z tag runs
+# the same checks and then, if the tag matches the packaged version, publishes to PyPI through
+# Trusted Publishing (OIDC) and attaches the verified files to the Release. A PAT cannot publish
+# here; the identity comes from the workflow token.
+# Trigger: workflow_dispatch (verify only) and release: published.
 on:
   # A manual run only packages and verifies; it never uploads or publishes.
   workflow_dispatch:

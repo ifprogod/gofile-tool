@@ -85,6 +85,6 @@ def test_frontend_vocabulary_has_no_missing_dispatch_help_or_catalog_entry(capsy
 
 
 def test_ci_reuses_developer_tasks():
-    text = (Path(__file__).resolve().parents[3] / ".github/workflows/tests.yml").read_text()
+    text = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     for name in (*dev.CHECK_TASKS, "build"):
         assert f"python tools/dev.py {name}" in text

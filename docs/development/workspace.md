@@ -28,7 +28,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored byte-for-byte with `src/gofile_tool/skill/`.
-- `tests/`: `342` test modules in four groups, plus shared harnesses.
+- `tests/`: `343` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/
@@ -58,7 +58,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
 - `docs/`: the bilingual pairs `README.md` / `README.vi.md` and `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (superseded on the site by the hand-written landing pages), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (including `operations-and-queue.md`), `reference/*`, `development/*` (including `layout-map.md`), `ecosystem/*`, plus the repo-only `blog/` and `tutorials/` (committed to the project docs but never published to the site).
 - `docker/` and `constraints/`: `seccomp-chromium.json`, `docker/README.md`, and hash-pinned Linux constraint files (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: the Astro/Starlight documentation site (`astro.config.mjs` with the sidebar, `scripts/sync-docs.mjs` which generates `src/content/docs/` from `docs/`, `scripts/check-routes.mjs` and `scripts/verify-built-redirects.mjs` route guards, `src/landing/` hand-written landing pages). `src/content/docs/` and `public/assets/` are generated output: never edit them by hand, run `npm run sync` inside `web/` instead. The site is built and deployed to GitHub Pages by `.github/workflows/static.yml` on every push to `main`.
-- `.github/workflows/`: `tests.yml`, `ci.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, and `static.yml` (builds `web/` and deploys the documentation site to GitHub Pages).
+- `.github/workflows/`: `ci.yml` (tests and quality gates), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml`, and `static.yml` (builds `web/` and deploys the documentation site to GitHub Pages).
 
 ## 2. Layout contract and path map
 

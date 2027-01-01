@@ -2,7 +2,8 @@ name: Attach release assets
 # Recovery path: rebuild and attach files to an existing GitHub Release when the
 # Release workflow's package job cannot pass (e.g. the tag predates a lock refresh).
 # It verifies the artifacts exactly like Release does, then attaches them with the
-# workflow token. It never publishes to PyPI.
+# workflow token. It never publishes to PyPI.# Trigger: workflow_dispatch with an existing release tag; never automatic.
+
 on:
   workflow_dispatch:
     inputs:

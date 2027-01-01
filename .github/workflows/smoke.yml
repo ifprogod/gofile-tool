@@ -1,4 +1,9 @@
 name: Scheduled upstream smoke
+# A weekly check that the live service still behaves the way this repository assumes: install
+# the browser extra, start Chromium, and run `gft doctor --json` without letting it downgrade to
+# the QuickJS path silently. A red run means upstream changed, not that main is broken.
+# Account creation only: a scheduled run never uploads, deletes or downloads content.
+# Trigger: workflow_dispatch and Mondays 02:17 UTC.
 on:
   workflow_dispatch:
   schedule:

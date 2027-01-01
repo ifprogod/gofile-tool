@@ -7,7 +7,8 @@ name: Opt-in live API smoke
 # It is manual-only on purpose: `workflow_dispatch` cannot be reached from a pull request, the
 # token lives in the `GOFILE_SMOKE_TOKEN` secret, and nothing is echoed to the log. Providing
 # the token is optional — `new_account` mints a throwaway guest account instead, which still
-# proves the website-token path and the upload/download cycle work.
+# proves the website-token path and the upload/download cycle work.# Trigger: workflow_dispatch only; never scheduled and never on a pull request.
+
 on:
   workflow_dispatch:
     inputs:

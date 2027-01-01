@@ -1,5 +1,9 @@
-# Build the Astro/Starlight documentation site and deploy it to GitHub Pages
 name: Deploy docs to Pages
+# Build web/ (Astro/Starlight) and deploy the static documentation site to GitHub Pages on every
+# push to main. The build is the site gate: a route that fails to generate, an i18n mismatch or a
+# broken redirect manifest stops the deploy instead of publishing a partial site. It does not run
+# the test suite - that is `ci.yml`.
+# Trigger: pushes to main and workflow_dispatch.
 
 on:
   # Runs on pushes targeting the default branch
