@@ -1,6 +1,28 @@
 #!/usr/bin/env python3
-"""Run the full offline suite on installed CPython interpreters, not emulation."""
+"""Run the full offline suite on installed CPython interpreters, not emulation.
 
+Each requested version gets its own virtual environment under
+`~/.cache/gft-python-matrix/<version>`, installed from this checkout with every extra, and the
+suite runs there with `pytest -q`. That is a real interpreter run: no `sys.version_info` patch,
+no skipped matrix. A version whose environment is missing fails loudly instead of being counted
+as a pass.
+
+Usage:
+
+    python -m tools.quality.run_python_matrix                    # the supported matrix
+    python -m tools.quality.run_python_matrix --versions 3.13    # one interpreter
+    python -m tools.quality.run_python_matrix --output /tmp/m.json
+
+Versions run one at a time on purpose: the integration and chaos suites saturate CPU and shared
+disk, so parallel interpreters turn a real failure into a resource-contention timeout.
+
+Exit codes: `0` every requested version passed, `1` at least one version failed or timed out,
+`2` `uv` is not installed (the matrix cannot create environments without it).
+"""
+
+from __future__ import annotations
+
+import argparse
 import concurrent.futures
 import json
 import os
@@ -62,17 +84,43 @@ def run_version_suite(version: str, uv: str) -> MatrixResult:
     return result
 
 
-def main() -> int:
-    uv = shutil.which("uv") or str(Path(sys.executable).parent / "uv")
-    versions = ["3.11", "3.12", "3.13", "3.14"]
-    # The full integration/chaos suite saturates CPU and shared disk under parallel interpreters.
-    # Run sequentially so a slow suite yields a meaningful result instead of a resource-contention timeout.
+DEFAULT_VERSIONS = ["3.11", "3.12", "3.13", "3.14"]
+DEFAULT_OUTPUT = ROOT / ".cache/python-matrix/python-matrix.json"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--versions",
+        nargs="+",
+        default=DEFAULT_VERSIONS,
+        help="interpreter versions to run (default: the supported matrix, 3.11-3.14)",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help="where to write the JSON report (default: .cache/python-matrix/python-matrix.json)",
+    )
+    args = parser.parse_args(argv)
+
+    uv = shutil.which("uv")
+    if uv is None:
+        print(
+            "uv is not installed: the matrix creates one virtual environment per interpreter. "
+            "Install it (https://docs.astral.sh/uv/) or run the hosted matrix instead.",
+            file=sys.stderr,
+        )
+        return 2
+    # One worker: the full integration/chaos suite saturates CPU and shared disk, so parallel
+    # interpreters turn a real failure into a resource-contention timeout.
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        results = list(pool.map(lambda v: run_version_suite(v, uv), versions))
-    (ROOT / ".cache/python-matrix/python-matrix.json").write_text(json.dumps(results, indent=2))
+        results = list(pool.map(lambda v: run_version_suite(v, uv), args.versions))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
     return 0 if all(r["ok"] for r in results) else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

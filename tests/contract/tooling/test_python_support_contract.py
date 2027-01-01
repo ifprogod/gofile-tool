@@ -27,4 +27,4 @@ def test_native_python_matrices_no_longer_include_unsupported_versions() -> None
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     matrix = (ROOT / "tools/quality/run_python_matrix.py").read_text(encoding="utf-8")
     assert "python: ['3.11', '3.12', '3.13', '3.14']" in workflow
-    assert 'versions = ["3.11", "3.12", "3.13", "3.14"]' in matrix
+    assert 'DEFAULT_VERSIONS = ["3.11", "3.12", "3.13", "3.14"]' in matrix

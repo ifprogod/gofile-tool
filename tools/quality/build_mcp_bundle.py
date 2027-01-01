@@ -218,7 +218,10 @@ def validate(manifest: Path) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Build the bundle for this checkout and report where it landed."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--output", type=Path, default=None, help="archive path override")
     parser.add_argument("--validate", action="store_true", help="also run `mcpb validate`")
     parser.add_argument("--json", action="store_true", help="print the summary as JSON")

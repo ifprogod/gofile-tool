@@ -132,7 +132,10 @@ def measure() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     """Print the measurement and exit 1 when either kind dropped below the ratchet."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--json", action="store_true", help="print the machine summary")
     parser.add_argument(
         "--list-missing",

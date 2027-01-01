@@ -68,7 +68,10 @@ def inspect_module(path: Path) -> ModuleInventory:
 
 
 def main(argv: Optional[list[str]] = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
     modules = [

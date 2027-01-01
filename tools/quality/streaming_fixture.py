@@ -1,4 +1,16 @@
-"""Spawn-safe loopback fixture for the synthetic streaming benchmark."""
+"""Spawn-safe loopback fixture for the synthetic streaming benchmark.
+
+The fixture serves deterministic bytes over loopback HTTP with `Range` support, so the streaming
+benchmark measures this repository's code instead of a network path. It is a support module, not
+a command: `benchmark_streaming.py` spawns it in a child process, and the module has to stay
+importable from a spawn context (`python -m` safe, no import-time side effects, no shared socket
+state assumed).
+
+`BLOCK` is the one-mebibyte pattern every response is cut from: deterministic, so a checksum
+mismatch means the transfer is wrong, never that the fixture changed.
+
+Exit codes: none - the module has no `main`; the parent owns the lifecycle and the exit status.
+"""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from multiprocessing.connection import Connection

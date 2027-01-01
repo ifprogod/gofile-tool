@@ -89,7 +89,10 @@ def run(multipliers: Sequence[int], repetitions: int) -> dict[str, object]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--multipliers", nargs="+", type=int, default=[10, 100, 1000])
     parser.add_argument("--repetitions", type=int, default=3)
     args = parser.parse_args()

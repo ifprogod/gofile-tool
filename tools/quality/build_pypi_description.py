@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Build the standalone PyPI description and reject nonportable links."""
+"""Build the standalone PyPI description and reject nonportable links.
+
+The PyPI page cannot resolve a relative path, so every link in `docs/PYPI_OVERVIEW.md` must be
+an absolute URL or a same-page `#anchor`, and every image must be reachable from the package
+index. This script writes `docs/PYPI_DESCRIPTION.md` and fails on a link that would break there.
+
+Run it without arguments to regenerate, or with `--check` to fail when the committed file is
+stale (that is the form `tools/dev.py docs` runs, so a stale description cannot be merged).
+
+Exit codes: `0` generated or already current, `1` `--check` found drift, or the overview contains
+a link that cannot survive the PyPI renderer.
+"""
 
 import argparse
 import re
@@ -22,7 +33,10 @@ def render(source: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument(
         "--check", action="store_true", help="fail if the generated description is stale"
     )

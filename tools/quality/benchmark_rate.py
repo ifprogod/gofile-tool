@@ -116,7 +116,10 @@ def run(rate: float, multiplier: int, repetitions: int, tolerance: float) -> dic
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--rate", type=float, default=DEFAULT_RATE, help="bytes/second ceiling")
     parser.add_argument(
         "--multiplier", type=int, default=17, help="fixture BODY repetitions (~120 KiB each)"
