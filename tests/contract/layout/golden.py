@@ -146,6 +146,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_download_dispatch_resume.py",
         "test_dry_run_scope.py",
         "test_extended_cli_boundary_branches.py",
+        "test_help_format.py",
         "test_extended_dispatch_branches.py",
         "test_frontend_lang.py",
         "test_introspection.py",

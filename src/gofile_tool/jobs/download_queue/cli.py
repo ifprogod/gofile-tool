@@ -8,6 +8,7 @@ import threading
 from collections.abc import Sequence
 from typing import Any, NoReturn, Optional
 
+from gofile_tool.cli.parser.help_format import GftHelpFormatter
 from gofile_tool.errors import GofileError
 
 from .model import MAX_DRAIN_JOBS, _validate_jobs
@@ -15,14 +16,27 @@ from .queue import DownloadQueue
 
 
 class _QueueParser(argparse.ArgumentParser):
+    formatter_class = GftHelpFormatter
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        # `argparse.ArgumentParser.__init__` copies `formatter_class` onto the instance, so a
+        # class attribute alone would be ignored; inject it before the base constructor runs.
+        kwargs.setdefault("formatter_class", GftHelpFormatter)
+        super().__init__(*args, **kwargs)
+
     def error(self, message: str) -> NoReturn:
         """Reject invalid arguments with `GofileError` instead of exiting."""
+
         raise GofileError("INVALID_INPUT", message)
 
 
 def queue_parser() -> argparse.ArgumentParser:
     """Build the `gft queue` parser for the persistent download queue."""
-    parser = _QueueParser(prog="gft queue", description=__doc__)
+    parser = _QueueParser(
+        prog="gft queue",
+        description=__doc__,
+        epilog="Example: gft queue add CONTENT_ID --queue-dir ./queue --json",
+    )
     parser.add_argument(
         "action",
         choices=["add", "list", "status", "cancel", "run", "drain", "worker"],

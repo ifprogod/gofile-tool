@@ -29,6 +29,8 @@ Discovery is 100% offline (`data.network_access` is `false`) and never creates n
 
 The parser also accepts eleven expansion commands that the catalogue does not list: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). See [section 8](#8-backup-jobs-storage-plugins-control-plane-envelopes-and-web-console).
 
+Every help page carries a description, the command's own options, and a copy-pasteable `Example:` line: `77` registry commands plus the nine front-end commands (`check`, `profile`, `queue`, `skill`, `plugin`, `mcp`, `commands`, `examples`, `state`). `gft help` adapts to the terminal that renders it - below `72` columns each invocation moves onto its own line with the text indented underneath, entries are separated by a blank line, and a prose line wider than the terminal is wrapped at word boundaries. Example lines are never wrapped, so they can always be pasted back into a shell.
+
 ## 2. Browser-free QuickJS auth & Multi-Account TokenPool
 
 ```bash

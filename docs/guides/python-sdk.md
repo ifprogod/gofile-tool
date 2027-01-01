@@ -287,6 +287,6 @@ dec_meta = decrypt_file("plain.tar.gz.gftenc", "restored.tar.gz", "secret")
 
 ## 10. Type checking, examples, and related documents
 
-- The release ships `py.typed`; `mypy --strict src/gofile_tool` is clean across all `279` runtime modules.
+- The release ships `py.typed`; `mypy --strict src/gofile_tool` is clean across all `280` runtime modules.
 - Examples under strict type checking: `examples/python_client.py`, `examples/sdk_v2_workflows.py`, `examples/cli_download.py`.
 - Related documents: [Automation Contract](../reference/automation-contract.md) · [CLI reference](../reference/cli.md) · [Runtime limits](../reference/limits.md) · [MCP guide](mcp.md) · [Troubleshooting](troubleshooting.md).

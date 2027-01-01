@@ -78,7 +78,6 @@ def build_parser() -> Parser:
             "              · update-check\n"
             "  Legacy      stop-tor (removed; reports an error)\n\n"
         ),
-        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "QUICK START\n"
             "  gft doctor --local             Offline readiness checks\n"
@@ -100,7 +99,9 @@ def build_parser() -> Parser:
     parser.add_argument(
         "cmd",
         metavar="COMMAND",
-        choices=COMMANDS + EXTENDED_COMMANDS + list(ALIASES) + list(FRONTEND_NAMES),
+        # `register` is named both in the core list and by `*OPERATIONS`; a repeated choice would
+        # print twice in the usage line and in shell completion, so the union keeps one entry each.
+        choices=list(dict.fromkeys([*COMMANDS, *EXTENDED_COMMANDS, *ALIASES, *FRONTEND_NAMES])),
         help="operation; see command groups above",
     )
     parser.add_argument(
@@ -175,15 +176,79 @@ def _help_example(command: str) -> str:
     return command_example(command)
 
 
+def _option_strings() -> tuple[set[str], set[str]]:
+    """Return the global option strings, split into the ones that take a value and the flags."""
+    value_options: set[str] = set()
+    flag_options: set[str] = set()
+    for action in build_parser()._actions:
+        if not action.option_strings:
+            continue
+        if action.nargs == 0:
+            flag_options.update(action.option_strings)
+        else:
+            value_options.update(action.option_strings)
+    return value_options, flag_options
+
+
+def _leading_positional_index(argv: list[str]) -> int:
+    """Return the index of the first token that is not a leading global option.
+
+    Global options may precede the command (`gft --json info CODE`, `gft -p weekly ck -x`) and an
+    option that takes a value hides its value from this scan. Without this, `help` was only
+    recognized as the very first token, so `gft --lang vi help check` failed as an unknown COMMAND
+    choice instead of printing the page.
+    """
+    value_options, _ = _option_strings()
+    index = 0
+    while index < len(argv):
+        argument = argv[index]
+        if argument in value_options:
+            index += 2
+            continue
+        if any(argument.startswith(option + "=") for option in value_options):
+            index += 1
+            continue
+        if argument.startswith("-") and argument != "-":
+            index += 1
+            continue
+        break
+    return min(index, len(argv))
+
+
+def _positionals(argv: list[str], start: int) -> list[str]:
+    """Return the non-option tokens of `argv[start:]`, so `gft help --lang vi ck` reads as help."""
+    value_options, flag_options = _option_strings()
+    positionals: list[str] = []
+    index = start
+    while index < len(argv):
+        argument = argv[index]
+        if argument in value_options:
+            index += 2
+            continue
+        if argument in flag_options or any(argument.startswith(o + "=") for o in value_options):
+            index += 1
+            continue
+        # Anything else - a command name or an option this parser does not know - is a candidate
+        # command, so `gft help --bogus check` reports the two-token mistake instead of guessing.
+        positionals.append(argument)
+        index += 1
+    return positionals
+
+
 def help_text_for_argv(argv: list[str]) -> Optional[str]:
     """Recognize `gft help COMMAND` and `gft COMMAND --help` before global parsing."""
     commands = set(COMMANDS + EXTENDED_COMMANDS + list(ALIASES))
+    tokens = list(argv)
+    argv = tokens[_leading_positional_index(tokens) :]
     if argv and argv[0] == "help":
-        if len(argv) == 1 or argv[1:] in (["-h"], ["--help"]):
+        requested = _positionals(
+            tokens, tokens.index("help", _leading_positional_index(tokens)) + 1
+        )
+        if not requested:
             return build_parser().format_help()
-        if len(argv) != 2:
+        if len(requested) != 1:
             raise GofileError("INVALID_INPUT", "Use `gft help COMMAND` with exactly one command")
-        return command_help_text(argv[1])
+        return command_help_text(requested[0])
     if argv and argv[0] in commands and any(arg in ("-h", "--help") for arg in argv[1:]):
         return command_help_text(argv[0])
     return None

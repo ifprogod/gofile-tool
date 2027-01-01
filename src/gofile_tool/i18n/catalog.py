@@ -225,6 +225,9 @@ TEMPLATES: dict[str, str] = {
     "Unknown approval scopes: {}": "Scope phê duyệt không xác định: {}",
     "Unknown backup job fields: {}": "Trường job backup không xác định: {}",
     "Unknown command for help: {}": "Lệnh không xác định để xem help: {}",
+    "{} is a command group, not a command: {}; run `gft commands --group {}` for that list": (
+        "{} là một nhóm lệnh, không phải một lệnh: {}; chạy `gft commands --group {}` để xem danh sách đó"
+    ),
     "Unknown daemon config fields: {}": "Trường cấu hình daemon không xác định: {}",
     "Unknown daemon job fields: {}": "Trường job daemon không xác định: {}",
     "Unknown local storage options: {}": "Tùy chọn lưu trữ cục bộ không xác định: {}",

@@ -4,7 +4,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
 
 ## 1. Bố cục kho
 
-- `src/gofile_tool/`: `279` module runtime kiểu chặt (`234` module cộng `45` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
+- `src/gofile_tool/`: `280` module runtime kiểu chặt (`235` module cộng `45` file `__init__.py` package), `schema.json`, `py.typed` và asset Agent Skill đóng gói trong `skill/`.
 
   ```text
   src/gofile_tool/
@@ -28,7 +28,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `343` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `344` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/

@@ -30,6 +30,8 @@ gft help skill
 
 Parser còn nhận mười một lệnh mở rộng không có trong bảng trên: `daemon`, `cache`, `backup-run` (`bj`), `backup-drill` (`bd`), `schedule` (`sch`), `schedule-recipe`, `plugin-list`, `controlplane-user-add`, `audit-verify`, `envelope-encrypt` (`encm`), `envelope-decrypt` (`decm`). Xem [mục 8](#8-backup-job-storage-plugin-control-plane-envelope-và-web-console).
 
+Mỗi trang help đều có phần mô tả, đúng các option của lệnh và một dòng `Example:` copy-paste được: `77` lệnh trong registry cộng chín lệnh front-end (`check`, `profile`, `queue`, `skill`, `plugin`, `mcp`, `commands`, `examples`, `state`). `gft help` thích ứng với terminal đang hiển thị - dưới `72` cột thì mỗi invocation xuống dòng riêng và phần chữ thụt vào dưới, các mục cách nhau một dòng trống, còn dòng văn xuôi dài hơn bề rộng terminal sẽ được ngắt theo từ. Dòng `Example` không bao giờ bị ngắt, nên luôn dán lại vào shell được.
+
 ## 2. Xác thực QuickJS không cần trình duyệt & Multi-Account Token Pool
 
 ```bash

@@ -89,7 +89,13 @@ EXAMPLES = {
 def catalog_parser(command: str) -> argparse.ArgumentParser:
     """Build the offline discovery parser for `commands` or `examples`."""
     parser = FrontendParser(
-        prog="gft " + command, description="Offline command discovery; examples are not executed."
+        prog="gft " + command,
+        description="Offline command discovery; examples are not executed.",
+        epilog=(
+            "Example: gft commands --group transfer --json"
+            if command == "commands"
+            else "Example: gft examples --search download"
+        ),
     )
     parser.add_argument("command", nargs="?", help="optional canonical command or alias")
     parser.add_argument("--group", choices=tuple(GROUPS), help="filter by command group")
