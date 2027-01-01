@@ -33,6 +33,7 @@ TASKS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("tools/quality/scan_vi_cli_reference.py",),
         ("tools/quality/scan_doc_pairs.py",),
         ("tools/quality/check_docs.py",),
+        ("tools/quality/check_readme_parity.py",),
         ("tools/quality/check_i18n_coverage.py",),
         ("tools/quality/check_site_stats.py",),
         ("tools/quality/audit_project_structure.py",),

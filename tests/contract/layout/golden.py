@@ -15,6 +15,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_examples.py",
         "test_limits_reference.py",
         "test_pypi_badge_links.py",
+        "test_readme_parity.py",
         "test_type_docs_scope.py",
     ),
     "contract/layout": (

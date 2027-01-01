@@ -31,7 +31,7 @@ gft upload ./photos --recursive                      # journalled upload: stop a
 gft download CONTENT_ID -o ./downloads --workers 8   # download with size and MD5 verification
 ```
 
-For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes.
+For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Agent Skill) · every command supports `--json` and stable exit codes (`gft queue` and `gft plugin` print the same v1 envelope, with the queue payload under `data.result` — see `docs/reference/cli.md` §2).
 
 **Latest PyPI release: `0.2.8` (Python ≥3.11 project-wide) · Linux/macOS · Apache-2.0**, [release history](https://pypi.org/project/gofile-tool/#history) · [source](https://github.com/ifprogod/gofile-tool) · [issues](https://github.com/ifprogod/gofile-tool/issues)
 
@@ -45,7 +45,7 @@ For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Ag
 4. [Comparison with other tools](#4-comparison-with-other-tools)
 5. [Credits](#5-credits)
 6. [Requirements](#6-requirements)
-7. [Installation](#7-installation)
+7. [Installation and updates](#7-installation-and-updates)
 8. [Quick start](#8-quick-start)
 9. [Tokens, ownership, passwords, proxy](#9-tokens-ownership-passwords-proxy)
 10. [Downloads, filters, batch](#10-downloads-filters-batch)
@@ -56,19 +56,20 @@ For AI agents: `gft-mcp` (MCP server, up to 12 tools) · `gft skill install` (Ag
 15. [JSON, exit codes, language (i18n), agents](#15-json-exit-codes-language-i18n-agents)
 16. [Python SDK](#16-python-sdk)
 17. [MCP stdio server](#17-mcp-stdio-server)
-18. [Security](#18-security)
+18. [Security and sensitive data](#18-security-and-sensitive-data)
 19. [Project layout](#19-project-layout)
-20. [Testing](#20-testing)
+20. [Testing and verification](#20-testing-and-verification)
 21. [Building and PyPI releases](#21-building-and-pypi-releases)
 22. [Troubleshooting](#22-troubleshooting)
 23. [Documentation and license](#23-documentation-and-license)
-24. [Terminal and performance](#24-terminal-presentation-and-performance)
-25. [Queue and further guides](#25-persistent-queue-and-further-guides)
-26. [Presentation and command discovery](#26-presentation-and-command-discovery)
-27. [Profiles and CLI configuration](#27-profiles-and-cli-configuration)
-28. [Disposable batch download checks](#28-disposable-batch-download-checks)
-29. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#29-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
-30. [Development history 0.2.3–0.2.4](#30-development-history-023024)
+24. [Terminal presentation and performance](#24-terminal-presentation-and-performance)
+25. [Download queue: the complete example](#25-download-queue-the-complete-example)
+26. [Documentation map and upgrade procedure](#26-documentation-map-and-upgrade-procedure)
+27. [Presentation and command discovery](#27-presentation-and-command-discovery)
+28. [Profiles and CLI configuration](#28-profiles-and-cli-configuration)
+29. [Disposable batch download checks](#29-disposable-batch-download-checks)
+30. [Streaming, encrypted archives, sync, dedup, clone and Agent Skill](#30-streaming-encrypted-archives-sync-dedup-clone-and-agent-skill)
+31. [Development history 0.2.3–0.2.4](#31-development-history-023024)
 
 ---
 
@@ -90,45 +91,75 @@ I got frustrated enough to write my own, and I wrote it **for agents first, for 
 - **Verify, never guess.** Downloads check size and MD5; uploads hash SHA-256/MD5; `gft verify` checks the SHA-256 of a downloaded file.
 - **No bypassing.** The tool only does what your account is allowed to do: it does not circumvent private, password, Premium or quota restrictions.
 
-The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026) → `0.2.8` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#30-development-history-023024).
+The journey so far: `0.1.0` (09/2026) → `0.2.0` (11/2026) → `0.2.4` → `0.2.5` (12/2026) → `0.2.6` (12/2026) → `0.2.7` (12/2026) → `0.2.8` (12/2026). Per-release details live in the [CHANGELOG](CHANGELOG.md) and the [development history section](#31-development-history-023024).
 
 ## 2. Project name and scope
 
 | Name | Meaning |
 |---|---|
 | `gofile-tool` | PyPI distribution and full CLI command |
-| `gft` / `gf` | Short commands (`gf` kept for compatibility) |
+| `gft` / `gf` | Short commands; `gf` is the legacy compatibility alias |
 | `gofile_tool` | Python import namespace (`Gofile`, `GofileError`, `TokenPool`) |
-| `gft-mcp` | MCP stdio server entrypoint (extra `[mcp]`) |
+| `gft-mcp` | MCP stdio server entrypoint (optional extra `[mcp]`) |
 | `gft skill` (`sk`) | Inspect, validate, and install the bundled official Agent Skill |
 
-This is an **unofficial client**, not endorsed by Gofile. It never bypasses
-private/password/Premium/frozen gates or account limits, access is
+This is an **unofficial client**, not endorsed or certified by Gofile. It never bypasses
+private, password, Premium, frozen, or account limits; every access gate is
 **server-authoritative**.
+
+The strings `CONTENT_ID`, `FILE_ID`, `FOLDER_ID`, `ROOT_FOLDER_ID` and `LINK_ID` in the
+examples are placeholders; do not run a command with remote side effects before the target is
+clear.
 
 ## 3. Features and limits
 
 ### Technical overview
 
-`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`), synchronizes, streams over UNIX pipes, packs Reed-Solomon & `GFTENC02`-encrypted archives, serves HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent (`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to access**, returning stable JSON for automation and AI agents. Short command: **`gft`**; **`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3** (`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 12 tools + `gofile://` resources over `stdio`, `streamable-http` or legacy `sse`), and a **bundled official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
+`gofile-tool` downloads, uploads, backs up via FastCDC deduplication (`gft repo`),
+synchronizes both ways, streams over UNIX pipes, packs `GFTENC02`-encrypted archives, serves
+HTTP 206 / WebDAV / S3 local gateways (`gft serve`), acts as a Git LFS custom transfer agent
+(`gft git-lfs`), deduplicates, clones, and manages Gofile content **you own or are allowed to
+access**, returning stable JSON for automation and AI agents. Short command: **`gft`**;
+**`gofile-tool`** and **`gf`** run the same implementation. Includes **Python SDK v3**
+(`Gofile` & `AsyncGofile`), an operator-scoped **MCP v2 server** (`gft-mcp`, up to 12 tools,
+4 resources and 3 prompts over `stdio`, `streamable-http` or legacy `sse`) and a **bundled
+official Agent Skill** (`gft skill` / `skills/gofile-tool/SKILL.md`).
 
-> **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts, and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See [testing scope](#20-testing) before choosing a deployment platform.
+> **Integration:** use JSON/JSON Schema for scripts and applications, `gft-mcp` for MCP hosts,
+> and `gft skill` for Claude Code / Codex / Cursor / Arena Agent workflows. See
+> [testing scope](#20-testing-and-verification) before choosing a deployment platform.
 
-| Area | Capability (`0.2.8`) |
+### Main capabilities (`0.2.8`)
+
+| Area | Capability |
 |---|---|
 | Fast auth & TokenPool | Embedded `QuickJS` sandbox, ~80 ms script evaluation (`--auth-mode quickjs` / `auto`, `64 MiB` RAM cap, zero browser needed), Chromium (`browser`), `api`, and `--token-pool FILE` 429 auto-rotation + pooled `quota` |
 | HTTP & Download | Keep-alive `HTTPAdapter(64, 1024)`, size/MD5 checks, `--workers 1..1024`, parallel HTTP `Range` `--segments 1..128` (`os.pwrite`), identity partials, atomic publish |
-| File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, recursive uploads up to the `10,000,000`-file ceiling (~`2 KiB` RAM per planned file) with `--upload-workers 1..256` & multi-core hashing |
-| Journals & Reconcile | Both atomic JSON (`<=512 MiB`) and **O(1) SQLite WAL** (`--journal-backend sqlite`), plus `gft job-reconcile --apply` (`--resume --reconcile`) |
-| Streaming & Archives | `stream-upload` (`su`) / `stream-download` (`sd`) over `stdin`/`stdout` (zero temp disk); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
+| File & Tree Upload | `1 MiB` streaming read chunks (`16x` fewer syscalls), `--upload-region fastest` prober, recursive uploads up to the `10,000,000`-file ceiling (~`2 KiB` RAM per planned file) with `--upload-workers 1..256` and multi-core SHA-256/MD5 hashing |
+| Journals & Reconcile | Both atomic JSON (`<=512 MiB`) and **O(1) SQLite WAL** (`--journal-backend sqlite`), plus after-incident reconciliation with `gft job-reconcile --apply` (`--resume --reconcile`) |
+| Streaming & Archives | `stream-upload` (`su`) / `stream-download` (`sd`) over `stdin`/`stdout` (0 bytes of temp disk); `archive-upload` (`au`) / `archive-download` (`ad`) (`.tar.gz` + `GFTENC01` + `SafeTarExtractor`) |
 | Pack & Encryption | Zero-disk `_SliceStream` `pack-upload` (`pu`, `ceil(size / --chunk-size)` parts, no part-count cap) / `pack-download` (`pd`); `encrypt` (`enc`) / `decrypt` (`dec`) `GFTENC01` AES-256-GCM |
 | Sync, Dedup & Clone | Incremental `(size, md5)` `sync` (push replaces the superseded remote copy, `--pull` picks the newest duplicate, `--mirror --yes`, `--bidirectional`), `dedup` remote duplicate audit/prune, and zero-bandwidth server-side `clone` |
 | Queue & Check | First-class `gft queue` (`1,000,000` jobs, parallel `drain --jobs 1..128`) and `gft check` (`1..256` jobs, `<=4096` combined workers) |
+| Management & Quota | `quota` (storage plus the rolling 30-day `ipTraffic`), `account`/`servers`, `register --email` (requests a sign-in link), `mkdir`/`rename`/`set`/`copy`/`move`/`import`/`search`, `direct-link`, `set --attribute expiry --delete-after-expiry`, `clean-locks`, `history` |
 | i18n, SDK v3, MCP & Skill | English/Vietnamese messages (`--lang vi`, `GFT_LANG`); Python SDK v3 (`Gofile`, `AsyncGofile` HTTP/2, `with Gofile(...)`, `progress_callback`); `gft-mcp` (up to 12 tools, 4 resources, 3 prompts, `stdio` / `streamable-http` / legacy `sse`; opt-in bearer auth and transfer progress notifications on HTTP transports); `gft skill` |
-| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` (read-only journal dashboard), `history` |
+| Repo, Gateways & Expansion | FastCDC deduplicated repository `gft repo` (`init`/`backup`/`snapshots`/`restore`/`check`), local gateway `gft serve` (HTTP 206 / WebDAV / S3), `gft git-lfs`, `gft watch`, `gft lifecycle`, `gft tui`, `GFTENC02`/`GFTENC03`, Ed25519 signatures, `backup-run`/`schedule`/`schedule-recipe`/`daemon`/`plugin-list`/`controlplane-user-add`/`audit-verify`/`webui` (read-only journal dashboard) |
 | Policy & Guardrails | Declarative `gft.policy.toml` applied before every command: `deny`, `max_bytes_per_run` (upload/transfer/pack/archive share one budget), `require_dry_run_first`, `allow_overwrite=false`; unknown keys fail closed; `POLICY_DENIED` exit `3`; `GFT_POLICY_BYPASS=1` is audit-logged |
 
-Known limits: MCP runs over local `stdio`, `streamable-http` or legacy `sse` (loopback by default, with DNS-rebinding protection and opt-in bearer auth) and never exposes delete or publish tools; `gft daemon run` executes an operator-supplied schedule loop but never auto-starts or manages a service (`sync`, `queue drain`, and `check` also run explicitly or via cron/systemd); `/contents/restore` and `/contents/recycle` remain experimental and are pinned by response-shape contract tests. See [testing scope](#20-testing) for platform validation.
+### Published limits
+
+- MCP runs over local `stdio`, `streamable-http` or legacy `sse` (loopback by default, with
+  DNS-rebinding protection and opt-in bearer auth) and exposes read tools, bounded downloads
+  and `gofile_upload` into an operator-named folder only — there is **no** delete or publish
+  tool over MCP.
+- `gft daemon run` executes an operator-supplied schedule loop but never auto-starts or manages
+  a service: `sync`, `queue drain` and `check` still run explicitly, from cron/systemd, or
+  through `gft daemon`.
+- `/contents/restore` and `/contents/recycle` still answer HTTP 404/400 against the live Gofile
+  service and stay pinned as experimental by response-shape contract tests.
+- No blind replay of write operations (`inflight`) before reconciliation through
+  `job-reconcile`.
+- Platform validation is listed in [section 20](#20-testing-and-verification).
 
 ## 4. Comparison with other tools
 
@@ -211,21 +242,32 @@ unlicensed or unmaintained ones, for showing me how many ways there are to solve
 
 - Operating systems: **Linux and macOS** (POSIX). Windows is not supported yet ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94) — PRs and testers welcome): the runtime relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`) and POSIX symlink semantics.
 - Python **3.11+** (the new minimum for the full project, including `[mcp]`).
-- Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB browser download (QuickJS script evaluation ~80 ms; the first call is ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
-- Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and OS libraries.
-- Read access to upload sources; write access to output/job directories, on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles live cleanly in `/tmp/gft-locks-{uid}`.
+- Recommended: `gofile-tool[quickjs,crypto]` for embedded website-token generation without a 300 MB Chromium download (QuickJS script evaluation ~80 ms, first call ~210 ms including the script download) and `GFTENC01` AES-256-GCM encryption.
+- Optional `--auth-mode browser` requires extra `[browser]`, Playwright Chromium, and the matching OS libraries.
+- Read access to upload sources; write access to output/job directories; on POSIX the download directory must be owned by you and **not group/world writable**; runtime lockfiles stay isolated in `/tmp/gft-locks-{uid}`.
 - Network for remote operations; `doctor --local`, `upload --dry-run`, `job-status`, `history`, `clean-locks`, `verify`, `encrypt`/`decrypt`, `skill`, `commands`, `examples`, `schema`, `completion` are **offline**.
 
-## 7. Installation
+`--auth-mode api` skips the signing provider but is **not** a way around access limits: the
+endpoint and account still need the matching rights or service tier.
+
+## 7. Installation and updates
+
+### 7.1. From PyPI (recommended)
 
 ```bash
 # Recommended install (QuickJS + AES-256-GCM Crypto + MCP):
 python -m pip install --upgrade 'gofile-tool[quickjs,crypto,mcp]'
 gft --version
 
-# Optional Chromium browser install if you use --auth-mode browser:
+# Optional Chromium install if you use --auth-mode browser:
 python -m pip install --upgrade 'gofile-tool[browser,quickjs,crypto,mcp]'
 python -m playwright install chromium
+```
+
+On Linux, if you use Chromium and system libraries are missing:
+
+```bash
+python -m playwright install-deps chromium
 ```
 
 Alternative installers:
@@ -235,103 +277,347 @@ pipx install 'gofile-tool[quickjs,crypto,mcp]'   # isolated CLI environment
 brew tap ifprogod/gofile-tool && brew install gofile-tool   # Homebrew (macOS/Linux)
 ```
 
+New here? Follow the [5-minute quickstart](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — install, upload 1 file, download it back — or keep the [one-page cheat sheet](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) of the 10 everyday commands at hand.
+
+### 7.2. From a local wheel
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install 'gofile_tool-0.2.8-py3-none-any.whl[quickjs,crypto]'
+gft --help
+```
+
+### 7.3. For development
+
+```bash
+cd gofile-tool
+python -m pip install -e '.[quickjs,crypto,browser,dev,mcp]'
+python -m pytest -q
+```
+
+After moving the checkout, reinstall the editable package: the generated `.pth` file and
+entry-point shebangs can still point at the old path.
+
 ## 8. Quick start
 
 ![Terminal session running gft 0.2.6: a real upload to gofile.io, a verified download, and structured JSON output](docs/assets/quickstart.gif)
 
 ```bash
+# Metadata for content you are allowed to access
 gft info CONTENT_ID --json
+
+# Download with MD5 verification
 gft dl CONTENT_ID -o ./downloads --workers 4 --json
+
+# Content tree and link list
 gft tree CONTENT_ID --json
+gft links CONTENT_ID --json
+
+# Local upload plan — no byte leaves the machine
 gft upload ./photos --recursive --dry-run --include '*.jpg' --json
-gft doctor --json          # reports missing browser instead of failing
+
+# Configuration diagnostics (reports a missing browser instead of failing)
+gft doctor --json
 ```
 
 Aliases: `i`/`ls` → `info`, `dl` → `download`, `up` → `upload`, `rm` → `delete`.
-Command-specific help is available with `gft help upload` or `gft upload --help`.
 
-New here? Follow the [five-minute quickstart](https://ifprogod.github.io/gofile-tool/guides/quickstart/) — install, upload one file, download it back — or keep the [one-page cheat sheet](https://ifprogod.github.io/gofile-tool/guides/cheatsheet/) of the 10 everyday commands at hand.
+Every command has its own help page: `gft help upload`, `gft upload --help`, `gft help mkdir`.
+A page shows the syntax, the command's own options and a pasteable example; `gft --help` still
+shows the grouped overview.
 
 ## 9. Tokens, ownership, passwords, proxy
 
-Create a guest or sign in using an existing account API token:
+### Owner token
+
+There is no raw token argument on the command line. Use `GOFILE_TOKEN` from a secret manager,
+a private `--token-file`, or `--token-stdin` (one private line on stdin; the supervised worker
+receives the secret in its stdin JSON request, never in argv or its environment). Never write a
+token into source, logs or an issue. `account`, management mutations and directory uploads need
+an **owner token**; a token does not imply ownership of every folder — the server decides the
+effective rights.
+
+### Creating a guest, requesting a sign-in link, or logging in with an API token
 
 ```bash
+# Create a new guest and save its account token; keep this file for later runs.
 gft guest --export-token ./guest.token --json
-gft login --export-token ./account.token --json  # paste the token at a hidden prompt
+
+# Ask Gofile for a standard account and a sign-in link delivered by email.
+# The command takes no token and exports none; the sign-in completes on Gofile's side.
+gft register --email you@example.com --json
+
+# Real account: sign in on the Gofile website, copy the account/API token from the profile,
+# then run this and paste the token at the hidden prompt:
+gft login --export-token ./account.token --json
+
+# Reuse the token file for later transfers and management
 gft account --token-file ./account.token --json
 gft upload ./document.pdf --token-file ./guest.token --json
+gft download CONTENT_ID --token-file ./account.token -o ./downloads --json
 ```
 
-Get your account token from your Gofile profile. Login validates the token with
-the API before saving; it is not OAuth, password login, or a new API key. In
-non-interactive use supply `GOFILE_TOKEN` from a secret manager or `--token-file`.
-If `GOFILE_TOKEN` is already set, login uses it instead of prompting; unset it to
-paste a different token interactively.
-Token input must be a regular file (no final symlink) and inaccessible to
-group/others (`chmod 600 FILE`).
-`--token-file` overrides `GOFILE_TOKEN`. Raw token arguments are not accepted by
-the CLI. Use `--token-file`, `GOFILE_TOKEN`, or `--token-stdin` (one private stdin
-line; the supervised worker receives the secret in its stdin JSON request, not argv or its environment; `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`). `guest` explicitly creates a new account,
-ignores `GOFILE_TOKEN`, and rejects token files.
-Tokens grant account access; never put them in logs, chat or source control.
+`login` validates the token with the API before saving it; it collects no password or email, is
+not OAuth and issues no API key of its own. `guest` deliberately creates a new account: it
+ignores an existing `GOFILE_TOKEN` so it cannot write over the wrong one, and it rejects token
+files. The CLI no longer accepts a raw token on the command line; use `--token-file`,
+`GOFILE_TOKEN`, or `--token-stdin`, for example
+`gft info CONTENT_ID --token-stdin < ./private-token.txt`. Without an interactive terminal,
+`login` uses `GOFILE_TOKEN` from a secret manager or `--token-file FILE` instead of prompting.
+If `GOFILE_TOKEN` is already set, `login` uses that value and shows no prompt; unset it to paste
+a different token. Token input must be a regular file — no final symlink — and must not be
+readable by group or others (`chmod 600 FILE`). `--token-file` wins over `GOFILE_TOKEN`.
+`--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring` or
+`GOFILE_TOKEN`, and accepts only one private ASCII line.
 
-- The CLI has no raw-token argv option. Prefer a private `--token-file`, a secret-manager
-  injected `GOFILE_TOKEN`, or `--token-stdin` for a piped one-line secret.
-- Guest single-file uploads **require** `--export-token FILE` (create-only, 0600
-  on POSIX) so management credentials survive. Re-running with an existing file
-  fails with `COLLISION` and guidance: remove it, pick another path, or pass
-  **`--force`** to overwrite deliberately. `upload --dry-run` never creates it.
-  With `--force`, the new token is staged and atomically replaces the destination;
-  initialization failures preserve the old file and symlink destinations are rejected.
-  An abrupt kill can leave sensitive `.gft-token-*` staging files; inspect and
-  remove only your own. Power-loss durability is not guaranteed.
-- Directory uploads (`--recursive`) require an owner token and `--folder-id`.
-- Passwords: pass the **variable name** via `--password-env`; never a literal.
-- `info` supports page/page-size, sort-field/direction, content-filter and max-depth. Each response is one server page; listing filters do not apply to tree/download.
-- `--proxy`/`GOFILE_PROXY`: explicit HTTP/HTTPS/SOCKS5/SOCKS5H with host and port;
-  explicit proxy is exclusive (no silent fallback).
+A token file is an all-powerful password: never send it to chat, logs or Git. Use `--force` only
+when you really mean to replace the destination file; a failed login never replaces the old one.
+Premium ceilings, permissions and rate limits remain Gofile's decision.
+
+### Guest single-file upload
+
+```bash
+gft upload ./document.pdf --export-token ./guest.token --json
+```
+
+- A guest upload **requires** `--export-token FILE` so the management credential of the uploaded
+  file survives (the file is create-only, mode 0600 on POSIX).
+- Re-running the same command while the token file exists returns `COLLISION` with guidance:
+  remove the file, pick another path, or add **`--force`** to overwrite deliberately.
+- The credential is written **early**, as soon as the account exists — not only when the command
+  ends.
+- With `--force`, the new token is written to a staging file in the same directory and then
+  atomically replaces the destination; initialization failures keep the old file, and a symlink
+  destination is rejected. If the process is killed mid-way, `.gft-token-*` staging files can
+  still hold sensitive data; only the owner should inspect and remove their own. Power-loss
+  durability is not guaranteed.
+- `upload --dry-run` never creates the token file (the envelope carries a warning).
+- Directory uploads (`--recursive`) need an owner token; they never create a guest.
+
+### Content password
+
+```bash
+gft info CONTENT_ID --password-env GOFILE_FOLDER_PASSWORD --json
+# One server page per response; listing options do not apply to download/tree
+gft info CONTENT_ID --page 1 --page-size 100 --sort-field name --sort-direction 1 --content-filter photo --json
+```
+
+Pass the **variable name**, never a literal password. This is the service's metadata-protocol
+hash, not client-side encryption.
+
+### Proxy
+
+`--proxy`/`GOFILE_PROXY` with an explicit HTTP/HTTPS/SOCKS5/SOCKS5H scheme, host and port. An
+explicit proxy is **exclusive** — there is no silent fallback. Without an explicit proxy,
+Requests may still use the system environment configuration.
+
+If your organization runs an authorized HTTPS reverse proxy that receives the full Gofile URL
+after a prefix, set `GOFILE_PROXY_PREFIX` (or pass `proxy_prefix=` to the SDK). It is an explicit
+route, not a fallback. The reverse proxy sees the bearer token and the request metadata, so only
+configure an endpoint you trust. Proxy configuration changes neither access rights nor Gofile's
+traffic and storage decisions. `REQUESTS_CA_BUNDLE`/`CURL_CA_BUNDLE` add a private PEM CA bundle
+while keeping TLS verification on; the `browser` website-token mode does not support a private CA
+bundle, so use `quickjs`/`api` or drop that setting.
+
+### Network diagnostics inside an agent or container
+
+* `curl -I --connect-timeout 10 https://gofile.io/` and the same for `https://api.gofile.io/`.
+  HTTP 200 only proves the origin endpoint answers, not that a specific object may be downloaded.
+  Try `gft doctor --json` and `gft info URL --auth-mode browser --json`.
+* `NETWORK_ERROR` is an API connection failure; it does not by itself prove a blocked IP. Compare
+  DNS, connect/timeout, TLS and another network; if needed, use a proxy you control through
+  `GOFILE_PROXY` or `--proxy` (see above). Browser and HTTP both need to reach that proxy; there
+  is no direct fallback. Never publish proxy credentials or tokens in a log.
+* `WEBSITE_TOKEN_UNAVAILABLE`: install the browser and Linux libraries from section 7, then check
+  the sandbox. Default Docker seccomp can block user namespaces; see the opt-in profile and the
+  syscall-widening warning in `docker/README.md`. Do not disable the Chromium sandbox or run
+  `--privileged` just to force it through.
+* `ACCESS_DENIED` can mean a wrong content code or insufficient rights; HTTP 401/403 does not
+  confirm that the content ID exists or that Premium is the reason. Check the token, the rights
+  and the content code, then respect the service decision. `PREMIUM_REQUIRED` appears only when
+  the service names a tier limit; do not try to defeat it with a browser.
+* `RATE_LIMIT`: wait and retry, respect `Retry-After`, avoid creating guests in a loop. A guest
+  token can be kept with `--export-token` (sensitive file, 0600) and reused through
+  `GOFILE_TOKEN` from a secret manager. Never paste a token into an issue, a public terminal log
+  or process arguments.
+
+#### Checking and handling a blocked network path
+
+```bash
+# No account, no token, no retry, no redirect following.
+gft doctor --network-only --json --timeout 10
+# Optional automation switch: exit 4 when any endpoint returned no HTTP response.
+gft doctor --network-only --network-strict --json --timeout 10
+```
+
+The command sends `HEAD` to the three fixed hosts `gofile.io`, `api.gofile.io` and
+`upload.gofile.io` through the same proxy policy as the HTTP transport. `--network-strict` checks
+connectivity only; 403 or 429 is still an HTTP response and does not fail strict mode. The report
+stays in the JSON envelope when a probe errors. `reachable: true` only means an HTTP response
+arrived (403/429 included) and does not prove that content can be downloaded; `ok: true` in the
+envelope only means the diagnostic command ran. The actual store, the browser, browser-side DNS
+resolution and file permissions still need `gft info`/`gft download`. Without an explicit proxy,
+Requests may pick up environment proxy settings, but the browser need not use the same proxy: set
+`GOFILE_PROXY` explicitly for browser runs.
+
+1. **Firewall/DNS**: ask an administrator for outbound TCP 443 and DNS to `gofile.io`,
+   `api.gofile.io`, `upload.gofile.io` and the Gofile stores the transfer needs, including
+   `store-*.gofile.io` and `storeN.gofile.io`. Hosts and IPs change; read the current service
+   configuration instead of hard-coding an IP. On dual-stack networks, compare IPv4 and IPv6
+   resolution and connectivity separately before concluding anything.
+2. **An allowed proxy you manage**: configure a proxy with enough rights to reach those hosts.
+   Keep credentials in the environment, not in argv:
+
+   ```bash
+   # Read the value from a secret manager; this example proxy needs no password.
+   export GOFILE_PROXY='http://proxy.internal:3128'
+   gft doctor --network-only --json
+   gft info 'https://gofile.io/d/CODE' --auth-mode browser --json
+   gft download 'https://gofile.io/d/CODE' -o downloads --auth-mode browser --json
+   ```
+
+   `GOFILE_PROXY`/`--proxy` is exclusive: API, downloads and the browser use the proxy, with no
+   direct fallback. Returning to the default route means removing the configuration deliberately.
+   Browser support for proxy types and authentication depends on Chromium/Playwright; test the
+   browser, do not infer it from `HEAD`. `HTTP_PROXY`/`HTTPS_PROXY` do not guarantee that the
+   browser uses the same route as Requests.
+3. **An SSH SOCKS5 tunnel to your own machine** (only where network policy allows it):
+
+   ```bash
+   # Run in a separate terminal/process; needs an approved bastion and SSH key.
+   ssh -N -D 127.0.0.1:1080 your-approved-bastion
+   # In the SAME container/network namespace as the SSH client:
+   export GOFILE_PROXY='socks5h://127.0.0.1:1080'
+   gft doctor --network-only --json
+   gft info 'https://gofile.io/d/CODE' --auth-mode browser --json
+   ```
+
+   `socks5h` resolves names through the proxy for Requests; the browser uses the matching
+   `socks5`. This SOCKS endpoint has no authentication: bind loopback only, do not expose it, stop
+   the tunnel when idle, and confirm the bastion may reach Gofile. If the firewall blocks the
+   proxy or bastion, the policy has to change or the job has to run in an allowed environment; no
+   client option can fix a firewall.
+4. **Corporate TLS/proxy**: on a TLS error, ask the administrator about the trust store/CA,
+   HTTPS `CONNECT` and the TLS-inspection policy for both Python and Chromium. Never disable TLS
+   verification. With a broken proxy, check host, port, auth, DNS and the proxy ACL; do not use an
+   untrusted public proxy, because it sees the connection metadata and may capture credentials
+   through unsafe configuration.
+
+On HTTP 429 `RATE_LIMIT`, lower the rate and concurrency, reuse the guest token, respect
+`Retry-After` and retry later. Do not switch proxies or IPs to dodge a Gofile quota or block; if
+the block persists, contact Gofile or use an account and rights that fit the workload.
 
 ## 10. Downloads, filters, batch
 
 ```bash
-gft dl CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs \
+gft download CONTENT_ID -o ./downloads --workers 16 --segments 8 --auth-mode quickjs --json
+
+# Filters
+gft dl CONTENT_ID -o ./downloads \
   --include '*.jpg' --exclude '*thumbnail*' \
   --min-size 1024 --max-size 10485760 --max-files 500 --json
+```
+
+| Flag | Meaning |
+|---|---|
+| `--workers` / `-w` | Concurrent files (`1..1024`, default `4`) |
+| `--segments` | Parallel HTTP `Range` segments per large file (`1..128`, at least `1 MiB` per segment, written with `os.pwrite`) |
+| `--resume-segments` | Persist the `.part.gftseg` bitmap so an interrupted multi-segment download continues where it stopped |
+| `--adaptive-schedule` | Shrinks segment concurrency when throughput collapses; a failed or overdue segment is requeued once at the end of the queue |
+| `--region-probe` | Probes the candidate store hosts over HTTPS at the start and downloads from the lowest-latency one (host rewrite only, no mid-transfer failover) |
+| `--use-cache` / `--cache-size` | Reuses verified blobs from the content-addressed cache (`~/.cache/gofile-tool/blobs`, default LRU ceiling `5G`, env `GFT_CACHE_MAX_BYTES`) |
+| `--adaptive-rate` | AIMD congestion-aware worker/request pacing instead of a hard rate ceiling |
+| `--include` / `--exclude` | One case-sensitive glob per flag over POSIX relative paths (`fnmatchcase`) |
+| `--min-size` / `--max-size` | Minimum/maximum size (bytes or a `MiB`/`GiB` unit) |
+| `--max-files` | Cap on selected files (default `10,000,000`; going over is a clear error) |
+| `--no-verify` | Downgrades verification to size-only — an accepted risk, chosen explicitly |
+| `--refresh-links` | Refreshes a link that answered 401/403 at most once per file, with identity checks |
+| `--dry-run` | Still calls metadata (which may need auth) but downloads no content |
+
+The tool reserves destination paths (including the `a.part`/`a` collision), locks the
+destination, handles partial/Range data, verifies size plus MD5 when the server provides it, and
+publishes atomically. A destination that holds different content is **never overwritten
+silently** (`COLLISION`).
+
+### Batch (`1,000,000` targets, `stdin` supported)
+
+```bash
 gft batch ./targets.txt -o ./downloads --workers 8 --auth-mode quickjs --json
 cat ./targets.txt | gft batch - -o ./downloads --workers 8 --auth-mode quickjs --json
 ```
 
-- Up to **`1..1024` workers** (`-w`) and **`1..128` HTTP `Range` segments** (`--segments`, `>=1 MiB` per segment via `os.pwrite`).
-- `--resume-segments` persists the `.part.gftseg` bitmap; `--adaptive-schedule` shrinks segment concurrency when throughput collapses (a failed segment is requeued once); `--region-probe` downloads from the lowest-latency store host (host rewrite only, no mid-transfer failover).
-- `--use-cache` reuses verified blobs from the content-addressed cache (`~/.cache/gofile-tool/blobs`, `--cache-size` LRU quota, default `5G`, env `GFT_CACHE_MAX_BYTES`); `--adaptive-rate` paces requests with AIMD.
-- One glob per `--include`/`--exclude` (POSIX relative paths, case-sensitive), `--max-files` default **`10,000,000`**.
-- Destination collisions fail loudly (`COLLISION`); `--refresh-links` refreshes denied links at most once per file.
-- Batch lists (`targets.txt` or `-` for `stdin`): UTF-8, `#` comments, max **`1,000,000` targets**, **`8,192` characters per line**.
+`targets.txt` is UTF-8 (or `-` to read `stdin`): one URL/code per line, `#` starts a comment.
+Limits: **`1,000,000` targets** and **`8,192` characters per line**. Each target gets its own
+output directory; failed jobs appear in `data.jobs`.
 
 ## 11. File and directory uploads
 
+### A single file
+
 ```bash
 gft upload ./document.pdf --folder-id FOLDER_ID --upload-region fastest --auth-mode quickjs --token-file ./account.token --json
-gft up ./photos --recursive --dry-run --include '*.jpg' --json
-gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/photos --journal-backend sqlite --upload-workers 32 --auth-mode quickjs --token-file ./account.token --json
+gft upload ./photo.jpg --public --export-token ./guest.token --json
 ```
 
-- Sources are guarded regular files streamed in **`1 MiB`** chunks; `--upload-region fastest` probes the lowest-latency upload endpoint.
-- Offline plans scan up to **`10,000,000` entries** and depth **`1024`**.
-- Durable jobs support **`<=10,000,000` files** via `--journal-backend sqlite` (O(1) WAL) or `json` (`<=512 MiB`), multi-core SHA-256 + MD5 preflight hashing, and **`--upload-workers 1..256`**.
+The source is opened under guard (regular file, no-follow), streamed in **`1 MiB`** chunks, and
+identity/hash are checked before and after. `--upload-region fastest` probes latency in parallel
+and picks the fastest upload endpoint.
+
+### A directory plan (offline, up to `10,000,000` files)
+
+```bash
+gft up ./photos --recursive --dry-run --include '*.jpg' --max-files 500000 --json
+```
+
+The plan reports files, paths, sizes, source identity, the folder list and total bytes. Scanning
+covers up to **`10,000,000` entries** and depth **`1024`**; symlinks and special files are
+rejected.
+
+### A real directory upload (durable job, `1..256` parallel workers, SQLite WAL)
+
+```bash
+gft up ./photos --recursive --folder-id FOLDER_ID \
+  --job-dir ./transfer-jobs/photos --journal-backend sqlite \
+  --upload-workers 32 --auth-mode quickjs --token-file ./account.token --json
+```
+
+1. An owner token is mandatory (`--token-file` or `--token-pool`), and `--folder-id` is
+   **required** with `--recursive`.
+2. `--job-dir` must live **outside the source**; a job supports up to **`10,000,000` files** with
+   `--journal-backend sqlite` (O(1) WAL) or `json` (`<=512 MiB`).
+3. Every file is hashed with SHA-256 + MD5 on all cores before the first mutation; uploads run in
+   parallel with `--upload-workers 1..256`.
 
 ## 12. Journal, resume, dedup
 
-`JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3`, atomic, versioned, token-free. `gft job-status --job-dir DIR` returns the whole decoded snapshot; `--summary` returns only the directory count, file count, files per state, and `inflight`, so a million-file SQLite journal stays inspectable without reading a file row. Interrupted `inflight` mutations are reconciled safely via **`gft job-reconcile --job-dir DIR --apply`** (or `--resume --reconcile`) across up to `1,000,000` remote metadata pages. Global folder duplicate auditing and pruning is available via **`gft dedup FOLDER_ID --recursive [--apply --yes]`**. Pack uploads keep their own per-source resume journal: re-running the same `pack-upload` re-verifies every recorded part and uploads only what is missing or changed; `--no-resume` forces a fresh full upload.
+```bash
+gft job-status --job-dir ./transfer-jobs/photos --json
+gft job-status --job-dir ./transfer-jobs/photos --summary --json
+gft job-reconcile --job-dir ./transfer-jobs/photos --apply --auth-mode quickjs --token-file ./account.token --json
+gft up ./photos --recursive --folder-id FOLDER_ID \
+  --job-dir ./transfer-jobs/photos --journal-backend sqlite --resume --reconcile --json
+```
+
+`job-status` returns the whole decoded snapshot; `--summary` returns only folder count, file
+count, files per state and `inflight`, so a million-file SQLite journal stays inspectable without
+reading a single file row.
+
+Journal: `JOB_DIR/state.part.json` or `JOB_DIR/state.sqlite3` (never a token or password). When
+the process dies inside a POST window (`inflight`), `gft job-reconcile --apply` (or
+`--resume --reconcile`) scans up to `1,000,000` remote metadata pages to reconcile `(name, size,
+md5)` exactly before continuing, without re-sending a file. **`gft dedup FOLDER_ID --recursive
+[--apply --yes]`** audits and prunes duplicates across a folder you own. Pack uploads keep a
+per-source resume journal: re-running the same `pack-upload` re-verifies every recorded part and
+uploads only what is missing or changed; `--no-resume` forces a full re-upload.
 
 ## 13. Bandwidth, retries, timeouts, cancellation
 
 | Flag | Default | Scope (`0.2.8`) |
 |---|---:|---|
-| `--limit-rate` / `--rate` | 0 | Shared bytes/second per client |
 | `--timeout` / `-t` | 30 | Per HTTP call |
-| `--deadline` | 7200 s for transfers; 300 s otherwise | Hard CLI watchdog; SDK default remains 300 s |
+| `--limit-rate` / `--rate` | 0 | Shared bytes/second per client (for example `20MiB/s`); 0 = unlimited |
+| `--deadline` | 7200 s for transfers, 300 s otherwise | Hard CLI watchdog; SDK default remains 300 s |
 | `--retries` / `-r` | 2 | **`0..100`**; GETs + automatic `--token-pool` rotation on HTTP `429` |
 | `--workers` / `-w` | 4 | Download / sync / pack workers, **`1..1024`** |
 | `--segments` | 1 | Parallel HTTP `Range` segments per file, **`1..128`** |
@@ -339,9 +625,14 @@ gft up ./photos --recursive --folder-id FOLDER_ID --job-dir ./transfer-jobs/phot
 
 ## 14. Management commands
 
-Owner scope required (except `servers`); Premium/feature gates are server-authoritative. Use `--value` **or** `--value-file`, never both.
+Owner scope required (except `servers`); Premium/feature gates are **server-authoritative**. Use
+`--value` **or** `--value-file`.
 
-`move` (`PUT /contents/move`) requires a Premium account on gofile.io: guests get HTTP 401 `error-notPremium` → `ACCESS_DENIED` (rc 3); in the 2026-12-13 live pass a guest account also got `401 error-notPremium` for `copy` and `search`. `public --private` makes already-public content private again. The parent folder decides access: a file inside a public folder stays readable and downloadable by other accounts even when it was never published or was made private again with `public FILE_ID --private`; make the parent private or move the file out to hide it.
+Gofile's public API documentation marks `copy`, `move`, `import` and `search` as Premium-gated;
+the server decides the rights at call time, and `error-notPremium` does not prove whether the
+content exists. `public --private` resets the public attribute of content; the final read access
+still belongs to Gofile, especially when the content sits inside a public parent folder. This
+audit run does not execute live mutations to confirm access behaviour.
 
 | Command | Example |
 |---|---|
@@ -352,25 +643,45 @@ Owner scope required (except `servers`); Premium/feature gates are server-author
 | `dedup` (`dd`) | `gft dedup FOLDER_ID --recursive --apply --yes --json` |
 | `import` / `search` | `gft search FOLDER_ID --query photo --json` |
 | `public` / `delete` (`rm`) | `gft delete FILE_ID --yes --json` |
-| `direct-link` / `update-link` / `delete-link` | `--value '{}'`, `--link-id`; destructive needs `--yes` |
+| `direct-link` / `update-link` / `delete-link` | `gft direct-link CONTENT_ID --value '{}' --json` |
 | `reset-token` | `gft reset-token --token-file ./account.token --yes` (revokes the current token immediately; no replacement is issued) |
 | `clean-locks` | `gft clean-locks ./downloads --json` |
 | `history` | `gft history ./big.iso --root ~/.local/state/gofile-tool --json` (read-only join over every job journal) |
 | `restore` / `empty-recycle` | Experimental endpoints (carry compatibility warnings) |
 
-Management results omit `auth` fields that may contain credentials. Direct URLs
-are still returned and should be treated as sensitive. Some legacy server/recycle
-operations are not confirmed in the current public API; see the
-[API compatibility guide](docs/guides/gofile-api-compatibility.vi.md).
+Management results omit `auth` fields (which can hold `user:password`) and the other known
+credential fields. `directLink` URLs are still returned for use; treat them as sensitive and keep
+them out of public logs.
 
-Attributes: `name`, `public`, `password`, `expiry`, `tags`, `description`,
-`modTime`. Utilities: `verify`, `schema`, `completion bash|zsh|fish`.
+Supported attributes: `name`, `public`, `password`, `expiry`, `tags`, `description`, `modTime`;
+the accepted value and the effective rights come from the API. Destructive operations (`delete`,
+`empty-recycle`, `delete-link`) all require `--yes`.
+
+Utility commands: `verify FILE --sha256 HASH`, `schema`, `completion bash|zsh|fish` (the script
+comes back in the response — review it before use). `schema` is the **CLI envelope** schema, not
+the MCP tool schema.
 
 ## 15. JSON, exit codes, language (i18n), agents
 
-Auto output: Rich on a TTY, JSON when piped. Check defaults to JSON in both cases.
-Use `--json` for automation
-(`--format auto|json|plain|rich`, `--no-color`). Envelope schema: `gft schema --json`.
+CLI commands default to auto: Rich on a terminal, JSON when redirected. `check` defaults to JSON
+in both cases. Use `--json` for automation; `--format auto|json|plain|rich` and `--no-color` are
+supported.
+
+```json
+{
+  "schema_version": "1",
+  "ok": true,
+  "command": "upload",
+  "data": { "planned": true, "operation": "upload", "files": [], "total": 0, "total_bytes": 0, "failed": 0 },
+  "error": null,
+  "warnings": []
+}
+```
+
+Authoritative schema: `src/gofile_tool/schema.json` (shipped in the wheel; see
+`gft schema --json`). `info` keeps the service envelope, so metadata is under `data.data`;
+downloads are under `data.files`; batch results are under `data.jobs`. Always check **the exit
+code and `ok`**.
 
 | Exit | Meaning |
 |---:|---|
@@ -380,26 +691,44 @@ Use `--json` for automation
 | 4 | Network, rate limit, deadline, busy |
 | 5 | Partial or integrity failure |
 | 6 | Schema/internal/filesystem/provider/worker |
-| 130 | Cancelled |
+| 130 | Cancelled (Ctrl+C) |
 
-**Message language:** `--lang vi|en` or `GFT_LANG` (priority: flag > env >
-default `en`). `error.message` and `warnings` are translated; `error.code`,
-`http_status`, `api_status` and all data fields are not. To avoid reflecting
-server-controlled secrets, `api_status` is preserved only for the fixed labels
-`ok`, `error-rateLimit`, `error-notPremium`, `error-token`, `error-wrongToken`,
-`error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`, and
-`error-limits`. Other statuses are not echoed: `api_status` is `null`, and the
-message says the status is unrecognized. Owner and quota statuses are classified
-as non-retryable `ACCESS_DENIED`, even with HTTP 200; this changes behavior for
-consumers of those statuses or unknown raw labels. SDK:
-`gofile_tool.i18n.set_language("vi")`.
+### Message language (i18n), `--lang vi|en`
 
-The frontend commands `check`, `profile`, `commands` and `examples` do not accept
-`--lang`; column labels are independent of message-language selection.
+Error messages and warnings can be **English or Vietnamese**; **error codes** (`COLLISION`,
+`PREMIUM_REQUIRED`, ...), exit codes and data fields are **never translated**.
+
+```bash
+gft dl CONTENT_ID -o ./downloads --lang vi --json
+GFT_LANG=vi gft up ./document.pdf --export-token guest.token --json
+```
+
+- Priority: `--lang` > `GFT_LANG` > default `en`.
+- Python SDK: `from gofile_tool import i18n; i18n.set_language("vi")`.
+- `error.message` and `warnings` are translated; `error.code`, `http_status` and `api_status` are
+  not. Because a server status can carry sensitive data, `api_status` keeps only the fixed labels
+  the client knows: `ok`, `error-rateLimit`, `error-notPremium`, `error-token`,
+  `error-wrongToken`, `error-accountId`, `error-notFound`, `error-notOwner`, `error-owner`,
+  `error-limits`. Owner/quota errors are classified as `ACCESS_DENIED` and never retried, even on
+  HTTP 200. Any other status is not echoed: `api_status` is `null` and the message says the status
+  is unrecognized. This is a compatibility-affecting change for consumers that relied on unknown
+  raw statuses; HTTP-based error classification is unchanged.
+
+### Agents
+
+Call the subprocess with an outer timeout and parse JSON (see `examples/cli_download.py`). Do not
+parse terminal tables and never put a secret into a prompt or a log. **This is CLI integration,
+not MCP** (see section 17).
+
+The frontend commands `check`, `profile`, `commands` and `examples` do not accept `--lang`; column
+labels do not change with the message-language selection.
 
 ## 16. Python SDK
 
-The package ships a PEP 561 marker and Python SDK v3 (`with Gofile(...) as client:`, `TokenPool`, `progress_callback`, streaming, archives, sync, dedup, and cloud clone). Older documents and `examples/sdk_v2_workflows.py` call the same API “SDK v2”:
+The package ships a PEP 561 marker so type checkers see the annotations. SDK v3 (`0.2.8`)
+supports the `with Gofile(...) as client:` context manager, `TokenPool`, `progress_callback` and
+the full sync/streaming/encryption/dedup/clone method set (older documents and
+`examples/sdk_v2_workflows.py` call the same API "SDK v2"):
 
 ```python
 import io
@@ -413,6 +742,7 @@ with Gofile(
     auth_mode="auto",
     timeout=20,
     deadline=600,
+    limit_rate=20 * 1024 * 1024,
     progress_callback=lambda chunk, total: None,
 ) as client:
     try:
@@ -424,220 +754,406 @@ with Gofile(
         print(error.code, error.retryable, error.as_dict()["message"])
 ```
 
+A large upload job with SQLite WAL and automatic reconciliation:
+
+```python
+import threading
+from gofile_tool import Gofile
+
+cancel = threading.Event()
+with Gofile(auth_mode="quickjs", deadline=3600, cancel_event=cancel) as client:
+    result = client.upload_tree(
+        source="photos",
+        destination="FOLDER_ID",
+        job_dir="transfer-jobs/photos",
+        journal_backend="sqlite",
+        workers=32,
+        resume=True,
+        reconcile=True,
+        include="*.jpg",
+    )
+```
+
 ## 17. MCP stdio server
 
-Real MCP via MCP Python SDK 2.4.x, `gft-mcp` (Python ≥ 3.11, extra `[mcp]`). Supports `--auth-mode quickjs` (zero browser needed), the `stdio` (default), `streamable-http`, or legacy `sse` transport (HTTP transports accept opt-in bearer auth and can report transfer progress), and up to **12 operator-gated tools**, four resources (one of them the content-preview template) and three prompts:
-- Always registered (offline): `gofile_plan_upload` (`<=10,000,000` files), `gofile_job_status` (`directory` or `job_dir`, JSON & SQLite WAL).
-- With `--allow-network` + `GOFILE_TOKEN`: `gofile_info` (paginated `page`, `page_size`).
-- With `+ --allow-tree`: `gofile_tree` (recursive file listing with `include`/`exclude`).
-- With `+ --allow-account`: `gofile_quota` and read-only `gofile_dedup` (`apply=False`).
-- With `+ --allow-pack`: `gofile_pack_inspect` (remote `.gftpack.json` manifest, Merkle digest, Reed-Solomon healability).
-- With `+ --allow-repo`: `gofile_repo_snapshots` (FastCDC snapshot listing; `key_env` for an encrypted repository).
-- With `+ --download-root`: `gofile_download` (`1..1024` workers, `1..128` segments).
-- With `+ --allow-upload --upload-folder-id UUID`: `gofile_upload` (`public=False`).
-- With `+ --allow-resources`: the read-only `gofile://content/{code}` preview (`<= 64 KiB`).
+A **real MCP server** over the MCP Python SDK 2.4.x, entrypoint **`gft-mcp`** (Python ≥ 3.11,
+extra `[mcp]`). `gft-mcp` supports `--auth-mode quickjs` (zero browser needed), the `stdio`
+(default), `streamable-http` or legacy `sse` transport (HTTP transports accept opt-in bearer auth
+and can report transfer progress), and up to **12 explicitly gated tools**, four resources (one of
+them the content-preview template) and three prompts:
 
-Roots and permissions are operator startup policy; no delete/publish tools. `--scope` restricts the server to granted scopes, `--max-result-bytes` and `--max-concurrent` bound every call, and a loopback HTTP bind validates `Host` (`421`) and `Origin` (`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope; read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, not access grants. The `data` payload remains tool-specific. See the [MCP guide](docs/guides/mcp.md).
+```bash
+python -m pip install 'gofile-tool[mcp,quickjs]'
+gft-mcp --read-root /ABS/gofile-mcp/read
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --auth-mode quickjs
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-tree --allow-account \
+  --download-root /ABS/gofile-mcp/downloads --allow-upload --upload-folder-id FOLDER_ID \
+  --auth-mode quickjs --download-workers 8 --download-segments 4
+gft-mcp --read-root /ABS/gofile-mcp/read --allow-network --allow-pack --allow-repo --allow-resources \
+  --transport streamable-http --host 127.0.0.1 --port 8000 --path /mcp --auth-mode quickjs
+```
 
-## 18. Security
+| Tool | Gate | Scope (`0.2.8`) |
+|---|---|---|
+| `gofile_plan_upload` | Always on | Local metadata plan up to `10,000,000` files, no network |
+| `gofile_job_status` | Always on | JSON/SQLite journal or queue summary (`directory` or `job_dir`) |
+| `gofile_info` | `--allow-network` + `GOFILE_TOKEN` | Paginated metadata (`page`, `page_size`) with secrets scrubbed |
+| `gofile_tree` | `+ --allow-tree` | Recursive file listing with `include`/`exclude` filters |
+| `gofile_quota` | `+ --allow-account` | Storage plus rolling 30-day `ipTraffic` (read-only) |
+| `gofile_dedup` | `+ --allow-account` | Read-only `(size, md5)` duplicate audit (`apply=False`) |
+| `gofile_pack_inspect` | `+ --allow-pack` | Reads a `.gftpack.json` manifest, Merkle digest and Reed-Solomon healability (read-only) |
+| `gofile_repo_snapshots` | `+ --allow-repo` | Lists snapshots of a FastCDC repository; an encrypted repository needs `key_env` |
+| `gofile_download` | `+ --download-root` | Non-overwriting download, `1..1024` workers and `1..128` segments |
+| `gofile_upload` | `+ --allow-upload --upload-folder-id` | Uploads one file from `read_root` into that fixed folder (`public=False`) |
+| resource `gofile://content/{code}` | `+ --allow-resources` | Metadata preview or up to `64 KiB` of UTF-8 content (read-only) |
 
-- Operate only on permitted data; never bypass entitlements.
-- Keep tokens/passwords out of source, argv, logs and packages.
-- Directory-descriptor anchoring and no-follow on POSIX; Windows is not supported yet and has no equivalent protection.
-- MD5 is for provider compatibility, not authenticity or collision resistance.
-  For trustworthy verification, compare an independently obtained SHA-256 with
-  `gft verify FILE --sha256 HASH`. SHA-256 also backs local integrity.
-- Advisory locks do not stop a same-privilege process from misbehaving. On POSIX, runtime locks live in `{tempdir}/gft-locks-{uid}` (`0700`), so destination directories hold no `.gft-lock-*` files; `gft clean-locks [DIRECTORY]` removes only unheld locks and reports the still-busy count.
-- Chromium sandbox stays enabled by default; `--browser-no-sandbox` is a
-  dangerous opt-in for isolated containers only.
-- Docker's default seccomp may block the required browser user namespaces; see
-  `docker/README.md` for a reviewed opt-in profile and its security trade-offs.
+Every flag is fixed at startup by the operator and is never model-controlled. `--scope` restricts
+the server to the granted scopes; results are bounded by `--max-result-bytes` (`RESULT_TOO_LARGE`)
+and `--max-concurrent` (`BUSY`). A loopback HTTP bind validates `Host` (`421`) and `Origin`
+(`403`). `tools/list` publishes `GofileToolMCPResultV1` for the `ok/data` or `ok/error` envelope;
+read-only tools carry advisory `readOnlyHint`/`idempotentHint` annotations, never access grants.
+The `data` payload stays tool-specific.
 
-Read [SECURITY.md](SECURITY.md) before unattended runs.
+Details: [MCP guide](docs/guides/mcp.md). Use `gft-mcp` (with the hyphen) — there is no `gft mcp`
+command.
+
+## 18. Security and sensitive data
+
+- Operate only on permitted data; never bypass entitlement, password or private gates.
+- Keep tokens/passwords out of source, easily exposed argv, logs, issues and published packages.
+- Links, filenames, remote IDs and journals can be sensitive too.
+- Directory-descriptor anchoring and no-follow on POSIX; Windows is not supported yet and has no
+  equivalent protection.
+- MD5 is only a provider-compatibility check, not authenticity and not collision resistance. For
+  trustworthy verification, compare a SHA-256 obtained from an independent source with
+  `gft verify FILE --sha256 HASH`. SHA-256 also backs local hashing and roundtrip checks.
+- Advisory locks do not stop a same-privilege process from misbehaving. On POSIX, runtime locks
+  live in `{tempdir}/gft-locks-{uid}` (`0700`), so destination directories hold no `.gft-lock-*`
+  files; `gft clean-locks [DIRECTORY]` removes only unheld locks and reports the still-busy count
+  in `busy`.
+- Chromium sandbox stays enabled by default; `--browser-no-sandbox` is a dangerous opt-in for
+  isolated containers only.
+- Docker's default seccomp may block the required browser user namespaces; see `docker/README.md`
+  for a reviewed opt-in profile and its security trade-offs.
+- Never set `ok=true` for a mutation just because the request was sent before the connection
+  dropped.
+
+Read [SECURITY.md](SECURITY.md) before running unattended with important data.
 
 ## 19. Project layout
 
-`src/gofile_tool/`, `280` runtime modules in `45` packages: `api/`, `authentication/`,
-`filesystem/`, `transfers/` (including `crypto/`, `envelope/`, `archive/`, `pack/`, `repo/`,
-`sync/`, `upload_tree/`, `download_worker/`), `jobs/`, `gateways/`, `storage/`, `cli/`,
-`integrations/` (`git_lfs.py`, `mcp/`), `client/`, `i18n/`, `controlplane/`, `plugins/`,
-`observability/`, `webui/`, `skill/`, `async_client.py`, `core.py`, `errors.py`, `schema.json`.
-`tests/`, `344` modules: unit (`277`), contract (`32`), security (`21`), integration (`14`),
-plus `fixtures/` and `support/`. `tools/`, `dev.py`, `quality/` checks, benchmarks and
-provenance, and opt-in `smoke/` tests. `typings/`, stubs for `requests-toolbelt`.
-`docs/`, reference, guides, development, release. `examples/`, CLI subprocess and SDK samples.
+`src/gofile_tool/` holds `280` runtime modules in `45` packages:
 
-## 20. Testing
+```text
+gofile-tool/
+├── README.md · README.vi.md     # primary documentation (EN default, VI in parallel)
+├── pyproject.toml               # metadata, deps, extras [quickjs,crypto,browser,mcp,http2,zstd,keyring,all,dev,release], entrypoints
+├── skills/gofile-tool/          # bundled official Agent Skill (SKILL.md + references + scripts)
+├── src/gofile_tool/             # 280 runtime modules across 45 packages
+│   ├── api/                     # transport/ (HTTPAdapter pool), contents/, management, quota, dedup/clone, network_probe
+│   ├── authentication/          # QuickJS (~80 ms script eval), Chromium browser, TokenPool (429 rotation), token_file, keyring_store
+│   ├── transfers/               # upload/download, download_worker/, upload_tree/, sync/, archive/ (SafeTarExtractor), pack/, repo/, crypto/ (GFTENC01/02), envelope/ (GFTENC03)
+│   ├── filesystem/              # path policy, guarded source/store, zero-litter {tempdir}/gft-locks-{uid}
+│   ├── jobs/                    # journal/ (JSON + SQLite WAL), reconcile, download_queue/, temp_downloads/, backup_spec/, scheduler, watcher, lifecycle, webhooks
+│   ├── gateways/ · storage/     # gft serve (HTTP 206 / WebDAV / S3) · storage backends for backup jobs
+│   ├── cli/                     # parser/, engine/, supervisor/, extended_commands/, command_handlers/, command_help/, profiles, skill_cli
+│   ├── skill/                   # Agent Skill packaged into the wheel/sdist for `gft skill`
+│   ├── integrations/            # git_lfs.py · mcp/ (launcher, policy, scopes, server/ — 12 tools + resources)
+│   ├── client/ · core.py        # public SDK v3 facade · compatibility exports
+│   ├── i18n/                    # VI/EN message catalogues
+│   ├── controlplane/ · plugins/ · observability/ · webui/
+│   ├── async_client.py          # AsyncGofile over HTTP/2
+│   ├── errors.py                # structured errors + exit codes
+│   └── schema.json              # JSON Schema v1 of the CLI envelope
+├── tests/                       # 345 modules: unit (277) · contract (33) · security (21) · integration (14) + fixtures/support
+├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
+├── typings/                     # stubs for requests-toolbelt
+├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
+└── examples/                    # cli_download.py · python_client.py · sdk_v2_workflows.py
+```
 
-Run `python tools/dev.py check` for the full contributor quality gate. See the
+Conventions: `snake_case` for modules and functions, `PascalCase` for classes, names that state
+the responsibility; scripts use `run_` (orchestration), `validate_` (smoke) and `check_` (guard)
+prefixes. Comments explain the contract or invariant instead of restating the line.
+
+## 20. Testing and verification
+
+Contributors can run the whole quality gate with `python tools/dev.py check`; see the
 [developer workflow](docs/development/workflow.md) for setup and individual tasks.
 
 ```bash
 python -m pip install -e '.[dev,all]'
-python -m pytest -q                     # offline suite
+python -m pytest -q                                          # offline suite
 python -m pytest --cov=gofile_tool --cov-branch --cov-fail-under=100 --cov-report=term-missing
 python -m ruff check src tests tools examples typings
 python -m ruff format --check src tests tools examples typings
+python tools/dev.py check                                    # the full quality gate
 ```
 
-The `0.2.4` baseline suite collected `3,095` tests in `318` test modules at checkout `9971cb6` (2026-12-19) in the verified Python 3.13 Linux run (`3,093` passed; `2` skipped because `git-lfs` was unavailable) and requires no token or network; the `v0.2.4` tag itself (`8cfc719`, 2026-12-14) collected `2,612` tests in `292` modules — the two counts come from different checkouts and must not be mixed. The quality gate requires 100% statement and branch coverage of runtime code (`fail_under=100`); measured coverage and test count depend on the checkout and environment. The separate, not-yet-published upgrade working tree ran with 100% statement/branch coverage on Python 3.13; test counts grow per commit, so re-measure with `pytest --collect-only`. Full test runs were also recorded on Python 3.11, 3.12, 3.13, and 3.14. These are checkout-specific local results, not a published-release claim.
-Local HTTP fixtures cover crashes, malformed responses, source replacement,
-locks, throttling, refresh identity, i18n and error mapping. Live smoke scripts
-are opt-in (`tools/smoke/`). The configured CI matrix covers Ubuntu/macOS ×
-Python 3.11–3.14. Windows is not in the matrix and is not supported yet ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94)): the runtime
-relies on POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite does
-not run there. Docker runtime and long endurance runs require separate validation.
+- The offline suite needs no token and no network. On the current line it collects **`3,710` tests
+  in `345` test modules** (`3,705` pass, `5` skip because `git-lfs` and the optional curl
+  interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
+  **`100` percent**. Older checkouts keep their own numbers and must not be mixed: the `0.2.4`
+  baseline collected `3,095` tests in `318` modules at commit `9971cb6`, and the `v0.2.4` tag
+  `8cfc719` collected `2,612` tests in `292` modules. The gate requires `fail_under=100`, so any
+  uncovered statement or branch fails it; re-measure your own checkout with
+  `pytest --collect-only`. The full suite also passes on Python 3.11, 3.12 and 3.14.
+- Local HTTP fixtures cover crash subprocesses, malformed responses, source replacement, locks,
+  throttling, refresh identity, i18n and error mapping, each with a regression test.
+- Live smoke against fixtures owned by the test account is opt-in:
+  `tools/smoke/validate_live_*.py`.
+- CI matrix: Ubuntu/macOS × Python 3.11–3.14 — push to the repository and let CI prove the
+  platform. Windows is not in the matrix and is not supported yet
+  ([help wanted · #94](https://github.com/ifprogod/gofile-tool/issues/94)): the runtime relies on
+  POSIX descriptors (`dir_fd`, `os.pwrite`, `os.fchmod`), so the suite cannot run there. Docker
+  runtime and long soak runs need separate validation before deployment.
+- `tools/quality/check_readme_parity.py` runs in the `docs` task: it fails when `README.md` and
+  `README.vi.md` disagree on section numbering, the subsection skeleton, the code-block count, the
+  table-row count, or any quoted number (test counts, module and package counts, catalogue size,
+  version, MCP tools/resources/prompts, limits). Only locale digit grouping (`10,000` vs `10.000`)
+  and unit spelling (`7200s` vs `7200 s`) are treated as equivalent.
+
+```bash
+python tools/quality/run_python_matrix.py
+```
 
 ## 21. Building and PyPI releases
 
 ```bash
 python -m pip install build twine
-python -m build && python -m twine check --strict dist/*
+python -m build
+python -m twine check --strict dist/*
 python tools/quality/check_release_artifacts.py --artifacts dist
 ```
 
-Ordinary `python -m build` sdists may differ between builds. The release workflow
-builds from two independent source archives with the same toolchain and `SOURCE_DATE_EPOCH`, canonicalizes the
-sdist with `tools/quality/reproducible_sdist.py`, and compares both artifact sets.
-This does not prove reproducibility across different environments or toolchains.
-The canonicalizer accepts trusted local build artifacts and never overwrites output.
+`python -m build` is an ordinary build; the setuptools sdist can differ in hash between two runs.
+The release workflow builds from two independent source archives with the same toolchain and
+`SOURCE_DATE_EPOCH`, canonicalizes gzip/tar with `tools/quality/reproducible_sdist.py`, then
+compares both artifact sets. That does not prove reproducibility across other toolchains or
+machines. The canonicalizer accepts only trusted local build artifacts and never overwrites an
+existing output.
 
-The release workflow also creates a CycloneDX SBOM for one isolated default
-runtime resolution from the wheel. It excludes uninstalled extras/dev packages,
-does not replace signed provenance, and the directly pinned SBOM tool version
-does not imply hash-pinned transitive tool dependencies.
+The PyPI long description is **compiled separately in `docs/PYPI_OVERVIEW.md`**
+(`tools/quality/build_pypi_description.py`; CI checks that the two agree). Release checklist in
+short:
 
-The standalone PyPI long description is generated from `docs/PYPI_OVERVIEW.md`
-(`tools/quality/build_pypi_description.py`, CI-checked). Releases: pick an
-unused PEP 440 version, keep tests at 100%, verify clean installs, then publish
-a GitHub Release for the `vX.Y.Z` tag. The `Release` workflow
-(`.github/workflows/release.yml`) reruns every check, builds, attaches the
-wheel, sdist, SBOM, `PROVENANCE.json` and `SHA256SUMS` to the release, and
-uploads to PyPI through **Trusted Publishing** (OIDC, no stored token) with
-attestation provenance. Trusted Publishing needs a one-time publisher on PyPI
-(Manage → Publishing → GitHub: owner `ifprogod`, repository `gofile-tool`,
-workflow `release.yml`, environment `pypi`). **PyPI versions are immutable** , 
-fixes ship as a new version (e.g. `0.2.0` → `0.2.1`), old releases are yanked,
-never reused.
+1. A never-uploaded version (PEP 440); `CHANGELOG` fully updated.
+2. `pytest` + 100% coverage + `ruff` + `twine check` + a clean wheel install in a fresh venv.
+3. Artifacts carry no tokens, journals or test-data caches.
+4. Create a GitHub Release for tag `vX.Y.Z`: the `Release` workflow
+   (`.github/workflows/release.yml`) re-runs every check, builds, attaches
+   wheel/sdist/SBOM/`PROVENANCE.json`/`SHA256SUMS` to the Release and uploads to PyPI through
+   **Trusted Publishing** (OIDC, no stored token) with attestation provenance; **an existing
+   version can never be overwritten**, a fix is a new version (for example `0.2.0` → `0.2.1`), and
+   old releases are yanked rather than deleted.
+
+Trusted Publishing needs a one-time declaration on PyPI (Manage → Publishing → GitHub: owner
+`ifprogod`, repository `gofile-tool`, workflow `release.yml`, environment `pypi`).
+
+Before uploading: run all 5 checks in section 20 and the commands above; after publishing,
+smoke `gft --version` from a fresh install; yank an old release only with a real reason and its own
+approval.
+
+The release workflow also creates a CycloneDX SBOM for one **default runtime** resolution in a
+separate venv from the wheel; the SBOM excludes extras/dev packages that were not installed and
+never replaces provenance or signatures. The SBOM tool pins versions directly, which does not mean
+every transitive tool dependency is hash-pinned.
+
+See the [release process](docs/development/releasing.md) for packaging and upload.
 
 ## 22. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | `gft` not found | Activate the right environment; try `python -m gofile_tool --help` |
-| `COLLISION` with `--export-token` | Preserve the existing token; choose a new path, or use --force only for a deliberate replacement |
-| `Cannot safely open upload source` / `Source symlinks are not allowed` on macOS | `/tmp`, `/var`, `/etc` are system symlinks; a source directly inside a symlinked directory is refused — pass the real path (`/private/tmp/...`) |
-| `WEBSITE_TOKEN_UNAVAILABLE` | Install `gofile-tool[browser]` + `playwright install chromium`; `gft doctor` explains |
-| `ACCESS_DENIED` | Check token, permissions and content ID; HTTP 401/403 does not prove the ID exists or Premium is the cause |
-| `PREMIUM_REQUIRED` | The service clearly reports a tier gate for that operation; do not try to bypass it |
-| `AUTH_REQUIRED` | Directory uploads need an owner token, `--folder-id`, `--job-dir` |
+| `COLLISION` with `--export-token` | The token file already exists: keep the old one, use a new path; use `--force` only for a deliberate replacement |
+| `File or directory not found` | Wrong file or folder path — the message names the missing target |
+| `Cannot safely open upload source` / `Source symlinks are not allowed` on macOS | `/tmp`, `/var`, `/etc` are system symlinks; a source directly inside a symlinked directory is refused — use the real path (`/private/tmp/...`) |
+| `WEBSITE_TOKEN_UNAVAILABLE` | Install `gofile-tool[browser]` + `python -m playwright install chromium`; `gft doctor` reports the detailed state |
+| `ACCESS_DENIED` | Check token, rights and content code; HTTP 401/403 does not prove the content ID exists or that Premium is the cause |
+| `PREMIUM_REQUIRED` | The service explicitly reports a tier gate for that operation; do not try to bypass it |
+| `AUTH_REQUIRED` on a directory upload | An owner token, `--folder-id` and `--job-dir` are all required |
 | `AUTH_REQUIRED` from `gft repo snapshots`/`check` | Encrypted repositories need `--key-env` for every action (snapshot metadata is encrypted too) |
+| `PASSWORD_REQUIRED` | Put the password in an environment variable and pass its name through `--password-env` |
+| `COLLISION` while downloading | The destination holds different content — change the output directory or reconcile it yourself |
 | `BUSY` | Another process holds the destination lock |
-| Job with `inflight` | Reconcile remotely first; never delete the journal to force a replay |
-| Vietnamese messages | `--lang vi` or `GFT_LANG=vi` |
-| No `gft mcp` | Use `gft-mcp` (Python ≥ 3.11 + `[mcp]`) |
+| Source changed / plan mismatch | Stop writing to the source and build a new plan; never force the integrity check off |
+| Job shows `inflight` | Reconcile against the remote first; never delete the journal to replay blindly |
+| `DEADLINE` | Inspect the journal and the remote state before raising `--deadline` |
+| Want Vietnamese messages | Add `--lang vi` or set `GFT_LANG=vi` |
+| No `gft mcp` | Use `gft-mcp` (Python ≥ 3.11 + extra `[mcp]`) |
+
+When reporting a bug: version, OS/Python, the redacted command, `error.code` and minimal input.
+Never send tokens, passwords, private URLs or an unreviewed journal.
 
 ## 23. Documentation and license
 
-Full documentation set (guides, contracts, release notes) lives in `docs/`, 
-see the [documentation index](docs/README.md); this English README is the default
-document, with the [Vietnamese README](README.vi.md) alongside. The [runtime limits reference](docs/reference/limits.md)
-lists every numeric cap and range bound with the module that defines it.
-
+- [Vietnamese README](README.vi.md) · [Documentation index](docs/README.md)
 - [Blog: automating Gofile uploads without losing data](docs/blog/automating-gofile-uploads.md) · [Tutorial: CI/CD pipelines and agent uploads with `gft`](docs/tutorials/cicd-and-agent-automation.md)
+- [CLI reference](docs/reference/cli.md) · [Automation contract](docs/reference/automation-contract.md) · [Runtime limits](docs/reference/limits.md)
+- [Migration](docs/guides/migration.md) · [MCP guide](docs/guides/mcp.md)
+- [Architecture](docs/development/architecture.md) · [Testing](docs/development/testing.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
-Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are
-preserved in [LICENSES/MIT-original.txt](LICENSES/MIT-original.txt) and
-[NOTICE](NOTICE). This project is not an official Gofile client. Participation
-is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); security reports go
-through the private channel described in [SECURITY.md](SECURITY.md).
+Licensed under [Apache License 2.0](LICENSE). MIT notices for original code are preserved in
+[LICENSES/MIT-original.txt](LICENSES/MIT-original.txt); see [NOTICE](NOTICE).
+
+This project does not claim to be an official Gofile client and makes no promise to get around
+the service's limits.
 
 ## 24. Terminal presentation and performance
 
-A real screen recording of `gft 0.2.6` is at the [top of this README](docs/assets/quickstart.gif), and the live upload bar is [right below](docs/assets/progress-bar.gif). A synthetic Rich rendering of `gft commands` is in the [CLI reference](docs/reference/cli.md).
+The real screen recording of `gft 0.2.6` is at the [top of this README](docs/assets/quickstart.gif),
+and the live upload bar is [right below](docs/assets/progress-bar.gif). A synthetic Rich rendering
+of `gft commands` (illustrative data) is in the [CLI reference](docs/reference/cli.md).
 
 ![Terminal session showing the live upload bar advancing file by file during a real recursive upload](docs/assets/progress-bar.gif)
 
 *The rich upload bar in a real transfer: the Status spinner covers planning, then the bar owns one stable terminal line while eight files upload.*
 
-Auto output uses Rich on a terminal and JSON for redirected stdout. --format plain gives
-simple text; --format rich selects styled tables; --json takes precedence for automation.
-NO_COLOR and --no-color disable colors. Filenames remain literal text, not Rich markup.
+### Output modes
 
-Rich file tables display at most 50 rows by default (`--rows 1..100000`, `--width 40..1000`) and explicitly report omitted rows. This bounds
-presentation work, not the transfer selection or JSON result. Use `--json` for the complete
-result. The activity spinner does not invent percentage, ETA or throughput.
+- **Auto:** Rich on a terminal; a single JSON document with no ANSI when piped or redirected.
+- **Rich:** result tables, clear status wording, binary size units and restrained colour.
+- **Plain:** simple text for minimal terminals; error/success never depends on colour.
+- **JSON:** the unchanged schema with every file result; for automation and full archives.
 
-`--workers 1..1024` parallelizes files, **`--segments 1..128`** parallelizes HTTP `Range` segments of large files (`>=1 MiB`, `os.pwrite`), and **`--upload-workers 1..256`** parallelizes recursive uploads. Streaming uses `1 MiB` buffers.
+```bash
+gft doctor --local --format rich
+gft info CONTENT_ID --format plain
+gft download CONTENT_ID -o ./downloads --format rich --no-color
+gft download CONTENT_ID -o ./downloads --json > result.json
+gft help download
+```
 
-## 25. Persistent queue and further guides
+Rich tables show at most 50 rows by default (`--rows 1..100000`, `--width 40..1000`) so the
+terminal does not flood during large downloads or listings; the footer reports how many rows are
+shown. This is presentation only: no result leaves JSON and no file leaves the transfer.
+Filenames render as literal text and never execute Rich markup. `--no-color` and `NO_COLOR`
+disable colour; JSON never gains a spinner or banner.
+
+### Reading progress and speed correctly
+
+The spinner only shows that the command is alive, not a download percentage. The tool invents no
+ETA and no unmeasured throughput. `--workers 1..1024` controls parallel files, **`--segments
+1..128`** splits one large file into parallel HTTP `Range` segments (`>= 1 MiB` each, written with
+`os.pwrite`), and **`--upload-workers 1..256`** speeds up recursive uploads.
+
+Streaming never loads the whole payload into RAM (a `1 MiB` read buffer). Help and version
+never import Requests, Playwright, QuickJS or MCP.
+
+## 25. Download queue: the complete example
+
+Since `0.2.3` the download queue is a first-class command, **`gft queue`** (`gft q`), while
+`python -m gofile_tool.jobs.download_queue` stays compatible:
 
 ```bash
 gft queue add CONTENT_ID --queue-dir ./jobs-download --out ./downloads --workers 16
 gft queue list --queue-dir ./jobs-download
+gft queue status JOB_ID --queue-dir ./jobs-download
 gft queue run JOB_ID --queue-dir ./jobs-download --token-file ./owner.token --auth-mode quickjs
 gft queue drain --queue-dir ./jobs-download --jobs 8 --token-file ./owner.token --auth-mode quickjs
+gft queue cancel JOB_ID --queue-dir ./jobs-download
+gft queue run JOB_ID --queue-dir ./jobs-download --token-file ./owner.token --auth-mode quickjs --resume
 ```
 
-Replace `JOB_ID` with the returned identifier. Supports up to `1,000,000` jobs per queue, `1..1024` workers per job, and `1..128` parallel jobs via `gft queue drain --jobs`. Jobs bind to an account fingerprint; no token, password or direct URL is persisted.
+Replace `JOB_ID` with the identifier returned by `add`/`list`. Limits: **`1,000,000` jobs per
+queue**, **`512 MiB` per journal**, **`1..1024` file workers**, and **`1..128` parallel jobs** with
+`gft queue drain --jobs`. A job binds to an account fingerprint and never stores a token, password
+or direct link. Full guide: [queue operations](docs/guides/operations-and-queue.md).
 
-- [Queue operations and recovery](docs/guides/operations-and-queue.md).
-- [Installation/upgrades](docs/guides/installation.vi.md), [SDK](docs/guides/python-sdk.vi.md).
-- [Complete parser catalog](docs/reference/cli-options.md), [troubleshooting](docs/guides/troubleshooting.vi.md), [rclone integration](docs/guides/rclone.md).
-- [Download guide](docs/guides/downloads.md) (segments, cache, region probe), [policy & guardrails](docs/guides/policy-and-guardrails.md).
-- [Release validation](docs/development/releasing.md), [verification scope](docs/development/verification.md).
+## 26. Documentation map and upgrade procedure
 
-There is no configured public repository/docs host yet. Source-relative documentation links
-are intended for checkout/sdist readers; the PyPI description is standalone. Preserve
-ownership tokens and journals during upgrades and inspect uncertain mutations before retrying.
+- New here: [install/upgrade/uninstall](docs/guides/installation.md).
+- Need every flag and default: the [parser catalogue](docs/reference/cli-options.md).
+- Python integration: [SDK lifecycle and exceptions](docs/guides/python-sdk.md).
+- Diagnostics and recovery: [troubleshooting](docs/guides/troubleshooting.md), [rclone integration](docs/guides/rclone.md).
+- Downloads in depth (segments, cache, region probe): [downloads](docs/guides/downloads.md).
+- `gft.policy.toml` guardrails: [policy and guardrails](docs/guides/policy-and-guardrails.md).
+- Coming from 0.2.1: [migration](docs/guides/migration.md); the MCP dependency moved from SDK 1.30 to 2.3.
+- Releasing: [release procedure](docs/development/releasing.md) — build from a clean commit, check the
+  artifacts, and install the wheel in a separate environment before publishing.
 
-## 26. Presentation and command discovery
+No public documentation repository or website is configured at the moment. The documentation links
+here are meant for a source checkout or sdist; the PyPI description is standalone and only uses real
+public URLs. Check the schema and exit codes rather than parsing terminal tables or translated error
+sentences. Before upgrading, back up private tokens and journals; never replay a mutation with an
+unknown outcome just to "try the new version".
 
-[Full workflows](docs/guides/cli-workflows.md) ·
-[Generated parser reference](docs/reference/cli-options.md).
+## 27. Presentation and command discovery
+
+[Full CLI workflows](docs/guides/cli-workflows.md) ·
+[Parser-generated option catalogue](docs/reference/cli-options.md) ·
+[Vietnamese workflows](docs/guides/cli-workflows.vi.md).
 
 ```bash
 gft commands --group transfer
 gft examples dl
 gft commands --format rich --theme violet --width 100 --rows 12 --compact
-gft profile path
-gft pf resolve weekly
+gft ck -p weekly --format rich --theme ocean
 ```
 
-Discovery lists groups, commands, aliases and examples without creating clients,
-credentials or executing examples. Filter with `--group`, `--search`, or a command.
-`profile`/`pf`/`config`/`profiles` share actions; path reports location/existence without
-reading config, resolve exposes saved command/target/option argv without network or
-token resolution. It is not a trace of another invocation's overrides or all SDK defaults.
-Protect logs containing configured paths or metadata.
+`commands` lists commands, groups, aliases and examples; `examples COMMAND` filters by
+command/alias. Add `--group` or `--search` to find things quickly. Everything is offline: no example
+is executed and no account/client/token is created. Remote examples still need real rights when an
+operator runs them for real.
 
-Rich controls: **`--theme cyan|violet|ocean|mono`**, **`--width 40..1000`**,
-**`--rows 1..100000`** (default 50), **`--compact`**. Themes are fixed accents;
-mono/NO_COLOR/--no-color disable color. Tables cover files, check jobs, preview targets,
-profile names and command catalogs; arbitrary data retains JSON presentation.
-Names are literal text, never style markup. Rows bound screen work, never selection
-or full JSON/plain. Compact replaces the panel, not warnings/errors. `--json` always
-wins over format. Check defaults to JSON; profile/catalog auto selects Rich on terminal,
-JSON when piped. Styles do not customize help. No fake percentage/ETA is introduced;
-local commands and cooperative checks do not use the supervisor spinner.
+| Option | Scope and effect |
+|---|---|
+| `--theme cyan/violet/ocean/mono` | Fixed Rich accent; mono uses no colour |
+| `--width 40..1000` | Width of Rich output; the terminal width is auto-detected by default |
+| `--rows 1..100000` | Row cap for Rich tables, default 50; never truncates JSON/plain |
+| `--compact` | Single-line header instead of a panel, never hiding errors/warnings |
+| `--json` | Full data, wins over format; no ANSI or spinner |
+| `--no-color` / `NO_COLOR` | Disables colour independently of the theme |
 
-## 27. Profiles and CLI configuration
+File, check-job, target-preview, profile-name and command-catalogue tables have their own
+renderers. Any other structure still renders JSON. File/target names are literal `Text` and never
+execute markup. Theme/rows/width change no file filter, worker, rate or data. Check still defaults
+to JSON; profile/catalogue default to auto (Rich on a terminal, JSON when piped). Presentation never
+changes the help layout. The only spinner lives in the supervisor; no fake percentage/ETA is created
+for check or local commands. Check previews are labelled PREVIEW.
 
-Use `gft check` / **`gft ck`**, not the long standalone executable. The legacy
-`gft-check-downloads` remains supported, as do previous commands and flags.
-`d`/`dl` mean download, `u`/`up` mean upload; `gf` is an executable alias.
+Profile commands, also part of this vocabulary:
 
-- `gft profile init`: create-only editable JSON, POSIX 0600, at
-  `~/.config/gofile-tool/profiles.json` (or
-  `$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable holds an
-  absolute path); no overwrite.
-- `gft profile list`, `gft profile show weekly`, `gft profile validate`.
-- `gft ck -p weekly`: offline check preview; **`gft ck -p weekly -x`** executes.
-- `gft dl CODE -p fast`: shared profiles also work with other CLI commands.
-- `gft -p weekly`: infer command and target from a profile.
-- `gft help ck` / `gft help dl`: focused help. Completion covers new vocabulary.
+```bash
+gft profile path
+gft pf resolve weekly
+gft config list --format rich --theme violet
+```
 
-Example profile file (edit paths for your account; never put a token in JSON):
+`profile`, `pf`, `config` and `profiles` are one command group. `path` only reports the file
+location and whether it exists — it neither creates nor reads a configuration. `resolve` shows the
+command, target and argv produced by the **stored** options without touching the network or loading a
+token; it is not a trace of another invocation or of all SDK defaults. Configured paths and metadata
+can be sensitive: protect the logs. Profiles still do not store execute/yes/force consent, so a real
+download needs `-x` from the current invocation.
+
+## 28. Profiles and CLI configuration
+
+No need to repeat a long flag string on every run. The canonical command is **`gft`**; `gf` works
+too. The old name `gft-check-downloads` stays compatible but is no longer the recommended syntax.
+Previous commands and flags keep working.
+
+| Task | Short syntax |
+|---|---|
+| Download a file/folder to keep | `gft dl CODE -o downloads` (`d` is download too) |
+| Upload | `gft up FILE` (`u` is upload too) |
+| Verify a download then delete it | `gft ck links.txt` (`check` is the full name) |
+| Create a sample configuration | `gft profile init` |
+| List / show / validate a configuration | `gft profile list`, `gft profile show weekly`, `gft profile validate` |
+| Use a configuration for any command | `gft dl CODE -p fast` |
+| Disposable check with a configuration, explicitly executed | `gft ck -p weekly -x` |
+| Focused help | `gft help ck`, `gft help dl`, `gft profile --help` |
+
+### Profiles: configure once, type less next time
+
+`gft profile init` creates a **create-only** JSON file, never overwriting an existing one, with
+mode 0600 on POSIX: `~/.config/gofile-tool/profiles.json` (or
+`$XDG_CONFIG_HOME/gofile-tool/profiles.json` when that variable holds an absolute path). Edit it in
+a text editor; it runs no Python or shell. `--config FILE` selects another file for profile
+commands or for a `-p NAME` invocation. Without `-p` no configuration is read and older command
+behaviour is unchanged. Profiles work for every CLI command group.
 
 ```json
 {
@@ -651,7 +1167,8 @@ Example profile file (edit paths for your account; never put a token in JSON):
         "max-bytes": "10GiB",
         "jobs": 2,
         "workers": 4,
-        "deadline": "2h"
+        "deadline": "2h",
+        "min-free-bytes": "1GiB"
       }
     },
     "fast": {
@@ -662,150 +1179,205 @@ Example profile file (edit paths for your account; never put a token in JSON):
 }
 ```
 
-Use `--config FILE` with `-p NAME` or profile management to select another file.
-Without `-p`, no config is loaded. Precedence: **explicit CLI > profile > defaults**.
-Explicit targets replace profile targets; explicit commands must match the profile
-command/alias. A CLI `--unlimited` replaces a profile byte budget and vice versa.
-Long option names omit `--` in JSON. Values are strings/numbers; boolean true includes
-a switch, false omits it. Names allow 1–64 ASCII letters/digits/underscore/hyphen.
-Configs are bounded to **16 MiB**, regular non-symlink files, not executable code.
-No variable, tilde, include or shell expansion. Relative paths use the invocation's
-working directory; use absolute paths with schedulers.
+Profile names: letters/digits/`_`/`-`, at most 64 characters. `options` uses long flag names
+**without** `--`. Value flags take strings/numbers; switch flags take booleans (true adds the flag,
+false omits it). There is no interpolation of environment variables, `~`, includes or commands;
+relative paths resolve against the **working directory at run time**, not against the JSON file —
+use absolute paths with schedulers. A configuration is at most **16 MiB**, must be a regular
+non-symlink file, and a configuration error never prints a secret value.
 
-Profiles cannot save execution/deletion/overwrite consent (`execute`, `yes`, `force`),
-raw tokens/passwords, `token-stdin`, `export-token`, raw management `value`, sandbox
-disabling or credential-bearing proxies. Store token-file references or password
-environment variable names instead. Execution still needs `-x` explicitly.
-Validation checks schema, flags/types and check preflight, not network permissions
-or remote command success. No scheduler, daemon or account is created.
+**Precedence:** current flags > profile options > CLI defaults. A current target replaces the
+profile target. `gft -p weekly` alone takes the command from the profile. When you write the command
+explicitly, the command/alias must match the profile so the wrong task cannot run. `--unlimited`
+overrides a profile budget and vice versa. `--verify` overrides `no-verify`;
+`--continue-on-error` overrides `fail-fast`; `--forward` overrides `reverse`. Short value flags can
+be attached: `-j4`, `-w8`, `-pweekly`.
 
-Common additions: `-t` timeout, `-r` retries, `-n` transfer dry-run, `--rate` alias
-for `--limit-rate`, `--verify` to override profile hash disabling. Sizes accept
-`1MB` (decimal), `1MiB` (binary), and raw whole byte counts. Rates accept `5MiB/s`
-and fractional bytes/sec; durations accept `30s`, `5m`, `2h`, `1d`, or raw seconds.
+Profiles may not store `execute`, `yes`, `force`, raw tokens/passwords, `token-stdin`,
+`export-token`, raw `value`, sandbox disabling, or a proxy carrying user/password. Store only a
+`token-file` **path** or a `password-env` **variable name**; secrets stay outside the configuration.
+Real-download consent still needs `-x` on every run, and operations that need `--yes` still take it
+directly. A profile creates no daemon, schedule or account. `profile validate` checks structure,
+flag names and types plus check preflight; it does not verify network access, ownership or that
+every remote command will succeed.
 
-Check-specific controls:
-- `-x` execute, `-n`/`--dry-run` offline preview, `-b`/`--budget` byte budget, `-U` unlimited, `-j` links, `-w` files.
-  Attached short values such as `-j4`, `-w8`, `-pweekly` also work.
-- `--offset N`, `--take N`: slice deduplicated targets; `--reverse` reverses that
-  selection, `--forward` restores input order / overrides a reverse profile.
-- `--fail-fast`: cooperatively cancel after a target fails; in-flight parallel work
-  can finish. Default continues; `--continue-on-error` overrides fail-fast profiles.
-- `--report FILE`: create-only private JSON report, also keeps stdout output;
-  existing paths/symlinks are rejected before downloading. Use a fresh report name;
-  report creation errors can change the exit code to 6.
+### Extra flags and units
 
-Example: `gft ck -p weekly -x -j4 --take 20 --budget 2GiB`.
-`--json` forces JSON over other formats; check also accepts `--format auto`.
-Check help groups execution/budget, selection, storage, network and reports.
+- Common: `-w` workers, `-t` timeout, `-r` retries, `--rate` as an alias of `--limit-rate`; `-n` as
+  `--dry-run` for existing transfers; `--verify` re-enables hashing that a profile disabled.
+- Bytes: `--min-size 1MiB`, `--max-size 2GiB`, `--rate 5MiB/s`. `KB/MB/GB/TB` are decimal,
+  `KiB/MiB/GiB/TiB` binary. Byte sizes must resolve to a whole number of bytes; plain byte counts
+  still work. Rates may be fractional; `0` means no rate limit.
+- Time: `--timeout 30s`, `--deadline 2h`; accepts `s/m/h/d` or plain seconds.
+- Check only: `-x` execute, `-n`/`--dry-run` offline preview, `-b`/`--budget` alias of `--max-bytes`,
+  `-U` unlimited, `-j` jobs, `--offset N` skips N deduplicated links, `--take N` takes at most N,
+  `--reverse` reverses the selected slice, `--forward` restores the original order.
+- `--fail-fast` cancels cooperatively after the first failed link; the default continues with the
+  other links. Parallel mode can still have links in flight, so there is no promise of an instant
+  stop or a rollback.
+- `--report FILE` writes a private JSON report and **never overwrites**, symlinks included; stdout
+  still carries the result. Choose a fresh report name per run: an existing report is refused before
+  downloading. A report write error can make the exit code 6.
 
-## 28. Disposable batch download checks
+Short example: `gft ck -p weekly -x -j4 --take 20 --budget 2GiB`. `--json` forces JSON even when a
+profile selects another format; check also accepts `--format auto`. Check help groups
+execution/budget, selection, storage, network and report. Bash/zsh/fish completion also covers
+check/profile, short flags and the new flags.
 
-`gft check`, also available as `python -m gofile_tool.jobs.temp_downloads`,
-is a one-shot, scheduler-compatible download/verify/cleanup job. It does not create
-accounts, change expiry, run a daemon, or guarantee retention renewal.
-The [official FAQ](https://gofile.io/faq) describes free storage as 10 days of inactivity
-and says downloads can keep content longer; qualifying byte thresholds and exact reset
-timing are not published. A page visit, metadata check or partial download proves no
-retention extension. Cold storage, passwords, Premium/API access, custom expiry and
-provider traffic policies still apply. Use authorized content only.
+## 29. Disposable batch download checks
 
-Input: UTF-8 text, one code or Gofile sharing URL per line; blank/comment lines are
-ignored, duplicates removed, at most `1,000,000` entries. No credentials are needed for
-**offline preview**; preview does not inspect metadata or establish link liveness.
+The extra command **`gft check`** (or `python -m gofile_tool.jobs.temp_downloads`) runs one pass and
+exits, suitable for manual use or cron. This is a **download check**, not a renewal API, and it
+guarantees no retention reset. Per the [Gofile FAQ](https://gofile.io/faq), free content has 10 days
+of inactivity and downloads can help keep content longer; the provider publishes neither the
+qualifying byte/threshold nor the exact reset moment. Opening a page, checking metadata or
+downloading only part of the content is no proof of an extension. Custom expiry still applies. Cold
+links, Premium/API rights, passwords and account/IP limits remain Gofile's decision; the tool does
+not bypass them.
+
+Create `links.txt`: one code or `https://gofile.io/d/...` URL per line; blank lines and lines
+starting with `#` are skipped, duplicates removed, at most `1,000,000` input lines. Only use content
+you are allowed to download. No new account is needed or created.
 
 ```bash
+# Offline preview: reads no metadata, decides no alive/dead state, downloads nothing
 gft ck links.txt
 
-# Sequential links: download -> remove this link's payload -> next link
+# Sequential: download a link's files -> delete that link's payload -> next link
+# Uses an existing private token file; never put a token in argv/chat/logs
 gft ck links.txt --execute \
-  --token-file /private/owner.token --max-bytes 10737418240 --jobs 1 --workers 4
+  --token-file /private/owner.token --max-bytes 10737418240 \
+  --jobs 1 --workers 4
 
-# Explicit unlimited payload budget, bounded parallel links, aggregate rate
+# Unlimited total bytes (an explicit choice), four links at a time
 gft ck links.txt --execute \
   --token-file /private/owner.token --unlimited --jobs 4 --workers 4 \
   --limit-rate 5242880 --deadline 21600 --min-free-bytes 1073741824
 ```
 
-Execution requires an existing private `--token-file` (regular non-symlink, POSIX
-mode 600) or `GOFILE_TOKEN`, plus either `--max-bytes N` or explicit `--unlimited`.
-No implicit guest account creation. `--password-env NAME` reads a shared content
-password from the environment. Never paste credentials into chat or command arguments.
+The token can also come from `GOFILE_TOKEN`; a token file must be a private regular file, not a
+symlink (`chmod 600` on POSIX). Without a token, execute is refused and no guest is created
+silently. `--password-env VAR_NAME` reads a shared password from the environment; a literal password
+on the command line is never accepted.
 
-- `--jobs`: simultaneous targets, `1..256`, default 1. `--workers`: files per target,
-  `1..1024`, default 4; product must be at most `4096`. Unlimited never means unbounded threads.
-- `--temp-root`: existing, non-symlink temporary parent; default OS temporary location.
-  Each run and each target gets its own private temporary directory. All files for a
-  target are removed when that target completes or fails, before the next sequential
-  target. Files within a target remain until that target finishes; `--workers 1` does
-  not delete each file immediately. Parallel targets retain only their active payloads.
-- `--min-free-bytes`: best-effort free-space margin (default 64 MiB), not a hard disk
-  quota. Keep sufficient space for active targets and other processes.
-- `--limit-rate`: shared payload bytes/second, 0 unlimited. `--deadline`: cooperative
-  whole-run deadline, default 7200 seconds. `--timeout`: request timeout, default 30;
-  `--retries`: default 2, maximum 100. Pending requests may wait until timeout.
-- Existing selection filters: `--include`, `--exclude`, `--min-size`, `--max-size`,
-  `--max-files` (default `10,000,000` per target). `--no-verify` disables hashes, not size checks.
-  `--refresh-links`, `--auth-mode browser/api`, `--proxy` reuse SDK behavior.
-- `--lock-dir`: private persistent lock directory, default
-  `~/.cache/gofile-tool/download-checks`. Use the same directory across scheduled
-  invocations to reject overlapping runs. Tiny lock sidecars persist, payloads do not.
-- `--format json/plain/rich`, `--no-color`: JSON is the default for automation.
+| Option | Meaning |
+|---|---|
+| `--execute` | Allows network/real downloads; without it the run is always an offline preview |
+| `--max-bytes N` / `--unlimited` | Choose exactly one when executing; no small fixed quota is imposed |
+| `--jobs N` | Simultaneous links, `1..256`, default 1 |
+| `--workers N` | Simultaneous files per link, `1..1024`, default 4; product `jobs×workers <= 4096` |
+| `--temp-root PATH` | Existing non-symlink parent for temporary directories; OS temp by default |
+| `--min-free-bytes N` | Free-space margin, default 64 MiB; not a hard disk quota |
+| `--limit-rate N` | Shared payload rate in bytes/second; 0 means unlimited |
+| `--deadline N`, `--timeout N`, `--retries N` | Whole-run deadline (default 7200 s), request timeout (30), retries (2, at most 100) |
+| `--include`, `--exclude`, `--min-size`, `--max-size`, `--max-files` | SDK selection filters; `max-files` defaults to `10,000,000` per link |
+| `--no-verify` | Skips hash checks but keeps size checks; verification is on by default |
+| `--refresh-links`, `--auth-mode browser/quickjs/auto/api`, `--proxy` | Reuse the existing SDK mechanisms; `quickjs` or `auto` recommended |
+| `--lock-dir PATH` | Private shared lock directory across runs; rejects overlapping runs |
+| `--format json/plain/rich`, `--no-color` | JSON is the default, which suits schedulers |
 
-**Not an exact on-wire cap:** chunks are counted after HTTP receives them.
-`admitted_payload_bytes` is budget-limited; `observed_payload_bytes` can exceed it
-by in-flight chunks (up to 1 MiB per worker per read). Retries can count bytes again;
-headers, metadata and browser traffic are not counted. The shared rate limiter also
-runs after chunk reception. Once the run limit is reached, remaining targets become
-`not_started`, not successful. Unlimited still respects deadline, disk and provider rules.
+**The budget is not the total bytes on the wire.** The `observed_payload_bytes` counter sees a chunk
+after HTTP already received it; `admitted_payload_bytes` only admits a chunk while budget remains.
+Received bytes can overshoot the limit because of in-flight chunks (up to 1 MiB per worker per read),
+and a retry can count bytes again. Headers, metadata and browser traffic are not counted. The rate
+limiter also runs after chunk reception. Reaching the limit stops new links from starting; remaining
+links are recorded as `not_started`, never faked as success. Choosing unlimited still respects the
+deadline, the free space and Gofile's rules.
 
-JSON preserves input order and reports `downloaded`, `failed`, `no_files`, or
-`not_started`, file counts and error codes, never direct download URLs, credentials,
-or raw exceptions. A success needs at least one selected file and no failed files.
-`retention_reset: null` intentionally makes no renewal claim. Exit codes: 0 success,
-2 invalid input, 3 missing auth, 4 lock busy, 5 partial failure, 6 filesystem error,
-130 interruption. Payloads are not backups: they are deliberately removed.
-Ctrl+C cooperatively cancels and joins workers before cleanup. SIGKILL, SIGTERM,
-power loss or a forced scheduler stop can leave `gft-download-check-*` directories;
-inspect and manually remove only your own inactive directories. No automatic stale
-folder deletion or unrelated file cleanup occurs.
+Each link gets its own fresh private subdirectory, removed when that link finishes or fails. Parallel
+mode keeps the payload of running links until each link finishes; the whole batch is never retained.
+Within one link, completed files stay until that link ends. `--workers 1` processes files
+sequentially but does not delete file by file inside a link. The free-space check is only a
+best-effort margin, so leave room for the links in flight. Nothing outside the directories created by
+the current run is ever removed. Ctrl+C asks for cooperative cancellation and waits for workers
+before cleaning up; a blocked request can wait for its timeout. SIGKILL, SIGTERM or a power loss can
+leave `gft-download-check-*` directories behind; inspect and remove only your own directories once
+you are sure no process is using them. There is no automatic stale-directory scan or deletion.
 
-### Scheduling
+JSON keeps the input order and the `downloaded`, `failed`, `no_files`, `not_started` states, failed
+file counts and error codes; it emits no direct URL, token, password or raw exception.
+`retention_reset: null` is deliberate — no extension is claimed. A link counts as successful only
+when it had at least one file and every selected file downloaded; a partial failure returns exit code
+5, bad input 2, missing auth 3, lock busy 4, filesystem 6, Ctrl+C 130. No last byte on disk is kept as
+a backup: this is a download-then-delete pass.
 
-Use absolute paths and private credentials/logs, and respect provider policies:
+### Scheduling outside, never a daemon
+
+Sample cron (switch to your own absolute paths, use only a schedule that fits Gofile policy, and
+protect tokens and logs with private permissions):
 
 ```cron
-0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/checks.jsonl 2>> /private/checks.stderr
+0 3 * * 1 /opt/gft/venv/bin/gft ck -p weekly -x --config /private/profiles.json >> /private/download-checks.jsonl 2>> /private/download-checks.stderr
 ```
 
-Use the same application lock directory (`--lock-dir`) for every run so overlapping
-runs are blocked. Manage log rotation externally and test a small authorized run
-first. This does not turn temporary free storage into guaranteed permanent storage.
+Keep the same `--lock-dir` for every run so the application lock stops two runs from overlapping
+(never change the lock directory to dodge a run in progress). Manage log rotation yourself and test a
+small run first. Do not treat a download schedule as permanent storage.
 
-## 29. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
+## 30. Streaming, encrypted archives, sync, dedup, clone and Agent Skill
+
+Releases `0.2.3` and `0.2.3 experimental beta 1`–`5` add a zero-temp-disk transfer ecosystem, safe
+archiving, smart synchronisation and an AI Agent skill bundled directly in the project:
+
+### 30.1. UNIX pipe streaming (`stream-upload` / `stream-download`)
 
 ```bash
-# Zero-disk UNIX pipe streaming with SHA-256 + MD5 verification:
 tar -czf - ./logs | gft stream-upload --name logs.tar.gz --folder-id FOLDER_ID --upload-region fastest --token-file ./account.token --auth-mode quickjs --json
 gft stream-download CONTENT_ID --token-file ./account.token --auth-mode quickjs > ./restored_logs.tar.gz
+```
 
-# Deterministic directory archiving + GFTENC01 AES-256-GCM + SafeTarExtractor:
+No temporary file on disk: SHA-256 + MD5 are computed on the stream concurrently and compared with
+Gofile's server-side MD5 before success is confirmed.
+
+### 30.2. Folder archiving & `GFTENC01` encryption (`archive-upload` / `archive-download` / `encrypt` / `decrypt`)
+
+```bash
 GFT_KEY='strong-secret' gft archive-upload ./project --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./account.token --auth-mode quickjs --json
 GFT_KEY='strong-secret' gft archive-download CONTENT_ID -o ./extracted --key-env GFT_KEY --token-file ./account.token --auth-mode quickjs --json
+GFT_KEY='strong-secret' gft encrypt ./backup.sql -o ./backup.sql.gftenc --key-env GFT_KEY --json
+GFT_KEY='strong-secret' gft decrypt ./backup.sql.gftenc -o ./backup.sql --key-env GFT_KEY --json
+```
 
-# Zero-disk _SliceStream chunking, 4-mode sync, remote deduplication & server-side clone:
+`SafeTarExtractor` hard-blocks path traversal (`..`), absolute paths, symlinks, hardlinks, FIFO/device
+nodes and strips the `setuid`/`setgid` bits.
+
+### 30.3. Zero-disk chunking (`pack-upload` / `pack-download`), 4-mode sync (`sync`), deduplication (`dedup`) & cloud clone (`clone`)
+
+```bash
+# Slice a large file with _SliceStream (0 bytes of temp disk) and reassemble it with a whole-file SHA-256 check:
 gft pack-upload ./dataset.bin --chunk-size 64MiB -w 16 --folder-id FOLDER_ID --token-file ./account.token --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored -w 16 --segments 8 --token-file ./account.token --auth-mode quickjs --json
+
+# Incremental (size, md5) sync: push, --pull, --mirror --yes, or --bidirectional:
+gft sync ./dataset --folder-id FOLDER_ID -w 16 --auth-mode quickjs --token-file ./account.token --json
+gft sync ./dataset --folder-id FOLDER_ID -w 16 --mirror --yes --auth-mode quickjs --token-file ./account.token --json
 gft sync ./dataset --folder-id FOLDER_ID -w 16 --bidirectional --auth-mode quickjs --token-file ./account.token --json
+
+# Audit/prune remote duplicates and clone server-side:
+gft dedup FOLDER_ID --recursive --auth-mode quickjs --token-file ./account.token --json
 gft dedup FOLDER_ID --recursive --apply --yes --auth-mode quickjs --token-file ./account.token --json
 gft clone SHARE_CODE --destination FOLDER_ID --auth-mode quickjs --token-file ./account.token --json
+```
 
-# Official bundled Agent Skill inspection, validation & installation:
+### 30.4. Official bundled Agent Skill (`gft skill` & `skills/gofile-tool/`)
+
+The official AI Agent skill ships inside the repository (`skills/gofile-tool/SKILL.md`) and inside
+the Python wheel (`gofile_tool.skill`), with 3 cross-platform helper scripts
+(`preflight_check.py`, `reconcile_inflight.py`, `cleanup_locks.py`):
+
+```bash
 gft skill check --json
+gft skill path --json
+gft skill show --json
 gft skill install -o ~/.claude/skills --json
 ```
 
-## 30. Development history `0.2.3`–`0.2.4`
+## 31. Development history `0.2.3`–`0.2.4`
+
+> **Timeline audit note:** the entries below carry dates from `2026-12-07` to `2026-12-15`, after
+> the fixed audit mark of `2026-12-04`. In this audit they are treated as unverified
+> metadata/changelog, not as proof that a release or a test run happened. Confirm dates and
+> artifacts before publishing.
 
 Version `0.2.3 beta thử nghiệm 1` adds block-deduplicated repositories, erasure coding, local protocol gateways, `AsyncGofile` HTTP/2, and MCP v2 with five core dependencies; the hardening update adds `defusedxml` for XXE/DTD-safe WebDAV XML parsing:
 
@@ -820,25 +1392,31 @@ Version `0.2.3` (2026-12-13): every runtime module of `400` lines or more is now
 Version `0.2.4` (2026-12-14): the patch for Python builds without hard links (Termux on Android), `gofile_tool` no longer reads `os.link` at import, so `gft tui` and every other command start; every no-clobber publication (download `commit()`, tar extraction, envelope encryption, key files, storage) goes through `link_noreplace` and still never replaces an existing destination. No flag, default, exit code, file format, or public import path changed. See the top section of the [CHANGELOG](CHANGELOG.md).
 
 ```bash
-# FastCDC content-defined deduplicated snapshots:
+# 1. FastCDC content-defined deduplicated snapshots (Gear rolling hash):
 gft repo --repo-action init --folder-id FOLDER_ID --token-file ./account.token --json
 GFT_KEY='secret' gft repo ./workspace --repo-action backup --folder-id FOLDER_ID --tag v1 --key-env GFT_KEY --token-file ./account.token --json
 GFT_KEY='secret' gft repo --repo-action restore --folder-id FOLDER_ID --snapshot-id latest -o ./restored --key-env GFT_KEY --token-file ./account.token --json
 # Encrypted repositories: snapshots/check need --key-env too; snapshot metadata is GFTENC-encrypted with the chunks
 GFT_KEY='secret' gft repo --repo-action snapshots --folder-id FOLDER_ID --key-env GFT_KEY --token-file ./account.token --json
 
-# GF(2^8) Reed-Solomon parity + 0-byte staging direct unpack:
+# 2. GF(2^8) Reed-Solomon parity, manifest inspection + 0-byte staging direct unpack:
 gft pack-upload ./huge.iso --chunk-size 64MiB --parity-shards 2 -w 16 --folder-id FOLDER_ID --token-file ./account.token --auth-mode quickjs --json
 gft pack-inspect CONTENT_ID --auth-mode quickjs --json
 gft pack-download CONTENT_ID -o ./restored --direct-unpack -w 16 --token-file ./account.token --auth-mode quickjs --json
 
-# Local HTTP 206 Range / WebDAV / S3 gateways, Git LFS, watch, lifecycle & Rich TUI:
-gft serve CONTENT_ID --protocol http --port 8080 --auth-mode quickjs
+# 3. Public X25519 / Argon2id encryption (GFTENC02), Ed25519 signatures & single-member .gftidx extraction:
+gft keygen --key-type x25519 -o ./recipient.key.json --json
+gft keygen --key-type ed25519 -o ./signer.key.json --json
+gft archive-upload ./project --folder-id FOLDER_ID --archive-compression none --token-file ./account.token --auth-mode quickjs --json
+gft archive-extract CONTENT_ID --member src/main.py -o ./single --auth-mode quickjs --json
+
+# 4. Local protocol gateways (HTTP 206 Range / WebDAV / S3), Git LFS, watch, lifecycle & Rich TUI:
+gft serve CONTENT_ID --protocol http --bind-host 127.0.0.1 --port 8080 --auth-mode quickjs
 gft serve FOLDER_ID --protocol webdav --port 8081 --token-file ./account.token
 gft serve FOLDER_ID --protocol s3 --bucket artifacts --port 9000 --token-file ./account.token
 gft git-lfs FOLDER_ID --lfs-mode config --json
 gft watch ./dataset --folder-id FOLDER_ID --hash-cache ./.gft-hashes.sqlite --max-cycles 1 --token-file ./account.token --json
-gft lifecycle FOLDER_ID --lifecycle-action audit --token-file ./account.token --json
+gft lifecycle FOLDER_ID --lifecycle-action audit --warn-days 7 --token-file ./account.token --json
 gft tui --once --token-file ./account.token
 ```
 
