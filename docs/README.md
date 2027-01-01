@@ -45,6 +45,15 @@ Documentation set for **`gofile-tool 0.2.8`** (`0.2.8` is the latest PyPI releas
 - [Public Gofile endpoint inventory and client support level](reference/gofile-api-inventory.md).
 - [Docker, QuickJS/Chromium sandbox and container limits](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
+## Repo-only drafts
+
+Two pages live in this repository but not on the documentation site, because they read as
+articles rather than reference. They are still covered by the same docs gates, so their commands
+and numbers are checked:
+
+- [Tutorial: Gofile in a CI/CD pipeline, and AI-agent uploads with `gft`](tutorials/cicd-and-agent-automation.md)
+- [How to automate Gofile uploads of huge file sets without losing data](blog/automating-gofile-uploads.md)
+
 ## Development, testing and release
 
 - [Contribution guide and quality gates](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).

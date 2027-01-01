@@ -87,7 +87,7 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
 - **#145:** `gft webui` — read-only journal dashboard behind a per-process access token.
 - **#146:** `PLATFORM_SUPPORT` doctor check, phase 0 of #94 (`gofile-tool` is Linux/macOS; Windows is
   not supported).
-- **#147–#148:** changelog (`0.2.7 — Unreleased`) and the documentation sweep for the list above.
+- **#147–#148:** changelog for the then-unreleased `0.2.7` (its headings live in `CHANGELOG.md`) and the documentation sweep for the list above.
 - **#149:** full documentation audit (measured module/test counts with a drift guard, `0.2.6`
   chronology, index coverage, `gft webui` guide, VI spacing).
 - **#150 (issue #133):** read-only MCP `gofile_search` and `gofile_links` tools — the MCP surface
