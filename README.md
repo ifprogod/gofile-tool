@@ -890,8 +890,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # the full quality gate
 ```
 
-- The offline suite needs no token and no network. On the current line it collects **`3,724` tests
-  in `345` test modules** (`3,719` pass, `5` skip because `git-lfs` and the optional curl
+- The offline suite needs no token and no network. On the current line it collects **`3,730` tests
+  in `345` test modules** (`3,725` pass, `5` skip because `git-lfs` and the optional curl
   interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
   **`100` percent**. Older checkouts keep their own numbers and must not be mixed: the `0.2.4`
   baseline collected `3,095` tests in `318` modules at commit `9971cb6`, and the `v0.2.4` tag
@@ -909,11 +909,12 @@ python tools/dev.py check                                    # the full quality 
   runtime and long soak runs need separate validation before deployment.
 - `tools/quality/check_doc_parity.py` runs in the `docs` task and compares all `38` documentation
   pairs on three levels. Every pair must carry the same heading sequence and the same number of
-  fenced code blocks, table rows and list items; when both files number their sections, each numbered
-  section must also carry the same `###`/`####` count, the same block counts and the same numbers, so
-  a stale figure cannot hide by drifting from one section into another. The `README.md`/`README.vi.md`
-  pair is held to one extra contract: its table of contents must list every section with an anchor
-  that matches the heading slug. Both scopes also require every example `gft` command to appear in
+  fenced code blocks, table rows and list items. Each `##` section is then compared on its own —
+  `###`/`####` count, block counts, numbers, and the order of its code blocks and tables — matched by
+  section number when both files number them and by position when they do not, so a stale figure
+  cannot hide by drifting from one section into another and a swapped table cannot pass on counts
+  alone. The `README.md`/`README.vi.md` pair is held to one extra contract: its table of contents
+  must list every section with an anchor that matches the heading slug. Both scopes also require every example `gft` command to appear in
   both files: comments are translated, the command is not. Only locale digit grouping
   (`10,000` vs `10.000`), the decimal separator (`2.0` vs `2,0`) and unit spelling (`7200s` vs
   `7200 s`) are treated as equivalent.

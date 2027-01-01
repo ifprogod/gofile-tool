@@ -13,6 +13,25 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Every section of every pair is now compared on its own:** `check_doc_parity.py` cuts a page
+  without numbered headings into `##` sections by position (the numbered ones were already matched
+  by number) and compares each section's `###`/`####` count, code-block, table-row and list-item
+  counts and numeric claims. It also compares the **order** of the code blocks and tables inside a
+  section, because equal counts still allow a table and a sample to swap places between languages.
+  Five figures were hiding in one language only and are now aligned: `docs/README.md` linked to a
+  "Five-minute quickstart" while the page title says `5`-minute, `docs/ROADMAP.md` spelled out
+  "fifteen-minute" where the Vietnamese page wrote `15`, `docs/guides/faq.md` wrote "four resources
+  and three prompts" against `4` and `3` in the Vietnamese page, and
+  `docs/blog/automating-gofile-uploads.vi.md` said "Exit khác 0" where the English page says
+  "non-zero" — prose that reads as a measurement.
+- **The Vietnamese CLI help must keep its flags and its numbers:** `scan_vi_cli_reference.py` now
+  also reads `tools/quality/cli_help_vi.json` and fails when a translation drops a `--flag` or a
+  number its English source states. The new rule and a duplicate-target audit found seven wrong
+  translations in the `209` help entries: `--workers` was documented with the queue wording
+  ("jobs*workers <=4096"), `--force`'s sentence was reused for `--export-token` (losing both
+  `--export-token` and `0600`), `-o/--out` was described as the skills directory, a positional
+  argument was called a selection limit, `--dry-run`'s text was reused for the upload planner, and
+  `exit 4` had been glued into "exit4". Each is corrected and the catalogue regenerated.
 - **The structural contract now covers every pair, not just the README:** `check_doc_parity.py`
   compares the heading sequence and the fenced code-block, table-row and list-item counts of all
   `38` English/Vietnamese pairs, and for the `27` pairs whose sections are numbered it compares each

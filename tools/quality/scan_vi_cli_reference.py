@@ -12,6 +12,14 @@ after the heading), and flags two kinds of row:
 Flag names, code spans, and the structural ``Choices:``/``Default:`` lines are
 left alone — only prose help sentences are judged.
 
+A second scan reads the catalogue those sentences come from
+(``tools/quality/cli_help_vi.json``) and holds every translation to its English
+source: a ``--flag`` named in the English help must be named in the Vietnamese
+one, and every number must survive, because a translation that drops ``0600`` or
+``--export-token`` describes a different option than the one the user is reading
+about. Numbers are compared after the same locale normalisation the documentation
+parity gate uses.
+
 Run via ``python tools/quality/scan_vi_cli_reference.py``; exits 1 while any
 candidate remains so it can gate CI. ``--all-sections`` (default) scans the
 whole file; without it only the first ``##`` parser section is judged, matching
@@ -20,6 +28,7 @@ the issue's acceptance criterion.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -32,7 +41,13 @@ VIETNAMESE = set("ăâđêôơưĂÂĐÊÔƠƯáàảãạắằẳẵặấầ�
 #: Vietnamese for "Positional argument." — correct for a positional argument, never for an option.
 PLACEHOLDER = "Tham số vị trí."
 
+CATALOGUE = ROOT / "tools" / "quality" / "cli_help_vi.json"
+
 _HEADING = re.compile(r"^####\s+`([^`]+)`")
+_FLAG = re.compile(r"--[a-z0-9][a-z0-9-]*")
+_NUMBER = re.compile(r"(?<![A-Za-z_.\d])(\d[\d.,]*)(?!\d)")
+_DECIMAL = re.compile(r"(?<=\d)[.,](?=\d{1,2}(?!\d))")
+_GROUP = re.compile(r"(?<=\d)[.,](?=\d{3}(?!\d))")
 _STRUCTURAL = ("Choices:", "Default:", "Mặc định")
 
 
@@ -90,14 +105,43 @@ def scan_placeholders(
     ]
 
 
+def normalize_number(token: str) -> str:
+    """Return a number without its locale grouping or decimal separator."""
+    text = _DECIMAL.sub(".", token.strip(".,"))
+    return _GROUP.sub("", text)
+
+
+def scan_catalogue(path: Path | None = None) -> list[str]:
+    """Return one problem per translation that loses a flag name or a number."""
+    source = path or CATALOGUE
+    catalogue = json.loads(source.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    for english, vietnamese in catalogue["help"].items():
+        lost_flags = sorted(set(_FLAG.findall(english)) - set(_FLAG.findall(vietnamese)))
+        lost_numbers = sorted(
+            {normalize_number(token) for token in _NUMBER.findall(english)}
+            - {normalize_number(token) for token in _NUMBER.findall(vietnamese)}
+        )
+        if lost_flags or lost_numbers:
+            problems.append(
+                f"  {source.name}  {english!r} -> {vietnamese!r}"
+                f"  (lost flags={lost_flags}, lost numbers={lost_numbers})"
+            )
+    return problems
+
+
 def main(argv: list[str]) -> int:
     """Report both scans and exit 1 while either one still finds a row."""
     first_section_only = "--first-section" in argv
     scope = "first parser section" if first_section_only else "whole file"
     english = scan(first_section_only)
     placeholders = scan_placeholders(first_section_only)
-    if not english and not placeholders:
-        print(f"vi reference clean ({scope}): no English help lines, no placeholder options")
+    lost = scan_catalogue()
+    if not english and not placeholders and not lost:
+        print(
+            f"vi reference clean ({scope}): no English help lines, no placeholder options, "
+            "every translation keeps its flags and numbers"
+        )
         return 0
     if english:
         print(f"vi reference English help lines ({scope}): {len(english)}")
@@ -107,6 +151,10 @@ def main(argv: list[str]) -> int:
         print(f"vi reference placeholder option help ({scope}): {len(placeholders)}")
         for lineno, flag, text in placeholders:
             print(f"  {REFERENCE.name}:{lineno}  {flag}  —  {text}")
+    if lost:
+        print(f"vi help translations that lost a flag or a number: {len(lost)}")
+        for problem in lost:
+            print(problem)
     return 1
 
 

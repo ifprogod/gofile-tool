@@ -71,7 +71,7 @@ Mọi thứ script cần nằm ở dòng cuối của stdout và ở exit code c
 
 ## Kết quả
 
-- **Lỗi trở nên tường minh.** Exit khác 0 kèm `error.code` nghĩa là scheduler
+- **Lỗi trở nên tường minh.** Exit khác không kèm `error.code` nghĩa là scheduler
   retry đúng các file thất bại, không phải cả loạt.
 - **Ngắt là rẻ.** Journal ghi lại tiến độ, nên redeploy hay máy ngủ đánh thức
   là tiếp tục, không phải bắt đầu lại.

@@ -16,7 +16,7 @@ Documentation set for **`gofile-tool 0.2.8`** (`0.2.8` is the latest PyPI releas
 
 ## All guides
 
-- [Five-minute quickstart: upload and download your first file](guides/quickstart.md)
+- [5-minute quickstart: upload and download your first file](guides/quickstart.md)
 - [One-page cheat sheet: the 10 commands you use every day](guides/cheatsheet.md)
 - [Installation, extras, upgrading and uninstalling](guides/installation.md)
 - [Free vs Premium accounts: tier limits and which commands work on which tier](guides/free-vs-premium.md)
