@@ -1,0 +1,314 @@
+"""The documentation parity gate must catch drift and stay wired into the check path."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.dev import TASKS
+from tools.quality.check_doc_parity import (
+    check_pair,
+    compare_claims,
+    compare_commands,
+    compare_preamble,
+    compare_sections,
+    discover_pairs,
+    main,
+    normalize_claim,
+    read_claims,
+    read_commands,
+    read_sections,
+    read_toc,
+    slugify,
+)
+
+ROOT = Path(__file__).resolve().parents[3]
+
+MATCHING = """# Project
+
+## Table of contents
+
+1. [Alpha](#1-alpha)
+2. [Beta](#2-beta)
+
+---
+
+## 1. Alpha
+
+### Sub
+
+Run `1,024` files at `2.0` MiB/s.
+
+```bash
+echo hi
+```
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+## 2. Beta
+
+Plain text with `344` modules.
+"""
+
+MATCHING_VI = """# Dự án
+
+## Mục lục
+
+1. [Alpha](#1-alpha)
+2. [Beta](#2-beta)
+
+---
+
+## 1. Alpha
+
+### Phụ
+
+Chạy `1.024` tệp với `2,0` MiB/s.
+
+```bash
+echo hi
+```
+
+| A | B |
+|---|---|
+| 1 | 2 |
+
+## 2. Beta
+
+Văn bản với `344` mô-đun.
+"""
+
+GUIDE_EN = "# Guide\n\nQuota is `100 GB / 30 days` for free accounts.\n"
+GUIDE_VI = "# Hướng dẫn\n\nHạn mức là `100 GB / 30 ngày` cho tài khoản miễn phí.\n"
+
+
+def _write_pair(root: Path, english: str, vietnamese: str, stem: str = "README") -> None:
+    (root / f"{stem}.md").write_text(english, encoding="utf-8")
+    (root / f"{stem}.vi.md").write_text(vietnamese, encoding="utf-8")
+
+
+def test_slugify_matches_github_anchors_for_both_languages() -> None:
+    assert slugify("15. JSON, exit codes, language (i18n), agents") == (
+        "15-json-exit-codes-language-i18n-agents"
+    )
+    assert slugify("26. Bản đồ tài liệu và quy trình nâng cấp") == (
+        "26-bản-đồ-tài-liệu-và-quy-trình-nâng-cấp"
+    )
+    assert slugify("31. Development history `0.2.3`–`0.2.4`") == ("31-development-history-023024")
+
+
+def test_number_claims_ignore_locale_grouping_and_decimal_separator() -> None:
+    assert normalize_claim("3,687") == normalize_claim("3.687") == "3687"
+    assert normalize_claim("10,000,000") == normalize_claim("10.000.000") == "10000000"
+    assert normalize_claim("2.0") == normalize_claim("2,0") == "2.0"
+    assert normalize_claim("97,3") == normalize_claim("97.3") == "97.3"
+    assert normalize_claim("0.2.8") == "0.2.8"
+
+
+def test_units_are_trimmed_by_the_claim_extractor() -> None:
+    (section,) = read_sections("## 1. Alpha\n`--deadline 7200s` and `300 s`\n")
+    assert section.claims == {"7200", "300"}
+
+
+def test_read_claims_ignores_fenced_samples_and_identifiers() -> None:
+    text = "Text `2,0` and `10,000`\n```bash\ngft --workers 1..1024\n```\nname alx7 here\n"
+    assert read_claims(text) == {"2.0", "10000"}
+
+
+def test_read_sections_ignores_fenced_markdown_and_counts_structure() -> None:
+    text = (
+        "## 1. Alpha\n"
+        "```bash\n"
+        "## 9. Not a section\n"
+        "```\n"
+        "### One\n"
+        "#### Deep\n"
+        "### Two\n"
+        "| a | b |\n"
+        "|---|---|\n"
+        "| 1 | 2 |\n"
+    )
+    (section,) = read_sections(text)
+    assert section.number == 1
+    assert section.h3 == 2
+    assert section.h4 == 1
+    assert section.fences == 1
+    assert section.table_rows == 2
+    assert "9" not in section.claims
+
+
+def test_matching_pair_has_no_problems(tmp_path: Path) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI)
+    assert check_pair(tmp_path / "README.md", tmp_path / "README.vi.md", structured=True) == []
+
+
+def test_numbering_difference_is_reported(tmp_path: Path) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI.replace("## 2. Beta", "## 3. Beta"))
+    problems = check_pair(tmp_path / "README.md", tmp_path / "README.vi.md", structured=True)
+    assert any("section numbering differs" in problem for problem in problems)
+
+
+def test_structure_and_claim_differences_are_reported(tmp_path: Path) -> None:
+    broken = (
+        MATCHING_VI.replace("```bash\necho hi\n```\n", "")
+        .replace("| A | B |\n", "")
+        .replace("`344`", "`343`")
+    )
+    _write_pair(tmp_path, MATCHING, broken)
+    problems = check_pair(tmp_path / "README.md", tmp_path / "README.vi.md", structured=True)
+    assert any("code-block count" in problem for problem in problems)
+    assert any("table-row count" in problem for problem in problems)
+    assert any("numeric claims differ" in problem for problem in problems)
+
+
+def test_subsection_difference_is_reported() -> None:
+    english = read_sections("## 1. Alpha\n### One\n### Two\n")
+    vietnamese = read_sections("## 1. Alpha\n### Một\n")
+    problems = compare_sections(english, vietnamese)
+    assert problems == ["§1: ### count differs (English=2, Vietnamese=1)"]
+
+
+def test_localised_grouping_is_not_a_claim_difference() -> None:
+    english = read_sections("## 1. Alpha\n`3,687` tests at `2.0` MiB/s\n")
+    vietnamese = read_sections("## 1. Alpha\n`3.687` bài test với `2,0` MiB/s\n")
+    assert compare_sections(english, vietnamese) == []
+
+
+def test_compare_claims_names_the_side_that_holds_the_figure() -> None:
+    problems = compare_claims("a.md / a.vi.md", {"3687"}, {"3095"})
+    assert problems == [
+        "a.md / a.vi.md: numeric claims differ (only in the English file=['3687'], "
+        "only in the Vietnamese file=['3095'])"
+    ]
+
+
+def test_missing_table_of_contents_is_reported() -> None:
+    sections = read_sections(MATCHING)
+    problems = compare_preamble("README.md", "## 1. Alpha\n", sections)
+    assert any("no table of contents" in problem for problem in problems)
+
+
+def test_stale_anchor_is_reported() -> None:
+    text = MATCHING.replace("(#2-beta)", "(#2-old-title)")
+    sections = read_sections(text)
+    problems = compare_preamble("README.md", text, sections)
+    assert any("does not match heading slug" in problem for problem in problems)
+
+
+def test_partial_table_of_contents_is_reported() -> None:
+    text = MATCHING.replace("2. [Beta](#2-beta)\n", "")
+    sections = read_sections(text)
+    problems = compare_preamble("README.md", text, sections)
+    assert any("do not match section numbers" in problem for problem in problems)
+
+
+def test_toc_reading_stops_at_the_first_heading() -> None:
+    assert read_toc(MATCHING) == [(1, "1-alpha"), (2, "2-beta")]
+
+
+def test_discover_pairs_collects_the_readme_and_docs_pairs(tmp_path: Path) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI)
+    docs = tmp_path / "docs" / "guides"
+    docs.mkdir(parents=True)
+    (docs / "quickstart.md").write_text(GUIDE_EN, encoding="utf-8")
+    (docs / "quickstart.vi.md").write_text(GUIDE_VI, encoding="utf-8")
+    (docs / "orphan.vi.md").write_text(GUIDE_VI, encoding="utf-8")
+    pairs = discover_pairs(tmp_path)
+    names = [
+        (english.relative_to(tmp_path).as_posix(), structured) for english, _, structured in pairs
+    ]
+    assert names == [("README.md", True), ("docs/guides/quickstart.md", False)]
+
+
+def test_docs_pair_compares_numbers_only(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "limits.md").write_text(GUIDE_EN, encoding="utf-8")
+    (docs / "limits.vi.md").write_text(GUIDE_EN + "\n## Extra\n\n### Section\n", encoding="utf-8")
+    problems = check_pair(docs / "limits.md", docs / "limits.vi.md", structured=False)
+    assert problems == []
+
+
+def test_docs_pair_reports_a_stale_figure(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "limits.md").write_text(GUIDE_EN, encoding="utf-8")
+    (docs / "limits.vi.md").write_text(GUIDE_VI.replace("100 GB", "50 GB"), encoding="utf-8")
+    problems = check_pair(docs / "limits.md", docs / "limits.vi.md")
+    assert problems and "numeric claims differ" in problems[0]
+
+
+def test_main_returns_zero_for_a_matching_checkout(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI)
+    assert main(["--root", str(tmp_path)]) == 0
+    assert "parity check passed" in capsys.readouterr().out
+
+
+def test_main_returns_one_with_stderr_report(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI.replace("`344`", "`3.687`"))
+    assert main(["--root", str(tmp_path)]) == 1
+    captured = capsys.readouterr()
+    assert "parity check failed" in captured.err
+    assert "§2: numeric claims differ" in captured.err
+
+
+def test_main_json_report_lists_scopes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write_pair(tmp_path, MATCHING, MATCHING_VI)
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "limits.md").write_text(GUIDE_EN, encoding="utf-8")
+    (docs / "limits.vi.md").write_text(GUIDE_VI, encoding="utf-8")
+    assert main(["--root", str(tmp_path), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["problems"] == []
+    assert [entry["scope"] for entry in report["pairs"]] == ["structure+numbers", "numbers"]
+
+
+def test_gate_runs_inside_the_standard_docs_task() -> None:
+    assert ("tools/quality/check_doc_parity.py",) in TASKS["docs"]
+
+
+def test_repository_documentation_pairs_are_in_parity() -> None:
+    assert main([]) == 0
+
+
+def test_read_commands_strips_env_prefixes_indentation_and_comments() -> None:
+    text = (
+        "```bash\n"
+        "gft upload ./a.pdf --json   # translated comment\n"
+        "  GFT_KEY='k' gft encrypt ./b.sql -o ./b.enc --key-env GFT_KEY --json\n"
+        "tar -czf - ./logs | gft stream-upload --name logs.tar.gz\n"
+        "```\n"
+    )
+    assert read_commands(text) == {
+        "gft upload ./a.pdf --json",
+        "gft encrypt ./b.sql -o ./b.enc --key-env GFT_KEY --json",
+    }
+
+
+def test_compare_commands_reports_the_side_with_the_extra_example() -> None:
+    english = "```bash\ngft upload ./a.pdf --json\ngft dl CODE -o ./downloads --json\n```\n"
+    vietnamese = "```bash\ngft upload ./a.pdf --json\ngft download CODE --json\n```\n"
+    problems = compare_commands("a.md / a.vi.md", english, vietnamese)
+    assert problems == [
+        "a.md / a.vi.md: example commands differ "
+        "(only in the English file=['gft dl CODE -o ./downloads --json'], "
+        "only in the Vietnamese file=['gft download CODE --json'])"
+    ]
+
+
+def test_docs_pair_reports_a_divergent_example(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "cookbook.md").write_text("```bash\ngft links CODE --json\n```\n", encoding="utf-8")
+    (docs / "cookbook.vi.md").write_text("```bash\ngft links CODE\n```\n", encoding="utf-8")
+    problems = check_pair(docs / "cookbook.md", docs / "cookbook.vi.md")
+    assert problems and "example commands differ" in problems[0]

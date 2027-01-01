@@ -88,7 +88,7 @@ rclone mount :webdav: /mnt/gofile --webdav-url http://127.0.0.1:<port>/ --vfs-ca
 | Máy chưa cài `rclone` | `MOUNT_UNAVAILABLE` trước khi mount bất cứ thứ gì; `--dry-run` vẫn in argv và báo `rclone_path: null` |
 | `--protocol http` hoặc `s3`, thư mục tương đối, hoặc kèm `--serve-requests` | `INVALID_INPUT` |
 | Thư mục là symlink hoặc không tồn tại | `UNSAFE_PATH` |
-| rclone thoát | gateway tắt theo, envelope báo `rclone_exit` (khác 0 thì `ok: false`) |
+| rclone thoát | gateway tắt theo, envelope báo `rclone_exit` (khác không thì `ok: false`) |
 
 - Vì sao đây là wrapper chứ không phải filesystem tự viết: Gofile trả link tải có chữ ký và hết hạn, không có
   rename hay ghi ngẫu nhiên, nên một filesystem POSIX sẽ phải bịa ra semantics mà tầng VFS của rclone đã mô hình
