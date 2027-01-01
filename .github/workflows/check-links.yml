@@ -12,6 +12,7 @@ name: Docs site link check
 # Asset URLs are crawled too (`--check-assets`): a renamed `og.png` or a dropped
 # `cli-preview.svg` leaves every page readable while the social card and the screenshots 404,
 # and only a crawl that fetches them notices.
+# Trigger: workflow_dispatch, and Mondays 04:00 UTC. Never on a pull request, never gating a deploy.
 on:
   workflow_dispatch:
     inputs:

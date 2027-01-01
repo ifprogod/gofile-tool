@@ -42,7 +42,7 @@ from tools.dev import commands
     ],
 )
 def test_ci_strict_gate_checks_module(module):
-    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/tests.yml").read_text()
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     assert "python tools/dev.py types" in workflow
     targets = [arg for command in commands("types") for arg in command if arg.startswith("src/")]
     assert (Path(__file__).resolve().parents[3] / module).is_file()
@@ -56,7 +56,7 @@ def test_partial_third_party_stubs_are_in_sdist_manifest():
 
 
 def test_ci_strict_gate_checks_entire_runtime():
-    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/tests.yml").read_text()
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     assert "- run: python tools/dev.py types\n" in workflow
     assert ("-m", "mypy", "--strict", "src/gofile_tool") in commands("types")
     assert 'python -m pip install -e ".[dev,all]" --no-deps --no-build-isolation' in workflow
@@ -71,7 +71,7 @@ def test_runtime_package_advertises_pep_561_typing():
 
 
 def test_ci_strict_gate_checks_document_generator_and_examples():
-    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/tests.yml").read_text()
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     assert "python tools/dev.py types" in workflow
     assert ("-m", "mypy", "--strict", "--explicit-package-bases", "tools", "examples") in commands(
         "types"
@@ -79,7 +79,7 @@ def test_ci_strict_gate_checks_document_generator_and_examples():
 
 
 def test_ci_strict_gate_checks_all_maintenance_and_fixture():
-    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/tests.yml").read_text()
+    workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     assert "python tools/dev.py types" in workflow
     assert ("-m", "mypy", "--strict", "--explicit-package-bases", "tools", "examples") in commands(
         "types"

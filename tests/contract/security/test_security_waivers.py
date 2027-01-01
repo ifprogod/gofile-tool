@@ -92,7 +92,7 @@ def test_bandit_waivers_are_exactly_the_reviewed_set():
 
 
 def test_ci_runs_bandit_with_and_without_waivers():
-    workflow = (ROOT.parents[1] / ".github" / "workflows" / "tests.yml").read_text()
+    workflow = (ROOT.parents[1] / ".github" / "workflows" / "ci.yml").read_text()
     from tools.dev import commands
 
     assert "python tools/dev.py security" in workflow

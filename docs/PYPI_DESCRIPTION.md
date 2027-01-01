@@ -9,8 +9,8 @@
 [![PyPI version](https://img.shields.io/pypi/v/gofile-tool.svg)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
-[![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/tests.yml)
-[![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
+[![CI](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/ci.yml)
+[![Docker validation](https://github.com/ifprogod/gofile-tool/actions/workflows/docker-validation.yml/badge.svg)](https://github.com/ifprogod/gofile-tool/actions/workflows/docker-validation.yml)
 
 ![Bản ghi thật của gft 0.2.8: upload lên gofile.io, tải về có kiểm chứng và xuất JSON cho agent](https://raw.githubusercontent.com/ifprogod/gofile-tool/main/docs/assets/quickstart.gif)
 

@@ -34,7 +34,10 @@ def test_chromium_profile_keeps_default_deny_and_restricts_namespace_syscalls():
         for r in calls
     )
     assert "include docker/seccomp-chromium.json" in (root / "MANIFEST.in").read_text()
-    assert "seccomp=docker/seccomp-chromium.json" in (root / ".github/workflows/ci.yml").read_text()
+    assert (
+        "seccomp=docker/seccomp-chromium.json"
+        in (root / ".github/workflows/docker-validation.yml").read_text()
+    )
 
 
 def test_profile_has_no_unconditional_namespace_syscall_allow():

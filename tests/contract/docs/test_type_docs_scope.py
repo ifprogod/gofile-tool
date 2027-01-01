@@ -5,7 +5,7 @@ from pathlib import Path
 
 def test_testing_document_describes_full_package_type_gate():
     root = Path(__file__).resolve().parents[3]
-    workflow = (root / ".github/workflows/tests.yml").read_text()
+    workflow = (root / ".github/workflows/ci.yml").read_text()
     guide = (root / "docs/development/testing.md").read_text()
     from tools.dev import commands
 

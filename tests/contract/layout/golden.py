@@ -49,6 +49,7 @@ MEMBERSHIP: dict[str, tuple[str, ...]] = {
         "test_python_support_contract.py",
         "test_quality_locks.py",
         "test_type_gate.py",
+        "test_workflow_headers.py",
     ),
     "integration": (
         "test_broken_pipe.py",

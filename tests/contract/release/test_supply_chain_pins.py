@@ -26,7 +26,9 @@ def test_docker_base_is_pinned_to_sha256():
 
 
 def test_docker_offline_upload_plan_disables_network():
-    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github" / "workflows" / "docker-validation.yml").read_text(
+        encoding="utf-8"
+    )
     step = workflow.split("- name: Non-root read-only offline upload plan", 1)[1].split(
         "\n      - ", 1
     )[0]

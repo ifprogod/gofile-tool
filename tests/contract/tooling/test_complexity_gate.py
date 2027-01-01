@@ -39,5 +39,5 @@ def test_gate_is_wired_into_check_and_ci() -> None:
     import tools.dev as dev
 
     assert "complexity" in dev.CHECK_TASKS
-    workflow = Path(".github/workflows/tests.yml").read_text()
+    workflow = Path(".github/workflows/ci.yml").read_text()
     assert "python tools/dev.py complexity" in workflow

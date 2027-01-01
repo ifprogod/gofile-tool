@@ -3,7 +3,8 @@ name: Publish container image
 # version tag, so `docker pull ghcr.io/ifprogod/gofile-tool` matches the release that PyPI
 # and Homebrew already serve. The image is built from the tag commit itself, sanity-checked
 # offline with no network and no writable root, and pushed with the workflow token only:
-# there is no third-party action in the path that could read the registry credential.
+# there is no third-party action in the path that could read the registry credential.# Trigger: pushes of a v* tag, plus workflow_dispatch.
+
 on:
   push:
     tags:
