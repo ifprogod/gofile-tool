@@ -17,6 +17,7 @@ recorded; the link is the record, not a live pointer.
 | `JonathanHaas/popcorn-jawn` | `404` (2026-12-31) |
 | `Micky014/gofile` | `404` (2026-12-20) |
 | `ericcug/gofile-web` | `404` (2026-12-31) |
+| `matrixlolz/rdp-old` | `404` (2026-12-31) |
 | `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
 | `rdnkarchiver/gofile-dl` | `404` (2026-12-20) |
 | `sheikhmehraann/gofile-fast-link-transfer` | `404` (2026-12-31) |
@@ -24,16 +25,16 @@ recorded; the link is the record, not a live pointer.
 | `sumitvoid/gofile` | `404` (2026-12-31) |
 | `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-The latest `2026-12-31` run measured the whole page: of `433` external targets, `413` answered `200`,
+The latest `2026-12-31` run measured the whole page: of `437` external targets, `416` answered `200`,
 `9` were bot blocks (`npmjs.com` `403`, `429` rate limits, `crates.io` HTML `404` for automated
-clients) rather than missing pages, and the remaining `11` are the rows above. The earlier
-`2026-12-31` run, taken before the last row was found, saw `431` targets and the same `413`
-answers, `8` bot blocks and `10` recorded rows. The `2026-12-20` run reported `414` of `432`
-answering `200` with `18` bot blocks. GitHub rate-limits a crawler that asks for hundreds of
-repositories at once, so a re-check that reports many `429`s is a throttled run, not a page of dead
-links; each of the five rows added after the snapshot was confirmed by hand with a browser
-User-Agent before it was recorded, and `JonathanHaas/popcorn-jawn` also answers `404` from the
-GitHub REST API, which no bot filter stands behind.
+clients) rather than missing pages, and the remaining `12` are the rows above. Earlier runs the
+same day, taken before each new row was found, saw `433` and `431` targets with `11` and `10`
+recorded rows. The `2026-12-20` run reported `414` of `432` answering `200` with `18` bot blocks.
+GitHub rate-limits a crawler that asks for hundreds of repositories at once, so a re-check that
+reports many `429`s is a throttled run, not a page of dead links; each row added after the
+snapshot was confirmed by hand with a browser User-Agent before it was recorded. `matrixlolz/rdp-old`
+keeps the account alive while the repository answers `404`, and `JonathanHaas/popcorn-jawn`
+answers `404` from the REST API too, so neither is a bot filter talking.
 
 ## Collection method
 

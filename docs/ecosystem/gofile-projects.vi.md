@@ -17,6 +17,7 @@ như đã ghi; link là bản ghi chứ không phải con trỏ sống.
 | `JonathanHaas/popcorn-jawn` | `404` (2026-12-31) |
 | `Micky014/gofile` | `404` (2026-12-20) |
 | `ericcug/gofile-web` | `404` (2026-12-31) |
+| `matrixlolz/rdp-old` | `404` (2026-12-31) |
 | `rdnkarchiver/gofile-client` | `404` (2026-12-20) |
 | `rdnkarchiver/gofile-dl` | `404` (2026-12-20) |
 | `sheikhmehraann/gofile-fast-link-transfer` | `404` (2026-12-31) |
@@ -24,15 +25,15 @@ như đã ghi; link là bản ghi chứ không phải con trỏ sống.
 | `sumitvoid/gofile` | `404` (2026-12-31) |
 | `sumitvoid/youtube-downloader` | `404` (2026-12-31) |
 
-Lần chạy `2026-12-31` gần nhất đo cả trang: trong `433` đích ngoài, `413` trả `200`, `9` là chặn
+Lần chạy `2026-12-31` gần nhất đo cả trang: trong `437` đích ngoài, `416` trả `200`, `9` là chặn
 bot (`npmjs.com` `403`, `429` do giới hạn tần suất, `crates.io` trả `404` trên HTML cho client tự
-động) chứ không phải trang đã mất, và `11` còn lại là các dòng ở trên. Lần chạy `2026-12-31` trước
-đó, khi chưa phát hiện dòng cuối, thấy `431` đích với cùng `413` câu trả lời, `8` chặn bot và `10`
-dòng đã ghi. Lần chạy `2026-12-20` báo `414` trên `432` trả `200` với `18` chặn bot. GitHub giới
-hạn tần suất khi bị hỏi hàng trăm repo một lượt, nên một lần kiểm tra trả nhiều `429` là lần bị
-chặn, không phải cả trang link chết; năm dòng thêm sau ảnh chụp đều được xác nhận tay bằng
-User-Agent trình duyệt trước khi ghi vào đây, và `JonathanHaas/popcorn-jawn` còn trả `404` từ REST
-API của GitHub, thứ mà không bộ lọc bot nào đứng sau.
+động) chứ không phải trang đã mất, và `12` còn lại là các dòng ở trên. Những lần chạy trước đó cùng
+ngày, khi chưa phát hiện từng dòng mới, thấy `433` và `431` đích với `11` và `10` dòng đã ghi. Lần
+chạy `2026-12-20` báo `414` trên `432` trả `200` với `18` chặn bot. GitHub giới hạn tần suất khi bị
+hỏi hàng trăm repo một lượt, nên một lần kiểm tra trả nhiều `429` là lần bị chặn, không phải cả
+trang link chết; mọi dòng thêm sau ảnh chụp đều được xác nhận tay bằng User-Agent trình duyệt
+trước khi ghi vào đây. `matrixlolz/rdp-old` vẫn còn tài khoản chủ nhưng repo trả `404`, và
+`JonathanHaas/popcorn-jawn` cũng trả `404` từ REST API, nên không phải bộ lọc bot nói.
 
 ## Cách thu thập
 
