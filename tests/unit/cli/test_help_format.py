@@ -19,9 +19,10 @@ from gofile_tool.cli.command_help import bare_next_steps, command_help_text
 from gofile_tool.cli.command_help.api import _help_example
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS
 from gofile_tool.cli.local_state import state_parser
-from gofile_tool.cli.parser import COMMANDS, build_parser
+from gofile_tool.cli.parser import COMMANDS, build_parser, help_text_for_argv
 from gofile_tool.cli.parser.help_format import GftHelpFormatter, wrap_block
 from gofile_tool.cli.vocabulary import FRONTEND_ALIASES, FrontendParser
+from gofile_tool.errors import GofileError
 from gofile_tool.jobs import temp_downloads
 from gofile_tool.jobs.download_queue import queue_parser
 from gofile_tool.plugins.cli import plugin_parser
@@ -186,3 +187,35 @@ def test_wrap_block_reads_the_terminal_when_no_width_is_given(
     monkeypatch.setenv("COLUMNS", "40")
     wrapped = wrap_block("x " * 30)
     assert max(len(line) for line in wrapped.splitlines()) <= 40
+
+
+def test_a_group_heading_names_its_members_instead_of_failing_bare() -> None:
+    # `gft -h` advertises `Transfer`, `Manage`, `Crypto`, ... as headings, so `gft help transfer`
+    # has to answer with the group rather than "unknown command".
+    with pytest.raises(GofileError) as error:
+        command_help_text("transfer")
+    assert error.value.code == "INVALID_INPUT"
+    message = str(error.value)
+    assert "transfer is a command group, not a command" in message
+    assert "download" in message and "check" in message
+    assert "gft commands --group transfer" in message
+    with pytest.raises(GofileError) as unknown:
+        command_help_text("not-a-command")
+    assert "Unknown command for help" in str(unknown.value)
+
+
+def test_help_is_recognized_after_a_global_option() -> None:
+    # `gft --lang vi help check` used to fail as an unknown COMMAND choice, because `help` was only
+    # recognized as the first token.
+    assert "usage: gft check" in help_text_for_argv(["--lang", "vi", "help", "check"])
+    assert "usage: gft state" in help_text_for_argv(["--json", "help", "state"])
+    assert "usage: gft download" in help_text_for_argv(["help", "--lang", "vi", "download"])
+    assert "usage: gft check" in help_text_for_argv(["help", "check", "--json"])
+    # Both `--option=value` and a boolean flag may sit on either side of `help`.
+    assert "usage: gft check" in help_text_for_argv(["--lang=vi", "help", "check"])
+    assert "usage: gft check" in help_text_for_argv(["help", "--json", "--lang=vi", "check"])
+    assert help_text_for_argv(["--json", "info", "CONTENT_ID"]) is None
+    assert "usage: gft COMMAND" in help_text_for_argv(["help", "-h"])
+    # An unknown option is not silently dropped: it is reported as a second token.
+    with pytest.raises(GofileError):
+        help_text_for_argv(["help", "--bogus", "check"])

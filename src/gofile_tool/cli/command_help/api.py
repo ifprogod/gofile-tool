@@ -3,7 +3,7 @@
 import argparse
 import shutil
 from collections.abc import Sequence
-from typing import Optional
+from typing import NoReturn, Optional
 
 from gofile_tool.cli.extended_commands import COMMANDS as EXTENDED_COMMANDS
 from gofile_tool.cli.extended_commands import NO_TARGET
@@ -85,7 +85,7 @@ def command_help_text(command: str) -> str:
     canonical = ALIASES.get(command, command)
     all_commands = set(COMMANDS + EXTENDED_COMMANDS + list(ALIASES))
     if canonical not in all_commands:
-        raise GofileError("INVALID_INPUT", f"Unknown command for help: {command}")
+        _raise_unknown_command(command)
 
     parser = build_parser()
     parser.prog = f"gft {canonical}"
@@ -120,6 +120,25 @@ def command_help_text(command: str) -> str:
         elif action.option_strings and action.dest not in allowed and action.dest != "help":
             action.help = argparse.SUPPRESS
     return parser.format_help()
+
+
+def _raise_unknown_command(command: str) -> NoReturn:
+    """Reject a help request for a name that is not a command.
+
+    The headings in `gft -h` (`Transfer`, `Manage`, `Crypto`, ...) are groups of commands, not
+    commands, so a reader who types one is answered with the members of that group instead of a
+    bare "unknown command".
+    """
+    from gofile_tool.cli.catalog import GROUPS
+
+    members = GROUPS.get(command.lower())
+    if members is not None:
+        raise GofileError(
+            "INVALID_INPUT",
+            f"{command} is a command group, not a command: {', '.join(members)}; "
+            f"run `gft commands --group {command.lower()}` for that list",
+        )
+    raise GofileError("INVALID_INPUT", f"Unknown command for help: {command}")
 
 
 def _help_example(command: str) -> str:
