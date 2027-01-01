@@ -85,7 +85,7 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
 - **#145:** `gft webui` — dashboard journal chỉ-đọc sau token riêng từng tiến trình.
 - **#146:** check doctor `PLATFORM_SUPPORT`, pha 0 của #94 (`gofile-tool` chỉ chạy Linux/macOS; chưa
   hỗ trợ Windows).
-- **#147–#148:** changelog (`0.2.7 — Unreleased`) và đợt rà tài liệu cho danh sách trên.
+- **#147–#148:** changelog cho `0.2.7` lúc đó còn chưa phát hành (các mục nằm trong `CHANGELOG.md`) và đợt rà tài liệu cho danh sách trên.
 - **#149:** audit toàn bộ tài liệu (đo lại số module/test kèm guard, niên biểu `0.2.6`, độ phủ
   index, guide `gft webui`, dấu cách tiếng Việt).
 - **#150 (issue #133):** hai công cụ MCP chỉ-đọc `gofile_search` và `gofile_links` — bề mặt MCP giờ

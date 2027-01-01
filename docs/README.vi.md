@@ -45,6 +45,15 @@ Bộ tài liệu cho **`gofile-tool 0.2.8`** (`0.2.8` là bản PyPI gần nhấ
 - [Danh mục endpoint công khai Gofile và mức hỗ trợ client](reference/gofile-api-inventory.vi.md).
 - [Docker, QuickJS/Chromium sandbox và giới hạn container](https://github.com/ifprogod/gofile-tool/blob/main/docker/README.md).
 
+## Bản nháp chỉ nằm trong kho mã
+
+Hai trang nằm trong kho mã nhưng không lên site tài liệu, vì chúng đọc như bài viết chứ không phải
+tài liệu tra cứu. Chúng vẫn chịu đúng các cổng kiểm tài liệu như mọi trang khác, nên lệnh và con số
+trong đó đều được kiểm:
+
+- [Hướng dẫn: Gofile trong pipeline CI/CD và upload bằng AI agent với `gft`](tutorials/cicd-and-agent-automation.vi.md)
+- [Cách tự động hoá upload Gofile cho bộ file rất lớn mà không mất dữ liệu](blog/automating-gofile-uploads.vi.md)
+
 ## Phát triển, kiểm thử và phát hành
 
 - [Hướng dẫn đóng góp và quality gates](https://github.com/ifprogod/gofile-tool/blob/main/CONTRIBUTING.md).
