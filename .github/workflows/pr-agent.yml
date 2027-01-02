@@ -1,22 +1,32 @@
 name: PR Agent
 # A reviewer on every pull request, plus the `/review`, `/describe`, `/improve` and `/ask` commands
-# in a pull request comment. It runs on `pull_request_target`, not on `pull_request`, because
-# contributions here arrive from forks and a fork pull request receives no repository secrets under
-# `pull_request` — the review would fail with an authentication error instead of a comment. The
-# elevated event is safe in this shape: the workflow file always comes from the default branch,
-# PR-Agent reads the diff through the GitHub API, and nothing here checks out, installs, builds or
-# executes the pull request's code.
+# in a pull request comment.
+#
+# Trigger choice, and why it is not `pull_request_target`: GitHub restricts that event on public
+# repositories by default — the first run of this workflow failed with "GitHub restricts
+# `pull_request_target` on public repositories by default" and never started a job. `pull_request`
+# is not restricted, so a pull request from a branch in this repository gets the review
+# automatically. A fork pull request receives no repository secret under `pull_request`, so the
+# automatic review is skipped there with a printed reason; in exchange, an `issue_comment` runs
+# from the default branch with the secrets available, which makes `/review` in a comment the route
+# for fork pull requests. The fork branch is never checked out and its code is never executed.
 #
 # Cost and quota: the model is a free OpenRouter route (`.pr_agent.toml`), so the automatic review
 # stays on `opened`, `reopened` and `ready_for_review`. A push to a branch already under review
 # does not re-run the model; ask for it in a comment (`/review`) when the push deserves one. Free
 # routes are rate limited, so `fallback_models` in `.pr_agent.toml` lists two more.
 #
-# Trigger: `pull_request_target` (opened, reopened, ready_for_review) reviews a new pull request;
-# `issue_comment` (created) answers a command typed in a pull request comment, and only on a pull
-# request — an issue comment is ignored by the job condition below.
+# The first real run also rewrote the pull request body with a generated description (the original
+# text is kept under "User description"), so expect `auto_describe` to edit the body of every pull
+# request it opens a review on. Turn `github_action_config.auto_describe` off here if that is not
+# wanted.
+#
+# Trigger: `pull_request` (opened, reopened, ready_for_review) reviews a pull request opened from
+# this repository; `issue_comment` (created) runs a command typed in a pull request comment, only
+# when the comment starts with `/` and only on a pull request — an issue comment is ignored by the
+# job condition below.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review]
   issue_comment:
     types: [created]
@@ -34,11 +44,21 @@ jobs:
   pr_agent_job:
     if: >-
       github.event.sender.type != 'Bot' &&
-      (github.event_name == 'pull_request_target' || github.event.issue.pull_request)
+      (github.event_name == 'pull_request' ||
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request != null &&
+        startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Skip forks, where `pull_request` withholds the OpenRouter key
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "Skipping the automatic review: this pull request comes from a fork, and a" \
+               "fork pull request does not receive the OPENROUTER_API_KEY secret." \
+               "Comment '/review' on the pull request to run it from the default branch."
       - name: Review the pull request or run the requested command
+        if: github.event_name == 'issue_comment' || github.event.pull_request.head.repo.full_name == github.repository
         # Pinned to a full commit, like every other action here: `v0.51.0` = e34269a.
         uses: the-pr-agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0
         env:
