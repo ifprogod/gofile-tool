@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import socket
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -308,3 +309,52 @@ def test_launcher_startup_failure_prints_redacted_reason(
     assert code == 2
     assert secret not in captured.err
     assert "token=<redacted>" in captured.err
+
+
+def test_policy_error_is_printed_without_the_resolved_bearer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A rejected policy prints its reason even when a bearer token is configured.
+
+    Regression guard for CodeQL `py/clear-text-logging-sensitive-data` (alert #34): the token
+    used to travel back from the policy layer in the same tuple as the error message, so the
+    printed sentence was a taint sink even though `redact()` was applied to it. Validation and
+    resolution are separate calls now, and the resolved value is the only thing the second one
+    hands back.
+    """
+    secret = "gft_" + "t" * 40
+    monkeypatch.setenv("GFT_MCP_HTTP_TOKEN", secret)
+    code = launcher.main(
+        ["--transport", "streamable-http", "--read-root", str(tmp_path), "--port", "70000"]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "--port must be between 1 and 65535" in captured.err
+    assert secret not in captured.err
+
+
+def test_unusable_token_file_prints_the_prefixed_reason_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unreadable token file fails startup with the flag name, never with its contents."""
+    monkeypatch.delenv("GFT_MCP_HTTP_TOKEN", raising=False)
+    secret = "gft_" + "u" * 32
+    token_file = tmp_path / "http.token"
+    token_file.write_text(secret, encoding="ascii")
+    token_file.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    link = tmp_path / "link.token"
+    link.symlink_to(token_file)
+    code = launcher.main(
+        [
+            "--transport",
+            "streamable-http",
+            "--read-root",
+            str(tmp_path),
+            "--http-token-file",
+            str(link),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "--http-token-file: Token file must not be a symlink" in captured.err
+    assert secret not in captured.err

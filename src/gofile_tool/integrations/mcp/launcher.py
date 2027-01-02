@@ -18,6 +18,7 @@ from .launcher_policy import (
     DEFAULT_HTTP_PATH,
     DEFAULT_HTTP_PORT,
     MIN_RESULT_BYTES,
+    _bearer_policy_error,
     _bounds_error,
     _http_bearer,
     _http_policy,
@@ -397,12 +398,21 @@ def _list_tools(server: Any) -> int:
     return 0
 
 
-def _policy(args: argparse.Namespace) -> tuple[str, tuple[Any, Any]]:
-    """Return the first policy error (or "") and the resolved HTTP policy and bearer token."""
-    http_error, http_policy = _http_policy(args)
-    bearer_error, http_bearer = _http_bearer(args)
-    error = _bounds_error(args) or http_error or bearer_error or ""
-    return error, (http_policy, http_bearer)
+def _policy_error(args: argparse.Namespace) -> str:
+    """Return the first policy error, or "" when the configuration is acceptable.
+
+    This is the whole "can this launcher start" decision, and no credential is in scope while it
+    is made: the bearer token is only resolved afterwards, by `_http_bearer`, and only on the
+    success path. That ordering is deliberate — the launcher prints this string to stderr, where
+    a resolved secret must never appear.
+    """
+    http_error, _http_policy_value = _http_policy(args)
+    return _bounds_error(args) or http_error or _bearer_policy_error(args) or ""
+
+
+def _http_bind(args: argparse.Namespace) -> Optional[tuple[str, int, str]]:
+    """Return the validated `(host, port, path)`; `_policy_error` has already accepted it."""
+    return _http_policy(args)[1]
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -416,11 +426,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             args.host or DEFAULT_HTTP_HOST,
             0 if args.port is None else args.port,
         )
-    error, (http_policy, http_bearer) = _policy(args)
+    error = _policy_error(args)
     if error:
         print(f"Invalid MCP policy: {redact(error)}", file=sys.stderr)
         return 2
+    http_policy = _http_bind(args)
     try:
+        # The secret is resolved here, after the policy has been accepted, and it is only ever
+        # handed to the HTTP transport — never to a print or a log line.
+        http_bearer = _http_bearer(args)
         server = _build_server(args)
     except ImportError:
         print("MCP requires Python >=3.11 and pip install 'gofile-tool[mcp]'.", file=sys.stderr)
