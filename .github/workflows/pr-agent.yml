@@ -47,10 +47,10 @@ on:
   issue_comment:
     types: [created]
 
+# Read-only at the workflow level; the job below asks for the two write scopes a review needs
+# (it posts a review comment and, when told to, sets a label).
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
 
 concurrency:
   # The event name is part of the group on purpose. A review posts a comment, that comment fires
@@ -64,6 +64,10 @@ concurrency:
 
 jobs:
   pr_agent_job:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     if: >-
       github.event.sender.type != 'Bot' &&
       (github.event_name == 'pull_request' ||

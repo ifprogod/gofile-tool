@@ -11,10 +11,14 @@ on:
         description: "Existing release tag to package and attach (e.g. v0.2.5)"
         required: true
         type: string
+# Read-only at the workflow level; the attach job below asks for `contents: write` because
+# `gh release upload` writes release assets.
 permissions:
-  contents: write  # gh release upload writes release assets
+  contents: read
 jobs:
   attach:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

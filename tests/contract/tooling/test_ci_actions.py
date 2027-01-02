@@ -70,3 +70,25 @@ def test_sarif_uploads_use_a_distinct_category():
             if "category:" not in block:
                 problems.append(f"{name}:{line_number} upload-sarif without `category:`")
     assert problems == [], problems
+
+
+def test_workflow_tokens_are_read_only_at_the_top_level():
+    """Write scopes belong to the job that uses them, not to the whole workflow.
+
+    Scorecard's `Token-Permissions` check reads the top-level `permissions:` block and scored this
+    repository `0` for four workflows that granted the write scope to every job in the file —
+    including the ones that only run tests. Moving each write scope onto the job that needs it keeps
+    every job that does not need it at `contents: read`.
+    """
+    import yaml
+
+    offenders = []
+    for name, text in _workflow_texts().items():
+        data = yaml.safe_load(text)
+        top = data.get("permissions")
+        if isinstance(top, dict) and any(value == "write" for value in top.values()):
+            offenders.append(name)
+    assert offenders == [], (
+        "these workflows grant a write scope to every job; move it onto the job that needs it: "
+        + ", ".join(sorted(offenders))
+    )

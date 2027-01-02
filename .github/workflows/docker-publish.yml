@@ -10,9 +10,10 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+# Read-only at the workflow level; the publish job below asks for `packages: write`, which is what
+# `docker push` to ghcr.io needs.
 permissions:
   contents: read
-  packages: write  # docker push writes ghcr.io/ifprogod/gofile-tool
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: false
@@ -20,6 +21,9 @@ env:
   IMAGE_NAME: ghcr.io/${{ github.repository }}
 jobs:
   publish:
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

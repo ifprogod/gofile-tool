@@ -44,6 +44,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   The count now includes untracked-but-not-ignored files (`--others --exclude-standard`), and
   `test_site_stats_count_untracked_files` keeps the flag in the command line.
 
+- **Every workflow token is read-only at the top level:** the OpenSSF Scorecard this round added scored
+  `Token-Permissions` `0` — "detected GitHub workflow tokens with excessive permissions" — because
+  `static.yml`, `docker-publish.yml`, `attach-release-assets.yml` and `pr-agent.yml` granted their write
+  scope to every job in the file, including the ones that only read. Each write scope now sits on the
+  job that uses it (`pages`/`id-token` for the deploy, `packages` for the image push, `contents` for
+  the release upload, `issues`/`pull-requests` for the review), the top level is `contents: read`, and
+  `test_workflow_tokens_are_read_only_at_the_top_level` keeps it that way.
+
 ### Added
 
 - **Pull requests are reviewed by an agent, on a free model:** `.github/workflows/pr-agent.yml`
