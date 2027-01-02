@@ -14,10 +14,14 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 ### Added
 
 - **Pull requests are reviewed by an agent, on a free model:** `.github/workflows/pr-agent.yml`
-  runs [PR-Agent](https://github.com/the-pr-agent/pr-agent) (`v0.51.0`) on `pull_request_target` so
-  fork pull requests are covered too, plus `/review`, `/describe`, `/improve` and `/ask` in a pull
-  request comment. It never checks out or executes the pull request's code: the workflow file comes
-  from the default branch and PR-Agent reads the diff through the GitHub API. `.pr_agent.toml` names
+  runs [PR-Agent](https://github.com/the-pr-agent/pr-agent) (`v0.51.0`) on `pull_request`, plus
+  `/review`, `/describe`, `/improve` and `/ask` in a pull request comment. `pull_request_target`
+  would have covered fork pull requests automatically too, but GitHub restricts that event on
+  public repositories by default and the first run failed with a startup error before any job
+  started, so the automatic review is limited to branches in this repository and a fork pull
+  request is reviewed when someone comments `/review` (an `issue_comment` runs from the default
+  branch, where the secrets exist). It never checks out or executes the pull request's code:
+  PR-Agent reads the diff through the GitHub API. `.pr_agent.toml` names
   a free OpenRouter route (`z-ai/glm-5.3:free`) with two free fallbacks and sets
   `custom_model_max_tokens`, without which every `:free` route fails with a MAX_TOKENS error before
   the model is called. Automatic review is limited to `opened`/`reopened`/`ready_for_review` so the
