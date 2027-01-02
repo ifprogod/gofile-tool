@@ -16,10 +16,10 @@ name: PR Agent
 # does not re-run the model; ask for it in a comment (`/review`) when the push deserves one. Free
 # routes are rate limited, so `fallback_models` in `.pr_agent.toml` lists two more.
 #
-# The first real run also rewrote the pull request body with a generated description (the original
-# text is kept under "User description"), so expect `auto_describe` to edit the body of every pull
-# request it opens a review on. Turn `github_action_config.auto_describe` off here if that is not
-# wanted.
+# `auto_describe` is off on purpose. Every automatic run so far replaced the description its author
+# wrote with a generated one — the original survives only as the "User description" section of a
+# body several times longer — and PR #240 had to have its body restored by hand after the review
+# landed. `/describe` in a pull request comment still generates a description on request.
 #
 # Trigger: `pull_request` (opened, reopened, ready_for_review) reviews a pull request opened from
 # this repository; `issue_comment` (created) runs a command typed in a pull request comment, only
@@ -73,6 +73,6 @@ jobs:
           # The double underscore is PR-Agent's env form of `[openrouter] key`.
           OPENROUTER__KEY: ${{ secrets.OPENROUTER_API_KEY }}
           github_action_config.auto_review: "true"
-          github_action_config.auto_describe: "true"
+          github_action_config.auto_describe: "false"
           github_action_config.auto_improve: "false"
           github_action_config.pr_actions: '["opened", "reopened", "ready_for_review"]'
