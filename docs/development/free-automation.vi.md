@@ -11,7 +11,7 @@ lần, từ một trang mà workflow không thể với tới. Trang này giữ 
 |---|---|---|---|
 | `ci.yml` | mỗi push, mỗi pull request | test và các cổng chất lượng trong `docs/development/workflow` | Miễn phí với kho công khai |
 | `dependency-review.yml` | pull request có thay đổi manifest | một diff thêm advisory `high` hoặc `critical` sẽ làm đỏ pull request | Miễn phí, không cần secret |
-| `workflow-audit.yml` | khi file workflow đổi, hằng tuần, chạy tay | `zizmor` soát chính mười bốn file workflow và đẩy phát hiện lên tab Security | Miễn phí, không cần secret |
+| `workflow-audit.yml` | khi workflow hoặc `dependabot.yml` đổi, hằng tuần, chạy tay | `zizmor` soát các file workflow và cấu hình Dependabot, rồi đẩy phát hiện lên tab Security | Miễn phí, không cần secret |
 | `image-scan.yml` | `Dockerfile`, `pyproject.toml`, hằng tuần, chạy tay | `trivy` tìm gói `HIGH` và `CRITICAL` có bản vá bên trong image mà bản phát hành đẩy lên | Miễn phí, không cần secret |
 | `scorecard.yml` | hằng tuần, trên `main`, khi bảo vệ nhánh đổi | điểm OpenSSF Scorecard cho bảo vệ nhánh, phụ thuộc ghim, quyền token và bản phát hành ký | Miễn phí, không cần secret |
 | `docker-validation.yml` | pull request, `main` | image build được và chạy read-only không mạng | Miễn phí |
