@@ -16,6 +16,11 @@ name: PR Agent
 # does not re-run the model; ask for it in a comment (`/review`) when the push deserves one. Free
 # routes are rate limited, so `fallback_models` in `.pr_agent.toml` lists two more.
 #
+# The first real run also rewrote the pull request body with a generated description (the original
+# text is kept under "User description"), so expect `auto_describe` to edit the body of every pull
+# request it opens a review on. Turn `github_action_config.auto_describe` off here if that is not
+# wanted.
+#
 # Trigger: `pull_request` (opened, reopened, ready_for_review) reviews a pull request opened from
 # this repository; `issue_comment` (created) runs a command typed in a pull request comment, only
 # when the comment starts with `/` and only on a pull request — an issue comment is ignored by the
