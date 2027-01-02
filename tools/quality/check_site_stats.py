@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3757
+TEST_BADGE_TOTAL = 3760
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).
@@ -170,15 +170,22 @@ def documentation_files() -> int:
 
 
 def _tracked(*patterns: str) -> list[str]:
-    """Return the tracked paths matching every `patterns` glob (git is the source of truth)."""
+    """Return the tracked paths matching every `patterns` glob (git is the source of truth).
+
+    Untracked-but-not-ignored files are included on purpose. Counting only `git ls-files --cached`
+    made a local run disagree with CI in the worst possible direction: two documentation pages were
+    added, still unstaged, so the local count stayed at the old number, the gate passed, and the push
+    failed on four jobs. `--others --exclude-standard` makes the local run see what the commit will
+    contain.
+    """
     listing = subprocess.run(
-        ["git", "ls-files", *patterns],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", *patterns],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    return [line for line in listing.splitlines() if line]
+    return sorted({line for line in listing.splitlines() if line})
 
 
 def markdown_files() -> int:
@@ -290,7 +297,7 @@ def _is_history(line: str, match: re.Match[str]) -> bool:
 
 
 def _to_int(token: str) -> int:
-    """Parse a quoted count, accepting `3,757` and `3.757` as the same number."""
+    """Parse a quoted count, accepting `3,760` and `3.760` as the same number."""
     return int(token.replace(",", "").replace(".", ""))
 
 

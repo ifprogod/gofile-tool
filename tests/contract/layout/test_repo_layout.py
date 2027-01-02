@@ -119,6 +119,8 @@ DOCS = (
     "docs/assets/stylesheets/extra.css",
     "docs/development/architecture.md",
     "docs/development/architecture.vi.md",
+    "docs/development/free-automation.md",
+    "docs/development/free-automation.vi.md",
     "docs/development/layout-map.md",
     "docs/development/layout-map.vi.md",
     "docs/development/releasing.md",

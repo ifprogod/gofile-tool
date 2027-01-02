@@ -24,6 +24,26 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   behaviour: a rejected policy prints its reason with a token configured and never the token, and an
   unusable `--http-token-file` prints `--http-token-file: <reason>` without the file's contents.
 
+- **Four free gates on a public repository, and the hardening the first one found:** `zizmor` audited
+  the workflow files and reported eleven things — ten `actions/checkout` steps that left
+  `GITHUB_TOKEN` in `.git/config` where an uploaded artifact could pick it up (all now
+  `persist-credentials: false`), and one `issue_comment` trigger in `pr-agent.yml` that is deliberate,
+  guarded and now carries the justification next to the trigger. From there the repository gained
+  `dependency-review.yml` (a diff that adds a `high` or `critical` advisory fails the pull request),
+  `workflow-audit.yml` (zizmor on every workflow, reporting to the Security tab),
+  `image-scan.yml` (trivy on the image the release publishes, `ignore-unfixed` so only fixable
+  findings fail, weekly so a moved base image becomes a rebuild) and `scorecard.yml` (OpenSSF
+  Scorecard, weekly, published with a short-lived OIDC token). None of them needs a secret or a paid
+  account. Two tests keep the shape: `test_checkout_steps_do_not_persist_credentials` and
+  `test_sarif_uploads_use_a_distinct_category`. `docs/development/free-automation` lists what runs,
+  what the scans already found, which GitHub Apps need one install by the owner (two of them are
+  already commenting on this repository's pull requests) and what is deliberately not added.
+- **The prose-claim gate no longer under-counts a local run:** `check_site_stats.py` counted
+  `git ls-files --cached`, so two documentation pages that were written but not yet staged were
+  invisible to a local gate that then reported green — the push failed on five jobs with `78 != 76`.
+  The count now includes untracked-but-not-ignored files (`--others --exclude-standard`), and
+  `test_site_stats_count_untracked_files` keeps the flag in the command line.
+
 ### Added
 
 - **Pull requests are reviewed by an agent, on a free model:** `.github/workflows/pr-agent.yml`

@@ -19,3 +19,54 @@ def test_workflows_use_reviewed_action_versions():
                 found.add(action)
                 assert ref == expected[action], (file.name, action, ref)
     assert found == set(expected)
+
+
+def _workflow_texts():
+    workflows = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+    return {path.name: path.read_text(encoding="utf-8") for path in sorted(workflows.glob("*.yml"))}
+
+
+def _step_blocks(text, needle="uses: actions/checkout@"):
+    """Yield (line number, block text) for each `- ` step whose `uses:` line contains `needle`."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if needle not in line:
+            continue
+        block = [line]
+        for follow in lines[index + 1 :]:
+            if follow.lstrip().startswith("- "):
+                break
+            block.append(follow)
+        yield index + 1, "\n".join(block)
+
+
+def test_checkout_steps_do_not_persist_credentials():
+    """`GITHUB_TOKEN` must not survive in `.git/config` where an artifact can pick it up.
+
+    zizmor's `artipacked` audit found ten of these on the first run; this test is the local copy of
+    that rule so a new workflow cannot reintroduce it without CI noticing. A step that genuinely needs
+    the credential can opt out with the same `zizmor: ignore[artipacked]` marker zizmor reads.
+    """
+    offenders = []
+    for name, text in _workflow_texts().items():
+        for line_number, block in _step_blocks(text):
+            if "persist-credentials: false" in block:
+                continue
+            if "zizmor: ignore[artipacked]" in block:
+                continue
+            offenders.append(f"{name}:{line_number}")
+    assert offenders == [], (
+        "actions/checkout without `persist-credentials: false`: "
+        + ", ".join(offenders)
+        + " — add the setting, or annotate the step if it really needs the credential"
+    )
+
+
+def test_sarif_uploads_use_a_distinct_category():
+    """Two SARIF uploads without a category overwrite each other in the Security tab."""
+    problems = []
+    for name, text in _workflow_texts().items():
+        for line_number, block in _step_blocks(text, "upload-sarif@"):
+            if "category:" not in block:
+                problems.append(f"{name}:{line_number} upload-sarif without `category:`")
+    assert problems == [], problems

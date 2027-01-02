@@ -1,0 +1,65 @@
+name: Image scan
+# The published container is `python:3.13-slim` plus this project, so most of its vulnerabilities
+# arrive with the base image and are fixed by a rebuild the project never schedules. `trivy` reads
+# the OS packages and the wheels inside the image and reports what has a fix available; the schedule
+# below is what turns "the base image moved" into a rebuild rather than a discovery.
+#
+# `ignore-unfixed: true` is the difference between a useful gate and a noise generator: a CVE with no
+# fixed package cannot be acted on by this project, so it is reported in the Security tab and does not
+# fail the run, while a fixable HIGH or CRITICAL does (`exit-code: 1`). The SARIF upload runs with
+# `if: always()` so findings are published on the failing run too — the run that matters.
+#
+# Trigger: `pull_request` when the image can change (`Dockerfile`, `pyproject.toml`, this file),
+# `push` to `main`, a weekly schedule (the advisory databases move without a commit here), and
+# `workflow_dispatch`.
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - "pyproject.toml"
+      - ".github/workflows/image-scan.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "pyproject.toml"
+      - ".github/workflows/image-scan.yml"
+  schedule:
+    - cron: "17 5 * * 3"
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: image-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image the release publishes
+        run: docker build --tag gofile-tool:scan .
+      - name: Scan for fixable HIGH and CRITICAL findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gofile-tool:scan
+          format: sarif
+          output: trivy.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Publish to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image

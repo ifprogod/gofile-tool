@@ -38,6 +38,12 @@ name: PR Agent
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]
+  # zizmor: ignore[dangerous-triggers] — deliberate, and the reason is the whole design above: a
+  # fork pull request cannot receive `OPENROUTER_API_KEY`, so `/review` typed in a comment is the only
+  # route a fork gets. zizmor flags `issue_comment` because it runs with the default branch's secrets
+  # in the context of untrusted text; the job condition below refuses anything that is not a pull
+  # request comment starting with `/`, skips bot senders, never checks out the fork branch and never
+  # runs code from it — it only sends the diff to the model and posts a review.
   issue_comment:
     types: [created]
 

@@ -189,6 +189,7 @@ export default defineConfig({
             { slug: 'development/layout-map', translations: { vi: 'Sơ đồ bố cục' } },
             { slug: 'development/releasing', translations: { vi: 'Phát hành' } },
             { slug: 'development/verification', translations: { vi: 'Phạm vi xác minh' } },
+            { slug: 'development/free-automation', translations: { vi: 'Tự động hóa miễn phí' } },
           ],
         },
         {

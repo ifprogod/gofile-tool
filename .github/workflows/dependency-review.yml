@@ -1,0 +1,36 @@
+name: Dependency review
+# A pull request that adds a dependency with a known advisory fails here instead of being noticed by a
+# reader. The action reads the dependency-graph diff from the GitHub API, so it needs no lockfile of
+# its own, no service account and no secret — it is free on a public repository, which is why it is
+# the first of the four gates this round adds (see `docs/development/free-automation`).
+#
+# Severity gate is `high`: `critical` and `high` advisories block the pull request, `moderate` and
+# below appear in the summary only. Licence checks stay off on purpose — this project ships optional
+# extras under their own licences, and a licence opinion belongs in a review, not in a severity knob.
+#
+# Trigger: `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`). A push to `main`
+# has no dependency diff to review, so this workflow does not run there.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Review the dependency diff
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure

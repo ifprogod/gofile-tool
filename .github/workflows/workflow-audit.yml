@@ -1,0 +1,52 @@
+name: Workflow audit
+# This repository's CI is its own attack surface: ten workflows hold tokens, publish artifacts, push
+# images and — in one case — run from a comment. `zizmor` audits the workflow files themselves
+# (credential persistence, template injection, dangerous triggers, unpinned uses, cache poisoning) and
+# uploads what it finds to the Security tab. It is free, needs no account, and the first local run
+# against this repository found eleven real things — ten checkouts that left `GITHUB_TOKEN` in
+# `.git/config`, and one trigger that is deliberate and now carries a written justification.
+#
+# `advanced-security: true` publishes SARIF and is mutually exclusive with inline annotations, which
+# is why `annotations` is not set. `min-severity` stays at zizmor's default so a new low-severity
+# pattern still shows up in Security rather than being silently dropped.
+#
+# Trigger: `pull_request` and `push` to `main` when a workflow or a composite action changed, a
+# weekly schedule for re-auditing against new zizmor rules, and `workflow_dispatch` for a manual run
+# after editing this file.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - ".github/actions/**"
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: workflow-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit the workflows
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          advanced-security: true

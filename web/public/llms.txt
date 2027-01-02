@@ -39,6 +39,7 @@ One implementation, four names: distribution `gofile-tool` · CLI `gft` (aliases
 - [Development workflow and the quality gates behind every commit](https://ifprogod.github.io/gofile-tool/development/workflow/)
 - [Testing strategy, fixtures, coverage gate and the Python matrix](https://ifprogod.github.io/gofile-tool/development/testing/)
 - [Verification scope: what each gate proves, and the recorded evidence](https://ifprogod.github.io/gofile-tool/development/verification/)
+- [Free automation: the scans and reviews this repository runs, and the GitHub Apps that need one install](https://ifprogod.github.io/gofile-tool/development/free-automation/)
 - [Workspace layout and artifact hygiene](https://ifprogod.github.io/gofile-tool/development/workspace/)
 - [Path map for renamed modules and documentation pages](https://ifprogod.github.io/gofile-tool/development/layout-map/)
 - [Releasing: versioning, reproducible builds, signing and publication](https://ifprogod.github.io/gofile-tool/development/releasing/)
