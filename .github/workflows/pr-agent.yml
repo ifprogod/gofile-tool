@@ -37,7 +37,13 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  # The event name is part of the group on purpose. A review posts a comment, that comment fires
+  # `issue_comment`, and the run it creates enters this group *before* the job condition can skip
+  # it — with a shared group, those skipped runs cancelled the review that was already calling the
+  # model (runs 53268642858/53268654455, "The operation was canceled." right after the image build).
+  # Grouping per event keeps "a new push cancels the previous review" and loses nothing: the
+  # `issue_comment` runs are skipped anyway unless the comment starts with a command.
+  group: pr-agent-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number }}
   cancel-in-progress: true
 
 jobs:
