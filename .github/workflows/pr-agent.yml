@@ -13,8 +13,16 @@ name: PR Agent
 #
 # Cost and quota: the model is a free OpenRouter route (`.pr_agent.toml`), so the automatic review
 # stays on `opened`, `reopened` and `ready_for_review`. A push to a branch already under review
-# does not re-run the model; ask for it in a comment (`/review`) when the push deserves one. Free
-# routes are rate limited, so `fallback_models` in `.pr_agent.toml` lists two more.
+# does not re-run the model; ask for it in a comment (`/review`) when the push deserves one.
+#
+# Latency, measured the hard way: a free route is a shared pool, and when it is congested the call
+# returns 429 instead of answering. PR #240 burned 18 minutes of retries before a review appeared
+# and PR #241 never got one — the job hit `timeout-minutes` and was cancelled mid-call. So
+# `CONFIG__NUM_RETRIES=0` makes a 429 fall straight through to the next route in
+# `.pr_agent.toml`'s five-route chain, `config.ai_timeout` caps a single call at two minutes, and
+# the job timeout is short enough that a fully congested pool fails visibly instead of hanging.
+# `num_retries` cannot live in `.pr_agent.toml`: the action logs "Ignoring host-only key(s)
+# ['num_retries'] in section [config] from repo settings" and drops it.
 #
 # `auto_describe` is off on purpose. Every automatic run so far replaced the description its author
 # wrote with a generated one — the original survives only as the "User description" section of a
@@ -55,7 +63,7 @@ jobs:
         github.event.issue.pull_request != null &&
         startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - name: Skip forks, where `pull_request` withholds the OpenRouter key
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -75,4 +83,7 @@ jobs:
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"
           github_action_config.auto_improve: "false"
+          # Host-only from `.pr_agent.toml`, so it is set here: a 429 on one free route falls
+          # straight through to the next route instead of being retried five times.
+          CONFIG__NUM_RETRIES: "0"
           github_action_config.pr_actions: '["opened", "reopened", "ready_for_review"]'

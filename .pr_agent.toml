@@ -15,10 +15,29 @@
 # with a MAX_TOKENS error before the model is even called. The value is the model's input budget,
 # deliberately below the route's 1M context so a giant PR is truncated instead of rejected.
 #
-# To swap a model, take an id from https://openrouter.ai/models?max_price=0 (filter: free) and
+# Why the chain is long and why the first route is not special: on 2026-12-20 the automatic review of
+# PR #240 spent 18 minutes on retries and the review of PR #241 never finished, both on 429s from the
+# free pool. The error body names the cause exactly —
+#   "z-ai/glm-5.3:free is temporarily rate-limited upstream ... limit_source:
+#    upstream_provider_shared_pool, provider_name: Decart, provider_error_code: overloaded"
+# — so a free route is congested by people who are not us, and the only lever left is to walk to a
+# different provider's pool quickly. `num_retries` is host-only, so the workflow sets it through
+# `CONFIG__NUM_RETRIES=0` (a 429 falls back at once instead of being retried five times); this file
+# chains five routes that are served by four different providers, and `retry_same_model_on_timeout`
+# is off so a hung call also moves on instead of burning the job.
+#
+# To swap a model, take an id from https://openrouter.ai/models?max_price=0 (filter: free, and keep
+# `tools` and `structured_outputs` in `supported_parameters`, because the review asks for JSON) and
 # prefix it with `openrouter/`. Keep `fallback_models` different from `model`: repeating the primary
 # model list adds nothing, because the action does not retry the same route.
 [config]
 model = "openrouter/z-ai/glm-5.3:free"
-fallback_models = ["openrouter/particle-ai/particle-1:free", "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"]
+fallback_models = [
+    "openrouter/particle-ai/particle-1:free",            # Particle AI
+    "openrouter/prime-intellect/intellect-4:free",       # PrimeIntellect
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",  # Nvidia
+    "openrouter/google/gemma-4-31b-it:free",             # Google AI Studio
+]
 custom_model_max_tokens = 131072
+ai_timeout = 120
+retry_same_model_on_timeout = false
