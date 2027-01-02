@@ -23,6 +23,7 @@ Bộ tài liệu cho **`gofile-tool 0.2.8`** (`0.2.8` là bản PyPI gần nhấ
 - [Tải lên Gofile từ dòng lệnh](guides/cli-upload.vi.md)
 - [Tải xuống từ dòng lệnh](guides/downloads.vi.md)
 - [Quy trình CLI: sync, streaming, mã hóa, sao lưu](guides/cli-workflows.vi.md)
+- [Sổ công thức: mười quy trình copy-paste cho sao lưu, sync hai chiều, chia sẻ tạm, mount và lịch chạy](guides/cookbook.vi.md)
 - [Vận hành offline, journal SQLite và hàng đợi download](guides/operations-and-queue.vi.md)
 - [Chính sách & hàng rào (`gft.policy.toml`)](guides/policy-and-guardrails.vi.md)
 - [MCP server cho Claude / Cursor](guides/mcp.vi.md)

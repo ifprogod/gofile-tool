@@ -194,6 +194,35 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   `gft check does not accept --lang.` (translated for `--lang vi`), and `gft help check` as `error.suggestion`
   — for `gft check --lang vi` and for the global spelling `gft --lang vi check` alike (#207).
 
+### Documentation
+
+- **The prose-claim gate checks every number again:** `check_site_stats.py` exempted any line that
+  mentioned a version, a tag or a commit, and `docs/development/verification.md` names `0.2.8` on the
+  same line as the current counts — so the whole line was skipped and the page kept advertising
+  `274/274` templated messages after the catalogue reached `275`. The exemption is now scoped to ±90
+  characters around each number (version, tag, commit sha, "baseline", "snapshot", "checkout"), which
+  immediately surfaced that page and the `61`-command / `10`-tool snapshot at the top of
+  `docs/ROADMAP.md`. `pytest --collect-only` is now a claim source too, so the collected-total
+  sentences cannot rot.
+- **Three counters were a release behind and are back in sync:** `TEST_BADGE_TOTAL`, the four badges in
+  `docs/index.md`, `docs/index.vi.md` and `web/src/landing/index.{en,vi}.mdx`, and the test-module
+  counts in both READMEs and `docs/development/testing.md` now read `3757` collected tests in `346`
+  modules (unit `277`, contract `34`, security `21`, integration `14`). The new
+  `tests/contract/tooling/test_docs_inventory.py` compares the constant with a real
+  `pytest --collect-only` run, so adding tests without moving the badge fails in CI.
+- **`docs/ROADMAP.md` starts from the current line:** the snapshot section is `0.2.8` (`75` catalogued
+  commands, MCP `12` tools / `4` resources / `3` prompts, Linux/macOS on Python `3.11+`) instead of the
+  `0.2.4` figures, the `9`-versus-`11` expansion-command discrepancy is gone, and the `0.2.7` and
+  `0.2.8` sections are in release order again.
+- **The workspace map covers the whole tree:** `docs/development/workspace.md` (+ `vi`) now names
+  `.github/workflows/pr-agent.yml` and the five `tools/quality/` scripts it had never listed
+  (`build_mcp_bundle.py`, `check_doc_parity.py`, `check_i18n_coverage.py`, `check_site_stats.py`,
+  `score_mcp_surface.py`). The same new gate fails when a workflow, a quality tool or a user guide is
+  missing from either language, and `docs/README.md` now links `guides/cookbook.md` like every other
+  guide.
+- **Small format fixes:** the unlabelled `rclone mount` fence in `docs/guides/rclone.md` (+ `vi`) is
+  tagged `text`, and the stray space before the comma on line 120 of `docs/index.md` (+ `vi`) is gone.
+
 ## 0.2.8 — 2026-12-31
 
 Published `2026-12-31`: tag `v0.2.8`, the PyPI artifact (Trusted Publishing) and the container

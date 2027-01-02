@@ -29,10 +29,10 @@ Lượt chạy nền `0.2.4` thu thập `3.095` test trong `318` module test t�
 | Nhóm | Module | Phạm vi |
 |---|---|---|
 | `tests/unit/` | `277` | Gương `src/gofile_tool/` theo từng package |
-| `tests/contract/` | `33` | Hợp đồng kho: `docs` (7), `layout` (2), `release` (7), `security` (3), `tooling` (14) |
+| `tests/contract/` | `34` | Hợp đồng kho: `docs` (7), `layout` (2), `release` (7), `security` (3), `tooling` (15) |
 | `tests/security/` | `21` | Test đối kháng và theo property |
 | `tests/integration/` | `14` | Test tiến trình, wire, benchmark và phiên MCP |
-| **Tổng** | **`345`** | Cộng `tests/conftest.py`, `tests/fixtures/` và `tests/support/` |
+| **Tổng** | **`346`** | Cộng `tests/conftest.py`, `tests/fixtures/` và `tests/support/` |
 
 ### 2.1. `tests/unit/`
 

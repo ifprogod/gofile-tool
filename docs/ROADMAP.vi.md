@@ -10,10 +10,10 @@ thứ tự có thể thay đổi và một số mục có thể bị loại bỏ
 
 > **Ghi chú kiểm chứng (`2026-12-19`):** các mốc `2026-12-14` và `2026-12-15` dưới đây là ngày ghi trong snapshot roadmap, không còn là ngày tương lai. Tài liệu này không tự xác nhận trạng thái xuất bản/đăng ký; hãy đối chiếu tag và artifact trước khi coi chúng là bản phát hành. Những nâng cấp trong `0.2.5` (đã phát hành 2026-12-21) không thuộc `0.2.4`.
 
-## Snapshot trạng thái dự án, `0.2.4` (mốc ghi nhận: 2026-12-14; không phải trạng thái phát hành được xác nhận tại đây)
+## Snapshot trạng thái dự án, `0.2.8` (mốc ghi nhận: 2026-12-20; `0.2.9` chưa phát hành)
 
-- CLI `gft` với `61` lệnh trong bảng `gft commands` (đo tại tag `v0.2.4`; parser nhận thêm 9 lệnh mở rộng và các alias — xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, tối đa 10 công cụ và 1 resource) và Agent Skill chính thức.
-- Ở mốc `0.2.4`: Linux/macOS, Python `3.9+` (MCP cần `3.10+`). Bản `0.2.5` đã nâng mức tối thiểu toàn dự án lên `3.11+`.
+- CLI `gft` với `75` lệnh trong bảng `gft commands`, cộng các lệnh mở rộng mà parser nhận thêm ngoài bảng và các alias (xem `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, `12` công cụ, `4` resource và `3` prompt) và Agent Skill chính thức.
+- Dòng hỗ trợ: Linux/macOS trên Python `3.11+`, mức sàn mà `0.2.5` nâng từ `3.9+`; Windows chưa được hỗ trợ và `gft doctor --local` nói thẳng điều đó thay vì chạy nửa vời.
 - Đã phát hành trên PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7` → `0.2.8`.
 
 ### Nâng cấp đã phát hành trong `0.2.5`
@@ -52,23 +52,6 @@ Toàn bộ dưới đây đã merge vào `main` sau `0.2.5` và phát hành tron
 - **Cổng chất lượng & đồng bộ tài liệu (#137, #138):** scanner dòng help tiếng Anh và
   scanner cặp EN/VI trong `tools/dev.py check`, journal chỉ-thuộc-chủ, dòng output
   `resumed:`, và lần đồng bộ tài liệu đầy đủ.
-
-### Có trong `0.2.8` (2026-12-31)
-
-Đã phát hành ngày `2026-12-31`: tag `v0.2.8`, artifact PyPI và image container GHCR đều build từ cây này.
-
-- **`gft serve --mount DIR` (#199):** gateway WebDAV cục bộ có thể được mount thành thư mục qua `rclone mount`,
-  kèm `--rclone-arg` cho cờ bổ sung và `--dry-run` in đúng argv. Cố ý là wrapper trên rclone chứ không viết FUSE
-  trong repo: Gofile trả link có chữ ký và hết hạn, không có rename hay ghi ngẫu nhiên, nên một filesystem POSIX
-  sẽ phải bịa semantics. Từ chối: `MOUNT_UNAVAILABLE` (thiếu rclone), `INVALID_INPUT` (protocol khác webdav, thư
-  mục tương đối, hoặc kết hợp `--serve-requests`), `UNSAFE_PATH` (symlink hoặc thư mục không tồn tại).
-- **Ánh xạ cổng đang bận (#200):** cổng bị chiếm giờ trả `INVALID_INPUT` kèm message hành động được, thay cho
-  `FILESYSTEM_ERROR` cùng lời khuyên filesystem; `--port 0` được nêu là cách sửa.
-- **Tài liệu:** mục 3 của hướng dẫn rclone mô tả `--mount` ở cả hai ngôn ngữ, hướng dẫn di chuyển có mục
-  `0.2.7` → `0.2.8`, hướng dẫn xử lý sự cố ghi lại hành vi cổng bận.
-- **Phân tầng đóng góp:** `CONTRIBUTING.md` §5 giải thích các nhãn `difficulty: starter` / `intermediate` /
-  `advanced`, và backlog có thêm mười hai issue mới kèm tiêu chí nghiệm thu (#201–#212): ba starter, sáu
-  intermediate, ba advanced, gồm workflow DSL (#208) và primitive approval cho MCP (#209).
 
 ### Có trong `0.2.7` (2026-12-29)
 
@@ -135,6 +118,23 @@ Các commit này đã được phát hành ngày `2026-12-29`: tag `v0.2.7`, art
   `windows-latest` thật trước khi có thể tuyên bố hỗ trợ. #127, #129 và #133 đã đóng.
 - Việc mới mở ngày 2026-12-20 — **#153**, **#154** và **#155** đều đã xong; **#158**, **#159**,
   **#160**, **#161** và **#163** vẫn mở cùng #94, #135 và #136.
+
+### Có trong `0.2.8` (2026-12-31)
+
+Đã phát hành ngày `2026-12-31`: tag `v0.2.8`, artifact PyPI và image container GHCR đều build từ cây này.
+
+- **`gft serve --mount DIR` (#199):** gateway WebDAV cục bộ có thể được mount thành thư mục qua `rclone mount`,
+  kèm `--rclone-arg` cho cờ bổ sung và `--dry-run` in đúng argv. Cố ý là wrapper trên rclone chứ không viết FUSE
+  trong repo: Gofile trả link có chữ ký và hết hạn, không có rename hay ghi ngẫu nhiên, nên một filesystem POSIX
+  sẽ phải bịa semantics. Từ chối: `MOUNT_UNAVAILABLE` (thiếu rclone), `INVALID_INPUT` (protocol khác webdav, thư
+  mục tương đối, hoặc kết hợp `--serve-requests`), `UNSAFE_PATH` (symlink hoặc thư mục không tồn tại).
+- **Ánh xạ cổng đang bận (#200):** cổng bị chiếm giờ trả `INVALID_INPUT` kèm message hành động được, thay cho
+  `FILESYSTEM_ERROR` cùng lời khuyên filesystem; `--port 0` được nêu là cách sửa.
+- **Tài liệu:** mục 3 của hướng dẫn rclone mô tả `--mount` ở cả hai ngôn ngữ, hướng dẫn di chuyển có mục
+  `0.2.7` → `0.2.8`, hướng dẫn xử lý sự cố ghi lại hành vi cổng bận.
+- **Phân tầng đóng góp:** `CONTRIBUTING.md` §5 giải thích các nhãn `difficulty: starter` / `intermediate` /
+  `advanced`, và backlog có thêm mười hai issue mới kèm tiêu chí nghiệm thu (#201–#212): ba starter, sáu
+  intermediate, ba advanced, gồm workflow DSL (#208) và primitive approval cho MCP (#209).
 
 ## Ưu tiên 1, Phát hành và độ tin cậy
 
