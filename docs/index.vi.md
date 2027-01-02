@@ -13,7 +13,7 @@ hide:
 [![PyPI](https://img.shields.io/pypi/v/gofile-tool?label=PyPI&color=5b21b6)](https://pypi.org/project/gofile-tool/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-5b21b6?logo=python&logoColor=white)](https://pypi.org/project/gofile-tool/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-5b21b6)](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE)
-[![Tests](https://img.shields.io/badge/tests-3747%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
+[![Tests](https://img.shields.io/badge/tests-3757%20passed%20%7C%20100%25%20coverage-5b21b6)](https://github.com/ifprogod/gofile-tool)
 </p>
 
 ---
@@ -117,7 +117,7 @@ gft download CONTENT_ID -o ./downloads -w 16 --segments 8 --auth-mode quickjs --
 
 !!! warning "Không phải client chính thức"
     `gofile-tool` là dự án độc lập, **không liên kết và không được gofile.io bảo trợ**.
-    Content code, thư mục và token trong ví dụ đều là placeholder (`CONTENT_ID`, `FOLDER_ID`) , 
+    Content code, thư mục và token trong ví dụ đều là placeholder (`CONTENT_ID`, `FOLDER_ID`), 
     thay bằng tài nguyên bạn sở hữu hoặc được phép truy cập.
 
 !!! success "Tài liệu song ngữ"

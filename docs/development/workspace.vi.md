@@ -28,7 +28,7 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `skills/gofile-tool/`: Agent Skill cấp kho (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) gương byte-for-byte với `src/gofile_tool/skill/`.
-- `tests/`: `345` module test bốn nhóm, cộng harness dùng chung.
+- `tests/`: `346` module test bốn nhóm, cộng harness dùng chung.
 
   ```text
   tests/
@@ -53,12 +53,12 @@ Distribution PyPI là `gofile-tool`, package Python là `gofile_tool`, entrypoin
   ```
 
 - `examples/`: ví dụ import-safe, kiểu chặt (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
-- `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_links.py` (crawl site đã deploy, chạy bởi `.github/workflows/check-links.yml`), `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py` (cùng file chữ tiếng Việt `cli_help_vi.json` mà nó dùng để sinh), `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
+- `tools/`: task runner `dev.py`, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_mcp_bundle.py`, `build_pypi_description.py`, `check_doc_parity.py`, `check_docs.py`, `check_i18n_coverage.py`, `check_links.py` (crawl site đã deploy, chạy bởi `.github/workflows/check-links.yml`), `check_release_artifacts.py`, `check_site_stats.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py` (cùng file chữ tiếng Việt `cli_help_vi.json` mà nó dùng để sinh), `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `score_mcp_surface.py`, `streaming_fixture.py`) và harness live bật chọn lọc trong `tools/smoke/` (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). Đường dẫn `tools/dev.py` và `tools/quality/` là neo: không bao giờ di chuyển.
 - `typings/requests_toolbelt/`: stub cho upstream package không ship metadata typing.
 - `docs/`: cặp song ngữ `README.md` / `README.vi.md` và `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (trên site được thay bằng landing page viết tay), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (gồm `operations-and-queue.md`), `reference/*`, `development/*` (gồm `layout-map.md`), `ecosystem/*`, cộng `blog/` và `tutorials/` chỉ có trong repo (viết vào tài liệu dự án nhưng không xuất bản lên site).
 - `docker/` và `constraints/`: `seccomp-chromium.json`, `docker/README.md` và file constraint Linux hash-pinned (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: site tài liệu Astro/Starlight (`astro.config.mjs` chứa sidebar, `scripts/sync-docs.mjs` sinh `src/content/docs/` từ `docs/`, `scripts/check-routes.mjs` và `scripts/verify-built-redirects.mjs` kiểm route, `src/landing/` landing page viết tay). `src/content/docs/` và `public/assets/` là output sinh tự động: không sửa tay, chạy `npm run sync` trong `web/`. Site được build và deploy lên GitHub Pages bởi `.github/workflows/static.yml` ở mỗi lần push `main`.
-- `.github/workflows/`: `ci.yml` (test và các cổng chất lượng), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml` và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
+- `.github/workflows/`: `ci.yml` (test và các cổng chất lượng), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml`, `pr-agent.yml` (review pull request) và `static.yml` (build `web/` rồi deploy site tài liệu lên GitHub Pages).
 
 ## 2. Hợp đồng bố cục và bản đồ đường dẫn
 

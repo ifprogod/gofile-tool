@@ -79,7 +79,7 @@ gft serve CONTENT_ID --protocol webdav --mount /mnt/gofile \
 
 The argv it runs is fixed and checkable:
 
-```
+```text
 rclone mount :webdav: /mnt/gofile --webdav-url http://127.0.0.1:<port>/ --vfs-cache-mode writes [--rclone-arg …]
 ```
 

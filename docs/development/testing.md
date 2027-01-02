@@ -29,10 +29,10 @@ The `0.2.4` baseline run collected `3,095` tests in `318` test modules at checko
 | Group | Modules | What it covers |
 |---|---|---|
 | `tests/unit/` | `277` | Mirrors `src/gofile_tool/` package by package |
-| `tests/contract/` | `33` | Repository contracts: `docs` (7), `layout` (2), `release` (7), `security` (3), `tooling` (14) |
+| `tests/contract/` | `34` | Repository contracts: `docs` (7), `layout` (2), `release` (7), `security` (3), `tooling` (15) |
 | `tests/security/` | `21` | Adversarial and property-based tests |
 | `tests/integration/` | `14` | Process, wire, benchmark, and MCP session tests |
-| **Total** | **`345`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
+| **Total** | **`346`** | Plus `tests/conftest.py`, `tests/fixtures/`, and `tests/support/` |
 
 ### 2.1. `tests/unit/`
 

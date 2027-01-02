@@ -23,6 +23,7 @@ Documentation set for **`gofile-tool 0.2.8`** (`0.2.8` is the latest PyPI releas
 - [Upload files from the command line](guides/cli-upload.md)
 - [Downloads from the command line](guides/downloads.md)
 - [CLI workflows: sync, streaming, encryption, backup](guides/cli-workflows.md)
+- [Cookbook: ten copy-paste recipes for backups, two-way sync, temporary shares, mounts and schedules](guides/cookbook.md)
 - [Offline operations, SQLite journals and the download queue](guides/operations-and-queue.md)
 - [Policy & guardrails (`gft.policy.toml`)](guides/policy-and-guardrails.md)
 - [MCP server for Claude / Cursor](guides/mcp.md)

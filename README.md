@@ -865,7 +865,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile over HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 of the CLI envelope
-├── tests/                       # 345 modules: unit (277) · contract (33) · security (21) · integration (14) + fixtures/support
+├── tests/                       # 346 modules: unit (277) · contract (34) · security (21) · integration (14) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs for requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
@@ -890,9 +890,9 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # the full quality gate
 ```
 
-- The offline suite needs no token and no network. On the current line it collects **`3,730` tests
-  in `345` test modules** (`3,747` pass, `5` skip because `git-lfs` and the optional curl
-  interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
+- The offline suite needs no token and no network. On the current line it collects **`3,757` tests
+  in `346` test modules** (`3,752` pass, `5` skip on this checkout: `git-lfs` and the optional
+  curl interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
   **`100` percent**. Older checkouts keep their own numbers and must not be mixed: the `0.2.4`
   baseline collected `3,095` tests in `318` modules at commit `9971cb6`, and the `v0.2.4` tag
   `8cfc719` collected `2,612` tests in `292` modules. The gate requires `fail_under=100`, so any

@@ -807,7 +807,7 @@ gofile-tool/
 │   ├── async_client.py          # AsyncGofile HTTP/2
 │   ├── errors.py                # structured errors + exit codes
 │   └── schema.json              # JSON Schema v1 của CLI envelope
-├── tests/                       # 345 module: unit (277) · contract (33) · security (21) · integration (14) + fixtures/support
+├── tests/                       # 346 module: unit (277) · contract (34) · security (21) · integration (14) + fixtures/support
 ├── tools/                       # dev.py, quality/ (docs, package, provenance, benchmark), smoke/ (live, opt-in)
 ├── typings/                     # stubs cho requests-toolbelt
 ├── docs/                        # reference · guides · development · PYPI_OVERVIEW/DESCRIPTION
@@ -832,8 +832,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.730` test
-  trong `345` module test** (`3.747` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
+- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.757` test
+  trong `346` module test** (`3.752` đạt, `5` bỏ qua trên checkout này vì thiếu `git-lfs` và smoke tương tác `curl`
   tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
   checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
   module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.

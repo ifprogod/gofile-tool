@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3747
+TEST_BADGE_TOTAL = 3757
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).
@@ -94,8 +94,16 @@ LANDING_PROSE = (
     "web/src/landing/index.vi.mdx",
 )
 
-#: A line quoting a release version, a baseline checkout, or a snapshot is history, not state.
-_HISTORY = re.compile(r"`?0\.\d+\.\d+`?|baseline|historical|checkout|worktree|snapshot|lịch sử|mốc")
+#: A number quoted next to a release version, a baseline checkout, or a snapshot is history, not
+#: state. The exemption is applied per number, inside `_HISTORY_WINDOW` characters, because a
+#: line-level exemption is far too wide: `docs/development/verification.md` states the *current*
+#: counts and names `0.2.8` on the same line for the release history, so every number on that line
+#: went unchecked and `274/274` survived after the catalogue grew to `275`.
+_HISTORY = re.compile(
+    r"`?v?0\.\d+\.\d+|`[0-9a-f]{7,40}`|baseline|historical|checkout|worktree|snapshot|"
+    r"at that time|lịch sử|mốc|tại thời điểm"
+)
+_HISTORY_WINDOW = 90
 
 _STAT = re.compile(
     r'data-count="(?P<count>\d+)"[^>]*>[^<]*</span>'
@@ -124,6 +132,11 @@ PROSE_CLAIMS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ("templated messages vi", re.compile(r"`(\d+)/(\d+)` message template"), "templated"),
     ("markdown files", re.compile(r"`(\d+)` Markdown files"), "markdown"),
     ("file markdown", re.compile(r"`(\d+)` file Markdown"), "markdown"),
+    # The collected total is deterministic (it is what `pytest --collect-only` reports), so a page
+    # may quote it anywhere outside a historical clause. The pass/skip split is not: it depends on
+    # whether `git-lfs` and curl are installed, which is why those figures only appear next to the
+    # word "checkout" and are exempt.
+    ("tests collected", re.compile(r"`([\d.,]+)` tests?\b(?!\s+modules?)"), "tests_total"),
 )
 
 #: (label, pattern, claim) for the MCP surface, scanned only on `MCP_PAGES`.
@@ -238,6 +251,7 @@ def expected_claims() -> dict[str, tuple[int, ...]]:
         "markdown": (markdown_files(),),
         "static": (coverage["static"], coverage["static_total"]),
         "templated": (coverage["templated"], coverage["templated_total"]),
+        "tests_total": (TEST_BADGE_TOTAL,),
         "mcp_tools": (surfaces["mcp_tools"],),
         "mcp_resources": (surfaces["mcp_resources"],),
         "mcp_prompts": (surfaces["mcp_prompts"],),
@@ -269,17 +283,28 @@ def _matches(page: str) -> Iterator[tuple[str, re.Pattern[str], str]]:
         yield from MCP_CLAIMS
 
 
+def _is_history(line: str, match: re.Match[str]) -> bool:
+    """Return True when this number sits inside a dated or historical clause."""
+    window = line[max(0, match.start() - _HISTORY_WINDOW) : match.end() + _HISTORY_WINDOW]
+    return bool(_HISTORY.search(window))
+
+
+def _to_int(token: str) -> int:
+    """Parse a quoted count, accepting `3,757` and `3.757` as the same number."""
+    return int(token.replace(",", "").replace(".", ""))
+
+
 def check_prose(page: Path, claims: Mapping[str, tuple[int, ...]]) -> list[str]:
     """Report every quoted count on `page` that disagrees with the measured repository."""
     issues: list[str] = []
     text = page.read_text(encoding="utf-8")
     key = page.relative_to(ROOT).as_posix()
     for number, line in enumerate(text.splitlines(), 1):
-        if _HISTORY.search(line):
-            continue
         for label, pattern, claim in _matches(key):
             for match in pattern.finditer(line):
-                quoted = tuple(int(group) for group in match.groups() if group is not None)
+                if _is_history(line, match):
+                    continue
+                quoted = tuple(_to_int(group) for group in match.groups() if group is not None)
                 measured = claims[claim]
                 if quoted != measured:
                     quoted_text = "/".join(str(value) for value in quoted)

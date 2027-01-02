@@ -28,7 +28,7 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `skills/gofile-tool/`: repository-level Agent Skill (`SKILL.md`, `references/limits-and-contracts.md`, `scripts/*.py`) mirrored byte-for-byte with `src/gofile_tool/skill/`.
-- `tests/`: `345` test modules in four groups, plus shared harnesses.
+- `tests/`: `346` test modules in four groups, plus shared harnesses.
 
   ```text
   tests/
@@ -53,12 +53,12 @@ The PyPI distribution is `gofile-tool`, the Python package is `gofile_tool`, CLI
   ```
 
 - `examples/`: import-safe, strictly typed examples (`cli_download.py`, `python_client.py`, `sdk_v2_workflows.py`).
-- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_pypi_description.py`, `check_docs.py`, `check_links.py` (deployed-site crawl, run by `.github/workflows/check-links.yml`), `check_release_artifacts.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py` (with the `cli_help_vi.json` Vietnamese wording it renders from), `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
+- `tools/`: `dev.py` task runner, `tools/quality/` (`audit_project_structure.py`, `benchmark_rate.py`, `benchmark_local_download.py`, `benchmark_mcp_local.py`, `benchmark_streaming.py`, `build_mcp_bundle.py`, `build_pypi_description.py`, `check_doc_parity.py`, `check_docs.py`, `check_i18n_coverage.py`, `check_links.py` (deployed-site crawl, run by `.github/workflows/check-links.yml`), `check_release_artifacts.py`, `check_site_stats.py`, `complexity_gate.py`, `doc_rules.py`, `environment_evidence.py`, `generate_cli_reference.py` (with the `cli_help_vi.json` Vietnamese wording it renders from), `profile_local_download.py`, `release_provenance.py`, `reproducible_sdist.py`, `run_python_matrix.py`, `scan_doc_pairs.py`, `scan_vi_cli_reference.py`, `score_mcp_surface.py`, `streaming_fixture.py`), and `tools/smoke/` opt-in live harnesses (`validate_live_cycle.py`, `validate_live_management.py`, `validate_live_mcp.py`, `validate_live_transfers.py`, `validate_live_upload_jobs.py`). The `tools/dev.py` and `tools/quality/` paths are anchors: they never move.
 - `typings/requests_toolbelt/`: stubs for the upstream package that ships no typing metadata.
 - `docs/`: the bilingual pairs `README.md` / `README.vi.md` and `ROADMAP.md` / `ROADMAP.vi.md`, `index.md` / `index.vi.md` (superseded on the site by the hand-written landing pages), `PYPI_OVERVIEW.md`, `PYPI_DESCRIPTION.md`, `llms.txt`, `robots.txt`, `assets/*`, `guides/*` (including `operations-and-queue.md`), `reference/*`, `development/*` (including `layout-map.md`), `ecosystem/*`, plus the repo-only `blog/` and `tutorials/` (committed to the project docs but never published to the site).
 - `docker/` and `constraints/`: `seccomp-chromium.json`, `docker/README.md`, and hash-pinned Linux constraint files (`quality-py313-linux`, `release-py313-linux`).
 - `web/`: the Astro/Starlight documentation site (`astro.config.mjs` with the sidebar, `scripts/sync-docs.mjs` which generates `src/content/docs/` from `docs/`, `scripts/check-routes.mjs` and `scripts/verify-built-redirects.mjs` route guards, `src/landing/` hand-written landing pages). `src/content/docs/` and `public/assets/` are generated output: never edit them by hand, run `npm run sync` inside `web/` instead. The site is built and deployed to GitHub Pages by `.github/workflows/static.yml` on every push to `main`.
-- `.github/workflows/`: `ci.yml` (tests and quality gates), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml`, and `static.yml` (builds `web/` and deploys the documentation site to GitHub Pages).
+- `.github/workflows/`: `ci.yml` (tests and quality gates), `docker-validation.yml`, `smoke.yml`, `smoke-live.yml`, `release.yml`, `attach-release-assets.yml`, `docker-publish.yml`, `check-links.yml`, `pr-agent.yml` (the pull-request reviewer) and `static.yml` (builds `web/` and deploys the documentation site to GitHub Pages).
 
 ## 2. Layout contract and path map
 

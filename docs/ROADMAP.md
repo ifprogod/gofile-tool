@@ -10,10 +10,10 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 
 > **Verification note (`2026-12-19`):** the `2026-12-14` and `2026-12-15` dates below are dates recorded in this roadmap snapshot, not future dates. This document does not independently confirm publication/registration status; verify tags and artifacts before treating them as releases. The upgrades in `0.2.5` (released 2026-12-21) are not part of `0.2.4`.
 
-## Project snapshot, `0.2.4` (recorded: 2026-12-14; release status is not confirmed here)
+## Project snapshot, `0.2.8` (recorded: 2026-12-20; `0.2.9` is unreleased)
 
-- The `gft` CLI with `61` commands in the `gft commands` catalogue (measured at tag `v0.2.4`; the parser additionally accepts `9` expansion commands and the aliases — see `docs/guides/cli-workflows`), Python SDK v3, MCP server (`gft-mcp`, up to 10 tools and 1 resource) and the official Agent Skill.
-- At the `0.2.4` baseline: Linux/macOS, Python `3.9+` (MCP requires `3.10+`). The `0.2.5` release raises the project-wide minimum to `3.11+`.
+- The `gft` CLI with `75` catalogued commands in `gft commands`, plus the expansion commands the parser accepts on top of the catalogue and the aliases (see `docs/guides/cli-workflows`), Python SDK v3, the MCP server (`gft-mcp`, `12` tools, `4` resources and `3` prompts) and the official Agent Skill.
+- Supported line: Linux/macOS on Python `3.11+`, the floor `0.2.5` raised from `3.9+`; Windows is not supported and `gft doctor --local` says so instead of half-working.
 - Published on PyPI: `0.1.0` → `0.2.0` → `0.2.1` → `0.2.2` → `0.2.3` → `0.2.4` → `0.2.5` → `0.2.6` → `0.2.7` → `0.2.8`.
 
 ### Upgrades released in `0.2.5`
@@ -53,24 +53,6 @@ Everything below merged on `main` after `0.2.5` and ships in this release:
 - **Quality gates & docs sync (#137, #138):** Vietnamese help-line and EN/VI pair-parity
   scanners inside `tools/dev.py check`, the owner-only resume journal, the `resumed:`
   output line, and the full documentation sync.
-
-### Shipped in `0.2.8` (2026-12-31)
-
-Published on `2026-12-31`: tag `v0.2.8`, the PyPI artifact and the GHCR container image all build from this tree.
-
-- **`gft serve --mount DIR` (#199):** the local WebDAV gateway can be mounted as a directory through
-  `rclone mount`, with `--rclone-arg` for extra flags and `--dry-run` printing the exact argv. Deliberately a
-  wrapper over rclone rather than an in-tree FUSE driver: Gofile returns signed, expiring links and has no rename
-  or random write, so a POSIX filesystem would have to fake semantics. Refusals: `MOUNT_UNAVAILABLE` (no rclone),
-  `INVALID_INPUT` (non-WebDAV protocol, relative directory, or combined with `--serve-requests`), `UNSAFE_PATH`
-  (symlink or missing directory).
-- **Busy-port mapping (#200):** a taken port is now `INVALID_INPUT` with an actionable message instead of
-  `FILESYSTEM_ERROR` with filesystem advice; `--port 0` is named as the fix.
-- **Documentation:** §3 of the rclone guide covers `--mount` in both languages, the migration guide carries a
-  `0.2.7` → `0.2.8` entry, and the troubleshooting guide documents the busy-port behaviour.
-- **Contribution tiers:** `CONTRIBUTING.md` §5 now explains the `difficulty: starter` / `intermediate` / `advanced`
-  labels, and the backlog carries twelve new issues with acceptance criteria (#201–#212): three starter, six
-  intermediate, three advanced, including the workflow DSL (#208) and the MCP approval primitive (#209).
 
 ### Shipped in `0.2.7` (2026-12-29)
 
@@ -136,6 +118,24 @@ the parser accepts `11` further expansion commands on top of it (measured on `ma
   real `windows-latest` CI job before they can honestly be claimed. #127, #129 and #133 are closed.
 - New follow-ups filed 2026-12-20 — **#153**, **#154**, and **#155** are all shipped; **#158**,
   **#159**, **#160**, **#161**, and **#163** remain open with #94, #135, and #136.
+
+### Shipped in `0.2.8` (2026-12-31)
+
+Published on `2026-12-31`: tag `v0.2.8`, the PyPI artifact and the GHCR container image all build from this tree.
+
+- **`gft serve --mount DIR` (#199):** the local WebDAV gateway can be mounted as a directory through
+  `rclone mount`, with `--rclone-arg` for extra flags and `--dry-run` printing the exact argv. Deliberately a
+  wrapper over rclone rather than an in-tree FUSE driver: Gofile returns signed, expiring links and has no rename
+  or random write, so a POSIX filesystem would have to fake semantics. Refusals: `MOUNT_UNAVAILABLE` (no rclone),
+  `INVALID_INPUT` (non-WebDAV protocol, relative directory, or combined with `--serve-requests`), `UNSAFE_PATH`
+  (symlink or missing directory).
+- **Busy-port mapping (#200):** a taken port is now `INVALID_INPUT` with an actionable message instead of
+  `FILESYSTEM_ERROR` with filesystem advice; `--port 0` is named as the fix.
+- **Documentation:** §3 of the rclone guide covers `--mount` in both languages, the migration guide carries a
+  `0.2.7` → `0.2.8` entry, and the troubleshooting guide documents the busy-port behaviour.
+- **Contribution tiers:** `CONTRIBUTING.md` §5 now explains the `difficulty: starter` / `intermediate` / `advanced`
+  labels, and the backlog carries twelve new issues with acceptance criteria (#201–#212): three starter, six
+  intermediate, three advanced, including the workflow DSL (#208) and the MCP approval primitive (#209).
 
 ## Priority 1, Releases and reliability
 
