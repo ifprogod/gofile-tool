@@ -9,8 +9,27 @@ from typing import NoReturn
 from gofile_tool import __version__
 
 
+def _tolerate_unencodable_output() -> None:
+    """Never let the console encoding turn help text into a traceback.
+
+    `gft --help` prints `·` and the Vietnamese help prints accented text. A POSIX locale or an
+    ASCII `PYTHONIOENCODING` — the default on a bare Termux or a `LC_ALL=C` container — used to
+    raise `UnicodeEncodeError` before a single line of help was written. Substituting escapes
+    keeps the text readable and the exit status honest.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="backslashreplace")
+        except (OSError, ValueError):
+            continue
+
+
 def entrypoint() -> NoReturn:
     """Print the package version without importing the full CLI command graph."""
+    _tolerate_unencodable_output()
     argv = sys.argv[1:]
     if argv in (["--version"], ["-V"], ["-v"]):
         try:
