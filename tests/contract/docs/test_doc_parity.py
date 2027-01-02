@@ -12,6 +12,7 @@ from tools.quality.check_doc_parity import (
     check_pair,
     compare_claims,
     compare_commands,
+    compare_identifiers,
     compare_preamble,
     compare_sections,
     compare_skeletons,
@@ -20,6 +21,8 @@ from tools.quality.check_doc_parity import (
     normalize_claim,
     read_claims,
     read_commands,
+    read_identifiers,
+    read_order,
     read_plain_sections,
     read_preamble_claims,
     read_sections,
@@ -403,3 +406,64 @@ def test_docs_pair_reports_a_divergent_example(tmp_path: Path) -> None:
     (docs / "cookbook.vi.md").write_text("```bash\ngft links CODE\n```\n", encoding="utf-8")
     problems = check_pair(docs / "cookbook.md", docs / "cookbook.vi.md")
     assert problems and "example commands differ" in problems[0]
+
+
+def test_read_identifiers_keeps_only_things_the_product_has() -> None:
+    line = (
+        "Pass `--chunk-size` with `GFT_KEY`, read `error.code`, see `cli-options.md`, "
+        "run `gft version`; `NAME` and `HEAD` are placeholders, and so is "
+        "`gft check does not accept --lang.`"
+    )
+    assert read_identifiers(line) == {
+        "--chunk-size",
+        "GFT_KEY",
+        "error.code",
+        "cli-options.md",
+        "gft version",
+    }
+
+
+def test_read_identifiers_ignores_translated_prose_and_formulas() -> None:
+    line = "Tính `kích thước / --chunk-size` rồi đối chiếu `1.000.000` trang."
+    assert read_identifiers(line) == set()
+
+
+def test_compare_identifiers_reports_the_side_with_the_extra_identifier() -> None:
+    assert compare_identifiers("§3", {"--json", "--lang"}, {"--json"}) == [
+        "§3: identifiers differ (only in the English file=['--lang'], "
+        "only in the Vietnamese file=[])"
+    ]
+    assert compare_identifiers("§3", {"--json"}, {"--json", "NO_COLOR"}) == [
+        "§3: identifiers differ (only in the English file=[], "
+        "only in the Vietnamese file=['NO_COLOR'])"
+    ]
+    assert compare_identifiers("§3", {"--json"}, {"--json"}) == []
+
+
+def test_read_order_collapses_runs_and_ignores_prose() -> None:
+    text = (
+        "## 1. Title\n\n"
+        "- one\n- two\n\n"
+        "A paragraph between the list and the block.\n\n"
+        "### Detail\n\n"
+        "```bash\ngft version --json\n```\n\n"
+        "- three\n"
+    )
+    section = read_sections(text)[0]
+    assert read_order(section) == "list→h3→code→list"
+
+
+def test_sections_that_differ_only_in_list_vs_code_position_are_flagged() -> None:
+    english = "## 1. Title\n\n- one\n\n```bash\ngft version --json\n```\n"
+    vietnamese = "## 1. Title\n\n```bash\ngft version --json\n```\n\n- một\n"
+    problems = compare_sections(read_sections(english), read_sections(vietnamese))
+    assert any("block order differs" in problem for problem in problems), problems
+
+
+def test_a_docs_pair_reports_a_divergent_identifier(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "cookbook.md").write_text("## 1. Title\n\nUse `--lang` here.\n", encoding="utf-8")
+    (docs / "cookbook.vi.md").write_text("## 1. Title\n\nDùng tiếng Việt.\n", encoding="utf-8")
+    problems = check_pair(docs / "cookbook.md", docs / "cookbook.vi.md")
+    assert problems and "identifiers differ" in problems[0]

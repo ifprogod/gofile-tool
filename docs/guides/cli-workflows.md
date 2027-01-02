@@ -49,7 +49,7 @@ gft quota --token-pool ./pool.tokens --auth-mode quickjs --json
 - `--auth-mode quickjs` / `--auth-mode auto` runs `wt.obf.js` inside an embedded QuickJS sandbox (`64 MiB` RAM, `8 MiB` script ceiling; ~80 ms script evaluation, the first call ~210 ms including the `wt.obf.js` download, then cached for up to 10 minutes per process; zero browser or X11/GTK dependencies).
 - `--token-pool FILE` (`0600`, at most `1 MiB` and `10,000` tokens) rotates across Gofile tokens automatically on HTTP `429 RATE_LIMIT`.
 - Credentials: `--token-file FILE` (`0600`), `--token-keyring service:account` (needs `[keyring]`), `--token-stdin` (one ASCII line; rejected with stdin/stdout commands), or `GOFILE_TOKEN`. Use only one of `--token-file`, `--token-pool`, `--token-keyring` (more than one is `INVALID_INPUT`); `--token-stdin` cannot be combined with `--token-file`, `--token-pool`, `--token-keyring`, or `GOFILE_TOKEN`; `GOFILE_TOKEN` is read only when no explicit source is given.
-- `--export-token FILE` is create-only (`0600` on POSIX; `--force` overwrites). Guest `upload`, `archive-upload`, and `stream-upload` require it to preserve management credentials; with `upload --dry-run` it is ignored with a warning because planning mints no credentials.
+- `--export-token FILE` is create-only (`0600` on POSIX; `--force` overwrites). Guest `upload`, `archive-upload`, and `stream-upload` require `--export-token` to preserve management credentials; with `upload --dry-run` it is ignored with a warning because planning mints no credentials.
 - `gft guest` always mints a new guest account regardless of any environment token; `gft login` verifies an existing token and saves it to a private file.
 
 ## 3. Segmented downloads, UNIX pipes, encrypted archives & zero-disk pack

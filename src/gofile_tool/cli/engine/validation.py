@@ -31,7 +31,7 @@ def _validate_local_options(args: Namespace) -> None:
         ):
             raise GofileError(
                 "INVALID_INPUT",
-                "Local doctor requires no target, credentials, network or token export",
+                "doctor --local requires no target, credentials, network or token export",
             )
 
 

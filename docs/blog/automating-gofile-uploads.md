@@ -53,7 +53,7 @@ for the full spec:
   QuickJS in ~80 ms — no Chromium, no hand-copied token. See
   [why downloaders break](../guides/gofile-token-rotation.md).
 - **Guardrails.** `gft.policy.toml` can deny commands, cap bytes and force a
-  dry-run first — see [policy and guardrails](../guides/policy-and-guardrails.md).
+  `--dry-run` first — see [policy and guardrails](../guides/policy-and-guardrails.md).
 
 ## What the workflow looks like now
 
