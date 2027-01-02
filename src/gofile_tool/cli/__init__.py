@@ -24,6 +24,15 @@ def __getattr__(name: str) -> object:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
+def _mute_stdout() -> None:
+    """Point stdout at devnull so the interpreter's final flush cannot fail a second time."""
+    try:
+        with open(os.devnull, "w") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+    except (OSError, ValueError):
+        pass
+
+
 def entrypoint() -> NoReturn:
     """Handle consumer cancellation, including argparse help/version output."""
     try:
@@ -36,6 +45,16 @@ def entrypoint() -> NoReturn:
     except BrokenPipeError:
         # Prevent a second failed flush during shutdown. Leave SIGPIPE's process-wide disposition
         # unchanged in applications that import this package.
-        with open(os.devnull, "w") as sink:
-            os.dup2(sink.fileno(), sys.stdout.fileno())
+        _mute_stdout()
         raise SystemExit(141) from None
+    except OSError as exc:
+        # A full disk, an unreadable device or a closed descriptor is a write failure, not an
+        # internal error: report it on stderr and exit 6 instead of letting the interpreter's
+        # shutdown flush print a traceback and exit 120.
+        _mute_stdout()
+        try:
+            sys.stderr.write(f"gft: cannot write output: {exc.strerror or exc}\n")
+            sys.stderr.flush()
+        except (OSError, ValueError):
+            pass
+        raise SystemExit(6) from None

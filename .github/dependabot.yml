@@ -6,6 +6,10 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # `zizmor`'s `dependabot-cooldown` audit: a release published minutes ago can be yanked
+    # or turn out to be malware, so wait a week before a bump PR is opened.
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -15,6 +19,10 @@ updates:
 
   - package-ecosystem: pip
     directory: /
+    # `zizmor`'s `dependabot-cooldown` audit: a release published minutes ago can be yanked
+    # or turn out to be malware, so wait a week before a bump PR is opened.
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -27,6 +35,10 @@ updates:
   # (that is how css-what stayed at 7.0.0 until it was triaged by hand).
   - package-ecosystem: npm
     directory: /web
+    # `zizmor`'s `dependabot-cooldown` audit: a release published minutes ago can be yanked
+    # or turn out to be malware, so wait a week before a bump PR is opened.
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

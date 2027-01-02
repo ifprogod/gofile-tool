@@ -890,8 +890,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # the full quality gate
 ```
 
-- The offline suite needs no token and no network. On the current line it collects **`3,761` tests
-  in `346` test modules** (`3,756` pass, `5` skip on this checkout: `git-lfs` and the optional
+- The offline suite needs no token and no network. On the current line it collects **`3,769` tests
+  in `346` test modules** (`3,764` pass, `5` skip on this checkout: `git-lfs` and the optional
   curl interoperability smoke are unavailable) on Python 3.13/Linux, with statement+branch coverage
   **`100` percent**. Older checkouts keep their own numbers and must not be mixed: the `0.2.4`
   baseline collected `3,095` tests in `318` modules at commit `9971cb6`, and the `v0.2.4` tag

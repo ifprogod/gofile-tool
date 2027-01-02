@@ -92,3 +92,25 @@ def test_workflow_tokens_are_read_only_at_the_top_level():
         "these workflows grant a write scope to every job; move it onto the job that needs it: "
         + ", ".join(sorted(offenders))
     )
+
+
+def test_dependabot_cooldown_delays_every_ecosystem():
+    """`zizmor`'s `dependabot-cooldown` audit wants a week, and it is otherwise easy to lose.
+
+    A bump PR opened minutes after a release can pull a version that is yanked — or malicious —
+    before anyone has looked at it. The cooldown lives in `.github/dependabot.yml`, which no
+    workflow test read before the audit started reporting it.
+    """
+    import yaml
+
+    root = Path(__file__).resolve().parents[3]
+    config = yaml.safe_load((root / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    offenders = []
+    for entry in config["updates"]:
+        cooldown = entry.get("cooldown") or {}
+        if int(cooldown.get("default-days") or 0) < 7:
+            offenders.append(entry["package-ecosystem"])
+    assert offenders == [], (
+        "these Dependabot ecosystems do not delay bumps by at least 7 days: "
+        + ", ".join(sorted(offenders))
+    )
