@@ -149,7 +149,7 @@ Default: `10000000`.
 
 #### `-n / --dry-run`
 
-plan transfers; upload planning reads local metadata only
+plan transfers (upload planning reads local metadata only) or print the rclone argv for serve --mount
 
 Default: `False`.
 

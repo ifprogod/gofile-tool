@@ -236,6 +236,10 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   0.3 s, the third answered in 24 s, and the review — one review comment plus one inline finding —
   was published 96 seconds after the job started, against 18 minutes on PR #240 and never on #241.
 
+- **`--dry-run` help names `serve --mount`:** the shared help sentence now says it plans transfers
+  (upload planning reads local metadata only) or prints the `rclone` argv for `serve --mount`,
+  in English and Vietnamese, instead of describing only the transfer family (#201).
+
 ### Documentation
 
 - **The prose-claim gate checks every number again:** `check_site_stats.py` exempted any line that
