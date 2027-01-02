@@ -149,7 +149,7 @@ Default: `10000000`.
 
 #### `-n / --dry-run`
 
-lập kế hoạch truyền tải; bước lập kế hoạch upload chỉ đọc metadata cục bộ
+lập kế hoạch truyền tải (bước lập kế hoạch upload chỉ đọc metadata cục bộ) hoặc in argv của rclone cho serve --mount
 
 Default: `False`.
 

@@ -134,7 +134,10 @@ def _add_selection_options(transfer: argparse._ActionsContainer) -> None:
         "-n",
         "--dry-run",
         action="store_true",
-        help="plan transfers; upload planning reads local metadata only",
+        help=(
+            "plan transfers (upload planning reads local metadata only) "
+            "or print the rclone argv for serve --mount"
+        ),
     )
 
 

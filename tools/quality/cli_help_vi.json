@@ -158,7 +158,7 @@
   "parent skills directory for `install` (default: ./.agents/skills)": "thư mục cha của skills cho `install` (mặc định: ./.agents/skills)",
   "per HTTP call, seconds": "mỗi lời gọi HTTP, tính bằng giây",
   "per-request seconds, default 30": "số giây mỗi request, mặc định 30",
-  "plan transfers; upload planning reads local metadata only": "lập kế hoạch truyền tải; bước lập kế hoạch upload chỉ đọc metadata cục bộ",
+  "plan transfers (upload planning reads local metadata only) or print the rclone argv for serve --mount": "lập kế hoạch truyền tải (bước lập kế hoạch upload chỉ đọc metadata cục bộ) hoặc in argv của rclone cho serve --mount",
   "plugin operation to run": "thao tác plugin cần chạy",
   "print how many matching commands exist and exit": "in số lệnh khớp và thoát",
   "print the stable JSON envelope": "in envelope JSON ổn định",
