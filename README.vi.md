@@ -832,8 +832,8 @@ python -m ruff format --check src tests tools examples typings
 python tools/dev.py check                                    # toàn bộ quality gate
 ```
 
-- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.760` test
-  trong `346` module test** (`3.755` đạt, `5` bỏ qua trên checkout này vì thiếu `git-lfs` và smoke tương tác `curl`
+- Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.761` test
+  trong `346` module test** (`3.756` đạt, `5` bỏ qua trên checkout này vì thiếu `git-lfs` và smoke tương tác `curl`
   tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
   checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
   module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.

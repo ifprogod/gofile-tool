@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3760
+TEST_BADGE_TOTAL = 3761
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).
@@ -297,7 +297,7 @@ def _is_history(line: str, match: re.Match[str]) -> bool:
 
 
 def _to_int(token: str) -> int:
-    """Parse a quoted count, accepting `3,760` and `3.760` as the same number."""
+    """Parse a quoted count, accepting `3,761` and `3.761` as the same number."""
     return int(token.replace(",", "").replace(".", ""))
 
 
