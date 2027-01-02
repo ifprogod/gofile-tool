@@ -65,6 +65,7 @@ trong đó đều được kiểm:
 - [Bản đồ đường dẫn của đợt tái cấu trúc `0.2.3 beta thử nghiệm 5` (`131` đường dẫn đổi)](development/layout-map.md).
 - [Quy trình build sạch, reproducible sdist và phát hành PyPI](development/releasing.md).
 - [Phạm vi kiểm chứng thực tế (Offline & Live E2E)](development/verification.md).
+- [Tự động hóa miễn phí: các bước quét và review kho này chạy, và các GitHub App chỉ cần cài một lần](development/free-automation.vi.md).
 - [Changelog](https://github.com/ifprogod/gofile-tool/blob/main/CHANGELOG.md) · [Mô tả PyPI đã biên dịch](PYPI_DESCRIPTION.md) · [Nguồn biên soạn PyPI](PYPI_OVERVIEW.md).
 - [Apache License 2.0](https://github.com/ifprogod/gofile-tool/blob/main/LICENSE) · [NOTICE](https://github.com/ifprogod/gofile-tool/blob/main/NOTICE) · [MIT notice gốc](https://github.com/ifprogod/gofile-tool/blob/main/LICENSES/MIT-original.txt).
 

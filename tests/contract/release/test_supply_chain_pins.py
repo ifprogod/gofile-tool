@@ -15,8 +15,10 @@ def test_github_actions_are_pinned_to_full_commit_hashes():
             if match:
                 refs.append((path.name, match.group(1)))
     assert refs, "No action references were found"
+    # The path part may contain a subdirectory: `github/codeql-action/upload-sarif@<sha>` is one
+    # action, and the third segment is part of the reference, not a tag.
     for filename, ref in refs:
-        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (filename, ref)
+        assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", ref), (filename, ref)
 
 
 def test_docker_base_is_pinned_to_sha256():
