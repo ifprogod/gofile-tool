@@ -13,6 +13,28 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **A word shouted in full caps is an identifier too:** the per-section identifier comparison in
+  `check_doc_parity.py` now also collects spans that are entirely `SCREAMING_CASE` without an
+  underscore, because `HEAD`, `CONNECT`, `CHANGELOG` and the `TARGET` placeholder render as code
+  on one page and as plain text on the other. Three sections were aligned: `README.vi.md` left
+  `HEAD` (twice) and `CONNECT` in plain text, its `CHANGELOG` line likewise, and
+  `docs/guides/cli-workflows.vi.md` **dropped the fact** that `sync --pull` takes the remote code
+  as `TARGET` — the Vietnamese bullet only said it does not use `--folder-id`.
+- **The Markdown-file count is now a checked claim:** `check_site_stats.py` derives how many
+  Markdown files `check_docs.py` walks (`88` today) and fails when a prose sentence quotes another
+  number, so the `86` that had been sitting in `docs/development/verification{,.vi}.md` cannot come
+  back.
+- **The Vietnamese help gate is symmetric:** `scan_vi_cli_reference.py` used to fail only when a
+  translation *lost* a `--flag` or a number. It now fails when the two sets differ in either
+  direction, matching the rule `check_i18n_coverage.py` applies to runtime messages, because a help
+  entry that invents `--offline` or `30` misleads the reader just as much as one that drops them.
+  All `209` entries already agree.
+- **`tools/dev.py` checks the tooling before it runs anything:** a task whose interpreter cannot
+  import what it needs (`radon` for the complexity ratchet, the package itself for `test`) now
+  stops immediately with the missing module names and two ways to fix it — install `-e .` plus
+  `requirements-dev.txt`, or run `.venv/bin/python tools/dev.py <task>` — instead of dying several
+  minutes into the chain with a traceback. `--dry-run` still prints the commands without requiring
+  anything.
 - **A section must mark up the same identifiers in both languages:** `check_doc_parity.py` now
   collects, per section, every code span that names something the product has — a `--flag`, a
   `SCREAMING_CASE` constant, a dotted key (`error.code`), a file name, or a single-word command

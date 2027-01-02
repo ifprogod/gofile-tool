@@ -14,8 +14,8 @@ Every claim is read from the page markup, so a stale number fails here instead o
 
 The same facts are quoted in prose across both languages — "the `gft commands --json` lists the
 `75` catalogued commands", "`279` runtime modules", the `tests/` totals, the MCP surface
-(`12` tools, `4` resources, `3` prompts), the redirect table in `web/astro.config.mjs`, and the
-measured Vietnamese message coverage. Those sentences are scanned too (`PROSE_FILES`), so a
+(`12` tools, `4` resources, `3` prompts), the redirect table in `web/astro.config.mjs`, the number
+of Markdown files `check_docs.py` scans, and the measured Vietnamese message coverage. Those sentences are scanned too (`PROSE_FILES`), so a
 count that drifts away from the repository fails here as well. Lines that quote a dated release,
 a baseline checkout, or a historical snapshot are skipped: they record what was measured then,
 not what the repository holds now.
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Updated together with new tests; the badge, the stat counter, and the README agree.
-TEST_BADGE_TOTAL = 3737
+TEST_BADGE_TOTAL = 3747
 COVERAGE_PERCENT = 100
 
 # Tracked sources of the two landing pages (English and Vietnamese).
@@ -122,6 +122,8 @@ PROSE_CLAIMS: tuple[tuple[str, re.Pattern[str], str], ...] = (
     ("static messages vi", re.compile(r"`(\d+)/(\d+)` message tĩnh"), "static"),
     ("templated messages", re.compile(r"`(\d+)/(\d+)` templated"), "templated"),
     ("templated messages vi", re.compile(r"`(\d+)/(\d+)` message template"), "templated"),
+    ("markdown files", re.compile(r"`(\d+)` Markdown files"), "markdown"),
+    ("file markdown", re.compile(r"`(\d+)` file Markdown"), "markdown"),
 )
 
 #: (label, pattern, claim) for the MCP surface, scanned only on `MCP_PAGES`.
@@ -164,6 +166,13 @@ def _tracked(*patterns: str) -> list[str]:
         check=True,
     ).stdout
     return [line for line in listing.splitlines() if line]
+
+
+def markdown_files() -> int:
+    """Return how many Markdown files the documentation checker walks (its own scope, tracked)."""
+    from tools.quality.doc_rules import _EXCLUDED
+
+    return sum(1 for name in _tracked("*.md") if not (_EXCLUDED & set(Path(name).parts)))
 
 
 def runtime_modules() -> int:
@@ -226,6 +235,7 @@ def expected_claims() -> dict[str, tuple[int, ...]]:
         "runtime": (runtime_modules(),),
         "tests": (test_modules(),),
         "redirects": (redirect_count(),),
+        "markdown": (markdown_files(),),
         "static": (coverage["static"], coverage["static_total"]),
         "templated": (coverage["templated"], coverage["templated_total"]),
         "mcp_tools": (surfaces["mcp_tools"],),

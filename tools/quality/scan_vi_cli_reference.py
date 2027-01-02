@@ -112,22 +112,38 @@ def normalize_number(token: str) -> str:
 
 
 def scan_catalogue(path: Path | None = None) -> list[str]:
-    """Return one problem per translation that loses a flag name or a number."""
+    """Return one problem per translation whose flags or numbers differ from the English.
+
+    The comparison is symmetric: a translation may neither drop a flag or a number the
+    English help states, nor introduce one it does not — both tell the reader that the
+    option behaves differently depending on the language.
+    """
     source = path or CATALOGUE
     catalogue = json.loads(source.read_text(encoding="utf-8"))
     problems: list[str] = []
     for english, vietnamese in catalogue["help"].items():
-        lost_flags = sorted(set(_FLAG.findall(english)) - set(_FLAG.findall(vietnamese)))
-        lost_numbers = sorted(
-            {normalize_number(token) for token in _NUMBER.findall(english)}
-            - {normalize_number(token) for token in _NUMBER.findall(vietnamese)}
-        )
-        if lost_flags or lost_numbers:
-            problems.append(
-                f"  {source.name}  {english!r} -> {vietnamese!r}"
-                f"  (lost flags={lost_flags}, lost numbers={lost_numbers})"
-            )
+        problem = _catalogue_problem(source, english, vietnamese)
+        if problem:
+            problems.append(problem)
     return problems
+
+
+def _catalogue_problem(source: Path, english: str, vietnamese: str) -> str:
+    """Return the flag and number differences of one help entry, or an empty string."""
+    english_flags, vietnamese_flags = set(_FLAG.findall(english)), set(_FLAG.findall(vietnamese))
+    english_numbers = {normalize_number(token) for token in _NUMBER.findall(english)}
+    vietnamese_numbers = {normalize_number(token) for token in _NUMBER.findall(vietnamese)}
+    lost_flags = sorted(english_flags - vietnamese_flags)
+    added_flags = sorted(vietnamese_flags - english_flags)
+    lost_numbers = sorted(english_numbers - vietnamese_numbers)
+    added_numbers = sorted(vietnamese_numbers - english_numbers)
+    if not (lost_flags or added_flags or lost_numbers or added_numbers):
+        return ""
+    return (
+        f"  {source.name}  {english!r} -> {vietnamese!r}"
+        f"  (flags lost={lost_flags} added={added_flags}, "
+        f"numbers lost={lost_numbers} added={added_numbers})"
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -140,7 +156,7 @@ def main(argv: list[str]) -> int:
     if not english and not placeholders and not lost:
         print(
             f"vi reference clean ({scope}): no English help lines, no placeholder options, "
-            "every translation keeps its flags and numbers"
+            "every translation states the same flags and numbers as its English source"
         )
         return 0
     if english:
@@ -152,7 +168,7 @@ def main(argv: list[str]) -> int:
         for lineno, flag, text in placeholders:
             print(f"  {REFERENCE.name}:{lineno}  {flag}  —  {text}")
     if lost:
-        print(f"vi help translations that lost a flag or a number: {len(lost)}")
+        print(f"vi help translations whose flags or numbers differ: {len(lost)}")
         for problem in lost:
             print(problem)
     return 1

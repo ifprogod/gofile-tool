@@ -25,8 +25,9 @@ never reshape:
   whole; a page with no headings at all is compared as a whole throughout.
 
 **Identifiers.** A section must mark up the same things as code: a ``--flag``, a
-``SCREAMING_CASE`` constant, a dotted key such as ``error.code``, a file name, or
-a single-word command such as ``gft dedup``. Prose and example sentences are out
+``SCREAMING_CASE`` constant, a word shouted in full caps (``HEAD``, ``CONNECT``,
+``CHANGELOG``, a ``TARGET`` placeholder), a dotted key such as ``error.code``, a
+file name, or a single-word command such as ``gft dedup``. Prose and example sentences are out
 of scope — a translation may rephrase a sentence, but not a flag, and an
 identifier that renders as code on one page and as plain text on the other is a
 difference the reader sees.
@@ -142,6 +143,8 @@ def read_commands(text: str) -> set[str]:
 _SPAN = re.compile(r"`([^`\n]+)`")
 _FLAG_SPAN = re.compile(r"--?[A-Za-z0-9][\w-]*")
 _CONSTANT_SPAN = re.compile(r"[A-Z][A-Z0-9]*_[A-Z0-9_]+")
+#: A word shouted in full caps — an HTTP method, a file name, a placeholder the CLI prints.
+_SHOUTED_SPAN = re.compile(r"[A-Z][A-Z0-9]{1,15}")
 _KEY_SPAN = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+")
 _FILE_SPAN = re.compile(
     r"[a-z0-9_.-]+\.(?:md|json|toml|py|sh|txt|csv|log|sqlite3?|gftenc\d*|gftseg|part)"
@@ -153,8 +156,10 @@ def read_identifiers(line: str) -> set[str]:
     """Return the identifiers a line marks up as code.
 
     Only spans that name something concrete count — a flag, a single-word command,
-    a ``SCREAMING_CASE`` constant, a dotted key or a file name. Translated prose and
-    example sentences stay out of scope, so the comparison stays about facts.
+    a ``SCREAMING_CASE`` constant, a dotted key, a file name, or a word shouted in
+    full caps such as ``HEAD``, ``CONNECT``, ``CHANGELOG`` or the ``TARGET``
+    placeholder the CLI prints. Translated prose and example sentences stay out of
+    scope, so the comparison stays about facts.
     """
     found: set[str] = set()
     for raw in _SPAN.findall(line):
@@ -164,6 +169,7 @@ def read_identifiers(line: str) -> set[str]:
         if (
             _FLAG_SPAN.fullmatch(token)
             or _CONSTANT_SPAN.fullmatch(token)
+            or _SHOUTED_SPAN.fullmatch(token)
             or _KEY_SPAN.fullmatch(token)
             or _FILE_SPAN.fullmatch(token)
             or _COMMAND_SPAN.fullmatch(token)

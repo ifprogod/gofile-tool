@@ -111,7 +111,7 @@ gft lifecycle FOLDER_ID --lifecycle-action keepalive --extend-days 30 --yes --to
 gft lifecycle ./dataset --lifecycle-action heal --folder-id FOLDER_ID --token-file ./acc1.token --auth-mode quickjs --json
 ```
 
-- `sync --pull` không dùng `--folder-id`; `--mirror` chỉ áp dụng cho push và cần `--yes` (trừ khi `--dry-run`). `--bidirectional` cần `--folder-id` và không kết hợp được với `--pull` hay `--mirror`.
+- `sync --pull` nhận mã nội dung từ xa làm `TARGET` và không dùng `--folder-id`; `--mirror` chỉ áp dụng cho push và cần `--yes` (trừ khi `--dry-run`). `--bidirectional` cần `--folder-id` và không kết hợp được với `--pull` hay `--mirror`.
 - `--hash-cache FILE` là cache SQLite `(device, inode, size, mtime_ns)` dùng chung cho `sync`, `watch` và `lifecycle`.
 - Push tái upload file thay đổi rồi xóa bản sao cũ phía xa, nên mỗi đường dẫn cục bộ chỉ còn một đối tượng từ xa; pull gặp nhiều đối tượng cùng đường dẫn sẽ tải bản mới nhất và cảnh báo về các bản cũ.
 - `lifecycle heal` đẩy lại từ bản sao cục bộ những file bị thiếu hoặc khác nội dung phía xa và không xóa file chỉ có trên xa (không dùng `--mirror`); `keepalive` thay đổi thời điểm hết hạn nên cần `--yes`.

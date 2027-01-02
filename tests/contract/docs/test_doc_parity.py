@@ -411,8 +411,8 @@ def test_docs_pair_reports_a_divergent_example(tmp_path: Path) -> None:
 def test_read_identifiers_keeps_only_things_the_product_has() -> None:
     line = (
         "Pass `--chunk-size` with `GFT_KEY`, read `error.code`, see `cli-options.md`, "
-        "run `gft version`; `NAME` and `HEAD` are placeholders, and so is "
-        "`gft check does not accept --lang.`"
+        "run `gft version`, send `HEAD`; a sentence such as "
+        "`gft check does not accept --lang.` is prose, not an identifier."
     )
     assert read_identifiers(line) == {
         "--chunk-size",
@@ -420,6 +420,7 @@ def test_read_identifiers_keeps_only_things_the_product_has() -> None:
         "error.code",
         "cli-options.md",
         "gft version",
+        "HEAD",
     }
 
 
@@ -467,3 +468,25 @@ def test_a_docs_pair_reports_a_divergent_identifier(tmp_path: Path) -> None:
     (docs / "cookbook.vi.md").write_text("## 1. Title\n\nDùng tiếng Việt.\n", encoding="utf-8")
     problems = check_pair(docs / "cookbook.md", docs / "cookbook.vi.md")
     assert problems and "identifiers differ" in problems[0]
+
+
+def test_read_identifiers_keeps_words_shouted_in_full_caps() -> None:
+    line = "Send `HEAD`, then `CONNECT`; `CHANGELOG` is updated; the argument is `TARGET`."
+    assert read_identifiers(line) == {"HEAD", "CONNECT", "CHANGELOG", "TARGET"}
+
+
+def test_read_identifiers_ignores_lowercase_tool_names_and_translated_prose() -> None:
+    assert read_identifiers("Run `ruff` and `pytest`, then open `cli-options.md`.") == {
+        "cli-options.md"
+    }
+    assert read_identifiers("Chạy `kích thước / --chunk-size` và `1.000.000` trang.") == set()
+
+
+def test_a_docs_pair_reports_a_shouted_constant_left_as_prose(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "sync.md").write_text("## 1. Pull\n\nThe argument is `TARGET`.\n", encoding="utf-8")
+    (docs / "sync.vi.md").write_text("## 1. Kéo\n\nĐối số là đích từ xa.\n", encoding="utf-8")
+    problems = check_pair(docs / "sync.md", docs / "sync.vi.md")
+    assert problems and "identifiers differ" in problems[0]
+    assert "TARGET" in problems[0]

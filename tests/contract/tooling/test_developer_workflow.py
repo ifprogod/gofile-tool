@@ -88,3 +88,43 @@ def test_ci_reuses_developer_tasks():
     text = (Path(__file__).resolve().parents[3] / ".github/workflows/ci.yml").read_text()
     for name in (*dev.CHECK_TASKS, "build"):
         assert f"python tools/dev.py {name}" in text
+
+
+def test_required_modules_follow_the_task_and_include_script_gates():
+    assert dev.required_modules("lint") == ("ruff",)
+    assert dev.required_modules("complexity") == ("radon",)
+    assert dev.required_modules("test") == ("pytest", "pytest_cov", "gofile_tool")
+    assert dev.required_modules("check")[:2] == ("ruff", "mypy")
+    assert "radon" in dev.required_modules("check")
+
+
+def test_missing_modules_reports_only_what_this_interpreter_lacks(monkeypatch):
+    importlib = dev.importlib.util
+
+    def find_spec(name, *args, **kwargs):
+        return None if name == "radon" else object()
+
+    monkeypatch.setattr(importlib, "find_spec", find_spec)
+    assert dev.missing_modules("complexity") == ("radon",)
+    assert dev.missing_modules("lint") == ()
+
+
+def test_missing_tooling_fails_fast_with_an_actionable_hint(monkeypatch, capsys):
+    monkeypatch.setattr(dev, "missing_modules", lambda task: ("radon",))
+    started = []
+    monkeypatch.setattr(dev.subprocess, "run", lambda *a, **k: started.append(a))
+
+    assert dev.main(["check"]) == 2
+    printed = capsys.readouterr().err
+    assert "needs modules this interpreter" in printed
+    assert "radon" in printed
+    assert "requirements-dev.txt" in printed
+    assert ".venv/bin/python tools/dev.py check" in printed
+    assert started == []
+
+
+def test_dry_run_does_not_require_the_tooling(monkeypatch, capsys):
+    monkeypatch.setattr(dev, "missing_modules", lambda task: ("radon",))
+    monkeypatch.setattr(dev.subprocess, "run", lambda *a, **k: pytest.fail("must not run"))
+    assert dev.main(["--dry-run", "check"]) == 0
+    assert "+ " in capsys.readouterr().out
