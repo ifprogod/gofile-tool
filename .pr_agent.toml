@@ -39,5 +39,5 @@ fallback_models = [
     "openrouter/google/gemma-4-31b-it:free",             # Google AI Studio
 ]
 custom_model_max_tokens = 131072
-ai_timeout = 120
+ai_timeout = 90
 retry_same_model_on_timeout = false

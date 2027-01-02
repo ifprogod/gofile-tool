@@ -19,8 +19,10 @@ name: PR Agent
 # returns 429 instead of answering. PR #240 burned 18 minutes of retries before a review appeared
 # and PR #241 never got one — the job hit `timeout-minutes` and was cancelled mid-call. So
 # `CONFIG__NUM_RETRIES=0` makes a 429 fall straight through to the next route in
-# `.pr_agent.toml`'s five-route chain, `config.ai_timeout` caps a single call at two minutes, and
-# the job timeout is short enough that a fully congested pool fails visibly instead of hanging.
+# `.pr_agent.toml`'s five-route chain, `config.ai_timeout` caps a single call at 90 seconds, and
+# the job timeout leaves room for the worst case (5 routes x 90 s = 7.5 min + ~1 min of startup)
+# while still failing visibly instead of hanging: the first run after the change answered in 96
+# seconds end to end, with two routes refusing in 0.3 s.
 # `num_retries` cannot live in `.pr_agent.toml`: the action logs "Ignoring host-only key(s)
 # ['num_retries'] in section [config] from repo settings" and drops it.
 #
@@ -63,7 +65,7 @@ jobs:
         github.event.issue.pull_request != null &&
         startsWith(github.event.comment.body, '/'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Skip forks, where `pull_request` withholds the OpenRouter key
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository

@@ -202,8 +202,11 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
   with everyone else, so `CONFIG__NUM_RETRIES=0` (the action rejects `num_retries` in repo settings
   as host-only) now sends a 429 straight to the next route, `.pr_agent.toml` chains five free
   routes served by four different providers, `config.ai_timeout` caps one call at two minutes with
-  `retry_same_model_on_timeout = false`, and the job timeout drops to 12 minutes so a fully
-  congested pool fails visibly instead of hanging.
+  `retry_same_model_on_timeout = false`, and the job timeout drops to 15 minutes — above the
+  7.5-minute worst case of the chain, so a fully congested pool fails visibly instead of hanging.
+  Measured on the first run after the change (PR #242, run 53294927421): two routes refused in
+  0.3 s, the third answered in 24 s, and the review — one review comment plus one inline finding —
+  was published 96 seconds after the job started, against 18 minutes on PR #240 and never on #241.
 
 ### Documentation
 
