@@ -428,7 +428,7 @@ gft doctor --network-only --json --timeout 10
 gft doctor --network-only --network-strict --json --timeout 10
 ```
 
-Lệnh gửi HEAD tới ba host cố định `gofile.io`, `api.gofile.io` và
+Lệnh gửi `HEAD` tới ba host cố định `gofile.io`, `api.gofile.io` và
 `upload.gofile.io` theo cùng chính sách proxy của HTTP transport. Kết quả
 `--network-strict` chỉ kiểm tra kết nối; 403 hoặc 429 vẫn là HTTP response và
 không làm strict mode fail. Dữ liệu chẩn đoán được giữ trong JSON khi có lỗi.
@@ -458,7 +458,7 @@ nhất thiết dùng cùng proxy: với browser hãy cấu hình `GOFILE_PROXY` 
    `GOFILE_PROXY`/`--proxy` là exclusive: API, tải và browser dùng proxy,
    không fallback trực tiếp. Để trở lại tuyến mặc định cần chủ động bỏ cấu hình.
    Browser support cho các loại proxy/xác thực phụ thuộc Chromium/Playwright;
-   test cả browser, không suy ra từ HEAD. `HTTP_PROXY`/`HTTPS_PROXY` không đảm
+   test cả browser, không suy ra từ `HEAD`. `HTTP_PROXY`/`HTTPS_PROXY` không đảm
    bảo tuyến browser trùng với Requests.
 3. **SSH tunnel SOCKS5 tới máy của bạn** (chỉ khi chính sách mạng cho phép):
 
@@ -477,7 +477,7 @@ nhất thiết dùng cùng proxy: với browser hãy cấu hình `GOFILE_PROXY` 
    Nếu firewall không cho kết nối tới proxy/bastion, cần sửa policy hoặc chuyển
    job sang môi trường được phép; không có tùy chọn client nào tự sửa firewall.
 4. **TLS/proxy doanh nghiệp**: nếu nhận TLS error, nhờ admin kiểm tra trust
-   store/CA, HTTPS CONNECT và chính sách kiểm tra TLS cho cả Python lẫn Chromium.
+   store/CA, HTTPS `CONNECT` và chính sách kiểm tra TLS cho cả Python lẫn Chromium.
    Không tắt xác minh TLS. Với proxy bị lỗi, kiểm tra host, port, auth, DNS và
    ACL của proxy; không dùng proxy công cộng không tin cậy vì proxy thấy metadata
    kết nối và có thể nhận credential qua cấu hình không an toàn.
@@ -833,7 +833,7 @@ python tools/dev.py check                                    # toàn bộ qualit
 ```
 
 - Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.730` test
-  trong `345` module test** (`3.737` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
+  trong `345` module test** (`3.747` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
   tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
   checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
   module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.
@@ -851,7 +851,8 @@ python tools/dev.py check                                    # toàn bộ qualit
   tầng. Mọi cặp phải có cùng chuỗi cấp tiêu đề và cùng số khối code, số hàng bảng và số mục danh
   sách. Sau đó từng mục `##` được so riêng — số `###`/`####`, số khối, số liệu, **thứ tự** tiêu đề,
   khối code, bảng và danh sách trong mục, cùng những định danh mà mỗi bên đánh dấu là code (`--flag`,
-  hằng `SCREAMING_CASE`, khoá có dấu chấm, tên file, lệnh một từ) — ghép theo số mục khi cả hai file
+  hằng `SCREAMING_CASE`, từ viết hoa toàn bộ như `HEAD` hay `TARGET`, khoá có dấu chấm, tên file,
+  lệnh một từ) — ghép theo số mục khi cả hai file
   đánh số, ghép theo vị trí khi không đánh số, nên một con số cũ không thể nấp bằng cách trôi từ mục
   này sang mục khác, một cái bảng bị đảo chỗ không thể lọt qua chỉ vì số dòng bằng nhau, và một bên
   không thể render `--lang` thành code trong khi bên kia để nguyên văn. Cặp `README.md`/`README.vi.md` giữ thêm một hợp đồng:
@@ -882,7 +883,7 @@ nhận artifact build local tin cậy và không ghi đè output đã tồn tạ
 Long description PyPI được **biên soạn riêng trong docs/PYPI_OVERVIEW.md** (`tools/quality/build_pypi_description.py`,
 CI check tính đồng bộ). Quy trình phát hành (tóm tắt):
 
-1. Version chưa từng upload (PEP 440); CHANGELOG cập nhật đầy đủ.
+1. Version chưa từng upload (PEP 440); `CHANGELOG` cập nhật đầy đủ.
 2. `pytest` + coverage 100% + ruff + `twine check` + clean-install wheel trong venv mới.
 3. Artefact không chứa token/journal/cache dữ liệu thử.
 4. Tạo GitHub Release cho tag `vX.Y.Z`: workflow `Release` (`.github/workflows/release.yml`)

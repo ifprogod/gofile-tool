@@ -1,5 +1,7 @@
 """Documentation checks do not execute shell snippets or contact providers."""
 
+import subprocess
+
 from tools.quality.check_docs import check
 
 
@@ -170,8 +172,21 @@ def test_vi_help_translation_must_keep_flags_and_numbers(tmp_path):
         '{"help": {"allow --export-token (0600 kept)": "cho phép ghi đè"}}', encoding="utf-8"
     )
     (problem,) = scan.scan_catalogue(catalogue)
-    assert "lost flags=['--export-token']" in problem
-    assert "lost numbers=['0600']" in problem
+    assert "flags lost=['--export-token'] added=[]" in problem
+    assert "numbers lost=['0600'] added=[]" in problem
+
+
+def test_vi_help_translation_may_not_add_a_flag_or_a_number(tmp_path):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    catalogue = tmp_path / "cli_help_vi.json"
+    catalogue.write_text(
+        '{"help": {"local scan takes no target": "quét cục bộ có --offline sau 30 giây"}}',
+        encoding="utf-8",
+    )
+    (problem,) = scan.scan_catalogue(catalogue)
+    assert "flags lost=[] added=['--offline']" in problem
+    assert "numbers lost=[] added=['30']" in problem
 
 
 def test_vi_help_translation_accepts_locale_grouping(tmp_path):
@@ -189,3 +204,25 @@ def test_repository_help_translations_keep_every_flag_and_number():
     from tools.quality import scan_vi_cli_reference as scan
 
     assert scan.scan_catalogue() == []
+
+
+def test_the_markdown_file_count_is_derived_not_hardcoded():
+    from tools.quality import check_site_stats as gate
+
+    counted = subprocess.run(
+        ["git", "ls-files", "*.md"], cwd=gate.ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert gate.markdown_files() == len(counted)
+    assert gate.expected_claims()["markdown"] == (len(counted),)
+
+
+def test_a_prose_sentence_that_quotes_the_wrong_markdown_count_is_reported(tmp_path, monkeypatch):
+    from tools.quality import check_site_stats as gate
+
+    measured = gate.markdown_files()
+    page = tmp_path / "verification.md"
+    page.write_text("`999` Markdown files are scanned.\n", encoding="utf-8")
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    issues = gate.check_prose(page, {"markdown": (measured,)})
+    assert issues and "quotes 999" in issues[0]
+    assert f"measured {measured}" in issues[0]
