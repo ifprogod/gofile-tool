@@ -1,0 +1,52 @@
+name: PR Agent
+# A reviewer on every pull request, plus the `/review`, `/describe`, `/improve` and `/ask` commands
+# in a pull request comment. It runs on `pull_request_target`, not on `pull_request`, because
+# contributions here arrive from forks and a fork pull request receives no repository secrets under
+# `pull_request` — the review would fail with an authentication error instead of a comment. The
+# elevated event is safe in this shape: the workflow file always comes from the default branch,
+# PR-Agent reads the diff through the GitHub API, and nothing here checks out, installs, builds or
+# executes the pull request's code.
+#
+# Cost and quota: the model is a free OpenRouter route (`.pr_agent.toml`), so the automatic review
+# stays on `opened`, `reopened` and `ready_for_review`. A push to a branch already under review
+# does not re-run the model; ask for it in a comment (`/review`) when the push deserves one. Free
+# routes are rate limited, so `fallback_models` in `.pr_agent.toml` lists two more.
+#
+# Trigger: `pull_request_target` (opened, reopened, ready_for_review) reviews a new pull request;
+# `issue_comment` (created) answers a command typed in a pull request comment, and only on a pull
+# request — an issue comment is ignored by the job condition below.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr_agent_job:
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (github.event_name == 'pull_request_target' || github.event.issue.pull_request)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Review the pull request or run the requested command
+        # Pinned to a full commit, like every other action here: `v0.51.0` = e34269a.
+        uses: the-pr-agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # `.pr_agent.toml` names the OpenRouter routes; this is the key they authenticate with.
+          # The double underscore is PR-Agent's env form of `[openrouter] key`.
+          OPENROUTER__KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "true"
+          github_action_config.auto_improve: "false"
+          github_action_config.pr_actions: '["opened", "reopened", "ready_for_review"]'

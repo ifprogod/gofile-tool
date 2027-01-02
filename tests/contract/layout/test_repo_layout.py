@@ -12,6 +12,7 @@ ROOT_FILES = (
     ".gitattributes",
     ".gitignore",
     ".mailmap",
+    ".pr_agent.toml",
     "CHANGELOG.md",
     "CITATION.cff",
     "CODE_OF_CONDUCT.md",

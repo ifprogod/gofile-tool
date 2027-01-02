@@ -1,0 +1,20 @@
+# PR-Agent settings for this repository (`.github/workflows/pr-agent.yml` reads this file).
+#
+# The model is a **free** OpenRouter route, so the reviewer costs nothing and the free tier's rate
+# limits decide when a review arrives: a rejected call is retried on the same model (`num_retries`)
+# and then on the next entry of `fallback_models`. All three routes below are free and support
+# tools + structured outputs, which PR-Agent needs for `/review`, `/describe` and `/improve`.
+#
+# `custom_model_max_tokens` is mandatory here: PR-Agent keeps a token-limit table for the models it
+# knows, and a `:free` route of a recent model is not in it. Without this line every request fails
+# with a MAX_TOKENS error before the model is even called. The value is the model's input budget,
+# deliberately below the route's 1M context so a giant PR is truncated instead of rejected.
+#
+# To swap a model, take an id from https://openrouter.ai/models?max_price=0 (filter: free) and
+# prefix it with `openrouter/`. Keep `fallback_models` different from `model`: repeating the primary
+# model only retries it, which the loop above already does.
+[config]
+model = "openrouter/z-ai/glm-5.3:free"
+fallback_models = ["openrouter/particle-ai/particle-1:free", "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"]
+custom_model_max_tokens = 131072
+num_retries = 2
