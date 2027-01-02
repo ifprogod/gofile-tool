@@ -13,6 +13,16 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **Pull requests are reviewed by an agent, on a free model:** `.github/workflows/pr-agent.yml`
+  runs [PR-Agent](https://github.com/the-pr-agent/pr-agent) (`v0.51.0`) on `pull_request_target` so
+  fork pull requests are covered too, plus `/review`, `/describe`, `/improve` and `/ask` in a pull
+  request comment. It never checks out or executes the pull request's code: the workflow file comes
+  from the default branch and PR-Agent reads the diff through the GitHub API. `.pr_agent.toml` names
+  a free OpenRouter route (`z-ai/glm-5.3:free`) with two free fallbacks and sets
+  `custom_model_max_tokens`, without which every `:free` route fails with a MAX_TOKENS error before
+  the model is called. Automatic review is limited to `opened`/`reopened`/`ready_for_review` so the
+  free tier's rate limit is not spent on every push. The repository needs one secret:
+  `OPENROUTER_API_KEY`.
 - **A word shouted in full caps is an identifier too:** the per-section identifier comparison in
   `check_doc_parity.py` now also collects spans that are entirely `SCREAMING_CASE` without an
   underscore, because `HEAD`, `CONNECT`, `CHANGELOG` and the `TARGET` placeholder render as code
