@@ -14,14 +14,22 @@ never reshape:
   changes the last count.
 * **Sections.** Each ``##`` section is compared on its own: the same
   ``###``/``####`` count, the same code-block, table-row and list-item counts,
-  the same numeric claims, and — because a page is read in order — the same
-  sequence of code blocks and tables inside it. Numbered files are matched by
+  the same numeric claims, the same sequence of blocks — headings, code blocks,
+  tables and lists, with runs collapsed and prose ignored — and the same
+  identifiers marked up as code. Numbered files are matched by
   their section number, and a file without numbers by position, so a section
   that exists in one language and not the other is caught either way. A figure
   that drifts out of section 20 into section 21 is a problem even when the
   file-level figure sets still agree.
 * **Numbers.** Whatever sits before the first ``##`` heading is compared as a
   whole; a page with no headings at all is compared as a whole throughout.
+
+**Identifiers.** A section must mark up the same things as code: a ``--flag``, a
+``SCREAMING_CASE`` constant, a dotted key such as ``error.code``, a file name, or
+a single-word command such as ``gft dedup``. Prose and example sentences are out
+of scope — a translation may rephrase a sentence, but not a flag, and an
+identifier that renders as code on one page and as plain text on the other is a
+difference the reader sees.
 
 The README pair additionally checks its table of contents: every numbered
 section must be listed, with an anchor that matches the heading slug, so a
@@ -131,6 +139,39 @@ def read_commands(text: str) -> set[str]:
     return commands
 
 
+_SPAN = re.compile(r"`([^`\n]+)`")
+_FLAG_SPAN = re.compile(r"--?[A-Za-z0-9][\w-]*")
+_CONSTANT_SPAN = re.compile(r"[A-Z][A-Z0-9]*_[A-Z0-9_]+")
+_KEY_SPAN = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+")
+_FILE_SPAN = re.compile(
+    r"[a-z0-9_.-]+\.(?:md|json|toml|py|sh|txt|csv|log|sqlite3?|gftenc\d*|gftseg|part)"
+)
+_COMMAND_SPAN = re.compile(r"gft [a-z][a-z0-9-]*")
+
+
+def read_identifiers(line: str) -> set[str]:
+    """Return the identifiers a line marks up as code.
+
+    Only spans that name something concrete count — a flag, a single-word command,
+    a ``SCREAMING_CASE`` constant, a dotted key or a file name. Translated prose and
+    example sentences stay out of scope, so the comparison stays about facts.
+    """
+    found: set[str] = set()
+    for raw in _SPAN.findall(line):
+        token = raw.strip()
+        if not 2 <= len(token) <= 80:
+            continue
+        if (
+            _FLAG_SPAN.fullmatch(token)
+            or _CONSTANT_SPAN.fullmatch(token)
+            or _KEY_SPAN.fullmatch(token)
+            or _FILE_SPAN.fullmatch(token)
+            or _COMMAND_SPAN.fullmatch(token)
+        ):
+            found.add(token)
+    return found
+
+
 @dataclass(frozen=True)
 class Skeleton:
     """Whole-file shape of one document: what a translation may not change."""
@@ -206,28 +247,43 @@ class Section:
     table_rows: int = 0
     bullets: int = 0
     claims: set[str] = field(default_factory=set)
-    #: Sequence of the section's downloadable artefacts, in reading order. A row
-    #: of a table extends the table it belongs to instead of starting a new one.
-    artefacts: list[str] = field(default_factory=list)
+    #: Sequence of the section's structural blocks in reading order — headings, code
+    #: blocks, tables and lists, with runs of the same kind collapsed. Prose is left
+    #: out: where a paragraph breaks a list is a translation choice, the order of the
+    #: blocks around it is not. A row of a table extends the table it belongs to.
+    order: list[str] = field(default_factory=list)
+    #: Code spans that name something the product has: a flag, a command, an
+    #: environment variable, a dotted key or a file name. A translation may translate
+    #: prose; it must still mark up the same identifiers, or the two pages tell a
+    #: reader that different things exist.
+    identifiers: set[str] = field(default_factory=set)
+
+    def _mark(self, kind: str) -> None:
+        """Append a block kind unless it extends the block already recorded."""
+        if not self.order or self.order[-1] != kind:
+            self.order.append(kind)
 
     def close_fence(self) -> None:
         """Record a fenced code block that just ended."""
         self.fences += 1
-        self.artefacts.append("code")
+        self._mark("code")
 
     def consume(self, line: str) -> None:
         """Count one body line: headings, tables, list items and numeric claims."""
         if line.startswith("#### "):
             self.h4 += 1
+            self._mark("h4")
         elif line.startswith("### "):
             self.h3 += 1
+            self._mark("h3")
         elif line.startswith("|") and not _TABLE_SEPARATOR.match(line):
             self.table_rows += 1
-            if not self.artefacts or self.artefacts[-1] != "table":
-                self.artefacts.append("table")
+            self._mark("table")
         elif _BULLET.match(line):
             self.bullets += 1
+            self._mark("list")
         self.claims.update(normalize_claim(token) for token in _NUMBER.findall(line))
+        self.identifiers.update(read_identifiers(line))
 
 
 def _numbered_heading(line: str) -> tuple[int, str] | None:
@@ -310,6 +366,18 @@ def compare_claims(name: str, english: set[str], vietnamese: set[str]) -> list[s
     ]
 
 
+def compare_identifiers(name: str, english: set[str], vietnamese: set[str]) -> list[str]:
+    """Return one problem when the two sections mark up different identifiers."""
+    only_english = sorted(english - vietnamese)
+    only_vietnamese = sorted(vietnamese - english)
+    if not only_english and not only_vietnamese:
+        return []
+    return [
+        f"{name}: identifiers differ (only in the English file={only_english}, "
+        f"only in the Vietnamese file={only_vietnamese})"
+    ]
+
+
 def compare_commands(name: str, english: str, vietnamese: str) -> list[str]:
     """Return one problem when the two files do not run the same examples."""
     only_english = sorted(read_commands(english) - read_commands(vietnamese))
@@ -346,9 +414,9 @@ def compare_preamble(name: str, text: str, sections: Sequence[Section]) -> list[
     return problems
 
 
-def read_artefacts(section: Section) -> str:
-    """Return the section's code-block and table sequence as one string."""
-    return "→".join(section.artefacts)
+def read_order(section: Section) -> str:
+    """Return the section's block sequence as one string."""
+    return "→".join(section.order)
 
 
 def compare_sections(
@@ -378,11 +446,12 @@ def compare_sections(
                 problems.append(
                     f"{number}: {name} differs (English={left_value}, Vietnamese={right_value})"
                 )
-        if left.artefacts != right.artefacts:
+        if left.order != right.order:
             problems.append(
                 f"{number}: block order differs "
-                f"(English='{read_artefacts(left)}', Vietnamese='{read_artefacts(right)}')"
+                f"(English='{read_order(left)}', Vietnamese='{read_order(right)}')"
             )
+        problems.extend(compare_identifiers(number, left.identifiers, right.identifiers))
         problems.extend(compare_claims(number, left.claims, right.claims))
     return problems
 

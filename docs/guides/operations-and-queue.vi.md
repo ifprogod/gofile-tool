@@ -131,7 +131,7 @@ gft queue run JOB_ID --queue-dir ./queue --token-file ./owner.token --auth-mode 
 - Output là envelope v1 (`--json`, hoặc khi stdout không phải terminal): payload của action nằm ở
   `data.result`, kèm `data.action` và `data.queue_schema_version: 1`. Trên terminal không có
   `--json`, lệnh in bảng job cho `list` và các dòng key/value cho action khác.
-  Lệnh không nhận `--json`, `--format` hay cờ trình bày.
+  Lệnh không nhận `--format`, `--lang` hay cờ trình bày.
 - Exit code theo bản đồ dùng chung (`2` input không hợp lệ, `3` auth/không tìm thấy, `5` partial
   failure, …). `OSError` hệ thống file thành `FILESYSTEM_ERROR` với exit `6`. Action sai là
   `INVALID_INPUT` với exit `2`.

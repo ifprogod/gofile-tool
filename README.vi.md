@@ -833,7 +833,7 @@ python tools/dev.py check                                    # toàn bộ qualit
 ```
 
 - Bộ test offline không cần token và không cần mạng. Trên dòng hiện tại, suite gom **`3.730` test
-  trong `345` module test** (`3.725` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
+  trong `345` module test** (`3.737` đạt, `5` bỏ qua vì thiếu `git-lfs` và smoke tương tác `curl`
   tùy chọn) trên Python 3.13/Linux, với độ phủ statement+branch **`100` phần trăm**. Các
   checkout cũ giữ số đo riêng và không được trộn: baseline `0.2.4` gom `3.095` test trong `318`
   module ở commit `9971cb6`, còn tag `v0.2.4` (`8cfc719`) gom `2.612` test trong `292` module.
@@ -849,10 +849,12 @@ python tools/dev.py check                                    # toàn bộ qualit
   Docker runtime và soak dài cần được kiểm tra riêng trước khi triển khai.
 - `tools/quality/check_doc_parity.py` chạy trong task `docs` và so khớp cả `38` cặp tài liệu ở ba
   tầng. Mọi cặp phải có cùng chuỗi cấp tiêu đề và cùng số khối code, số hàng bảng và số mục danh
-  sách. Sau đó từng mục `##` được so riêng — số `###`/`####`, số khối, số liệu và **thứ tự** khối code
-  cùng bảng trong mục — ghép theo số mục khi cả hai file đánh số, ghép theo vị trí khi không đánh số,
-  nên một con số cũ không thể nấp bằng cách trôi từ mục này sang mục khác và một cái bảng bị đảo chỗ
-  không thể lọt qua chỉ vì số dòng bằng nhau. Cặp `README.md`/`README.vi.md` giữ thêm một hợp đồng:
+  sách. Sau đó từng mục `##` được so riêng — số `###`/`####`, số khối, số liệu, **thứ tự** tiêu đề,
+  khối code, bảng và danh sách trong mục, cùng những định danh mà mỗi bên đánh dấu là code (`--flag`,
+  hằng `SCREAMING_CASE`, khoá có dấu chấm, tên file, lệnh một từ) — ghép theo số mục khi cả hai file
+  đánh số, ghép theo vị trí khi không đánh số, nên một con số cũ không thể nấp bằng cách trôi từ mục
+  này sang mục khác, một cái bảng bị đảo chỗ không thể lọt qua chỉ vì số dòng bằng nhau, và một bên
+  không thể render `--lang` thành code trong khi bên kia để nguyên văn. Cặp `README.md`/`README.vi.md` giữ thêm một hợp đồng:
   mục lục phải liệt kê đủ mọi mục với anchor khớp slug tiêu đề. Cả hai phạm vi đều yêu cầu mọi lệnh `gft` trong ví dụ phải có ở cả hai file: phần
   comment được dịch, còn câu lệnh thì không. Chỉ khác biệt về phân nhóm chữ số theo locale (`10,000` với `10.000`), dấu thập phân (`2.0` với
   `2,0`) và cách viết đơn vị (`7200s` với `7200 s`) được coi là tương đương.
@@ -969,7 +971,7 @@ gft help download
 Bảng Rich mặc định giới hạn 50 hàng (tùy chỉnh `--rows 1..100000`, `--width 40..1000`) để terminal không bị ngập khi tải/list nhiều file;
 footer báo số hàng đang hiển thị. Đây chỉ là giới hạn trình bày, không bỏ kết quả khỏi
 JSON hoặc bỏ file khỏi tác vụ. Tên file hiển thị như text, không thực thi Rich markup.
-`--no-color` và NO_COLOR tắt màu; JSON không có spinner hoặc banner chen vào.
+`--no-color` và `NO_COLOR` tắt màu; JSON không có spinner hoặc banner chen vào.
 
 ### Hiểu đúng tiến độ và tốc độ
 

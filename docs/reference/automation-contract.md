@@ -69,8 +69,8 @@ Every event is one JSON object on its own stdout line, carries `"schema_version"
   `item_done` with `event`, `command`, and `kind`.
 - Events are written line by line and flushed; the envelope is still printed once, at the end, so
   a consumer can pipe stdout into `jq -c` and keep the last line as the summary.
-- The flag is an option, not a global switch: every command that streams advertises it in `gft help
-  COMMAND`, and any other command rejects it as `INVALID_INPUT` (`Option(s) not used by 'gft
+- The flag is an option, not a global switch: every command that streams advertises it in
+  `gft help COMMAND`, and any other command rejects it as `INVALID_INPUT` (`Option(s) not used by 'gft
   version': --stream-json`) instead of silently ignoring it. `download` is the notable non-streaming
   transfer: its per-file progress reaches only the Rich progress bar, so automation reads
   `data.files` from the envelope instead of waiting for `file_done`.

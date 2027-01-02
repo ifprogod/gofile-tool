@@ -22,7 +22,7 @@ schedule**: the order may change and some items may be dropped. Every proposal i
 - MCP SDK moves from 2.3.x to 2.4.x after a Python-floor review and local regression runs.
 - MCP publishes the `GofileToolMCPResultV1` output schema for the `ok/data` or `ok/error` envelope; the `data` payload remains tool-specific.
 - MCP read-only tools carry `readOnlyHint`, `destructiveHint=false`, and `idempotentHint=true` annotations. These are advisory hints, not replacements for startup grants/scopes. Upload/download are not labeled idempotent.
-- CLI/MCP version commands have a fast path; startup measurements are local observations, not a benchmark commitment.
+- CLI/MCP have a `--version` fast path; startup measurements are local observations, not a benchmark commitment.
 - Changes in `0.2.5` are not part of `0.2.4`; check tag `v0.2.5` and its artifacts to confirm what shipped.
 
 ### Shipped in `0.2.6` (2026-12-25)

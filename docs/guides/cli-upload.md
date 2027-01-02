@@ -88,7 +88,7 @@ For a batch-level spot check, `upload --verify-sample 5` re-downloads a determin
 | Stale-tree guard | `upload --dry-run --sign-plan` → later `upload --plan-token TOKEN` re-plans and refuses a changed tree before any network call |
 | Duplicate sends | `--idempotency-key KEY` (or bare `--idempotency-key` for an auto key) replays the stored result on retry instead of uploading twice |
 | Progress for agents | `--stream-json` prints `upload_start`/`file_done`/`upload_done` JSON Lines before the final envelope (still the last stdout line) |
-| Offline checks | `gft plan`-style validation lives in `upload --dry-run`; `gft verify` runs with no network |
+| Offline checks | Planning and validation are offline: `upload --dry-run` computes the plan without network, `gft verify` compares against a local hash |
 
 ## 7. Safely replacing a same-name file (`--replace`)
 

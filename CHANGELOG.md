@@ -13,6 +13,36 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ### Added
 
+- **A section must mark up the same identifiers in both languages:** `check_doc_parity.py` now
+  collects, per section, every code span that names something the product has — a `--flag`, a
+  `SCREAMING_CASE` constant, a dotted key (`error.code`), a file name, or a single-word command
+  (`gft dedup`) — and fails when the English and the Vietnamese section disagree. Prose and example
+  sentences stay out of scope, so a translated sentence is fine but a translated flag, or an
+  identifier that renders as code on one page and as plain text on the other, is not. Eleven
+  sections were aligned: `README.vi.md` left `NO_COLOR` in plain text, `docs/ROADMAP.md` did not
+  name the `--version` fast path the Vietnamese page names, `docs/blog/automating-gofile-uploads.md`
+  said "a dry run" where the Vietnamese page shows `--dry-run`, `docs/development/verification.md`
+  wrote `--flags` against `--flag`, `docs/guides/cli-workflows.md` named `--export-token` only inside
+  a longer span, `docs/guides/operations-and-queue.vi.md` listed the rejected flags without
+  `--lang`, and `docs/reference/automation-contract.md` broke an inline `gft help COMMAND` span
+  across a line break. The check also caught a **command that does not exist**:
+  `docs/guides/cli-upload.md` recommended "`gft plan`-style validation", and `gft plan` is rejected
+  by the parser; the row now says that `upload --dry-run` plans offline and `gft verify` compares
+  against a local hash.
+- **The block order rule now includes headings and lists:** the per-section order comparison used to
+  look at code blocks and tables only, so a section could move a list below the sample it explains
+  without failing. It now records `h3`, `h4`, `list`, `code` and `table` marks in reading order, with
+  runs collapsed and prose ignored — where a paragraph breaks a list is a translation choice, the
+  order of the blocks around it is not. All `38` pairs already satisfied it.
+- **Every translated runtime message must state the same flags and the same numbers:**
+  `check_i18n_coverage.py` now compares each entry of `CATALOG`, `TEMPLATES` and `MOUNT_MESSAGES`
+  with its English key and fails when the `--flag` set or the number set differs **in either
+  direction** — a message that drops `--token-file`, or invents a limit the English does not state,
+  describes something the user cannot run. Numbers are compared after locale normalisation, so
+  `10,000` and `10.000` agree. Two of the `935` entries disagreed and are fixed:
+  "Chia cho 0 trong GF(2^8)" wrote a digit where the English says "zero", and the Vietnamese
+  `doctor --local` message named the flag while the English message said only "Local doctor", so
+  the English message now names `--local` too.
 - **Every section of every pair is now compared on its own:** `check_doc_parity.py` cuts a page
   without numbered headings into `##` sections by position (the numbered ones were already matched
   by number) and compares each section's `###`/`####` count, code-block, table-row and list-item

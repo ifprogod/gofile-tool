@@ -8,6 +8,12 @@ The messages split into two kinds:
 - **templated** — an f-string, ``%`` pattern, or ``.format`` call, matched back onto the `TEMPLATES`
   catalog by the placeholder-aware rules in `gofile_tool.i18n.render_template`.
 
+A translation also has to keep the **facts** of the sentence: every ``--flag`` it names and every
+number it states. ``fidelity`` compares each catalog entry with its English key and fails when the
+two sets differ in either direction, because a message that silently drops ``--token-file`` — or
+invents a limit the English does not state — describes something the user cannot run. Numbers are
+compared after locale normalisation, so ``10,000`` and ``10.000`` agree.
+
 Coverage is the share of each kind that has a Vietnamese rendering. `BASELINE` records the measured
 floor: the gate fails when coverage drops below it, so a new English message cannot land without a
 translation unless the baseline is lowered in the same commit and the change is deliberate.
@@ -32,6 +38,11 @@ RUNTIME = ROOT / "src" / "gofile_tool"
 BASELINE: dict[str, float] = {"static": 1.0, "templated": 1.0}
 
 _CODE = re.compile(r"^[A-Z][A-Z0-9_]{3,}$")
+_FLAG = re.compile(r"--[a-z0-9][a-z0-9-]*")
+#: ``10,000``, ``2.0`` and ``1..32`` (a range, counted as the two ends) all tokenise safely.
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_DECIMAL = re.compile(r"(?<=\d)[.,](?=\d{1,2}(?!\d))")
+_GROUP = re.compile(r"(?<=\d)[.,](?=\d{3}(?!\d))")
 
 
 def _literal(node: ast.AST) -> tuple[str, bool] | None:
@@ -94,6 +105,50 @@ def collect() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     return static, templated
 
 
+def normalize_number(token: str) -> str:
+    """Return a number without its locale grouping or decimal separator."""
+    return _GROUP.sub("", _DECIMAL.sub(".", token))
+
+
+def fidelity() -> list[str]:
+    """Return one problem per translation whose flags or numbers differ from the English.
+
+    The comparison is symmetric: a translation may neither drop a fact nor introduce one
+    the English sentence does not state, because both directions tell the reader that the
+    command behaves differently from the other language.
+    """
+    sys.path.insert(0, str(ROOT / "src"))
+    from gofile_tool.i18n.catalog import CATALOG, MOUNT_MESSAGES, TEMPLATES
+
+    problems: list[str] = []
+    for name, entries in (
+        ("CATALOG", CATALOG),
+        ("TEMPLATES", TEMPLATES),
+        ("MOUNT_MESSAGES", MOUNT_MESSAGES),
+    ):
+        for english, vietnamese in entries.items():
+            problems.extend(_fidelity_problem(name, english, vietnamese))
+    return problems
+
+
+def _fidelity_problem(name: str, english: str, vietnamese: str) -> list[str]:
+    """Return the flag and number differences of one catalog entry, if any."""
+    english_flags, vietnamese_flags = set(_FLAG.findall(english)), set(_FLAG.findall(vietnamese))
+    english_numbers = {normalize_number(token) for token in _NUMBER.findall(english)}
+    vietnamese_numbers = {normalize_number(token) for token in _NUMBER.findall(vietnamese)}
+    lost_flags = sorted(english_flags - vietnamese_flags)
+    extra_flags = sorted(vietnamese_flags - english_flags)
+    lost_numbers = sorted(english_numbers - vietnamese_numbers)
+    extra_numbers = sorted(vietnamese_numbers - english_numbers)
+    if not (lost_flags or extra_flags or lost_numbers or extra_numbers):
+        return []
+    return [
+        f"{name}: {english!r} -> {vietnamese!r} "
+        f"(flags lost={lost_flags} added={extra_flags}, "
+        f"numbers lost={lost_numbers} added={extra_numbers})"
+    ]
+
+
 def measure() -> dict[str, Any]:
     """Return the coverage of both message kinds plus the untranslated entries."""
     sys.path.insert(0, str(ROOT / "src"))
@@ -101,6 +156,7 @@ def measure() -> dict[str, Any]:
     from gofile_tool.i18n.catalog import CATALOG, TEMPLATES
 
     static, templated = collect()
+    divergent = fidelity()
     missing_static = sorted(text for text in static if text not in CATALOG)
     missing_templated = sorted(text for text in templated if render_template(text) is None)
 
@@ -120,12 +176,14 @@ def measure() -> dict[str, Any]:
             "coverage": ratio(len(templated), len(missing_templated)),
             "missing": missing_templated,
         },
+        "fidelity": {"divergent": divergent},
         "catalog_entries": len(CATALOG),
         "template_entries": len(TEMPLATES),
         "baseline": BASELINE,
         "scope": (
             "message literals passed to an error constructor `<Name>Error(CODE, message)` under "
-            "src/gofile_tool; static messages need a CATALOG entry, templated ones a TEMPLATES match"
+            "src/gofile_tool; static messages need a CATALOG entry, templated ones a TEMPLATES match; "
+            "every translation must state the same --flags and the same numbers as its English source"
         ),
     }
 
@@ -153,6 +211,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"{kind} coverage {coverage:.2%} is below the ratchet {floor:.2%} "
                 f"({report[kind]['total'] - report[kind]['translated']} untranslated)"
             )
+    if report["fidelity"]["divergent"]:
+        problems.append(
+            f"{len(report['fidelity']['divergent'])} Vietnamese messages state a different set of "
+            "flags or numbers than their English source"
+        )
     if args.list_missing:
         for kind in ("static", "templated"):
             print(f"# {kind}: {report[kind]['total'] - report[kind]['translated']} untranslated")
