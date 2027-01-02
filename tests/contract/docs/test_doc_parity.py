@@ -20,6 +20,7 @@ from tools.quality.check_doc_parity import (
     normalize_claim,
     read_claims,
     read_commands,
+    read_plain_sections,
     read_preamble_claims,
     read_sections,
     read_skeleton,
@@ -162,6 +163,32 @@ def test_a_section_that_drops_its_list_items_is_reported() -> None:
     assert compare_sections(english, vietnamese) == [
         "§1: list-item count differs (English=2, Vietnamese=1)"
     ]
+
+
+def test_plain_sections_are_numbered_by_position() -> None:
+    sections = read_plain_sections("# Title\n## Guides\n- one\n## Reference\n| a | b |\n")
+    assert [section.number for section in sections] == [1, 2]
+    assert [section.title for section in sections] == ["Guides", "Reference"]
+    assert [section.bullets for section in sections] == [1, 0]
+
+
+def test_block_order_difference_is_reported() -> None:
+    english = read_plain_sections("## Setup\n```bash\ngft version\n```\n| a | b |\n")
+    vietnamese = read_plain_sections("## Cài đặt\n| a | b |\n```bash\ngft version\n```\n")
+    assert compare_sections(english, vietnamese, label="## ") == [
+        "## 1: block order differs (English='code→table', Vietnamese='table→code')"
+    ]
+
+
+def test_unnumbered_pair_reports_a_missing_section(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "limits.md").write_text("# Limits\n\n## Quotas\n\n`100 GB`.\n", encoding="utf-8")
+    (docs / "limits.vi.md").write_text(
+        "# Giới hạn\n\n## Hạn mức\n\n`100 GB`.\n\n## Extra\n\n`5`.\n", encoding="utf-8"
+    )
+    problems = check_pair(docs / "limits.md", docs / "limits.vi.md")
+    assert any("section numbering differs" in problem for problem in problems)
 
 
 def test_preamble_claims_stop_at_the_first_numbered_section() -> None:

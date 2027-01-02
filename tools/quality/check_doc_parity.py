@@ -12,13 +12,16 @@ never reshape:
   the same number of list items. A section that exists in one language and not
   the other changes that sequence, and prose that was turned into a bulleted list
   changes the last count.
-* **Sections.** When both files number their ``##`` sections, the numbers must
-  match in the same order, and each section must carry the same ``###``/``####``
-  count, the same code-block, table-row and list-item counts, and the same
-  numeric claims. A figure that drifts out of section 20 into section 21 is a
-  problem even when the file-level figure sets still agree.
-* **Numbers.** Whatever sits before the first numbered section is compared as a
-  whole; a page without numbered sections is compared as a whole throughout.
+* **Sections.** Each ``##`` section is compared on its own: the same
+  ``###``/``####`` count, the same code-block, table-row and list-item counts,
+  the same numeric claims, and — because a page is read in order — the same
+  sequence of code blocks and tables inside it. Numbered files are matched by
+  their section number, and a file without numbers by position, so a section
+  that exists in one language and not the other is caught either way. A figure
+  that drifts out of section 20 into section 21 is a problem even when the
+  file-level figure sets still agree.
+* **Numbers.** Whatever sits before the first ``##`` heading is compared as a
+  whole; a page with no headings at all is compared as a whole throughout.
 
 The README pair additionally checks its table of contents: every numbered
 section must be listed, with an anchor that matches the heading slug, so a
@@ -49,8 +52,9 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from itertools import count
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,7 +111,7 @@ def read_preamble_claims(text: str) -> set[str]:
         if _FENCE.match(line):
             in_fence = not in_fence
             continue
-        if not in_fence and _SECTION.match(line):
+        if not in_fence and line.startswith("## "):
             break
         preamble.append("" if in_fence else line)
     return read_claims("\n".join(preamble))
@@ -202,10 +206,55 @@ class Section:
     table_rows: int = 0
     bullets: int = 0
     claims: set[str] = field(default_factory=set)
+    #: Sequence of the section's downloadable artefacts, in reading order. A row
+    #: of a table extends the table it belongs to instead of starting a new one.
+    artefacts: list[str] = field(default_factory=list)
+
+    def close_fence(self) -> None:
+        """Record a fenced code block that just ended."""
+        self.fences += 1
+        self.artefacts.append("code")
+
+    def consume(self, line: str) -> None:
+        """Count one body line: headings, tables, list items and numeric claims."""
+        if line.startswith("#### "):
+            self.h4 += 1
+        elif line.startswith("### "):
+            self.h3 += 1
+        elif line.startswith("|") and not _TABLE_SEPARATOR.match(line):
+            self.table_rows += 1
+            if not self.artefacts or self.artefacts[-1] != "table":
+                self.artefacts.append("table")
+        elif _BULLET.match(line):
+            self.bullets += 1
+        self.claims.update(normalize_claim(token) for token in _NUMBER.findall(line))
+
+
+def _numbered_heading(line: str) -> tuple[int, str] | None:
+    """Return ``(number, title)`` for a ``## 12. Title`` heading."""
+    match = _SECTION.match(line)
+    return (int(match.group(1)), match.group(2)) if match else None
 
 
 def read_sections(text: str) -> list[Section]:
-    """Split Markdown into numbered sections, ignoring fenced content."""
+    """Split Markdown into numbered ``## 12. Title`` sections."""
+    return _read_sections(text, _numbered_heading)
+
+
+def read_plain_sections(text: str) -> list[Section]:
+    """Split Markdown into ``##`` sections numbered by their position."""
+    position = count(1)
+
+    def ordinal_heading(line: str) -> tuple[int, str] | None:
+        if not line.startswith("## "):
+            return None
+        return (next(position), line[3:].strip())
+
+    return _read_sections(text, ordinal_heading)
+
+
+def _read_sections(text: str, heading: Callable[[str], tuple[int, str] | None]) -> list[Section]:
+    """Walk Markdown once, folding every body line into the section it belongs to."""
     sections: list[Section] = []
     current: Section | None = None
     in_fence = False
@@ -214,27 +263,18 @@ def read_sections(text: str) -> list[Section]:
         if _FENCE.match(line):
             in_fence = not in_fence
             if not in_fence and current is not None:
-                current.fences += 1
+                current.close_fence()
             continue
         if in_fence:
             continue
-        match = _SECTION.match(line)
-        if match:
-            current = Section(number=int(match.group(1)), title=match.group(2))
+        found = heading(line)
+        if found is not None:
+            number, title = found
+            current = Section(number=number, title=title)
             sections.append(current)
             continue
-        if current is None:
-            continue
-        if line.startswith("#### "):
-            current.h4 += 1
-        elif line.startswith("### "):
-            current.h3 += 1
-        elif line.startswith("|") and not _TABLE_SEPARATOR.match(line):
-            current.table_rows += 1
-        elif _BULLET.match(line):
-            current.bullets += 1
-        for token in _NUMBER.findall(line):
-            current.claims.add(normalize_claim(token))
+        if current is not None:
+            current.consume(line)
     return sections
 
 
@@ -306,7 +346,14 @@ def compare_preamble(name: str, text: str, sections: Sequence[Section]) -> list[
     return problems
 
 
-def compare_sections(english: Sequence[Section], vietnamese: Sequence[Section]) -> list[str]:
+def read_artefacts(section: Section) -> str:
+    """Return the section's code-block and table sequence as one string."""
+    return "→".join(section.artefacts)
+
+
+def compare_sections(
+    english: Sequence[Section], vietnamese: Sequence[Section], *, label: str = "§"
+) -> list[str]:
     """Compare the two section lists and return human-readable problems."""
     problems: list[str] = []
     if [section.number for section in english] != [section.number for section in vietnamese]:
@@ -317,7 +364,7 @@ def compare_sections(english: Sequence[Section], vietnamese: Sequence[Section]) 
         )
         return problems
     for left, right in zip(english, vietnamese, strict=True):
-        label = f"§{left.number}"
+        number = f"{label}{left.number}"
         for attribute, name in (
             ("h3", "### count"),
             ("h4", "#### count"),
@@ -329,9 +376,14 @@ def compare_sections(english: Sequence[Section], vietnamese: Sequence[Section]) 
             right_value = getattr(right, attribute)
             if left_value != right_value:
                 problems.append(
-                    f"{label}: {name} differs (English={left_value}, Vietnamese={right_value})"
+                    f"{number}: {name} differs (English={left_value}, Vietnamese={right_value})"
                 )
-        problems.extend(compare_claims(label, left.claims, right.claims))
+        if left.artefacts != right.artefacts:
+            problems.append(
+                f"{number}: block order differs "
+                f"(English='{read_artefacts(left)}', Vietnamese='{read_artefacts(right)}')"
+            )
+        problems.extend(compare_claims(number, left.claims, right.claims))
     return problems
 
 
@@ -353,6 +405,15 @@ def compare_numbers(
     return problems
 
 
+def section_pair(english: str, vietnamese: str) -> tuple[list[Section], list[Section], str]:
+    """Cut both files into sections: by number when numbered, else by position."""
+    numbered_english = read_sections(english)
+    numbered_vietnamese = read_sections(vietnamese)
+    if numbered_english or numbered_vietnamese:
+        return numbered_english, numbered_vietnamese, "§"
+    return read_plain_sections(english), read_plain_sections(vietnamese), "## "
+
+
 def check_text_pair(
     english_name: str,
     vietnamese_name: str,
@@ -363,13 +424,12 @@ def check_text_pair(
 ) -> list[str]:
     """Compare one documentation pair for skeleton, sections, numbers and examples."""
     name = f"{english_name} / {vietnamese_name}"
-    english_sections = read_sections(english)
-    vietnamese_sections = read_sections(vietnamese)
+    english_sections, vietnamese_sections, label = section_pair(english, vietnamese)
     problems = compare_skeletons(name, read_skeleton(english), read_skeleton(vietnamese))
     problems.extend(
         compare_numbers(name, english, vietnamese, english_sections, vietnamese_sections)
     )
-    problems.extend(compare_sections(english_sections, vietnamese_sections))
+    problems.extend(compare_sections(english_sections, vietnamese_sections, label=label))
     if table_of_contents:
         problems.extend(compare_preamble(english_name, english, english_sections))
         problems.extend(compare_preamble(vietnamese_name, vietnamese, vietnamese_sections))

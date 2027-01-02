@@ -39,13 +39,13 @@ hiện số phiên bản của chương trình rồi thoát
 
 #### `-o / --out`
 
-thư mục cha của skills cho `install` (mặc định: ./.agents/skills)
+thư mục hoặc file đầu ra
 
 Default: `'.'`.
 
 #### `-w / --workers`
 
-file song song mỗi link, 1..1024; jobs*workers <=4096
+số file song song, 1..1024 (mặc định 4)
 
 Default: `4`.
 
@@ -149,7 +149,7 @@ Default: `10000000`.
 
 #### `-n / --dry-run`
 
-xem trước offline; ghi đè c_execute đã truyền trước
+lập kế hoạch truyền tải; bước lập kế hoạch upload chỉ đọc metadata cục bộ
 
 Default: `False`.
 
@@ -775,7 +775,7 @@ Default: `False`.
 
 #### `--network-strict`
 
-với doctor --network-only: exit4 nếu endpoint nào không truy cập được
+với doctor --network-only: exit 4 nếu endpoint nào không truy cập được
 
 Default: `False`.
 
@@ -789,7 +789,7 @@ Default: `'auto'`.
 
 #### `--password-env`
 
-tên biến môi trường cho password nội dung dùng chung
+biến môi trường chứa password của thư mục
 
 #### `--export-token`
 
@@ -797,7 +797,7 @@ file credential riêng tư, create-only trừ khi --force
 
 #### `--force`
 
-ghi đè thư mục kỹ năng gofile-tool đã có sẵn
+cho phép `--export-token` ghi đè file đã tồn tại (giữ `0600`)
 
 Default: `False`.
 

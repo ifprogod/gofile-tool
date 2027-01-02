@@ -160,3 +160,32 @@ def test_vi_cli_reference_scan_reports_placeholder_rows(tmp_path, monkeypatch, c
     printed = capsys.readouterr().out
     assert "placeholder option help" in printed
     assert "-r / --retries" in printed
+
+
+def test_vi_help_translation_must_keep_flags_and_numbers(tmp_path):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    catalogue = tmp_path / "cli_help_vi.json"
+    catalogue.write_text(
+        '{"help": {"allow --export-token (0600 kept)": "cho phép ghi đè"}}', encoding="utf-8"
+    )
+    (problem,) = scan.scan_catalogue(catalogue)
+    assert "lost flags=['--export-token']" in problem
+    assert "lost numbers=['0600']" in problem
+
+
+def test_vi_help_translation_accepts_locale_grouping(tmp_path):
+    from tools.quality import scan_vi_cli_reference as scan
+
+    catalogue = tmp_path / "cli_help_vi.json"
+    catalogue.write_text(
+        '{"help": {"scan 10,000 files at 2.0 MiB/s": "quét 10.000 tệp với 2,0 MiB/s"}}',
+        encoding="utf-8",
+    )
+    assert scan.scan_catalogue(catalogue) == []
+
+
+def test_repository_help_translations_keep_every_flag_and_number():
+    from tools.quality import scan_vi_cli_reference as scan
+
+    assert scan.scan_catalogue() == []
