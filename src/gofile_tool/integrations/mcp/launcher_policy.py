@@ -265,33 +265,48 @@ def _public_url_error(value: str) -> Optional[str]:
     return None
 
 
-def _http_bearer(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]]:
-    """Resolve the streamable-http bearer token from the flag or `GFT_MCP_HTTP_TOKEN`.
+def _valid_bearer(value: str) -> bool:
+    """Return True for a plausible bearer token: non-empty printable ASCII, bounded length."""
+    return bool(value) and len(value) <= 8192 and all(33 <= ord(ch) <= 126 for ch in value)
 
-    The stdio rejection of `--http-token-file` happens in `_http_policy` first; here only the
-    `streamable-http` secret is resolved. Returns `(error, token)`.
+
+def _bearer_policy_error(args: argparse.Namespace) -> Optional[str]:
+    """Validate the bearer configuration **without resolving the secret**.
+
+    The resolved token never enters this function's return value, so a caller that prints the
+    result cannot print a credential by construction — the sentence is either `None` or one of
+    the fixed strings below. Splitting validation from resolution is what removes the tuple that
+    used to carry `(error, token)` back to the launcher, where the two elements are one taint
+    path to the stderr message.
     """
     if args.transport not in ("streamable-http", "sse"):
-        return None, None
-    token, error = _bearer_secret(args)
-    return error, token
-
-
-def _bearer_secret(args: argparse.Namespace) -> tuple[Optional[str], Optional[str]]:
-    """Return `(token, error)` from `--http-token-file` or `GFT_MCP_HTTP_TOKEN`."""
+        return None
     env = os.environ.get("GFT_MCP_HTTP_TOKEN")
+    if args.http_token_file is not None and env:
+        return "pass either --http-token-file or GFT_MCP_HTTP_TOKEN, not both"
+    if env is not None and not _valid_bearer(env):
+        return "GFT_MCP_HTTP_TOKEN must be 1..8192 printable ASCII characters"
+    return None
+
+
+def _http_bearer(args: argparse.Namespace) -> Optional[str]:
+    """Resolve the streamable-http bearer token, or return `None` when it is not configured.
+
+    Call this only after `_bearer_policy_error` returned `None`: an unusable token file is a
+    startup failure, so it raises instead of returning a second value that the caller would have
+    to carry around next to the secret. The prefixed message keeps the operator-facing text the
+    launcher prints (`--http-token-file: <reason>`).
+    """
+    if args.transport not in ("streamable-http", "sse"):
+        return None
     if args.http_token_file is not None:
-        if env:
-            return None, "pass either --http-token-file or GFT_MCP_HTTP_TOKEN, not both"
         try:
-            return read_token_file(args.http_token_file), None
-        except (GofileError, OSError) as exc:
-            return None, f"--http-token-file: {exc}"
-    if env is None:
-        return None, None
-    if not env or len(env) > 8192 or any(ord(ch) < 33 or ord(ch) > 126 for ch in env):
-        return None, "GFT_MCP_HTTP_TOKEN must be 1..8192 printable ASCII characters"
-    return env, None
+            return read_token_file(args.http_token_file)
+        except GofileError as exc:
+            raise GofileError(exc.code, f"--http-token-file: {exc}") from None
+        except OSError as exc:
+            raise GofileError("FILESYSTEM_ERROR", f"--http-token-file: {exc}") from None
+    return os.environ.get("GFT_MCP_HTTP_TOKEN") or None
 
 
 def _bounds_error(args: argparse.Namespace) -> Optional[str]:

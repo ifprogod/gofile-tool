@@ -11,6 +11,19 @@ The `0.2.3 beta thử nghiệm 1`–`5` entries are the experimental betas that 
 
 ## 0.2.9 — Unreleased
 
+### Security
+
+- **The MCP launcher no longer has a taint path from the bearer token to stderr:** CodeQL
+  `py/clear-text-logging-sensitive-data` (alert #34, `launcher.py:421`) flagged
+  `print(f"Invalid MCP policy: {redact(error)}")` because the policy layer returned
+  `(error, token)` from one function, so the two values shared one data-flow path and the message
+  looked secret-derived. Validation and resolution are now separate: `_bearer_policy_error()` decides
+  whether the configuration is acceptable and can only return `None` or a fixed sentence, and
+  `_http_bearer()` resolves the token afterwards, on the success path only, raising instead of
+  returning it next to an error. `redact()` stays as defence in depth, and two tests pin the
+  behaviour: a rejected policy prints its reason with a token configured and never the token, and an
+  unusable `--http-token-file` prints `--http-token-file: <reason>` without the file's contents.
+
 ### Added
 
 - **Pull requests are reviewed by an agent, on a free model:** `.github/workflows/pr-agent.yml`

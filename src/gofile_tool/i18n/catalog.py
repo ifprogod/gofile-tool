@@ -29,6 +29,7 @@ MOUNT_MESSAGES: dict[str, str] = {
 #: built with an f-string is translatable without changing its call site.
 TEMPLATES: dict[str, str] = {
     "--force would overwrite existing data and allow_overwrite is false in {}; set {}=1 to override": "--force sẽ ghi đè dữ liệu đã có mà allow_overwrite là false trong {}; đặt {}=1 để bỏ qua",
+    "--http-token-file: {}": "--http-token-file: {}",
     "--identity-key-env {} is empty": "--identity-key-env {} đang rỗng",
     "--identity-key-env {} is not set in environment": "--identity-key-env {} chưa được đặt trong môi trường",
     "--key-env {} is empty": "--key-env {} đang rỗng",
