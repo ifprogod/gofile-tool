@@ -11,7 +11,7 @@ in one list, so the second kind is a decision rather than a rumour.
 |---|---|---|---|
 | `ci.yml` | every push, every pull request | tests and the quality gates in `docs/development/workflow` | Free on a public repository |
 | `dependency-review.yml` | pull request with a manifest change | a diff that adds a `high` or `critical` advisory fails the pull request | Free, no secret |
-| `workflow-audit.yml` | workflow files change, weekly, manual | `zizmor` audits the fourteen workflow files themselves and uploads findings to the Security tab | Free, no secret |
+| `workflow-audit.yml` | workflow or `dependabot.yml` change, weekly, manual | `zizmor` audits the workflow files and the Dependabot configuration, then uploads findings to the Security tab | Free, no secret |
 | `image-scan.yml` | `Dockerfile`, `pyproject.toml`, weekly, manual | `trivy` finds fixable `HIGH` and `CRITICAL` packages inside the image the release publishes | Free, no secret |
 | `scorecard.yml` | weekly, on `main`, on a branch-protection change | the OpenSSF Scorecard grade for branch protection, pinned dependencies, token permissions and signed releases | Free, no secret |
 | `docker-validation.yml` | pull request, `main` | the image builds and runs read-only with no network | Free |

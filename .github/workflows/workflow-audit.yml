@@ -10,19 +10,24 @@ name: Workflow audit
 # is why `annotations` is not set. `min-severity` stays at zizmor's default so a new low-severity
 # pattern still shows up in Security rather than being silently dropped.
 #
-# Trigger: `pull_request` and `push` to `main` when a workflow or a composite action changed, a
-# weekly schedule for re-auditing against new zizmor rules, and `workflow_dispatch` for a manual run
-# after editing this file.
+# `zizmor` audits `.github/dependabot.yml` too — its `dependabot-cooldown` audit found three real
+# things there — so a change to that file is a reason to run this workflow as well.
+#
+# Trigger: `pull_request` and `push` to `main` when a workflow, a composite action or the Dependabot
+# configuration changed; a weekly schedule for re-auditing against new zizmor rules; and
+# `workflow_dispatch` for a manual run after editing this file.
 on:
   pull_request:
     paths:
       - ".github/workflows/**"
       - ".github/actions/**"
+      - ".github/dependabot.yml"
   push:
     branches: [main]
     paths:
       - ".github/workflows/**"
       - ".github/actions/**"
+      - ".github/dependabot.yml"
   schedule:
     - cron: "41 4 * * 1"
   workflow_dispatch:
